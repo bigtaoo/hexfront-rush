@@ -7,13 +7,24 @@
 // drake hovers above its shadow. Used by the field (SpriteLayer) and by the "new troop" card popup.
 
 import { Container, Graphics, Texture, type Sprite } from 'pixi.js';
-import { TICK_RATE } from '../sim/fixed';
-import { LUNGE_TICKS, type UnitKey } from '../sim/rules';
-import { artH, artSprite, castSprite, PPU, setCast, unitAnim, unitBack, unitFall, unitIdle, unitTex, unitTurn } from './art';
+import { type UnitKey } from '../sim/rules';
+import { artH, artSprite, castSprite, PPU, setCast, unitAnim, unitBack, unitFall, unitGuard, unitIdle, unitTex, unitTurn } from './art';
 import { BIRTH } from './birth';
 import { hpBar, shadowCtx } from './bodies';
 import { CAST, LOOK_B, LOOKB_UNIT_K } from './lookB';
 import { liveGraphics, sharedCtx, type Pen } from './pen';
+import {
+  awayNext, BACK_FRAMES, fallTag, idleTag, lungeK, LUNGE_S, STRIKE_S, STRIKE_T, TURN_MIN,
+  TURN_RATE, turnTag, WALK_FRAMES,
+} from './gait';
+
+const ringCtx = (color: string, s: number) =>
+  sharedCtx(`ring|${color}|${s}`, (p: Pen) => p.circle(0, 0, 1, undefined, color, s));
+
+/** The ground point under a troop of size s, below its centre. */
+export const unitFoot = (s: number): number => s * 0.85;
+/** How high the drake flies over its shadow. */
+const DRAKE_LIFT = 0.22;
 import { RARITY_COLOR, teamCol, teamDark } from './viewConst';
 
 /** lookB: the troop stands on a team-coloured base, a flat disc with a darker rim and a thin top
@@ -64,104 +75,11 @@ export interface UnitLook {
 }
 
 /** A filled circle of radius 1, scaled to size. */
-export const dotCtx = (color: string) => sharedCtx(`dot|${color}`, (p) => p.circle(0, 0, 1, color));
-const ringCtx = (color: string, s: number) =>
-  sharedCtx(`rring|${color}|${s.toFixed(3)}`, (p) => p.ellipse(0, 0, s * 1.05, s * 0.4, null, color, 0.05));
-
-/** The ground point under a troop of size s, below its centre. */
-export const unitFoot = (s: number): number => s * 0.85;
-/** How high the drake flies over its shadow. */
-const DRAKE_LIFT = 0.22;
-/** Frames in the rendered walk cycle (tools/art3d/pose.py WALK) and in the strike (STRIKE). */
-export const WALK_FRAMES = 6;
-/** Frames in the rendered strike (tools/art3d/pose.py STRIKE). */
-export const STRIKE_FRAMES = 4;
-/** Frames in the walk away from the camera (tools/art3d/pose.py, cycle 'u'). */
-export const BACK_FRAMES = 6;
-/** How much of a piece's movement has to be up-screen before it is drawn from behind, and how
- *  far back down before it faces us again. The six hex directions give a vertical share of either
- *  0 (the sideways pair) or 0.866 (the four diagonals), so neither threshold is anywhere near a
- *  direction a piece actually walks in and only steering jitter ever crosses one.
- *
- *  The band is wide and holds what it had, standing still (0) included: a piece that pauses on
- *  its way up the board - waiting on a tile, shouldering past another - would otherwise spin
- *  round to face us and back again for every step it misses. */
-const AWAY_ON = -0.45, AWAY_OFF = 0.25;
-/** Whether a piece that was `prev` turned away is turned away now, moving `vy` up-screen (-1 is
- *  straight away from the camera, +1 straight towards it). Between the two thresholds it keeps
- *  what it had. */
-export function awayNext(prev: boolean, vy: number): boolean {
-  return vy < AWAY_ON ? true : vy > AWAY_OFF ? false : prev;
-}
-/** Frames in the rendered topple (tools/art3d/pose.py FALL), and the share of DEATH_S they play
- *  over: the piece is down well before it has finished fading out. */
-export const FALL_FRAMES = 3, FALL_S = 0.55;
-/** Frames in the rendered breath a standing troop plays (tools/art3d/pose.py IDLE), and how long
- *  one whole breath takes. */
-export const IDLE_FRAMES = 2, IDLE_S = 2.2;
-/** Which breath frame a troop standing at `time` shows, '' being the still it stands in.
- *
- *  The two drawn frames are the weight over one foot and then over the other, and the still is the
- *  pose between them, so the cycle is four beats -- still, i0, still, i1 -- and two pictures buy a
- *  breath that goes out and comes back rather than a two-frame flicker. At 2.2 s that is a beat
- *  every 0.55 s: a man shifting his weight while he waits, not a man marking time.
- *
- *  Why this is needed at all: a troop that is not walking had exactly one picture, so a squad
- *  waiting for the wave was a row of statues. The only motion it had was a 0.8 degree rock in the
- *  sprite's own rotation, which at 40 px is less than a pixel at the shoulder. */
-export function idleTag(time: number): string {
-  const b = Math.floor((((time % IDLE_S) + IDLE_S) % IDLE_S) / (IDLE_S / (2 * IDLE_FRAMES)));
-  return b & 1 ? `_i${(b >> 1) % IDLE_FRAMES}` : '';
-}
-/** The share of the topple the piece spends still on its feet. The first drawn frame is already
- *  a third of the way over, so cutting to it on the frame of death snapped the figure into a
- *  lean; a struck toy stands for an instant, then goes. */
-const FALL_HOLD = 0.18;
-/** Which topple frame a piece `k` (0..1 of DEATH_S) into its death shows, '' while it still
- *  stands. A fall accelerates, so the three frames are spaced by p squared rather than evenly:
- *  it hangs on the first and goes over through the other two. Shared with the castle guard
- *  (sprites.ts), which topples the same way. */
-export function fallTag(k: number): string {
-  const p = (Math.min(1, k / FALL_S) - FALL_HOLD) / (1 - FALL_HOLD);
-  return p <= 0 ? '' : `_d${Math.min(FALL_FRAMES - 1, Math.floor(p * p * FALL_FRAMES))}`;
-}
 /** Picture scale over the art's own size (lookB draws troops bigger). */
 const PIC_K = LOOK_B ? LOOKB_UNIT_K : 1;
 /** The piece used to drop in over its own landing spot, which said nothing about where it came
  *  from. The fall is now the arc birth.ts flies from the barracks; what is left here is the last
  *  beat of it, the piece setting into the board. `age` arrives already counted from the landing. */
-/** How long a fallen troop takes to tip over and fade. */
-export const DEATH_S = 0.5;
-/** The blow lasts LUNGE_TICKS in the sim; the view plays it out in seconds so it is smooth at any
- *  frame rate. The sim's flag is on or off, and reading it straight put the piece into the lunge
- *  pose on one frame and yanked it out of it on another — a pop in both directions. */
-export const LUNGE_S = LUNGE_TICKS / TICK_RATE;
-/** How fast a piece turns round, in `face` per second: a wooden figure pivots on its base, and
- *  the straight mirror flip this replaces popped from one profile to the other on a single frame.
- *  Without turn frames in the atlas it goes edge-on instead, never thinner than TURN_MIN of its
- *  width - which is the sheet-of-paper flip `turnTag` below replaces wherever it can. */
-export const TURN_RATE = 11, TURN_MIN = 0.12;
-/** `face` at the two views the atlas carries besides the still: the still stands for a whole
- *  face of 1, `_t1` for half way round, `_t0` for head-on, and each is shown while the piece is
- *  nearer it than its neighbours. */
-const TURN_SIDE = 0.75, TURN_FRONT = 0.25;
-/** Which of them a piece turned this far is drawn as, '' being the still it already has.
- *
- *  A troop is one picture facing right that the board mirrors to face left, so a turn had nothing
- *  in between: squashing it to a sliver and back was the only move left, and it read as a sheet
- *  of paper flipping. The renders now carry two more views of every troop (tools/art3d/pose.py
- *  `swivel`), so the swing is five drawn steps - still, half, head-on, half mirrored, still
- *  mirrored - at full width throughout, and the mirror happens on the head-on view, which is
- *  symmetrical and cannot show it. */
-export function turnTag(faceCur: number): string {
-  const m = Math.abs(faceCur);
-  return m >= TURN_SIDE ? '' : m < TURN_FRONT ? '_t0' : '_t1';
-}
-/** The blow's shape: out fast over the first third, back over the rest, 0 at both ends. */
-export function lungeK(k: number): number {
-  return k < 0.3 ? Math.sin((k / 0.3) * (Math.PI / 2)) : Math.cos((((k - 0.3) / 0.7) * Math.PI) / 2);
-}
-
 export class UnitView {
   readonly root = new Container();
   private shadow = new Graphics();
@@ -190,6 +108,8 @@ export class UnitView {
   private falls = false;
   /** Whether it carries the two frames it breathes through while it stands. */
   private idles = false;
+  /** Whether this troop's atlas carries the six-frame strike, and so the guard pose with it. */
+  private guards = false;
   /** Whether it carries the still and walk seen from behind, and whether it is turned away now. */
   private backs = false;
   private awayCur = false;
@@ -236,6 +156,7 @@ export class UnitView {
       this.turns = this.anim && unitTurn(u.type, u.team);
       this.falls = this.anim && unitFall(u.type, u.team);
       this.idles = this.anim && unitIdle(u.type, u.team);
+      this.guards = this.anim && unitGuard(u.type, u.team);
       this.backs = this.anim && unitBack(u.type, u.team);
       this.body.texture = t;
       this.flash.texture = t;
@@ -299,10 +220,14 @@ export class UnitView {
     }
     if ((u.lunge || shot) && this.lungeAt < 0) this.lungeAt = u.time;
     if (this.lungeAt >= 0) {
+      // The body's shove used to end with the sim's lunge flag, at 0.167s. The drawn blow now
+      // runs to 0.33s so that it has a follow-through, and a piece whose body snapped back to
+      // upright two frames before its arm did read as the arm being broken off it.
+      const span = this.guards ? STRIKE_S : LUNGE_S;
       const el = u.time - this.lungeAt;
-      if (el >= LUNGE_S && !u.lunge) this.lungeAt = -1;
+      if (el >= span && !u.lunge) this.lungeAt = -1;
       else {
-        const lk = lungeK(Math.min(1, Math.max(0, el / LUNGE_S)));
+        const lk = lungeK(Math.min(1, Math.max(0, el / span)));
         // the shot's kick is back on its heels; the melee blow goes in
         bx += (u.ranged ? -face * 0.05 : face * 0.12) * lk;
         rot += (u.ranged ? -face * 0.1 : face * 0.16) * lk;
@@ -385,12 +310,31 @@ export class UnitView {
     // troop per team in an atlas already at its 4096 px limit, and it reads as the piece swinging
     // round to meet what it is hitting rather than as a cut.
     if (this.lungeAt >= 0) {
-      const k = (u.time - this.lungeAt) / LUNGE_S;
-      if (k < 1) return `_a${Math.min(STRIKE_FRAMES - 1, Math.floor(k * STRIKE_FRAMES))}`;
+      const el = u.time - this.lungeAt;
+      if (this.guards) {
+        for (let n = 0; n < STRIKE_T.length; n++) if (el < STRIKE_T[n]) return `_a${n + 1}`;
+      } else {
+        const k = el / LUNGE_S;
+        if (k < 1) return `_a${Math.min(3, Math.floor(k * 4))}`;
+      }
     }
     const ph = u.phase ?? -1;
-    // standing: the breath, offset per troop so a squad does not shift its weight as one body
-    if (ph < 0) return away ? '_b0' : this.idles ? idleTag(u.time + u.id * 0.41) : '';
+    if (ph < 0) {
+      if (away) return '_b0';
+      // THE GUARD, and the reason the strike grew a sixth frame. A blow takes a third of a
+      // second and the cooldown behind it is 0.9 to 1.6, so a troop in a fight spends four
+      // fifths of that fight NOT swinging - and what it played for those four fifths was the
+      // standing breath, the same two frames a troop waiting at the barracks plays. Two
+      // soldiers hacking at each other were two men idling at each other. `cd` is the ticks
+      // left on the attack cooldown, so it is above zero exactly when this piece has swung
+      // recently and is about to swing again, and for those it holds the brace instead.
+      //
+      // It relaxes on its own: when whatever it was fighting dies, the cooldown runs out with
+      // nothing to restart it and the piece settles back into the breath a second later.
+      if (this.guards && (u.cd ?? 0) > 0) return '_a0';
+      // standing: the breath, offset per troop so a squad does not shift its weight as one body
+      return this.idles ? idleTag(u.time + u.id * 0.41) : '';
+    }
     if (away) return `_u${Math.min(BACK_FRAMES - 1, Math.floor(ph * BACK_FRAMES))}`;
     return `_w${Math.min(WALK_FRAMES - 1, Math.floor(ph * WALK_FRAMES))}`;
   }

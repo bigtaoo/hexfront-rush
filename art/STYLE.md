@@ -103,8 +103,9 @@ apart, so a picture taller than 1.45 view units reaches the offer card standing 
 A carved piece never deforms. Nothing squashes or stretches: the old volume-preserving squash
 (`sx = 2 - sy`) read as a sheet of paper being crumpled, so every transform is now a rigid move or
 a tip about the foot the piece stands on. The troops themselves walk, strike and turn in **rendered
-frames** baked offline (ANIMATION.md: 9 troops x 2 teams x 16 frames = still + 6 walk + 4 attack +
-2 turn + 3 fall), so the knees a transform could not give them are drawn. The castle guard is one of
+frames** baked offline (ANIMATION.md: 9 troops x 2 teams = still + 6 walk + 6 attack + 2 turn +
+3 fall + 2 idle, and 6 back-walk + a back still for the seven that have a back), so the knees a
+transform could not give them are drawn. The castle guard is one of
 those models and plays the same frames. Everything else stays a transform:
 - walking: the drawn 6-frame cycle, with the piece hopping and leaning onto the foot it lands on
   (the castle guard too); a slight sway while standing; the drake hovers and bobs;
@@ -112,8 +113,14 @@ those models and plays the same frames. Everything else stays a transform:
   frames plus the mirror, never a narrowing of the picture;
 - trained: it drops onto the board from about a tile up, fading in, and sinks into the board as it
   lands (0.42 s);
-- attack: the drawn 4-frame swing, played out in seconds (not in sim ticks, so it is smooth at any
-  frame rate); a shooter (anything with a missile) rocks back on its heels instead;
+- attack: the drawn 6-frame blow, played out in seconds (not in sim ticks, so it is smooth at any
+  frame rate) over 0.33 s on unevenly spaced frames, the cock and the contact held longest
+  (view/gait.ts STRIKE_T); a shooter (anything with a missile) rocks back on its heels instead.
+  `_a0` is not part of that play: it is the GUARD, the braced pose a troop holds for as long as
+  its attack cooldown lasts. A blow is a third of a second and the cooldown behind it is 0.9 to
+  1.6, so without it a troop spent four fifths of every fight playing the standing breath - the
+  same two frames a troop waiting at the barracks plays, which is why two soldiers hacking at
+  each other used to read as two men idling at each other;
 - hit: a white flash, and it leans back and gives ground;
 - death: the drawn 3-frame topple - it stands for an instant, then goes over backwards on its heels
   as the carved whole it is (the picture itself never rotates), fades and sinks out of sight, base

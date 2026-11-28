@@ -65,6 +65,13 @@ export const unitTurn = (type: UnitKey, team: number): boolean =>
  *  (tools/art3d/pose.py IDLE): without them a waiting piece is the still and nothing else. */
 export const unitIdle = (type: UnitKey, team: number): boolean =>
   !!frames?.[`${ONLY3 ? only3Unit(type) : type}_${side(team)}_i0`];
+/** Whether the atlas carries the SIX-frame strike (tools/art3d/pose.py STRIKE), rather than the
+ *  four it used to be. `_a5` is the probe and not `_a0`, because the old four carried an `_a0`
+ *  too - it just meant something else there (the start of the wind-up, not the guard a troop
+ *  stands in between blows). Everything the sixth frame turns on in unitView hangs off this, so
+ *  a build against an atlas that has not been re-rendered yet still plays the old four. */
+export const unitGuard = (type: UnitKey, team: number): boolean =>
+  !!frames?.[`${ONLY3 ? only3Unit(type) : type}_${side(team)}_a5`];
 /** Whether the atlas carries the views of a troop seen from BEHIND (tools/art3d/pose.py BACK):
  *  the still `_b0` and the walk `_u0.._u5`. A troop is drawn once, three-quarter from the front,
  *  and the board mirrors that one picture for left and right - so without these a piece marching
@@ -78,6 +85,8 @@ export const unitFall = (type: UnitKey, team: number): boolean =>
 /** Whether the atlas carries the castle guard's rendered cycles (walk, strike, topple): it is a
  *  troop model like the rest, so one check stands for all three. */
 export const guardAnim = (team: number): boolean => !!frames?.[`guard_${side(team)}_w0`];
+/** Whether the castle guard's atlas carries the six-frame strike (see unitGuard). */
+export const guardSix = (team: number): boolean => !!frames?.[`guard_${side(team)}_a5`];
 export const guardTex = (team: number, frame = ''): Texture =>
   (frame && frames?.[`guard_${side(team)}${frame}`]) || tex(`guard_${side(team)}`);
 

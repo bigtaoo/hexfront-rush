@@ -23,7 +23,7 @@ HIP, SHOULDER = 0.300, 0.548     # z of the chibi body's hip and shoulder joints
 SWING = math.radians(45)         # how far a leg swings fore and aft: at 40 px a small stride
                                  # is invisible, so the legs scissor far wider than a real walk
 ARM = math.radians(26)
-WALK, STRIKE = 6, 4              # frames in each cycle
+WALK, STRIKE = 6, 6              # frames in each cycle
 TURN = 2                         # and the two the figure passes through as it turns round
 FALL = 3                         # and the three it topples through when it is killed
 IDLE = 2                         # and the two it breathes through while it stands
@@ -56,7 +56,36 @@ def _ramp(seq):
     return [math.radians(a) for a in seq]
 
 
-# the attacks, four carved keyframes each: wind up, hold, drive, recover
+# the attacks, SIX carved keyframes each: guard, wind up, cock, HIT, follow through, recover.
+#
+# It was four - wind up, hold, drive, recover - and measuring the rendered frames against each
+# other said the four were really two and a half. The militia's arm plus wrist landed on -4, -6,
+# 90, 54 degrees: the first two frames were TWO DEGREES apart, so the wind-up was a held still,
+# and the third was ninety-six degrees away from it, so the blow was not a swing but a cut to a
+# different picture. Every melee troop measured the same way (shield 37.9 / 51.8 / 33.1 / 21.9
+# per cent of its own silhouette changing per frame, guard 18.0 / 43.4 / 22.0 / 21.3): one step
+# twice the size of the others, with a near-duplicate in front of it.
+#
+# The sixth frame costs 0.544 Mpx of a 15.09 Mpx sheet, the second costs the same again, and
+# that is the whole of the remaining headroom under the 4096 px height ceiling spent on the one
+# thing the board looks at. What the two buy:
+#
+#   a0 GUARD    the pose a troop in a fight STANDS IN between blows, and the reason this frame
+#               exists at all. A blow lasts 5 ticks (LUNGE_TICKS, a sixth of a second) and the
+#               cooldown after it is 0.9 to 1.6 seconds, so until now a troop at war spent five
+#               sixths of the fight playing the STANDING BREATH - the same two frames a troop
+#               waiting at the barracks plays. Two soldiers hacking at each other were two men
+#               idling at each other, with a twitch once a second. a0 is the brace: weapon up,
+#               weight back, shoulders wound a little, and unitView holds it for the whole
+#               cooldown. It is the single largest thing in this change and it costs one frame.
+#   a2 COCK     the extreme of the anticipation, which is where the force of a blow is read
+#               from. a1 is now on the way to it instead of sitting next to a0.
+#   a4 FOLLOW   past the hit, with the body still travelling. The old fourth frame was already
+#               back at the rest pose, so every blow stopped dead on impact.
+#
+# The HIT frame (a3) keeps every angle the old third frame was measured into, below, to the
+# degree: those numbers are the ones that clear the troop's own chin, belly and the floor, and
+# nothing in this change is allowed to move them.
 #
 # EVERY MELEE ATTACK NOW TURNS IN TWO PLACES, the shoulder and the fist, and the reason is a
 # fact about the models rather than about animation. A weapon is carved rigid with the arm
@@ -82,8 +111,8 @@ def _ramp(seq):
 # (The sign, since it cost two render passes: an x turn sends y' = y cos - z sin. For a point
 # ABOVE the pivot a positive angle swings it forward; for a HANGING ARM, which is a point
 # below it, a positive angle swings the hand BACKWARD and up. Every ramp here hangs.)
-THRUST = _ramp((4, 14, -22, -8))         # militia: the hand hauls back, then shoves forward
-SWING_ARM = _ramp((-8, 16, -24, -8))     # shield, ogre: the same, with more haul behind it
+THRUST = _ramp((8, 16, 22, -22, -34, -6))    # militia: hauls back, shoves forward, rides on
+SWING_ARM = _ramp((-13, 5, 21, -24, -32, -8))   # shield, ogre: the same, with more haul
 # What the weapon does about the fist. Quoted as the TOTAL the frame lands on (arm + wrist),
 # because that is what the picture is made of:
 #   militia  -4, -6, 90, 54    at 90 the fork is dead level at BELLY height - screen (0.100,
@@ -123,11 +152,39 @@ SWING_ARM = _ramp((-8, 16, -24, -8))     # shield, ogre: the same, with more hau
 #   the stone off it (pose.nocked), so the arm reaching its farthest forward, the cord going
 #   straight and the stone leaving all happen on the SAME frame. That is what makes it read as
 #   a throw instead of a wave.
-WRIST = {'militia': _ramp((-8, -20, 112, 62)),
-         'shield': _ramp((6, -28, 144, 70)),
-         'ogre': _ramp((10, -34, 164, 78)),
-         'slinger': _ramp((4, -39, 47, 11)),
-         'adept': _ramp((-17, 12, 84, 51))}  # MORE than all of CAST, read the note on it
+# Read as TOTALS (arm + wrist), which is what the picture is made of, the six are:
+#   militia  28, 6, -12, 90, 82, 54      shield  17, 1, -17, 120, 122, 62
+#   ogre     21, 3, -25, 140, 142, 70    adept   -4, -16, -25, 72, 78, 44
+# The hit column is the old third frame to the degree. The guard column is the new one, and it
+# is deliberately NOT the rest pose: at 28, 17 and 21 the weapon is up and across, which is a
+# fighting man, where 0 is a man holding a tool. The follow column passes the hit by two degrees
+# on the swings (120 -> 122, 140 -> 142) and NO further: the shield's note below measures that
+# past about 125 this sword is through the floor, and the ogre's log is already outboard of a
+# belly it used to go through. On the thrust the follow goes the other way, 90 -> 82, because a
+# thrust does not continue downwards - it continues FORWARD, and the forward is in the arm
+# ramp above (-22 -> -34), which drives the fist out past the point the fork levelled at.
+#
+# AND THE LEAN IS IN THE SUM NOW. These used to be set so that arm + wrist alone made the
+# measured picture, because the body's lean went onto every group EXCEPT the striking arm (the
+# bug written up in strike() below). With the arm riding the chest the way it should, the lean
+# lands on the weapon too, so a wrist left at its old number overshoots by the whole lean - and
+# the first render of this change proved it: the militia's fork, which is supposed to arrive
+# dead level at belly height, arrived at 104 degrees, pointing at the ground a foot in front of
+# his boots. A spear thrust had become a hoe stroke. These are the old numbers minus the lean,
+# so the WEAPON still lands where it was measured to land and the body is what put it there.
+# The contact angles this table was built on - 90 for the militia, 120 for the shield, 140 for
+# the ogre - were inherited from the four-frame cycle, and rendering the six out showed what they
+# really are: at 90 the pitchfork's head is in the dirt a foot in front of his own boots, and the
+# shield's blade finishes nearly straight down. They were never contact poses. They were FOLLOW
+# THROUGH poses doing a contact frame's job, because the old cycle had no frame after the hit.
+# With `_a4` there now is one, so the whole arc moves up a notch: `_a3` lands the weapon roughly
+# level with the thing it is hitting, and `_a4` carries it on down to where the old hit used to
+# be, which is where a blade that has passed through a man actually ends up.
+WRIST = {'militia': _ramp((20, -7, -27, 76, 104, 55)),
+         'shield': _ramp((30, 3, -30, 100, 127, 63)),
+         'ogre': _ramp((34, 5, -38, 118, 149, 71)),
+         'slinger': _ramp((10, -20, -42, 47, 44, 14)),
+         'adept': _ramp((-6, -20, -30, 61, 72, 47))}  # MORE than all of CAST, read the note
 WRIST_AXIS = {'slinger': 'y'}
 # where each fist closes, in model space: the point the weapon turns about. Measured off the
 # models, not guessed - militia and shield are body.arm's x + out at body.FIST, and the ogre's
@@ -144,16 +201,44 @@ WRIST_AT = {'militia': (0.212, -0.046, 0.252),
 # and on release the butt drives the muzzle up. 14 degrees is more than a real crossbow kicks,
 # and it has to be: at 40 px the recoil is the only frame that says a bolt left, and the sim
 # draws the bolt itself (PROJ.bolt), so the sprite's job is just to be caught in the act.
-AIM = _ramp((-5, -9, 14, 5))
+# The guard's six are the quietest on the board and that is the point: he braces (-2), settles
+# into it (-6, -10) and the only thing that ever moves is the kick. Spread over six frames the
+# settle now reads as a man taking aim rather than as a man standing there.
+# NEGATIVE on the loose: a crossbow's muzzle KICKS UP, it does not dip. The old ramp pushed the
+# prod fourteen degrees DOWN at the shot, which is a man lowering his weapon, not firing it.
+#
+# The three frames before it hold almost still, because a crossbow has no wind-up - the trigger
+# breaks and that is all. Rather than waste them, they settle a degree or two INTO the weapon,
+# so the cycle reads steady, steady, braced, BANG rather than as three copies of one picture.
+AIM = _ramp((-2, 1, 3, -22, -12, -3))
 # the bowman's string arm BARELY turns now. It used to swing 48 degrees about the shoulder,
 # and the swing was the whole draw - which is why the draw never read. armL turns about x, so
 # that 48 degrees carries the hand through y and z; by the camera's own right = 0.829 dx -
 # 0.559 dy a hand pushed to -y travels RIGHT on screen, towards the bow. The draw was a shove.
 # The string is now BUILT drawn instead (troops.model_bowman reads act()), the hand slides back
 # along -x with it, and all this ramp has left to do is lift the elbow and drop it again.
-DRAW = _ramp((-10, -16, 8, 2))           # bowman: the string hand pulls back and lets go
-BOW = _ramp((-2, -8, -2, 0))             # ...while the bow hand barely moves
-SLING = _ramp((2, 14, -45, -14))         # slinger: the whirl is in his WRIST now, above
+# The string hand SNAPS BACK on the loose: the energy goes into the arrow, the fingers open and
+# the hand flies back off the string. The sign here is worth stating, because the comment that
+# used to sit above it had it backwards and a render settled it: on `armL`, NEGATIVE raises the
+# arm forward towards the bow and POSITIVE swings it back behind the hip. Three test frames at
+# -70 / 0 / +70 say so plainly.
+#
+# So the old +8 pointed the right way and was simply far too small - eight degrees against the
+# twelve the draw itself uses, a flick. The loose is the only large motion an archer has, every
+# other part of him holding dead still on purpose, so it has to be the biggest number in his
+# cycle by a long way: sixty degrees off the anchor, five times the pull that preceded it.
+DRAW = _ramp((-6, -12, -18, 42, 30, 6))      # bowman: the string hand pulls back and lets go
+# ...while the bow hand barely moves, until the loose, when it kicks: the bow arm is what the
+# stored energy goes into, and three frames of a bow standing still after the string is gone was
+# the one place the six read worse than the four.
+# The bow arm barely moves, and that is the point: an archer's bow hand is nailed in place and
+# everything else happens around it. The old ramp swung it eleven degrees and back, which on a
+# shape as long as a bow reads as the whole weapon wandering across his chest between frames.
+BOW = _ramp((-9, -10, -11, -11, -10, -9))
+# The slinger's shoulder keeps its two limits to the degree: +14 is as far back as the hand
+# stays visible past his own chest, -45 is the throw. The guard frame puts it at +6, hand out
+# where the pouch can be seen hanging, which is how a man waits with a sling.
+SLING = _ramp((6, 11, 14, -45, -36, -12))  # slinger: the whirl is in his WRIST now, above
 # POSITIVE, and all the way out. Both earlier numbers swung the staff the other way, and that
 # way is BEHIND HIM: at -55 the lit stone grazes the hat brim, at -65 it is gone behind the cone
 # altogether, so the flare peaked on the one frame where nothing of it could be seen. Swung
@@ -181,11 +266,11 @@ SLING = _ramp((2, 14, -45, -14))         # slinger: the whirl is in his WRIST no
 # 0.70 where it used to reach 0.47, and sprite.sym pays for that on both sides of every one of
 # his frames. It is paid knowingly: an arm nobody can see is not a cheaper animation, it is a
 # broken one.
-CAST = _ramp((3, -2, -12, -7))           # adept: the SHOULDER, counter to the staff above
+CAST = _ramp((2, 4, 5, -12, -16, -7))    # adept: the SHOULDER, counter to the staff above
 # the breath: rear back, then throw the head out ALONG the line of flight. On the old standing
 # drake the +28 was the head coming down off a vertical neck; on a horizontal one the same number
 # drove his face into the ground and the attack read as a crash dive.
-BREATH = _ramp((-20, -34, 12, 4))        # drake: the head rears, then throws forward
+BREATH = _ramp((-8, -22, -38, 14, 20, 3))  # drake: the head rears, then throws forward
 # the colossus has no arms, so its attack is not an arm at all: the whole log moves, and it
 # moves the way a slung ram really moves - it SLIDES, level, fore and aft on its ropes.
 # THE PIVOT IS A METRE UNDERGROUND. Two earlier attempts turned the beam about the ridge it
@@ -196,10 +281,16 @@ BREATH = _ramp((-20, -34, 12, 4))        # drake: the head rears, then throws fo
 # its hand. Rotating about a point 1 m below the ground instead makes the arc so flat that five
 # degrees is a straight slide of about 0.19, level, which is exactly the motion wanted. The cost
 # is that the ropes cannot come along (see beasts.model_colossus); they stay with the frame.
-RAM_SWING = _ramp((-5.0, -9.0, 9.0, 2.5))
-RAM_BODY = _ramp((4, 7, -10, 3))          # the cart hauls back with it, then lurches after it
+RAM_SWING = _ramp((-2.0, -6.0, -10.5, 9.0, 13.0, 2.5))
+RAM_BODY = _ramp((2, 5, 8.5, -10, -13, 3))    # the cart hauls back with it, then lurches after
 RAM_PIVOT = -1.00                        # a metre UNDERGROUND, and that is the whole trick
-LEAN = {'thrust': _ramp((3, -5, 11, 5)), 'swing': _ramp((4, -9, 14, 6)),
+# a4 is the EXTREME, not a3. The first six-frame render had the hit and the follow-through two
+# degrees apart on every melee troop - 90 then 82, 120 then 122, 140 then 142 - which is the
+# four-frame disease all over again, two frames holding one picture. A blow does not stop where
+# it lands: the weapon arrives at a3, where the sim's damage is, and the BODY keeps going
+# through a4. Putting the extreme in the body rather than in the weapon is what lets the follow
+# through be big without burying the blade in the ground in front of the boots.
+LEAN = {'thrust': _ramp((2, -4, -10, 12, 16, 5)), 'swing': _ramp((3, -6, -13, 16, 21, 7)),
         # the draw was (2, -4, 2, 0) - four degrees of total body motion across a whole attack.
         # It was written when the arm carried the draw, and the arm no longer does (DRAW above
         # is down to a shrug, because an armL turn about x pushed the hand towards the bow, not
@@ -207,9 +298,59 @@ LEAN = {'thrust': _ramp((3, -5, 11, 5)), 'swing': _ramp((4, -9, 14, 6)),
         # the effort: chest out and shoulders back over the two drawn frames, then thrown
         # forward on the loose and settling. Same shape as the cast, for the same reason -
         # a shot you do not lean into does not look like it cost anything.
-        'draw': _ramp((-4, -11, 7, 2)), 'sling': _ramp((6, -7, 12, 4)),
-        'cast': _ramp((-4, -11, 8, 3)), 'breathe': _ramp((-3, -6, 5, 2)),
-        'aim': _ramp((1, -2, 5, 2))}     # braced: he leans into it, he does not swing with it
+        'draw': _ramp((-2, -5, -8, -4, -2, 0)), 'sling': _ramp((3, -5, -10, 13, 17, 5)),
+        'cast': _ramp((-2, -8, -14, 9, 12, 4)), 'breathe': _ramp((-2, -5, -8, 6, 4, 2)),
+        'aim': _ramp((0, -1, -3, 5, 3, 1))}   # braced: he leans into it, does not swing with it
+
+# THE TORSO TWIST, about z at the hip, and the largest single thing six frames bought.
+#
+# Every angle above is a turn about x: the figure pitches forward and back. The camera note on
+# walk_rock measures what that is worth - this projection puts 0.173 of a fore-and-aft move on
+# screen and 0.829 of a sideways one, which is why the walk rocks instead of striding. A blow
+# that is all lean has the same problem: most of the effort goes INTO the screen, where nobody
+# sees it. A yaw about z does not: it swings the shoulders ACROSS the view, and almost all of it
+# lands.
+#
+# Model space has the figure facing -y with the right arm at +x, and a positive z turn carries
+# +x towards +y, so POSITIVE WINDS THE RIGHT SHOULDER BACK and negative drives it through. The
+# cock frame is the extreme of the wind and the hit frame is past centre - a man does not punch
+# with his arm, he punches by unwinding, and the arm arrives last. Held to -10 at the hit and
+# -12 after it: the troop's base yaw is 34 degrees (YAW in toys.py), and a bigger unwind turns
+# him too far face-on to read as a man fighting the enemy in front of him.
+#
+# The bowman gets the mirror of everybody else (+ on the loose) because his draw is left-handed
+# at the string: unwinding his right shoulder would close the bow, not open it.
+# Halved from what the first render used, and zero for the two braced styles. At a dozen degrees
+# either side the unwind did not read as a torso unwinding, it read as the whole PIECE turning
+# round between frame 2 and frame 3 - twenty-odd degrees of apparent yaw in one step, on a board
+# where a troop turning round is a thing that means something else. The bowman and the guard get
+# none at all: both hold their weapon in two hands across the body, which is a shape that only
+# says what it is from the side, and a few degrees of yaw folds the bow into a stick.
+TWIST = {'thrust': _ramp((-1, 3, 6, -6, -9, -2)), 'swing': _ramp((-2, 3, 7, -6, -9, -2)),
+         'draw': _ramp((0, 0, 0, 0, 0, 0)), 'sling': _ramp((-2, 4, 7, -7, -10, -3)),
+         'cast': _ramp((-1, 2, 4, -5, -6, -2)), 'breathe': _ramp((0, 0, 0, 0, 0, 0)),
+         'aim': _ramp((0, 0, 0, 0, 0, 0))}
+
+# What the LEGS do under all this. A man who hits something plants: the forward knee loads on
+# the way in and the back leg pushes, and NOTHING here is allowed to leave the ground, because
+# the canvas is bottom-anchored and a boot lifted off the hex is a troop floating above it.
+# Both legs turn about the hip, one against the other, so the stance widens on screen without
+# either foot rising: legL takes +, legR takes -.
+STANCE = {'thrust': _ramp((4, 5, 8, 11, 13, 4)), 'swing': _ramp((5, 6, 10, 13, 15, 5)),
+          'draw': _ramp((3, 4, 6, 5, 4, 2)), 'sling': _ramp((4, 6, 10, 13, 15, 4)),
+          'cast': _ramp((2, 3, 5, 6, 7, 2)), 'breathe': _ramp((0, 0, 0, 0, 0, 0)),
+          'aim': _ramp((3, 4, 5, 6, 5, 3))}
+
+# The body lift, and it is never negative: see the floor note on the wrist angles. The figure
+# rises through the wind-up, which is where the weight goes up onto the back foot, and is back
+# on the ground ON the hit - dropping into a blow is what makes it land.
+LIFT = {'thrust': (0.002, 0.008, 0.019, 0.0, 0.001, 0.005),
+        'swing': (0.002, 0.009, 0.022, 0.0, 0.001, 0.006),
+        'draw': (0.0, 0.004, 0.009, 0.002, 0.002, 0.001),
+        'sling': (0.002, 0.009, 0.020, 0.0, 0.002, 0.005),
+        'cast': (0.0, 0.005, 0.012, 0.001, 0.003, 0.002),
+        'breathe': (0.004, 0.016, 0.034, 0.0, 0.004, 0.010),
+        'aim': (0.0, 0.0, 0.002, 0.0, 0.0, 0.0)}
 
 # the colossus is absent on purpose: it has no armR for a style to drive, and strike() takes
 # it before the lookup.
@@ -244,8 +385,14 @@ FRAME = (None, 0)
 # the string hand on the string whenever act() is not ~0, and at a flat 0 the hand jumped from
 # the bowstring to the hip for one frame, leaving a pale blob at his waist in the middle of a
 # shot. Just past the brace line it stays an arm that has let go, where the eye last saw it.
-ACT = {'bowman': (0.75, 1.0, -0.16, -0.05), 'guard': (1.0, 1.0, 0.0, 0.0),
-       'slinger': (1.0, 1.0, 0.0, 0.0), 'adept': (0.20, 0.55, 1.0, 0.45)}
+# Six now, and the extra two are spent on the part of a shot a four-frame attack could not say:
+# the bowman's string comes back over THREE frames instead of starting there, which is the only
+# way a draw reads as heavy, and the guard's crossbow re-spans on his last frame (1.0 again
+# after the loose) so the cooldown he is about to stand through is a man who has reloaded.
+ACT = {'bowman': (0.55, 0.80, 1.0, -0.16, -0.04, 0.0),
+       'guard': (1.0, 1.0, 1.0, 0.0, 0.0, 1.0),
+       'slinger': (1.0, 1.0, 1.0, 0.0, 0.0, 0.5),
+       'adept': (0.10, 0.25, 0.55, 1.0, 0.85, 0.40)}
 ACT_REST = {'slinger': 1.0}
 LOOSE = {'bowman', 'guard', 'slinger'}   # the three with a missile that can be out of the frame
 
@@ -262,9 +409,12 @@ def nocked(name: str) -> bool:
     """Whether the missile is still on the string: it is gone from the frame it is loosed on.
 
     The sim draws the projectile itself (PROJ.arrow, PROJ.bolt, PROJ.stone), so a sprite still
-    holding one after the loose puts two of them on the board."""
+    holding one after the loose puts two of them on the board. The loose is frame 3 (the hit
+    column) and the missile is away for 3 and 4; by 5 the guard has a fresh bolt on a re-spanned
+    bow - see ACT - and the other two are back at ACT_REST, which is where their own next one
+    comes from."""
     kind, i = FRAME
-    return not (kind == 'a' and i >= 2 and name in LOOSE)
+    return not (kind == 'a' and 3 <= i <= 4 and name in LOOSE)
 
 AXIS = {'x': 0, 'y': 1, 'z': 2}
 
@@ -675,14 +825,32 @@ def strike(i: int, name: str):
         turns += [('head', sh, BREATH[i]),
                  ('wingL', WING, -abs(BREATH[i]) * 0.7, 'y'),
                  ('wingR', WING, abs(BREATH[i]) * 0.7, 'y')]
-    lean = LEAN[style][i]
-    rest = ['body', 'head', 'armL'] if style != 'draw' else ['body', 'head']
-    if style == 'aim':
-        rest = ['body', 'head']
+    # ---- and now the body behind it, which is where the force in a blow actually comes from.
+    #
+    # This used to be the last two lines of the function and it had the thing backwards. The
+    # lean went onto 'body', 'head' and 'armL' - every group EXCEPT the one doing the hitting.
+    # So the torso pitched fourteen degrees forward while the striking arm stayed where the
+    # shoulder ramp had put it, which does not add fourteen degrees to the blow, it SUBTRACTS
+    # them: relative to a body that has moved on, the weapon has swung fourteen degrees less
+    # far. The hardest-working curve in the file was being paid to weaken the punch.
+    #
+    # armR is in the list now. It is emitted AFTER the arm turns on purpose, so _roots picks up
+    # the shoulder empty (and the wrist empty hanging under it) and the whole limb travels with
+    # the chest, the weapon keeping every angle measured for it above and gaining the lean on
+    # top. The legs are not in the list: they take the stance below instead and keep their feet.
+    lean, tw, st = LEAN[style][i], TWIST[style][i], STANCE[style][i]
     if style == 'breathe':
-        rest = ['body']
-    turns += [(g, hip, lean) for g in rest if g not in {t[0] for t in turns}]
-    return turns, 0.012 * (1 if i == 2 else 0)
+        # the drake has no feet on the ground to leave behind - he is in the air, so the whole
+        # animal pitches, head, wings, posed empties and all.
+        turns.append(('^', hip, lean))
+    else:
+        upper = ['body', 'head', 'armL', 'armR']
+        turns += [(g, hip, lean) for g in upper]
+        turns += [(g, hip, tw, 'z') for g in upper]
+        # one leg forward, one back, about the same hip and by the same amount, so the stance
+        # opens on screen without either boot leaving the hex (see the floor note above).
+        turns += [('legL', hip, st), ('legR', hip, -st)]
+    return turns, LIFT[style][i]
 
 
 # ------------------------------------------------------------- standing still (the 'i' cycle)

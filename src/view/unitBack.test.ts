@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import atlasJson from '../assets/atlas.json';
-import { awayNext, BACK_FRAMES, WALK_FRAMES } from './unitView';
+import { awayNext, BACK_FRAMES, WALK_FRAMES } from './gait';
 
 const NAMES = Object.keys(atlasJson.frames);
 /** Every troop picture the atlas carries a walk cycle for, `<troop>_<side>`. */
