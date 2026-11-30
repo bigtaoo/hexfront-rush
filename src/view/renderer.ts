@@ -19,6 +19,7 @@ import type { BurstKind, SimEvent } from '../sim/types';
 import { Camera } from './camera';
 import { DebugLayer } from './debugLayer';
 import { EffectLayer } from './effects';
+import { emitFx } from './fx';
 import { Juice, type DrawUi, type Frame, type Vis } from './frame';
 import { DecorLayer } from './decor';
 import { groundBg, GroundLayer } from './ground';
@@ -215,6 +216,7 @@ export class Renderer {
     fx.floater(k.x, k.y - 0.9, k.surge > 0 ? `+${k.total} +${k.surge}%` : '+' + k.total, k.surge > 0 ? COL.surge : COL.coin);
     // one stream, its weight told by how many coins are in it rather than by how many mines paid
     this.coinFly(k.x, k.y, Math.max(1, Math.min(COIN_MAX, Math.round(k.total / COIN_PER))));
+    emitFx('glint', k.x, k.y); // the mine that paid catches the light
   }
   needGold(x: number, y: number): void {
     const p = this.cam.view(x, y);
@@ -259,6 +261,9 @@ export class Renderer {
         break;
       case 'mapEvent':
         if (!p) break;
+        // what was under the card, now that the sim has said (offers.ts: the flip itself looks the same for all)
+        if (e.kind === 'chest' || e.kind === 'hoard') emitFx('treasure', p.x, p.y, { scale: e.kind === 'hoard' ? 1.2 : 1 });
+        else if (e.kind === 'camp' || e.kind === 'warband') emitFx('camp', p.x, p.y, { team: e.team });
         if (!mine) fx.floater(p.x, p.y - 0.6, T('ev_taken'), COL.hurt);
         else if (e.gold) {
           fx.floater(p.x, p.y - 0.6, T('ev_gold', { g: e.gold }), COL.coin);
@@ -269,7 +274,16 @@ export class Renderer {
         if (mine && p) this.coinFly(p.x, p.y, 6);
         break;
       case 'mysteryNothing':
+        if (p) emitFx('nothing', p.x, p.y);
         if (mine && p) fx.floater(p.x, p.y - 0.6, T('nothing'), '#e5e7eb');
+        break;
+      case 'mysteryWin':
+        if (p) emitFx('mysteryWin', p.x, p.y);
+        if (p && e.kind === 'barracks') emitFx('built', p.x, p.y, { team: e.team }); // and a barracks stood up
+        break;
+      case 'built':
+      case 'barracks':
+        if (p) emitFx('built', p.x, p.y, { team: e.team });
         break;
       case 'bldDown':
         this.juice.shake += mine ? 0.75 : 0.55;

@@ -1,0 +1,223 @@
+// What each effect is, as data: which pictures (tools/art/fx.py), how many, how they fly and fade.
+// fx.ts plays them. Tune here; in a dev build `hfFx('name', tile)` fires one at a tile (fx.ts head).
+//
+// UNITS. Positions, sizes and speeds are view units (one hex radius = 1); a size is the height
+// the picture is drawn at. y grows DOWN the screen, so "up" is negative y. `flat` pieces lie on the
+// board and are squashed with it (viewConst SQUASH); so is a ring spawn.
+//
+// COLOURS (art/STYLE.md: one warm lamp over painted wood). Light is lantern gold, never a cold
+// blue-white; dust is the ground's own colour ('dust', per theme, below); chips are the wood the
+// pieces are cut from; the only cool colours are a team's own ('team', 'teamLight', 'teamSpark'),
+// and only on what that team did.
+//
+// HIDDEN CARDS (DECISIONS.md, the face-down rule). Everything a flip plays before the sim says what
+// was under the card -- flipStart, flipEdge, revealLand -- is the same for every card. What differs
+// (built / nothing / treasure / camp) is played off the sim's own event, after the fact.
+
+export type FxTex =
+  | 'dot' | 'glow' | 'star' | 'streak' | 'puff0' | 'puff1' | 'puff2' | 'wisp'
+  | 'chip0' | 'chip1' | 'leaf0' | 'leaf1' | 'flake' | 'ring' | 'hexglow';
+
+type R = readonly [number, number];
+
+export interface Preset {
+  tex: readonly FxTex[];
+  layer: 'ground' | 'air' | 'glow';
+  /** How many (a range is rolled); 1 is never thinned by the quality level. */
+  n: number | R;
+  life: R;
+  /** Initial speed along `dir`; negative with `outward` flies inward. */
+  speed: R;
+  /** Heading (radians, 0 = right, -PI/2 = up) and the spread round it; default all round. */
+  dir?: number;
+  spread?: number;
+  /** Fly out from the spawn centre (with `radius`), on the board's ellipse. */
+  outward?: boolean;
+  /** Extra speed straight up. */
+  up?: R;
+  gravity?: number;
+  /** Speed lost per second (exponential). */
+  drag?: number;
+  size: R;
+  /** Size at the end of life over size at birth. */
+  grow?: number;
+  /** Peak alpha, and the shares of life it fades in over and out over. */
+  alpha?: number;
+  fadeIn?: number;
+  fade?: number;
+  colors: readonly string[];
+  /** Spin (rad/s, either way) and the starting angle. */
+  spin?: R;
+  angle?: R;
+  /** Lies on the board: squashed with it. */
+  flat?: boolean;
+  /** Spawn within this ring round the centre (on the board's ellipse); `edge`: on its rim only. */
+  radius?: R;
+  edge?: boolean;
+  offset?: readonly [number, number];
+  /** Turned along its velocity (a streak). */
+  align?: boolean;
+  delay?: R;
+  /** Sideways sway (view units), for leaves and snow. */
+  flutter?: number;
+  /** Brightness flicker rate (rad/s). */
+  twinkle?: number;
+  /** Spawn at one of these points (view units from the centre) instead: a glint on one of three
+   *  spear heads. Rolled per particle; `offset` and `radius` still apply on top. */
+  spots?: readonly (readonly [number, number])[];
+  /** The odds this piece of the effect plays at all (a camp's smoke goes up now and then). */
+  chance?: number;
+}
+
+const GOLD = ['#fde68a', '#fcd34d', '#fbbf24'];
+const LAMP = ['#fef3c7', '#fde68a'];
+const WOODC = ['#b07a43', '#8a5a2b', '#c99a5b'];
+const SMOKE = ['#a8a29e', '#d6d3d1', '#c7bfb3'];
+const EMBER = ['#fdba74', '#fb923c', '#fde047'];
+const TAU = Math.PI * 2;
+
+/** A ring of dust thrown out along the ground. */
+const dustRing = (n: number, r: number, speed: R, size: R, alpha: number, life: R): Preset => ({
+  tex: ['puff0', 'puff1', 'puff2'], layer: 'air', n, life, speed, outward: true, radius: [r, r], edge: true,
+  drag: 4.5, size, grow: 1.7, alpha, fadeIn: 0.05, fade: 0.7, colors: ['dust'], spin: [0.3, 1.2], angle: [0, TAU],
+});
+/** Splinters and grit kicked up, falling back. */
+const chips = (n: number, up: R, life: R): Preset => ({
+  tex: ['chip0', 'chip1'], layer: 'air', n, life, speed: [0.5, 1.3], up, gravity: 7.5, radius: [0, 0.35],
+  size: [0.08, 0.13], colors: WOODC, spin: [5, 12], angle: [0, TAU], fade: 0.25, fadeIn: 0.01,
+});
+
+export const FX = {
+  // ---- P1: a card flipped. The same for every card until the sim answers.
+  /** The tile lights up from its centre as the card starts to turn. */
+  flipStart: [
+    { tex: ['hexglow'], layer: 'ground', n: 1, life: [0.5, 0.5], speed: [0, 0], size: [1.95, 1.95], grow: 1.04,
+      alpha: 0.8, fadeIn: 0.25, fade: 0.6, colors: ['#fde68a'], flat: true },
+    { tex: ['dot'], layer: 'glow', n: [6, 9], life: [0.5, 0.8], speed: [0, 0.15], radius: [0.1, 0.65], up: [0.5, 1],
+      drag: 1.5, size: [0.1, 0.16], alpha: 0.9, colors: GOLD, twinkle: 20 },
+  ],
+  /** The card stands on its edge and claps over: dust off the rim, a few splinters. */
+  flipEdge: [
+    dustRing(7, 0.62, [0.35, 0.7], [0.3, 0.45], 0.55, [0.5, 0.75]),
+    chips(4, [1.4, 2.3], [0.45, 0.6]),
+  ],
+  /** A neighbouring card lands face up (the ripple out from a flip). */
+  revealLand: [dustRing(4, 0.55, [0.2, 0.4], [0.22, 0.32], 0.4, [0.4, 0.55])],
+
+  // ---- P1: what was under it (played off the sim's event)
+  /** A building stands up: a heavier dust ring, splinters, a shock ring on the ground. */
+  built: [
+    { tex: ['ring'], layer: 'ground', n: 1, life: [0.4, 0.4], speed: [0, 0], size: [1.4, 1.4], grow: 1.7, alpha: 0.45,
+      fadeIn: 0.01, fade: 0.9, colors: ['#fef3c7'], flat: true },
+    dustRing(10, 0.5, [0.8, 1.2], [0.38, 0.55], 0.6, [0.6, 0.9]),
+    chips(7, [1.8, 2.8], [0.5, 0.7]),
+  ],
+  /** The mystery card held nothing: a grey puff, sinking interest. */
+  nothing: [
+    { tex: ['puff0', 'puff1', 'puff2'], layer: 'air', n: 5, life: [0.9, 1.3], speed: [0, 0.2], radius: [0, 0.3],
+      up: [0.3, 0.55], gravity: -0.1, drag: 1.2, size: [0.4, 0.6], grow: 1.8, alpha: 0.45, fade: 0.7,
+      colors: SMOKE, spin: [0.2, 0.6], angle: [0, TAU], offset: [0, -0.2] },
+  ],
+  /** The mystery card paid: a gold pop. */
+  mysteryWin: [
+    { tex: ['glow'], layer: 'glow', n: 1, life: [0.45, 0.45], speed: [0, 0], size: [2.2, 2.2], grow: 1.3, alpha: 0.6,
+      fadeIn: 0.05, fade: 0.8, colors: ['#f59e0b'], offset: [0, -0.3] },
+    { tex: ['star'], layer: 'glow', n: 3, life: [0.5, 0.8], speed: [0, 0.3], radius: [0, 0.5], size: [0.5, 0.75],
+      spin: [1, 2.5], alpha: 0.9, fadeIn: 0.2, colors: LAMP, offset: [0, -0.35] },
+    { tex: ['dot'], layer: 'glow', n: 16, life: [0.6, 0.9], speed: [0.4, 1.1], up: [2, 3], gravity: 5.5,
+      size: [0.1, 0.17], colors: GOLD, offset: [0, -0.3] },
+  ],
+  /** A chest or a hoard taken: glints and a fountain of coin-light. */
+  treasure: [
+    { tex: ['glow'], layer: 'glow', n: 1, life: [0.4, 0.4], speed: [0, 0], size: [2.2, 2.2], grow: 1.25, alpha: 0.55,
+      fadeIn: 0.05, fade: 0.8, colors: ['#f59e0b'], offset: [0, -0.25] },
+    { tex: ['star'], layer: 'glow', n: 4, life: [0.45, 0.8], speed: [0, 0.2], radius: [0, 0.55], size: [0.45, 0.7],
+      spin: [1, 2.5], fadeIn: 0.3, colors: LAMP, offset: [0, -0.3], delay: [0, 0.25] },
+    { tex: ['dot'], layer: 'glow', n: 18, life: [0.6, 1], speed: [0.2, 0.9], up: [2.4, 3.4], gravity: 6,
+      size: [0.1, 0.18], colors: GOLD, offset: [0, -0.25], twinkle: 16 },
+  ],
+  /** A camp or a warband joins: a dust wave and the new side's sparks. */
+  camp: [
+    dustRing(12, 0.45, [1, 1.5], [0.35, 0.5], 0.55, [0.6, 0.85]),
+    { tex: ['dot'], layer: 'glow', n: 14, life: [0.5, 0.8], speed: [0.3, 1], up: [1.4, 2.2], gravity: 4,
+      size: [0.1, 0.16], colors: ['teamSpark', 'teamLight'], radius: [0, 0.4], offset: [0, -0.2] },
+  ],
+
+  // ---- P2: a troop is born. birth.ts plays these along its four beats.
+  /** Embers drawn into the barracks' door (called a few times a second while it gathers). */
+  gather: [
+    { tex: ['dot'], layer: 'glow', n: 2, life: [0.35, 0.5], speed: [-1.4, -1.1], outward: true, radius: [0.5, 0.6], edge: true,
+      size: [0.08, 0.13], alpha: 0.9, fadeIn: 0.3, fade: 0.3, colors: ['teamSpark', '#fde68a'] },
+  ],
+  /** The orb's spark trail while it is thrown (called every frame of the flight). */
+  trail: [
+    { tex: ['dot'], layer: 'glow', n: 1, life: [0.22, 0.32], speed: [0, 0.15], size: [0.11, 0.16], alpha: 0.8,
+      fadeIn: 0.01, fade: 1, grow: 0.4, colors: ['teamLight', '#fde68a'] },
+  ],
+  /** It lands: squashed dust, a team ring on the ground, sparks. `scale` makes a big one land big. */
+  land: [
+    { tex: ['ring'], layer: 'ground', n: 1, life: [0.35, 0.35], speed: [0, 0], size: [0.9, 0.9], grow: 1.6, alpha: 0.55,
+      fadeIn: 0.01, fade: 0.9, colors: ['teamLight'], flat: true },
+    dustRing(6, 0.22, [0.6, 0.9], [0.2, 0.3], 0.55, [0.4, 0.6]),
+    { tex: ['dot'], layer: 'glow', n: 7, life: [0.35, 0.55], speed: [0.3, 0.8], up: [1, 1.6], gravity: 5,
+      size: [0.09, 0.14], colors: ['teamSpark', '#fde68a'] },
+  ],
+  /** A drake lands from the air: the wind of its wings flattens a wide ring of dust. */
+  landWind: [dustRing(10, 0.3, [1.6, 2.1], [0.24, 0.34], 0.38, [0.45, 0.65])],
+
+  // ---- P3: decorations that breathe (AMBIENT below says how often)
+  campFire: [
+    { tex: ['dot'], layer: 'glow', n: [1, 2], life: [0.9, 1.4], speed: [0, 0.1], radius: [0, 0.12], up: [0.45, 0.8],
+      gravity: -0.15, size: [0.07, 0.12], colors: EMBER, offset: [0.27, -0.2], flutter: 0.05, twinkle: 14, fade: 0.6 },
+    { tex: ['glow'], layer: 'glow', n: 1, life: [0.5, 0.7], speed: [0, 0], size: [0.8, 1], alpha: 0.22, fadeIn: 0.4,
+      fade: 0.6, colors: ['#fb923c'], offset: [0.27, -0.1] },
+    { tex: ['wisp'], chance: 0.35, layer: 'air', n: 1, life: [1.6, 2.2], speed: [0, 0.05], up: [0.25, 0.4], drag: 0.4,
+      size: [0.4, 0.55], grow: 1.7, alpha: 0.28, fadeIn: 0.2, fade: 0.6, colors: SMOKE, offset: [0.27, -0.5], flutter: 0.06 },
+  ],
+  glint: [
+    { tex: ['star'], layer: 'glow', n: 1, life: [0.5, 0.7], speed: [0, 0], radius: [0, 0.22], size: [0.35, 0.5],
+      spin: [1, 2], fadeIn: 0.4, fade: 0.6, colors: LAMP, offset: [0, -0.3] },
+  ],
+  /** A warband's spear heads catch the lamp now and then (it has no fire: spears and a shield). */
+  steel: [
+    { tex: ['star'], layer: 'glow', n: 1, life: [0.45, 0.65], speed: [0, 0], size: [0.3, 0.42], spin: [1, 2],
+      fadeIn: 0.4, fade: 0.6, alpha: 0.85, colors: LAMP, spots: [[-0.2, -1], [0.07, -1.25], [0.28, -0.97]] },
+  ],
+  iceGlint: [
+    { tex: ['star'], layer: 'glow', n: 1, life: [0.5, 0.8], speed: [0, 0], radius: [0, 0.3], size: [0.25, 0.38],
+      spin: [0.5, 1.5], fadeIn: 0.4, fade: 0.6, alpha: 0.7, colors: ['#ecebe0'], offset: [0, -0.4] },
+  ],
+  leaf: [
+    { tex: ['leaf0', 'leaf1'], layer: 'air', n: 1, life: [2.2, 3], speed: [0.1, 0.25], dir: 0, spread: Math.PI,
+      gravity: 0.3, drag: 1.4, size: [0.13, 0.17], colors: ['#7a9a3a', '#a5a33f', '#c08a3a'], spin: [1, 3],
+      angle: [0, TAU], radius: [0, 0.35], offset: [0, -1], flutter: 0.12, fadeIn: 0.1, fade: 0.3 },
+  ],
+  snow: [
+    { tex: ['flake'], layer: 'air', n: 1, life: [2.5, 3.5], speed: [0.05, 0.15], gravity: 0.2, drag: 1.2,
+      size: [0.09, 0.13], colors: ['#f5f5f0'], spin: [0.5, 1.5], radius: [0, 0.5], offset: [0, -1.2], flutter: 0.1,
+      fadeIn: 0.15, fade: 0.3 },
+  ],
+  sand: [
+    { tex: ['puff0', 'puff1', 'puff2'], layer: 'air', n: 1, life: [1.4, 2], speed: [0.25, 0.45], dir: 0, spread: 0.6,
+      drag: 0.6, size: [0.35, 0.5], grow: 1.8, alpha: 0.22, fadeIn: 0.25, fade: 0.6, colors: ['dust'], flat: true,
+      spin: [0.2, 0.5], angle: [0, TAU], offset: [0, 0.15] },
+  ],
+} satisfies Record<string, readonly Preset[]>;
+
+export type FxName = keyof typeof FX;
+
+/** Decorations that breathe: which effect, how often per tile (s), and at most how many of their
+ *  particles on the board at once -- a forest map has thirty trees, and four leaves in the air
+ *  is a breeze where thirty is a storm. */
+export const AMBIENT: Record<string, { fx: FxName; every: R; max: number }> = {
+  camp: { fx: 'campFire', every: [0.3, 0.55], max: 40 },
+  chest: { fx: 'glint', every: [2, 4], max: 6 },
+  warband: { fx: 'steel', every: [2.5, 5], max: 3 },
+  ice: { fx: 'iceGlint', every: [3, 6], max: 4 },
+  leaf: { fx: 'leaf', every: [8, 16], max: 4 },
+  snow: { fx: 'snow', every: [3, 6], max: 10 },
+  sand: { fx: 'sand', every: [6, 12], max: 4 },
+};
+
+/** The ground's dust, by theme: a puff in the colour of what it came off. */
+export const DUST: Record<string, string> = { meadow: '#c9b48a', desert: '#e2c793', snow: '#eceae2' };

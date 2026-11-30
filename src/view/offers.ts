@@ -14,12 +14,20 @@ import { coin } from './bodies';
 import type { Camera } from './camera';
 import { Num } from './digits';
 import { inView, type Frame } from './frame';
+import { emitFx } from './fx';
 import { LOOK_B } from './lookB';
 import { sharedCtx, type Pen } from './pen';
 import { SQUASH } from './viewConst';
 
 /** How long a new card takes to turn face-up (s). */
 const REVEAL = 0.35;
+/** The cards a flip opens land one after another, out from the flipped tile: this much later per
+ *  hex of distance (s), and only within FLIP_RIPPLE seconds of the flip. A wave out from where the
+ *  player tapped says "this is what that did"; cards that pop up together say nothing. */
+const RIPPLE = 0.07;
+const FLIP_RIPPLE = 1.2;
+/** The flip's turn: edge-on at this age (s), where the card claps over and throws its dust. */
+const EDGE = 0.25;
 /** The symbol's scale on its tile, and where its centre and the price row sit (view units).
  *
  *  MEASURED OFF THE REFERENCE, not chosen (D97). On its build plot (D:/new/ref, IMG_3660) a hex is
@@ -268,8 +276,12 @@ export class OfferLayer {
   private last: number[] = [];
   private cards = new Map<number, CardView>();
   private frame = 0;
+  /** The local player's last flip, the centre of the ripple its new cards land in. */
+  private lastFlip: { x: number; y: number; t: number } | null = null;
+  private clock = 0;
 
   reset(): void {
+    this.lastFlip = null;
     this.flips.clear();
     this.faces.clear();
     this.reveals.clear();
@@ -281,8 +293,17 @@ export class OfferLayer {
   draw(f: Frame): void {
     const eng = f.eng, cam = f.cam;
     const Tm = eng.team[f.local]!;
+    this.clock += f.dt;
     for (const [ti, t] of this.flips) {
       const nt = t + f.dt;
+      // The same light and the same dust for every card, whatever is under it: what it was is
+      // only played once the sim says (renderer.onEvent), never guessed here (hidden cards rule).
+      const v = cam.tv[ti];
+      if (v && t === 0) {
+        emitFx('flipStart', v.x, v.y);
+        this.lastFlip = { x: v.x, y: v.y, t: this.clock };
+      }
+      if (v && t < EDGE && nt >= EDGE) emitFx('flipEdge', v.x, v.y);
       if (nt > 0.7 || eng.tiles[ti]!.bld) {
         this.flips.delete(ti);
         this.faces.delete(ti);
@@ -290,8 +311,11 @@ export class OfferLayer {
     }
     for (const [ti, t] of this.reveals) {
       const nt = t + f.dt;
-      if (nt >= REVEAL) this.reveals.delete(ti);
-      else this.reveals.set(ti, nt);
+      if (nt >= REVEAL) {
+        this.reveals.delete(ti);
+        const v = cam.tv[ti];
+        if (v && inView(f.vis, v.x, v.y)) emitFx('revealLand', v.x, v.y);
+      } else this.reveals.set(ti, nt);
     }
     const last = this.last;
     const n = ++this.frame;
@@ -300,7 +324,13 @@ export class OfferLayer {
       let oi = Tm.offers[i]!;
       const was = last[i] ?? -1;
       last[i] = oi;
-      if (oi >= 0 && was < 0) this.reveals.set(i, 0);
+      if (oi >= 0 && was < 0) {
+        // a negative start waits its turn in the ripple
+        const lf = this.lastFlip, v = cam.tv[i];
+        let wait = 0;
+        if (lf && v && this.clock - lf.t < FLIP_RIPPLE) wait = Math.min(0.5, (Math.hypot(v.x - lf.x, (v.y - lf.y) / SQUASH) / Math.sqrt(3)) * RIPPLE);
+        this.reveals.set(i, -wait);
+      }
       if (this.flips.has(i)) {
         if (oi >= 0 && !this.faces.has(i)) this.faces.set(i, oi);
         else if (oi < 0) oi = this.faces.get(i) ?? -1;
@@ -319,6 +349,9 @@ export class OfferLayer {
         sx = Math.max(0.04, Math.abs(Math.cos((Math.min(1, ft / 0.25) * Math.PI) / 2)));
         lift = Math.min(1, ft / 0.12) * 0.18;
         alpha = ft > 0.25 ? Math.max(0.25, 1 - (ft - 0.25) * 3) : 1;
+      } else if (rt !== undefined && rt < 0) {
+        sx = 0.04;
+        alpha = 0;
       } else if (rt !== undefined) {
         const k = rt / REVEAL;
         sx = Math.max(0.04, Math.sin((k * Math.PI) / 2));

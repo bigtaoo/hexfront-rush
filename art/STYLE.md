@@ -285,6 +285,41 @@ level under slight minification, which blurred the sprites as much as the stretc
   shows the next payout or troop: yellow for coin, the rarity colour on a barracks, grey once
   the barracks is full.
 
+## Effects (src/view/fx.ts, fxPresets.ts, tools/art/fx.py; since 2026-11-30)
+
+- The particles come from their own small sheet, src/assets/fx.webp (512x208, made by
+  tools/art/fx.py), not the unit atlas: the atlas has about 68 px of height left, and an effect frame is
+  a soft greyscale shape that is tinted when it is emitted. One grey puff is dust, smoke or a spark,
+  depending on the colour and the layer it goes to.
+- Three layers. ground (normal blend, under the sprites) is for what lies on the board. air (normal
+  blend, over the sprites) is for what has a body: dust, chips, leaves. glow (additive, over the
+  sprites) is for what gives off light. Light is only ever added, so it can brighten the art but never
+  muddy it.
+- Colour rules:
+  - Light is lantern gold (LAMP in fxPresets.ts). Big glows use the deeper amber #f59e0b, because a pale
+    gold added over the teal board reads as green.
+  - Dust takes the colour of the ground it rises from.
+  - Team colours appear only on what that team did: its spawn, its built camp.
+  - Nothing is cold blue-white, the same rule as the ground.
+- A flip's opening effect (flipStart) is the same for every card. The result effect plays only once the
+  sim has reported what the card was (face-down cards give no hints). An effect that differs before
+  then is a hint, and hints are not allowed.
+- Sizes are in hex radii and have to read at phone size, where a hex is about 30 px. A dot under 0.08 of
+  a hex is a single pixel there, so the smallest dots are 0.08 to 0.1.
+- Ambient effects (embers at a camp, a glint on a warband's spears) each have an interval and a cap per
+  kind (AMBIENT in fxPresets.ts), and they are only emitted for tiles in view.
+- Quality caps the total. high, low and saver (qualityRuntime.ts) scale the counts down, and saver
+  turns the ambient effects off.
+- Offsets are measured against the art, not guessed:
+  - The camp's fire sits +0.27 hex right of the centre, and its embers rise from there, not from the
+    tent's apex.
+  - The warband has no fire, only spears and a shield, so it gets a glint that lands on one of its three
+    spear heads (`spots`) instead of embers.
+  - Measure on a magnified view before writing a number down: render the stage, then drawImage the
+    canvas (resolution 2) onto an overlay canvas and read the position off that.
+- To check one by eye, run `hfFx('name', tile)` in a dev build's console. It fires any preset at a
+  tile; `hfFx()` lists the presets and `hfFx.count` is the live particle count.
+
 ## Interface art (art/ui/, public/ui/)
 The page chrome is carved wood, the same toy box as the board, so the menus, the pop-ups and
 the in-match HUD read as one set:

@@ -1,4 +1,5 @@
 import type { Application, Renderer } from 'pixi.js';
+import { setFxLevel } from './fx';
 import { FrameClock } from './frameClock';
 import { canvasDensity, FrameGate, FrameGovernor, frameResolution, LEVELS, refreshCap, targetFps, type LevelRange, type LevelSettings } from './quality';
 
@@ -111,5 +112,7 @@ export class QualityRuntime {
     const res = frameResolution(this.sharp(), this.settings, this.maxResolution);
     const r = this.app.renderer;
     if (r.resolution !== res) r.resize(this.app.screen.width, this.app.screen.height, res);
+    // the particle budget follows the level: a phone that stepped down sheds its embers first
+    setFxLevel(this.settings.name);
   }
 }

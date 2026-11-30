@@ -5066,3 +5066,42 @@ D135 查"兵卡住"的时候，最难的一步不是修，而是**复现**：玩
 `src/app/recorder.test.ts`（12 条）：边打边录的一局经过 JSON 再放，逐帧哈希一致；probe 不改哈希；往前往后
 跳帧落在和直接放一样的状态；篡改一个检查点能报出是哪一帧；离开/隐藏的保存、sink 失败、存储裁剪、版本提示。
 `server/replayDisk.test.ts`：磁盘落盘、裁剪、按新旧排序、路由和非法名字。
+
+## D137 粒子特效：翻牌、出兵、装饰品周围（2026-11-30，只改画面，引擎不动）
+
+### 1. 为什么
+
+棋盘上的动静只有平面色点（effects.ts 的 Graphics 圆）和飘字，翻一张牌、出一个兵、营地里的篝火都没有
+"东西在发生"的感觉。要加的是**带形状的**东西——尘土、火星、闪光、烟——而且要多，所以不能再用每帧重画的
+Graphics。
+
+### 2. 怎么做、怎么放
+
+- 图：`tools/art/fx.py` 画一张 512x208 的灰度小图集 `src/assets/fx.webp`（puff、dot、star、glow、ring、
+  chip、wisp、leaf……），发射时再染色。一张灰的烟团，染成沙色是尘土，染成金色加到亮层就是光。不进单位图集——
+  那边纵向只剩 68 px。
+- 放：`src/view/fx.ts` 是 Pixi 8 的 Particle，三个 ParticleContainer（ground 正常混合在兵下面；air 正常混合在
+  兵上面；glow 加法混合在兵上面），每层一次 draw call。行为全是数据，写在 `src/view/fxPresets.ts`。
+  谁都能 `emitFx(name, x, y, opts)`，不用把引用穿过 renderer。全是画面，随便用 Math.random，碰不到 sim。
+- 质量档：high / low / saver 限总数并按比例减量，saver 不放常驻特效（qualityRuntime.ts → setFxLevel）。
+
+### 3. 放在哪
+
+- 翻牌（offers.ts）：翻开那一刻的光和尘（flipStart、flipEdge、revealLand）**每张牌一模一样**，直到 sim 报出
+  结果才放结果特效：建成 built、神秘牌落空 nothing、神秘牌中了 mysteryWin、宝箱/宝库 treasure、
+  营地/战团加入 camp（带队色）；神秘牌开出兵营时 mysteryWin 之后再放一次 built。这些都在 renderer.onEvent 里接 sim 事件。翻开前有差别就是在给暗牌提示，这条不许。
+- 出兵（birth.ts）：兵营门口聚光 gather、飞出去的拖尾 trail、落地的尘环和队色环 land，飞龙落地多一圈风 landWind。
+- 常驻（AMBIENT）：营地篝火的火星和烟（从火堆的位置冒，不是帐篷尖）、战团的矛尖偶尔一闪（它没有火，
+  只有矛和盾，所以 `spots` 让闪光落在三个矛尖之一）、宝箱闪光、冰晶闪光、树叶、雪、沙。每种有间隔和上限，
+  只给视野里的格子放。
+- 金矿收钱时，付钱最多的那座矿闪一下（renderer.ts flushIncome）。
+
+### 4. 颜色和尺寸
+
+光是灯笼金；大光晕用更深的琥珀 #f59e0b，因为浅金加在青色棋盘上看起来发绿。尘土跟地面同色。队色只出现在
+那一方做的事上。没有冷白蓝。尺寸以格半径计，手机上一格约 30 px，小于 0.08 格的点就只剩一个像素，所以最小
+的点给到 0.08～0.1。规则同时写进了 art/STYLE.md 的 Effects 一节。
+
+### 5. 没做的
+
+战斗特效（命中、阵亡、建筑倒塌、弹道拖尾）是下一步，那些现在还走 effects.ts 的平面点。

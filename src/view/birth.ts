@@ -21,6 +21,7 @@ import { TICK_RATE, ticks } from '../sim/fixed';
 import { UNITS } from '../sim/rules';
 import type { Building, Unit } from '../sim/types';
 import type { Frame } from './frame';
+import { emitFx } from './fx';
 import { type Live, liveGraphics } from './pen';
 import { COL, type Pt, teamSpark } from './viewConst';
 
@@ -150,6 +151,8 @@ export class BirthFx {
     r += (0.3 - r) * near;
     a += (1 - a) * near;
     this.glow(0, v.x, v.y, r, a * (0.92 + 0.08 * Math.sin(f.time * Math.PI * 3.2)));
+    // embers drawn in at the door, faster as the troop comes on
+    if (Math.random() < f.dt * (4 + 14 * k)) emitFx('gather', v.x, v.y - DOOR_H, { team: b.team });
   }
 
   /** Draws the birth of `u`, `age` seconds old, whose sim position this frame is `p`, out of the
@@ -169,6 +172,7 @@ export class BirthFx {
       if (this.live.size >= MAX_LIVE) {
         this.shown.add(u.id);
         this.land?.(p.x, p.y, u.team);
+        landFx(u, p);
         return age;
       }
       b = this.born(u, p, door);
@@ -189,6 +193,7 @@ export class BirthFx {
       if (!b.landed) {
         b.landed = true;
         this.land?.(p.x, p.y, u.team);
+        landFx(u, p);
       }
       // the light opens and goes; the piece inside it is drawn by unitView
       const o = 1 - st.t;
@@ -215,6 +220,8 @@ export class BirthFx {
     this.glow(1, x, y, 0.3 * g, Math.min(1, st.t * 6));
     pen.circle(x, y, 0.2 * g, null, teamSpark(u.team), 0.07);
     pen.circle(x, y, 0.1 * g, COL.coin);
+    // sparks shed along the flight (the drawn trail above is the orb's smear; these drift and die)
+    if (Math.random() < 0.6) emitFx('trail', x, y, { team: u.team });
     return -1;
   }
 
@@ -267,6 +274,15 @@ export class BirthFx {
     s.width = s.height = r * 4;
     s.alpha = Math.max(0, Math.min(1, a));
   }
+}
+
+/** The dust, ring and sparks of a troop reaching the board: a colossus lands harder than a militia
+ *  (scaled by its footprint), and the drake, which comes down on its wings, flattens a wider ring. */
+function landFx(u: Unit, p: Pt): void {
+  const size = UNITS[u.type].size / 1000;
+  const scale = Math.max(0.85, Math.min(1.9, 0.85 + (size - 300 / 1000) * 3.6));
+  emitFx('land', p.x, p.y, { team: u.team, scale });
+  if (u.type === 'drake') emitFx('landWind', p.x, p.y);
 }
 
 /** Seconds since a unit was born, as the view counts them. */

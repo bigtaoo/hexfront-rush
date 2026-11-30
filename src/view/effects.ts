@@ -8,6 +8,7 @@ import { TEAM_BLUE } from '../sim/rules';
 import type { Camera } from './camera';
 import { inView, type Frame } from './frame';
 import { Num, NUM_TEXT } from './digits';
+import { FxLayer } from './fx';
 import { label, liveGraphics, setLabel } from './pen';
 import { COL } from './viewConst';
 
@@ -85,10 +86,12 @@ export class EffectLayer {
   private rings: Ring[] = [];
   private floaters: Floater[] = [];
   private marker: { x: number; y: number; t: number } | null = null;
+  /** The picture particles (fx.ts): dust, light, smoke, leaves. */
+  readonly pics = new FxLayer();
 
   constructor() {
-    this.root.addChild(this.fx.g, this.labels);
-    this.under.addChild(this.mark.g);
+    this.root.addChild(this.pics.air, this.fx.g, this.pics.glow, this.labels);
+    this.under.addChild(this.pics.ground, this.mark.g);
   }
 
   reset(): void {
@@ -99,6 +102,7 @@ export class EffectLayer {
     this.marker = null;
     this.mark.p.clear();
     this.fx.p.clear();
+    this.pics.reset();
   }
 
   burst(x: number, y: number, color: string, n: number): void {
@@ -133,6 +137,7 @@ export class EffectLayer {
       mp.hex(m.x, m.y, 0.55 + (1 - m.t) * 0.2, null, '#ffffff', 0.08);
       mp.a = 1;
     }
+    this.pics.update(f);
     const p = this.fx.p.clear();
     this.projectiles(f.eng, f.cam, f.alpha, f);
     for (const e of this.parts) {
@@ -212,6 +217,7 @@ export class EffectLayer {
 
   destroy(): void {
     this.reset();
+    this.pics.destroy();
     this.root.destroy({ children: true });
     this.under.destroy({ children: true });
   }
