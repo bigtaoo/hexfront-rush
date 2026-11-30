@@ -77,7 +77,15 @@ function run(seed: number): Case[] {
   return out;
 }
 
-const n = Number(process.argv[2] ?? 20);
+const arg = process.argv[2] ?? '20';
+const n = Number(arg);
+// A mistyped count must not read as a clean run: NaN would make the seed loop skip every match
+// and the summary below print zero of everything, which is exactly the answer this script exists
+// to give honestly.
+if (!Number.isInteger(n) || n < 1) {
+  console.error(`stuck: want a whole number of seeds, got "${arg}". Try: npm run stuck -- 40`);
+  process.exit(2);
+}
 const all: Case[] = [];
 for (let s = 1; s <= n; s++) all.push(...run(s));
 

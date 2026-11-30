@@ -190,12 +190,27 @@ function separate(e: Engine): void {
   }
 }
 
+/** Shove a unit by (dx, dy), but never onto a rock or off the grid. A diagonal push that is
+ *  refused is retried one axis at a time, exactly as walk() does: against a rock face the summed
+ *  push points into the rock, yet its component along the face is perfectly legal and is what
+ *  drains the crowd apart. Refusing the whole vector left the troops pressed against a wall
+ *  interpenetrated until the crowd thinned. */
 function nudge(e: Engine, u: Unit, dx: number, dy: number): void {
-  const t = e.tileAt(u.x + dx, u.y + dy);
-  if (t && !t.obst) {
+  if (standable(e, u.x + dx, u.y + dy)) {
     u.x += dx;
     u.y += dy;
+    return;
   }
+  if (!dx || !dy) return;
+  if (standable(e, u.x + dx, u.y)) u.x += dx;
+  else if (standable(e, u.x, u.y + dy)) u.y += dy;
+}
+
+/** Somewhere a push may end: on the map, and not inside an obstacle. Stricter than blocked(),
+ *  which lets walking leave the grid — being crowded off the edge is nobody’s decision. */
+function standable(e: Engine, x: number, y: number): boolean {
+  const t = e.tileAt(x, y);
+  return !!t && !t.obst;
 }
 
 /** Is (x, y) inside a rock, a tree or a cactus? Off the map counts as open, exactly as walking
