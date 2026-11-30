@@ -244,10 +244,12 @@ export class Renderer {
           if (col) fx.burst(p.x, p.y, col(e.team ?? TEAM_BLUE), e.n ?? 8);
         }
         break;
+      // a splash and a landing are both at the shot's end, aimDy over the target; camera.lift keeps
+      // them there (and together) on the red side as well (D139)
       case 'ring': // a splash: the ring ends as wide as what it reached
-        if (p) emitFx(e.kind === 'fire' ? 'splashFire' : 'splash', p.x, p.y, { scale: (e.r ?? 0) / FP / 0.5 });
+        if (p) emitFx(e.kind === 'fire' ? 'splashFire' : 'splash', p.x, p.y + this.cam.lift(PROJ.aimDy), { scale: (e.r ?? 0) / FP / 0.5 });
         break;
-      case 'hit': // it lands aimDy over the target (camera.lift: above the body on either side)
+      case 'hit':
         if (p) emitFx(HIT_FX[e.kind ?? ''] ?? 'hitSpark', p.x, p.y + this.cam.lift(PROJ.aimDy));
         break;
       case 'melee':

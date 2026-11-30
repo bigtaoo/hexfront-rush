@@ -133,6 +133,8 @@ export class EffectLayer {
     this.mark.p.clear();
     this.fx.p.clear();
     this.pics.reset();
+    // where each shot was last drawn is in the old view: a seat change would trail it across the board
+    this.seen = new WeakMap();
   }
 
   burst(x: number, y: number, color: string, n: number): void {

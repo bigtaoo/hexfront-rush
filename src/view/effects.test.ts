@@ -38,8 +38,25 @@ describe('how high a projectile flies (D139)', () => {
     ({ x, y: 0, px, py: 0, tx: 1000, ty: 0, speed: 100, life }) as unknown as Projectile;
 
   it('leaves at launchDy and arrives at aimDy', () => {
-    expect(flightHeight(at(PROJ.life, 0, 0), 0)).toBe(PROJ.launchDy);
+    // the first state drawn: fired and moved one step in the same tick (updateProjectiles runs
+    // after whatever shot it), so life is already one down and px is still the launch point
+    expect(flightHeight(at(PROJ.life - 1, 100, 0), 0)).toBe(PROJ.launchDy);
+    expect(flightHeight(at(PROJ.life - 1, 100, 0), 1)).toBeCloseTo(PROJ.launchDy + (PROJ.aimDy - PROJ.launchDy) * 0.1, 10);
     expect(flightHeight(at(PROJ.life - 10, 1000, 900), 1)).toBe(PROJ.aimDy);
+  });
+
+  it('only comes down while it homes on a target walking away', () => {
+    // the target backs off by a troop's step each tick; a shot is far faster than any troop (the
+    // fastest walks 1 tile/s, about 1.7 hex radii, the slowest shot flies 10 radii/s), so the share
+    // flown still grows and the height falls
+    const step = 20; // over the fastest troop's step against the slowest shot's 100
+    let last = Infinity;
+    for (let k = 1; k <= 9; k++) {
+      const pr = { x: k * 100, y: 0, px: (k - 1) * 100, py: 0, tx: 1000 + k * step, ty: 0, speed: 100, life: PROJ.life - k } as unknown as Projectile;
+      const h = flightHeight(pr, 1);
+      expect(h).toBeLessThan(last);
+      last = h;
+    }
   });
 
   it('is half way between them half way there, between two ticks too', () => {
