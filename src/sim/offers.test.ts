@@ -2,13 +2,13 @@
 // team has flipped. Every flip opens the tiles around it, a mystery that gave nothing included.
 
 import { describe, expect, it } from 'vitest';
-import { recomputeOffers } from './claims';
+import { pushBack, recomputeOffers } from './claims';
 import { claimTile, damage } from './combat';
 import { tryBuy } from './economy';
 import { Engine } from './engine';
 import { NTILES } from './hex';
 import { baseTile } from './map';
-import { OF_MINE, OF_MYST, TEAM_BLUE, TEAM_NONE, TEAM_RED, UNITS } from './rules';
+import { OF_MINE, OF_MYST, PUSH_REACH_MAX, pushReach, SIEGE, TEAM_BLUE, TEAM_NONE, TEAM_RED, UNITS } from './rules';
 
 const fresh = () => new Engine({ seed: 31, aiBlue: false, aiRed: false });
 /** Tiles with a card for `team`. */
@@ -219,5 +219,77 @@ describe('cards', () => {
     expect(e.tiles[far]!.owner).toBe(TEAM_RED);
     expect(B.offers[far]).toBe(-1);
     expect(R.open[far]).toBe(1);
+  });
+});
+
+describe('how far the push-back reaches (D134)', () => {
+  /** A straight run s -> a -> b of bare ground, b two hexes from s (not one of its neighbours). */
+  function chain(e: Engine): { s: number; a: number; b: number } {
+    const bare = (i: number) => !e.tiles[i]!.obst && !e.tiles[i]!.bld && e.tiles[i]!.owner === TEAM_NONE;
+    for (const t of e.tiles) {
+      if (!bare(t.i)) continue;
+      for (const a of t.nb) {
+        if (!bare(a)) continue;
+        for (const b of e.tiles[a]!.nb) {
+          if (b === t.i || t.nb.includes(b) || !bare(b)) continue;
+          // straight: a is the only hex s and b both touch (a bent run has a second one)
+          if (t.nb.filter((n) => e.tiles[b]!.nb.includes(n)).length === 1) return { s: t.i, a, b };
+        }
+      }
+    }
+    throw new Error('no bare run of three');
+  }
+
+  it('is one hex, a hex more per siege step, and no more than PUSH_REACH_MAX', () => {
+    expect(pushReach(0)).toBe(1);
+    expect(pushReach(SIEGE.after - 1)).toBe(1);
+    expect(pushReach(SIEGE.after)).toBe(2);
+    expect(pushReach(SIEGE.after + SIEGE.every)).toBe(3);
+    expect(pushReach(SIEGE.after + 50 * SIEGE.every)).toBe(PUSH_REACH_MAX);
+  });
+
+  it('clears the enemy claim that deep and not one hex further', () => {
+    for (const reach of [1, 2]) {
+      const e = fresh();
+      const { s, a, b } = chain(e);
+      e.tiles[a]!.owner = TEAM_RED;
+      e.tiles[b]!.owner = TEAM_RED;
+      pushBack(e, TEAM_BLUE, s, reach);
+      expect(e.tiles[a]!.owner).toBe(TEAM_NONE);
+      expect(e.tiles[b]!.owner).toBe(reach >= 2 ? TEAM_NONE : TEAM_RED);
+    }
+  });
+
+  it('runs only through the enemy ground it has cleared: a rock or a building stops it', () => {
+    for (const block of ['rock', 'building'] as const) {
+      const e = fresh();
+      const { s, a, b } = chain(e);
+      if (block === 'rock') e.tiles[a]!.obst = 'rock';
+      else e.addBuilding(TEAM_RED, 'tower', a, null);
+      // a and b are the only red ground on the board, so b's only way in from s is through a. (A
+      // new building claims the ring round it, and red's castle its own: left red, either could
+      // carry the push round a.)
+      for (const t of e.tiles) t.owner = t.owner === TEAM_RED ? TEAM_NONE : t.owner;
+      e.tiles[a]!.owner = TEAM_RED;
+      e.tiles[b]!.owner = TEAM_RED;
+      pushBack(e, TEAM_BLUE, s, PUSH_REACH_MAX);
+      expect(e.tiles[a]!.owner, block).toBe(TEAM_RED);
+      expect(e.tiles[b]!.owner, block).toBe(TEAM_RED);
+    }
+  });
+
+  it("puts the cards back on the ground it clears, for both sides", () => {
+    const e = fresh();
+    const B = e.team[TEAM_BLUE]!;
+    const { ti } = frontier(e, TEAM_BLUE);
+    // a red troop has stood on blue's frontier card: red ground, no blue card
+    claimTile(e, TEAM_RED, e.tiles[ti]!);
+    expect(B.offers[ti]).toBe(-1);
+    // pushed back from the blue tile beside it, the card is there again -- pushBack rechecks the
+    // cards itself, with no recomputeOffers after it
+    const from = e.tiles[ti]!.nb.find((n) => B.open[n])!;
+    pushBack(e, TEAM_BLUE, from, 1);
+    expect(e.tiles[ti]!.owner).toBe(TEAM_NONE);
+    expect(B.offers[ti]).toBeGreaterThanOrEqual(0);
   });
 });

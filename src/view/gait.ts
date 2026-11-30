@@ -21,9 +21,11 @@ export const STRIKE_FRAMES = 6;
  *  They are not evenly spaced, and that is most of what this table is for. The two that matter
  *  are the cock (`_a2`, 65ms) and the HIT (`_a3`, 65ms) - anticipation and impact are the two
  *  poses an eye actually reads a blow from, and a frame that is gone in 40ms is not read at all.
- *  The hit starts at 0.11s, which is where the sim's own blow lands (LUNGE_TICKS at TICK_RATE is
- *  0.167s, and lungeK peaks at three tenths of the way through whatever it is given), so the
- *  frame where the weapon arrives is the frame where the other piece flashes.
+ *  The hit starts at 0.11s, just behind the body: a six-frame piece's shove is lungeK over
+ *  STRIKE_S (unitView, guardView), which peaks three tenths in, at 0.099s - the weight goes in,
+ *  then the weapon lands. The sim's blow itself lands on the strike's FIRST tick (troops.ts deals
+ *  the damage and starts the lunge together), so the piece struck flashes from 0s for HIT_FLASH
+ *  (0.133s): the hit frame comes up in the last of that flash, not at its peak.
  *
  *  Long enough that the whole thing is 0.33s and not 0.167s. The old four frames were crammed
  *  into the sim's lunge window at 24fps, which is faster than the walk this same troop plays at
