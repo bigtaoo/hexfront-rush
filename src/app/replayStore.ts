@@ -53,7 +53,11 @@ const newestFirst = (a: { at: number; id: string }, b: { at: number; id: string 
 /** For tests and for a page without IndexedDB. */
 export class MemoryStore implements RecordStore {
   readonly recs = new Map<string, ReplayRecord>();
-  constructor(private readonly keep = KEEP) {}
+  private readonly keep: number;
+  // a plain field, not a parameter property: `npm run replay` runs under node's type stripping
+  constructor(keep = KEEP) {
+    this.keep = keep;
+  }
   async put(r: ReplayRecord): Promise<void> {
     this.recs.set(r.id, r);
     const old = [...this.recs.values()].sort(newestFirst).slice(this.keep);

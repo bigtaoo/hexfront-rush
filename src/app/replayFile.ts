@@ -5,6 +5,7 @@
 import type { Replay } from '../sim/replay';
 import { ENGINE_VERSION } from '../sim/rules';
 import { parseReplay } from '../sim/replayShape';
+import type { ReplayRecord } from './replayStore';
 
 /** The replay in a parsed JSON value: a bare replay, or a shelf document holding one. */
 export function replayFromJson(x: unknown): Replay | null {
@@ -14,16 +15,30 @@ export function replayFromJson(x: unknown): Replay | null {
   return null;
 }
 
-/** The replay in a dropped file (.json, or gzipped .json.gz), null when it holds none. */
-export async function readReplayFile(file: Blob & { name: string }): Promise<Replay | null> {
+/** The record a parsed JSON value is (the recorder's, as exported or on disk), with `rep` (its
+ *  replay, already checked) in place; undefined for a bare replay or a shelf document. Watching
+ *  one keeps it, so the bar's export writes back the same record, label and all. */
+export function recordOf(x: unknown, rep: Replay): ReplayRecord | undefined {
+  const d = x as Partial<ReplayRecord> | null;
+  if (!d || typeof d !== 'object' || d.kind !== 'hexfront-replay' || typeof d.id !== 'string') return undefined;
+  return { ...(d as ReplayRecord), replay: rep };
+}
+
+/** A dropped file's JSON (.json, or gzipped .json.gz), null when it is not JSON. */
+export async function readJsonFile(file: Blob & { name: string }): Promise<unknown> {
   try {
     const text = file.name.endsWith('.gz')
       ? await new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).text()
       : await file.text();
-    return replayFromJson(JSON.parse(text));
+    return JSON.parse(text) as unknown;
   } catch {
     return null;
   }
+}
+
+/** The replay in a dropped file (.json, or gzipped .json.gz), null when it holds none. */
+export async function readReplayFile(file: Blob & { name: string }): Promise<Replay | null> {
+  return replayFromJson(await readJsonFile(file));
 }
 
 /** Why a replay of another engine version is not played, and how to watch it anyway (the replay

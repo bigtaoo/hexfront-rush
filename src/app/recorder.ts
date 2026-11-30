@@ -5,7 +5,7 @@
 // command with its tick, checkpoint hashes), labelled (replayStore.ts ReplayRecord).
 //
 // It goes to the sinks: this browser's store (the last KEEP matches, replayStore.ts) and, on the
-// dev server, its disk (data/local-replays, scripts/replayDisk.mjs), where `npm run replay` and
+// dev server, its disk (data/local-replays, server/replayDisk.ts), where `npm run replay` and
 // whoever debugs read it. A match is saved when it ends (won, lost, drawn), when it is left (quit),
 // and while the page is hidden mid-match (a tab closed never reaches the end), at most once per
 // HIDDEN_TICKS of play; each save of one match replaces the last under the same id.

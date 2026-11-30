@@ -120,7 +120,7 @@ export async function boot(platform: Platform): Promise<void> {
   window.Hexfront = {
     game,
     replay: () => game.lastReplay,
-    watch: (x: unknown) => rec.watch(parse(x)),
+    watch: (x: unknown) => rec.watchJson(typeof x === 'string' ? (JSON.parse(x) as unknown) : x, 'Hexfront.watch'),
     check: (x: unknown) => checkReplay(parse(x)),
     runReplay,
     /** The recordings kept in this browser, newest first; record(id) one of them in full. */

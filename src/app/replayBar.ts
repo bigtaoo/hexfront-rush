@@ -23,7 +23,7 @@ import type { Replay } from '../sim/replay';
 import { ENGINE_VERSION, UNITS } from '../sim/rules';
 import { unitPlan } from '../sim/unitDebug';
 import type { Game } from './game';
-import { readReplayFile, replayFromJson, versionNote } from './replayFile';
+import { readJsonFile, recordOf, replayFromJson, versionNote } from './replayFile';
 import { downloadRecord, idbStore, type RecordMeta, type RecordStore, type ReplayRecord } from './replayStore';
 import { BAR_SPEEDS, type Overlay, WatchCtl } from './watchCtl';
 
@@ -47,6 +47,9 @@ export interface Recordings {
   store: RecordStore | null;
   /** Watches a replay, or says why not; `rec`, the record it came in, is what the bar exports. */
   watch(rep: Replay, rec?: ReplayRecord): boolean;
+  /** Watches what a parsed JSON value holds (a record, a bare replay, a shelf document), keeping
+   *  the record when it is one; `from` names it in the notice when it holds no replay. */
+  watchJson(x: unknown, from: string): boolean;
   notice(text: string, ms?: number): void;
 }
 
@@ -85,7 +88,15 @@ export function wireRecordings(g: Game, local: boolean, dev: boolean): Recording
     ctl.sync();
     return true;
   };
-  const out: Recordings = { ctl, store, watch, notice };
+  const watchJson = (x: unknown, from: string): boolean => {
+    const rep = replayFromJson(x);
+    if (!rep) {
+      notice(`${from} holds no replay`);
+      return false;
+    }
+    return watch(rep, recordOf(x, rep));
+  };
+  const out: Recordings = { ctl, store, watch, watchJson, notice };
   if (!local) return out;
 
   const bar = new Bar(g, ctl, known);
@@ -100,17 +111,14 @@ export function wireRecordings(g: Game, local: boolean, dev: boolean): Recording
     e.preventDefault();
     const file = e.dataTransfer?.files[0];
     if (!file) return;
-    void readReplayFile(file).then((r) => {
-      if (!r) notice(`${file.name} holds no replay`);
-      else watch(r);
-    });
+    void readJsonFile(file).then((j) => watchJson(j, file.name));
   });
   void fromUrl(out, dev);
   return out;
 }
 
-/** The record or file `?replay=` names. */
-async function loadNamed(store: RecordStore | null, name: string, dev: boolean): Promise<Replay | ReplayRecord | null> {
+/** The record or file `?replay=` names, as JSON (replayFromJson reads it). */
+async function loadNamed(store: RecordStore | null, name: string, dev: boolean): Promise<unknown> {
   if (name === 'last') {
     const [mine] = (await store?.list().catch(() => [])) ?? [];
     if (mine) return store!.get(mine.id);
@@ -124,22 +132,21 @@ async function loadNamed(store: RecordStore | null, name: string, dev: boolean):
   const url = /[/:]/.test(name) ? name : dev ? `${DISK}/${encodeURIComponent(name)}` : '';
   if (!url) return null;
   const res = await fetch(url);
-  return res.ok ? replayFromJson(await res.json()) : null;
+  return res.ok ? ((await res.json()) as unknown) : null;
 }
 
 async function fromUrl(R: Recordings, dev: boolean): Promise<void> {
   const q = new URLSearchParams(location.search);
   const name = q.get('replay');
   if (!name) return;
-  let got: Replay | ReplayRecord | null = null;
+  let got: unknown = null;
   try {
     got = await loadNamed(R.store, name, dev);
   } catch (err) {
     console.warn('[hexfront] ?replay', err);
   }
-  const rep = got && 'kind' in got ? got.replay : got;
-  if (!rep) return R.notice(`?replay=${name}: no such recording`);
-  if (!R.watch(rep, got && 'kind' in got ? got : undefined)) return;
+  if (!got) return R.notice(`?replay=${name}: no such recording`);
+  if (!R.watchJson(got, `?replay=${name}`)) return;
   const ov = q.get('overlay');
   if (ov === 'all' || ov === 'off' || ov === 'sel') R.ctl.overlay = ov;
   const tick = parseInt(q.get('tick') ?? '', 10);
@@ -156,6 +163,9 @@ function wireList(g: Game, R: Recordings, dev: boolean): void {
   btn.title = 'Recorded matches (local hosts only)';
   const panel = el('div', `${BOX}left:8px;bottom:40px;max-height:70vh;overflow:auto;padding:8px;display:none;min-width:340px;`);
   document.body.append(btn, panel);
+  /** A row's action, its failure said on screen (the store or the dev server gone meanwhile). */
+  const act = (what: string, fn: () => Promise<unknown>) => (): void =>
+    void fn().catch((err: unknown) => R.notice(`${what}: ${err instanceof Error ? err.message : String(err)}`));
   const row = (label: string, meta: string, open: () => void, exp: () => void): HTMLDivElement => {
     const r = el('div', 'display:flex;gap:6px;align-items:center;padding:2px 0;border-bottom:1px solid #1e293b;');
     r.append(el('span', 'flex:1;white-space:nowrap;', label), el('span', 'color:#94a3b8;', meta));
@@ -176,9 +186,18 @@ function wireList(g: Game, R: Recordings, dev: boolean): void {
     if (!mine.length) panel.append(el('div', 'color:#64748b;', 'none yet: play a match'));
     for (const m of mine) {
       const meta = `${m.mode} ${m.end} ${clock(m.ticks)}${m.v !== ENGINE_VERSION ? ` v${m.v}!` : ''}`;
-      const get = async (): Promise<ReplayRecord | null> => R.store!.get(m.id);
+      const get = async (): Promise<ReplayRecord> => {
+        const r = await R.store!.get(m.id);
+        if (!r) throw new Error('no longer in this browser');
+        return r;
+      };
       panel.append(
-        row(`${m.id.slice(4, 13)} ${m.label}`, meta, () => void get().then((r) => r && R.watch(r.replay, r)), () => void get().then((r) => r && downloadRecord(r))),
+        row(
+          `${m.id.slice(4, 13)} ${m.label}`,
+          meta,
+          act(m.id, async () => R.watchJson(await get(), m.id)),
+          act(m.id, async () => downloadRecord(await get())),
+        ),
       );
     }
     if (!dev) return;
@@ -191,10 +210,10 @@ function wireList(g: Game, R: Recordings, dev: boolean): void {
           row(
             f.name.replace(/\.json$/, ''),
             `${Math.ceil(f.size / 1024)} kB`,
-            () => void fetch(url).then((r) => r.json()).then((j) => {
-              const rep = replayFromJson(j);
-              if (rep) R.watch(rep, (j as ReplayRecord).kind === 'hexfront-replay' ? (j as ReplayRecord) : undefined);
-              else R.notice(`${f.name} holds no replay`);
+            act(f.name, async () => {
+              const res = await fetch(url);
+              if (!res.ok) throw new Error(`disk ${res.status}`);
+              R.watchJson(await res.json(), f.name);
             }),
             () => window.open(url, '_blank'),
           ),
@@ -241,6 +260,7 @@ class Bar {
       x.title = title;
       x.onclick = (e) => {
         e.stopPropagation();
+        x.blur(); // else Space, the pause key, would press it again
         fn();
       };
       return x;
@@ -248,6 +268,7 @@ class Bar {
     const s = TICK_RATE;
     this.play.onclick = (e) => {
       e.stopPropagation();
+      this.play.blur();
       ctl.setPaused(!ctl.paused);
     };
     for (const v of BAR_SPEEDS) this.speed.append(new Option(`${v}×`, String(v)));
@@ -299,15 +320,23 @@ class Bar {
       const p = g.renderer.screenToWorld(sx, sy), q = g.renderer.screenToWorld(sx + 30, sy);
       ctl.pick(p.x, p.y, Math.abs(q.x - p.x));
     });
-    window.addEventListener('keydown', (e) => {
-      if (!ctl.active || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
-      const n = e.shiftKey ? s : 1;
-      if (e.key === ' ') ctl.setPaused(!ctl.paused);
-      else if (e.key === '.' || e.key === '>') ctl.step(n);
-      else if (e.key === ',' || e.key === '<') ctl.step(-n);
-      else return;
-      e.preventDefault();
-    });
+    // Captured, and kept from going on: controls.ts listens on window too, and its Space toggles
+    // the overview (canLook holds while watching), so one press would pause and swing the camera.
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        if (!ctl.active || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+        const n = e.shiftKey ? s : 1;
+        if (e.key === ' ') {
+          if (!e.repeat) ctl.setPaused(!ctl.paused);
+        } else if (e.key === '.' || e.key === '>') ctl.step(n);
+        else if (e.key === ',' || e.key === '<') ctl.step(-n);
+        else return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      },
+      true,
+    );
   }
 
   private export(): void {

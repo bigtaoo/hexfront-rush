@@ -81,7 +81,11 @@ export class WatchCtl {
   private ticked(e: Engine): void {
     if (!this.active || !this.cursor || this.g.watching !== this.rep) return;
     this.cursor.note(e);
-    if (this.seekTo < 0 || this.seekTo - e.tick <= STAND_WIN + 30) this.stand.see(e);
+    // a long seek feeds only its last stretch: StandWatch and the trail start afresh at the gap
+    if (this.seekTo < 0 || this.seekTo - e.tick <= STAND_WIN + 30) {
+      this.stand.see(e);
+      this.g.renderer.debug.noteTick(e);
+    }
   }
 
   stuckFor(id: number): number {

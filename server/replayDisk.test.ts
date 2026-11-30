@@ -1,7 +1,7 @@
 // The dev server's shelf for the game's own recordings (replayDisk.ts): what it takes, where it
 // writes, pruning, listing newest first, and the routes the game and `npm run replay` use.
 
-import { mkdtempSync, readdirSync, rmSync, utimesSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
@@ -71,5 +71,16 @@ describe('the recordings on disk', () => {
     expect(await call(h, 'GET', '/nope')).toMatchObject({ code: 404 });
     expect(await call(h, 'GET', '/..%2Fsecret')).toMatchObject({ code: 400 });
     expect(await call(h, 'DELETE', '/m1')).toMatchObject({ next: true });
+  });
+
+  it('a name that does not decode, or a disk that refuses the write, is an answer, not a crash', async () => {
+    const d = tmp();
+    expect(await call(diskHandler(d), 'GET', '/%E0%A4%A')).toMatchObject({ code: 400 });
+    // the folder's path is a file: mkdir throws inside the request's 'end' callback
+    const blocked = join(d, 'file');
+    writeFileSync(blocked, 'x');
+    const r = await call(diskHandler(blocked), 'POST', '/', rec('m2'));
+    expect(r.code).toBe(500);
+    expect(JSON.parse(r.body)).toHaveProperty('error');
   });
 });

@@ -10,7 +10,7 @@
 //     --unit ID     that troop in full, with its trail over the last --trail ticks (default 90)
 //     --every N     the trail's step (default 5)
 //     --stuck       every troop that stood stuck at any time, with when and where
-//     --team 0|1    only that side's troops in the table
+//     --team 1|2    only that side's troops in the table (1 blue, 2 red; also `blue`/`red`)
 //     --json        the same as JSON
 //
 // A replay of another engine version is refused (exit 2) with the git command that finds the code
@@ -25,7 +25,7 @@ import { replayFromJson, versionNote } from '../src/app/replayFile';
 import type { Engine } from '../src/sim/engine';
 import { TICK_RATE } from '../src/sim/fixed';
 import { runReplay } from '../src/sim/replay';
-import { ENGINE_VERSION, UNITS } from '../src/sim/rules';
+import { ENGINE_VERSION, TEAM_BLUE, TEAM_RED, UNITS } from '../src/sim/rules';
 import type { Unit } from '../src/sim/types';
 import { newProbe, StandWatch, unitPlan, type PushProbe } from '../src/sim/unitDebug';
 
@@ -38,7 +38,7 @@ const has = (name: string): boolean => args.includes(`--${name}`);
 const valued = new Set(['--tick', '--at', '--unit', '--trail', '--every', '--team']);
 const target = args.find((a, i) => !a.startsWith('--') && !valued.has(args[i - 1] ?? ''));
 if (!target) {
-  console.log('usage: npm run replay -- <file | id | last> [--tick N | --at m:ss] [--unit ID] [--trail N] [--every N] [--stuck] [--team 0|1] [--json]');
+  console.log('usage: npm run replay -- <file | id | last> [--tick N | --at m:ss] [--unit ID] [--trail N] [--every N] [--stuck] [--team 1|2|blue|red] [--json]');
   process.exit(1);
 }
 
@@ -74,13 +74,33 @@ const clock = (t: number): string => {
   const s = Math.floor(t / TICK_RATE);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
-const atClock = flag('at')?.match(/^(\d+):(\d\d)$/);
-const want = atClock ? (Number(atClock[1]) * 60 + Number(atClock[2])) * TICK_RATE : flag('tick') !== undefined ? Number(flag('tick')) : rep.endTick;
-const until = Math.max(0, Math.min(rep.endTick, Math.trunc(want)));
-const unitId = Number(flag('unit') ?? 0);
-const trailLen = Number(flag('trail') ?? 90);
-const every = Math.max(1, Number(flag('every') ?? 5));
-const team = flag('team') !== undefined ? Number(flag('team')) : -1;
+/** A whole number flag, or the default when it is absent; anything else stops with why. */
+const intFlag = (name: string, dflt: number): number => {
+  const v = flag(name);
+  if (v === undefined) return dflt;
+  if (!/^-?\d+$/.test(v)) {
+    console.error(`--${name} ${v}: not a whole number${name === 'tick' ? ' (a clock is --at m:ss)' : ''}`);
+    process.exit(1);
+  }
+  return Number(v);
+};
+const atFlag = flag('at');
+const atClock = atFlag?.match(/^(\d+):(\d\d)$/);
+if (atFlag !== undefined && !atClock) {
+  console.error(`--at ${atFlag}: not a clock like 1:23`);
+  process.exit(1);
+}
+const want = atClock ? (Number(atClock[1]) * 60 + Number(atClock[2])) * TICK_RATE : intFlag('tick', rep.endTick);
+const until = Math.max(0, Math.min(rep.endTick, want));
+const unitId = intFlag('unit', 0);
+const trailLen = intFlag('trail', 90);
+const every = Math.max(1, intFlag('every', 5));
+const teamFlag = flag('team');
+const team = teamFlag === undefined ? -1 : ({ blue: TEAM_BLUE, red: TEAM_RED, [TEAM_BLUE]: TEAM_BLUE, [TEAM_RED]: TEAM_RED } as Record<string, number>)[teamFlag.toLowerCase()] ?? NaN;
+if (Number.isNaN(team)) {
+  console.error(`--team ${teamFlag}: 1 (blue) or 2 (red)`);
+  process.exit(1);
+}
 
 const probe = newProbe();
 const stand = new StandWatch();

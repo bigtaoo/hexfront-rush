@@ -8,11 +8,13 @@ import { LocalInput } from '../sim/input';
 import { indexLog, makeReplay, recordChecks, runReplay, type Replay } from '../sim/replay';
 import { ENGINE_VERSION, PHASE_END, TEAM_BLUE, TEAM_RED } from '../sim/rules';
 import { makeConfig } from '../sim/setup';
-import { newProbe, StandWatch, unitPlan } from '../sim/unitDebug';
+import { newProbe, StandWatch, standKind, unitPlan } from '../sim/unitDebug';
+import { DebugLayer } from '../view/debugLayer';
+import type { Engine as EngineT } from '../sim/engine';
 import { scriptedPlayer } from '../test/scriptedPlayer';
 import { matchLabel, Recorder, recordId } from './recorder';
 import { ReplayCursor } from './replayCursor';
-import { replayFromJson, versionNote } from './replayFile';
+import { recordOf, replayFromJson, versionNote } from './replayFile';
 import { MemoryStore, type ReplayRecord } from './replayStore';
 
 /** A recorder whose saves land in `saved`, with a fixed clock and salt. */
@@ -205,6 +207,59 @@ describe('watching a recording', () => {
       seen++;
     }
     expect(seen).toBeGreaterThan(5);
+  });
+
+  it("the stuck watch's quick reading is the plan's: fighting, standing at the muster line, or not", () => {
+    const e = new Engine(rep.config);
+    let seen = 0;
+    for (const t of [600, 1200, 1800, 2400, 3000]) {
+      playTo(rep, e, t);
+      for (const u of e.units) {
+        if (!u.alive) continue;
+        const p = unitPlan(e, u);
+        expect(standKind(e, u)).toBe(p.doing === 'fight' ? 'fight' : p.doing === 'muster' && p.standing ? 'muster' : 'other');
+        seen++;
+      }
+    }
+    expect(seen).toBeGreaterThan(20);
+  });
+
+  it('ticks the stuck watch was not fed start it afresh, not a window across the gap', () => {
+    const u = { id: 7, alive: true, x: 1000, y: 1000, tgt: 0, hold: 0 };
+    const fake = { tick: 0, units: [u], live: () => undefined } as unknown as EngineT;
+    const w = new StandWatch();
+    for (let t = 0; t < 10; t++) w.see({ ...fake, tick: t } as EngineT);
+    // a forward seek ran 490 ticks unfed; the troop walked off and back meanwhile, for all it knows
+    w.see({ ...fake, tick: 500 } as EngineT);
+    expect(w.stuckFor(7)).toBe(0);
+    for (let t = 501; t <= 760; t++) w.see({ ...fake, tick: t } as EngineT);
+    expect(w.stuckFor(7)).toBe(260); // stood still for real, fed every tick: stuck
+  });
+
+  it("the selected troop's trail has a point a tick, and starts afresh across a jump", () => {
+    const d = new DebugLayer();
+    d.sel = 7;
+    const u = { id: 7, alive: true, x: 0, y: 0 };
+    const at = (tick: number, x: number) => {
+      u.x = x;
+      d.noteTick({ tick, units: [u] } as unknown as EngineT);
+    };
+    for (let t = 1; t <= 20; t++) at(t, t * 10);
+    const trail = (): { t: number }[] => (d as unknown as { trail: { t: number }[] }).trail;
+    expect(trail().map((p) => p.t)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
+    at(320, 5000); // +10 s, run without the trail
+    expect(trail().map((p) => p.t)).toEqual([320]);
+    at(321, 5010);
+    at(100, 0); // a seek back
+    expect(trail().map((p) => p.t)).toEqual([100]);
+  });
+
+  it('a record watched keeps its label for the export; a bare replay has none', () => {
+    const r = { kind: 'hexfront-replay', id: '20261130-141203-solo-1-3-a1b2', at: 1, build: 'b', mode: 'solo', label: '1-3', team: 1, end: 'won', replay: JSON.parse(JSON.stringify(rep)) as unknown };
+    const back = replayFromJson(r)!;
+    expect(recordOf(r, back)).toMatchObject({ id: r.id, label: '1-3', end: 'won', team: 1, replay: back });
+    expect(recordOf(rep, back)).toBeUndefined();
+    expect(recordOf({ replay: rep }, back)).toBeUndefined();
   });
 
   it('the stuck watch flags a troop held in place, not one that walks on', () => {

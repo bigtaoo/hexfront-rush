@@ -89,7 +89,12 @@ export function diskHandler(dir: string, keep = DISK_KEEP): (req: http.IncomingM
     const path = (req.url ?? '/').split('?')[0]!;
     if (req.method === 'GET' && (path === '/' || path === '')) return reply(res, 200, JSON.stringify(listDisk(dir)));
     if (req.method === 'GET') {
-      const name = decodeURIComponent(path.slice(1));
+      let name: string;
+      try {
+        name = decodeURIComponent(path.slice(1));
+      } catch {
+        return reply(res, 400, '{"error":"bad name"}'); // a stray % (URIError) would throw out of the server
+      }
       const id = name.endsWith('.json') ? name.slice(0, -5) : name;
       if (!NAME.test(id)) return reply(res, 400, '{"error":"bad name"}');
       try {
@@ -110,10 +115,17 @@ export function diskHandler(dir: string, keep = DISK_KEEP): (req: http.IncomingM
     });
     req.on('end', () => {
       if (size > DISK_MAX) return;
-      const r = writeRecord(dir, Buffer.concat(chunks).toString('utf8'), keep);
-      if ('error' in r) reply(res, 400, JSON.stringify(r));
-      else reply(res, 200, JSON.stringify(r));
+      // a throw here is outside connect's reach and would take the dev server down: a full or
+      // read-only disk answers 500 instead (the game's sink only warns)
+      let r: { name: string } | { error: string };
+      try {
+        r = writeRecord(dir, Buffer.concat(chunks).toString('utf8'), keep);
+      } catch (err) {
+        return reply(res, 500, JSON.stringify({ error: err instanceof Error ? err.message : String(err) }));
+      }
+      reply(res, 'error' in r ? 400 : 200, JSON.stringify(r));
     });
+    req.on('error', () => {}); // a client gone mid-body: nothing to answer
   };
 }
 

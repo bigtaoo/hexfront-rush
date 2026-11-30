@@ -48,6 +48,22 @@ export class DebugLayer {
     this.trail = [];
   }
 
+  /** Once a tick (WatchCtl feeds every tick it runs, drawn or not): the selected troop's trail
+   *  gets a point. A tick that does not follow the last point (a seek, or ticks run unfed) starts
+   *  it afresh, so the trail never draws a straight line across a jump. */
+  noteTick(eng: Engine): void {
+    const u = this.sel ? eng.units.find((x) => x.id === this.sel && x.alive) : undefined;
+    if (!u) return;
+    const last = this.trail[this.trail.length - 1];
+    if (this.trailOf !== u.id || (last && last.t !== eng.tick - 1)) {
+      this.trail = [];
+      this.trailOf = u.id;
+    }
+    if (last?.t === eng.tick) return;
+    this.trail.push({ x: u.x, y: u.y, t: eng.tick });
+    if (this.trail.length > TRAIL) this.trail.shift();
+  }
+
   draw(f: Frame): void {
     const g = this.g;
     g.clear();
@@ -111,17 +127,9 @@ export class DebugLayer {
     px: number,
   ): void {
     const g = this.g;
-    // the trail: where it has been, a point a tick
-    if (this.trailOf !== u.id || (this.trail.length && this.trail[this.trail.length - 1]!.t > eng.tick)) {
-      this.trail = [];
-      this.trailOf = u.id;
-    }
-    const last = this.trail[this.trail.length - 1];
-    if (!last || last.t !== eng.tick) {
-      this.trail.push({ x: u.x, y: u.y, t: eng.tick });
-      if (this.trail.length > TRAIL) this.trail.shift();
-    }
-    for (let i = 1; i < this.trail.length; i++) {
+    // the trail: where it has been, a point a tick (noteTick), up to the tick on screen
+    if (this.trailOf !== u.id) this.trail = [];
+    for (let i = 1; i < this.trail.length && this.trail[i]!.t <= eng.tick; i++) {
       const a = this.trail[i - 1]!, b = this.trail[i]!;
       line(at(a.x, a.y), at(b.x, b.y), C.trail, 1.5, 0.35 + (0.5 * i) / this.trail.length);
     }
