@@ -81,6 +81,8 @@ let gStamp = new Int32Array(0);
 let gNext = new Int32Array(0);
 let gCol = new Int32Array(0);
 let gRow = new Int32Array(0);
+let gPx = new Int32Array(0);
+let gPy = new Int32Array(0);
 let gGen = 0;
 
 function separate(e: Engine): void {
@@ -102,7 +104,11 @@ function separate(e: Engine): void {
     gNext = new Int32Array(us.length + 64);
     gCol = new Int32Array(us.length + 64);
     gRow = new Int32Array(us.length + 64);
+    gPx = new Int32Array(us.length + 64);
+    gPy = new Int32Array(us.length + 64);
   }
+  gPx.fill(0, 0, us.length);
+  gPy.fill(0, 0, us.length);
   const gen = ++gGen;
   const col = (x: number) => Math.min(gw - 1, Math.max(0, Math.floor(x / cell)));
   const row = (y: number) => Math.min(gh - 1, Math.max(0, Math.floor(y / cell)));
@@ -120,8 +126,8 @@ function separate(e: Engine): void {
   for (let i = 0; i < us.length; i++) {
     const a = us[i];
     if (!a.alive) continue;
-    // The cell each unit landed in, from the build pass. a.x and a.y move as nudges land, so
-    // they are read fresh every pair — the cell is not, exactly as before.
+    // The cell each unit landed in, from the build pass. Nobody moves during the pair loop now,
+    // so every pair measures the same positions and the order they come in cannot change the sum.
     const cx = gCol[i]!, cy = gRow[i]!;
     const sizeA = UNITS[a.type].size;
     for (let ox = -1; ox <= 1; ox++) {
@@ -143,8 +149,8 @@ function separate(e: Engine): void {
             const d = isqrt(d2), push = Math.trunc((min - d) / 2);
             if (push <= 0) continue;
             const nx = muldiv(dx, push, d), ny = muldiv(dy, push, d);
-            nudge(e, a, -nx, -ny);
-            nudge(e, b, nx, ny);
+            gPx[i] -= nx; gPy[i] -= ny;
+            gPx[j] += nx; gPy[j] += ny;
           } else {
             // Stacked all but exactly: there is no direction between them to push along (isqrt(0)
             // is 0, and dividing by it is how this pair used to be skipped, so two troops that
@@ -155,12 +161,32 @@ function separate(e: Engine): void {
             const k = (a.lane + b.lane) & 3;
             const s = k & 2 ? -push : push;
             const nx = k & 1 ? s : 0, ny = k & 1 ? 0 : s;
-            nudge(e, a, -nx, -ny);
-            nudge(e, b, nx, ny);
+            gPx[i] -= nx; gPy[i] -= ny;
+            gPx[j] += nx; gPy[j] += ny;
           }
         }
       }
     }
+  }
+
+  // Now move everyone, once, by the sum of what leaned on them, and no further in one tick than
+  // half their own stride. Letting every pair resolve its whole overlap on the spot was what
+  // pinned troops down: a single ally inside the bubble is worth ~95 units of push against a
+  // bowman's 40-unit step, and in a column four of them are inside it at once, so the crowd
+  // outvoted the march and the unit random-walked on the same two tiles for the rest of the
+  // match. Capped, walking always wins and the crowd still drains apart, just over a few ticks.
+  for (let i = 0; i < us.length; i++) {
+    const u = us[i];
+    if (!u.alive) continue;
+    let px = gPx[i]!, py = gPy[i]!;
+    if (!px && !py) continue;
+    const cap = Math.max(1, Math.trunc(UNITS[u.type].speed / 2));
+    const d = isqrt(px * px + py * py);
+    if (d > cap) {
+      px = muldiv(px, cap, d);
+      py = muldiv(py, cap, d);
+    }
+    nudge(e, u, px, py);
   }
 }
 
@@ -249,7 +275,12 @@ const HOLD_MARCH = 4, HOLD_LINE = 11;
 
 function unitMuster(e: Engine, u: Unit, speed: number): void {
   const here = e.tileAt(u.x, u.y);
-  if (!here) return;
+  // Off the grid, the hold line means nothing — there is no tile to measure it from. Let the march
+  // walk it back onto the map first.
+  if (!here) {
+    unitMarch(e, u, speed);
+    return;
+  }
   const foe = BASE_POS[enemyOf(u.team)]!;
   const bar = e.live(u.bar);
   const bt = bar ? e.tileAt(bar.x, bar.y) : null;
@@ -263,7 +294,18 @@ function unitMuster(e: Engine, u: Unit, speed: number): void {
 function unitMarch(e: Engine, u: Unit, speed: number): void {
   const field = e.flow[enemyOf(u.team)]!;
   const cur = e.tileAt(u.x, u.y);
-  if (!cur) return;
+  if (!cur) {
+    // Off the edge of the grid. The lane offset aims a little to the side of the step tile's
+    // centre, and in the border columns that lands outside the map, where there is no tile to read
+    // a flow value from. This used to return, and nothing else would ever move the troop back:
+    // `nudge` refuses a push that ends off the map, so it stood at the border for the rest of
+    // the match. Head for the enemy castle, which is inside the map, and it is back on the grid in a
+    // step or two.
+    u.step = -1;
+    const goal = e.tiles[baseTile(enemyOf(u.team))];
+    walk(e, u, goal.x, goal.y, speed);
+    return;
+  }
   if (u.step < 0 || u.step === cur.i) {
     const best: number[] = [];
     let bd = field[cur.i];

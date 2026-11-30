@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit && tsc -p tsconfig.node.json",
     "test": "vitest run",
     "balance": "node --import ./scripts/tsResolve.mjs scripts/balance.ts",
+    "stuck": "node --import ./scripts/tsResolve.mjs scripts/stuck.ts",
     "ailab": "node --import ./scripts/tsResolve.mjs scripts/aiLab.ts",
     "hclab": "node --import ./scripts/tsResolve.mjs scripts/hcLab.ts",
     "arena": "node --import ./scripts/tsResolve.mjs scripts/arena.ts",
