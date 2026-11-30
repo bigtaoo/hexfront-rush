@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PROJ } from '../sim/rules';
 import type { Projectile } from '../sim/types';
-import { flightHeight, hurryOldest } from './effects';
+import { flightHeight, hurryOldest, launchPoint } from './effects';
 
 // A big fight used to put six rising labels over the board at once -- damage, gold, "taken", a
 // guard going down -- and none of them could be read. The field now carries a few at a time, and
@@ -63,5 +63,25 @@ describe('how high a projectile flies (D139)', () => {
     const mid = (PROJ.launchDy + PROJ.aimDy) / 2;
     expect(flightHeight(at(PROJ.life - 5, 500, 400), 1)).toBeCloseTo(mid, 10);
     expect(flightHeight(at(PROJ.life - 6, 600, 500), 0)).toBeCloseTo(mid, 10);
+  });
+});
+
+describe('where a muzzle flash goes (D140)', () => {
+  const at = (life: number, x: number, px: number): Projectile =>
+    ({ x, y: 0, px, py: 0, tx: 1000, ty: 0, speed: 100, life }) as unknown as Projectile;
+
+  it('is the launch point, not where the shot is when first drawn', () => {
+    // first state: px is still the launch point, and so is what launchPoint gives at any alpha
+    expect(launchPoint(at(PROJ.life - 1, 100, 0), 0)).toEqual({ x: 0, y: 0 });
+    expect(launchPoint(at(PROJ.life - 1, 100, 0), 0.7).x).toBeCloseTo(0, 10);
+    // first seen a tick late (a dropped frame): backed off two steps' worth along the path
+    expect(launchPoint(at(PROJ.life - 2, 200, 100), 0.5).x).toBeCloseTo(0, 10);
+  });
+
+  it('backs off along the direction of the last step', () => {
+    const pr = { x: 60, y: 80, px: 0, py: 0, tx: 600, ty: 800, speed: 100, life: PROJ.life - 1 } as unknown as Projectile;
+    const l = launchPoint(pr, 1);
+    expect(l.x).toBeCloseTo(0, 10);
+    expect(l.y).toBeCloseTo(0, 10);
   });
 });

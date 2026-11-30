@@ -244,10 +244,11 @@ export class Renderer {
           if (col) fx.burst(p.x, p.y, col(e.team ?? TEAM_BLUE), e.n ?? 8);
         }
         break;
-      // a splash and a landing are both at the shot's end, aimDy over the target; camera.lift keeps
-      // them there (and together) on the red side as well (D139)
+      // a splash lies on the ground and is centred where the sim measured its reach, the target's
+      // feet (D140), so it is drawn there unlifted on both sides; the hit flash is at the shot's end,
+      // aimDy over the target, which camera.lift keeps above the body on the red side too (D139)
       case 'ring': // a splash: the ring ends as wide as what it reached
-        if (p) emitFx(e.kind === 'fire' ? 'splashFire' : 'splash', p.x, p.y + this.cam.lift(PROJ.aimDy), { scale: (e.r ?? 0) / FP / 0.5 });
+        if (p) emitFx(e.kind === 'fire' ? 'splashFire' : 'splash', p.x, p.y, { scale: (e.r ?? 0) / FP / 0.5 });
         break;
       case 'hit':
         if (p) emitFx(HIT_FX[e.kind ?? ''] ?? 'hitSpark', p.x, p.y + this.cam.lift(PROJ.aimDy));

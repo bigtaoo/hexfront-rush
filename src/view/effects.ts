@@ -94,11 +94,31 @@ const floaterDone = (fl: Floater): boolean => {
  *  nothing has to be remembered and a replay sought into the middle of a volley gets it right too.
  *  Only the red side draws with it (Camera.lift). */
 export function flightHeight(pr: Projectile, alpha: number): number {
-  const gone = Math.max(0, (PROJ.life - pr.life - 1 + alpha) * pr.speed);
+  const gone = flown(pr, alpha);
   const x = pr.px + (pr.x - pr.px) * alpha, y = pr.py + (pr.y - pr.py) * alpha;
   const left = Math.hypot(pr.tx - x, pr.ty - y);
   const f = gone + left > 0 ? gone / (gone + left) : 1;
   return PROJ.launchDy + (PROJ.aimDy - PROJ.launchDy) * f;
+}
+
+/** World distance a projectile has flown at `alpha`: the sim moves it one `speed` step in the tick
+ *  it is fired (updateProjectiles runs after whatever shot it), so the first state drawn is
+ *  already one step out and life is one down. */
+function flown(pr: Projectile, alpha: number): number {
+  return Math.max(0, (PROJ.life - pr.life - 1 + alpha) * pr.speed);
+}
+
+/** Where (world fixed point, at launchDy) a projectile left its shooter: backed off from where it
+ *  is drawn along its last step by the distance flown. Its muzzle flash goes there, at the weapon,
+ *  not where the shot already is when it is first drawn (up to two steps out, about a hex for a
+ *  bolt). Over a step or two a homing shot's path is straight enough for this. */
+export function launchPoint(pr: Projectile, alpha: number): { x: number; y: number } {
+  const x = pr.px + (pr.x - pr.px) * alpha, y = pr.py + (pr.y - pr.py) * alpha;
+  const dx = pr.x - pr.px, dy = pr.y - pr.py;
+  const d = Math.hypot(dx, dy);
+  if (!d) return { x, y };
+  const gone = flown(pr, alpha);
+  return { x: x - (dx / d) * gone, y: y - (dy / d) * gone };
 }
 
 export class EffectLayer {
@@ -227,7 +247,7 @@ export class EffectLayer {
       to.y += cam.lift(flightHeight(pr, 1));
       const a = Math.atan2(to.y - from.y, to.x - from.x);
       const ca = Math.cos(a), sa = Math.sin(a);
-      this.trail(pr, q.x, q.y, a, f.dt);
+      this.trail(pr, q.x, q.y, a, f.dt, cam, alpha);
       switch (pr.kind) {
         case 'bolt':
         case 'arrow':
@@ -254,14 +274,18 @@ export class EffectLayer {
   /** A projectile's muzzle flash (the first frame it is seen, if it has only just left) and its
    *  trail: TRAIL's rate of pieces per second, spread evenly along the stretch flown since the last
    *  frame so a fast shot leaves a line and not a row of beads. */
-  private trail(pr: Projectile, x: number, y: number, a: number, dt: number): void {
+  private trail(pr: Projectile, x: number, y: number, a: number, dt: number, cam: Camera, alpha: number): void {
     let s = this.seen.get(pr);
     if (!s) {
       s = { x, y, acc: Math.random() };
       this.seen.set(pr, s);
       // a replay sought into the middle of a volley sees shots already half way: no flash for those
       const m = MUZZLE[pr.kind];
-      if (m && pr.life >= PROJ.life - 2) emitFx(m, x, y, { dir: a });
+      if (m && pr.life >= PROJ.life - 2) {
+        const l = launchPoint(pr, alpha);
+        const v = cam.view(l.x, l.y);
+        emitFx(m, v.x, v.y + cam.lift(PROJ.launchDy), { dir: a });
+      }
     }
     const t = TRAIL[pr.kind];
     if (t && dt > 0) {

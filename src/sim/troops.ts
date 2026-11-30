@@ -385,18 +385,22 @@ export function updateProjectiles(e: Engine): void {
       if (tg) damage(e, tg, p.dmg, p.team, p.bm);
       if (p.splash) {
         const r2 = p.splash * p.splash;
+        // reach is measured from the ground under the aim point, not from the aim point itself:
+        // ty is aimDy above the target's feet, and measured from there a splash reached further
+        // world-north than south -- the same way for both teams, so it was not a mirror (D140)
+        const cx = p.tx, cy = p.ty + PROJ.aimDy;
         // Inlined rather than enemiesOf(): that built an array of every enemy on the map for
         // every splash hit. Same order (guard first, then troops in index order) and the same
         // reach test, so the result is identical; nothing here removes a unit from e.units.
         const g = e.guards[enemyOf(p.team)];
-        if (!g.dead && g !== tg && dist2(g.x - p.tx, g.y - p.ty) < r2) {
+        if (!g.dead && g !== tg && dist2(g.x - cx, g.y - cy) < r2) {
           damage(e, g, Math.trunc(p.dmg / 2), p.team, 1);
         }
         for (const v of e.units) {
           if (!v.alive || v.team === p.team || v === tg) continue;
-          if (dist2(v.x - p.tx, v.y - p.ty) < r2) damage(e, v, Math.trunc(p.dmg / 2), p.team, 1);
+          if (dist2(v.x - cx, v.y - cy) < r2) damage(e, v, Math.trunc(p.dmg / 2), p.team, 1);
         }
-        e.emit('ring', { x: p.tx, y: p.ty, r: p.splash, kind: p.kind });
+        e.emit('ring', { x: cx, y: cy, r: p.splash, kind: p.kind });
       }
       // where and with what it landed is for the view's impact (fx); nothing in the sim reads events
       e.emit('hit', { team: p.team, victim: tg ? tg.team : 0, x: p.tx, y: p.ty, kind: p.kind });
