@@ -32,6 +32,7 @@ import {
   type BuildingType, type UnitKey,
 } from './rules';
 import { updateProjectiles, updateUnits } from './troops';
+import type { CrowdProbe } from './unitDebug';
 import { guardSpots, updateGuard, type GuardSpots } from './guard';
 import {
   isDown, type AiState, type Building, type EndReason, type EngineConfig, type Entity, type Guard, type MatchResult,
@@ -94,6 +95,10 @@ export class Engine {
   ai: AiState[];
   /** Checkpoint hashes a replay stores (replay.ts recordChecks); not part of the state. */
   checks: [number, number][] = [];
+  /** What the crowd did to each troop this tick, written only while someone looks (the replay's
+   *  debug overlay, `npm run replay`: unitDebug.ts). Never read by the sim and not part of the
+   *  state, so it is neither hashed nor snapshotted; a restored engine starts without one. */
+  probe: CrowdProbe | null = null;
 
   /** Ticks of play before the siege (config.siege). */
   readonly siegeAt: number;

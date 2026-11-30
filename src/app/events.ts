@@ -163,6 +163,7 @@ function onMatchEnd(g: Game, eng: Engine, e: SimEvent, loud: boolean): void {
   }
   if (g.mode === 'watch') return;
   g.lastReplay = makeReplay(eng.config, g.source.log, eng);
+  g.recorder.end();
   if (g.mode === 'solo') g.uploads?.end();
   if (g.mode === 'online') g.online.matchOver(eng, e);
 }

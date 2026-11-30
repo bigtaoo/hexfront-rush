@@ -22,6 +22,7 @@
     "levers": "node --import ./scripts/tsResolve.mjs scripts/levers.ts",
     "ladder": "node --import ./scripts/tsResolve.mjs scripts/ladder.ts",
     "replays": "node --import ./scripts/tsResolve.mjs scripts/replays.ts",
+    "replay": "node --import ./scripts/tsResolve.mjs scripts/replay.ts",
     "collect": "node server/collect.ts",
     "pack:collector": "node scripts/packCollector.mjs",
     "check:filelength": "node scripts/checkFileLength.mjs",

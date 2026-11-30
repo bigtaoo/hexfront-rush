@@ -1,5 +1,6 @@
 // Boot (after Potion Siege's app.ts): the language and the save, Pixi on a full-window canvas,
-// the frame governor, the replay upload, the page's buttons and listeners, then the menu.
+// the frame governor, the replay upload, the page's buttons and listeners, then the menu and the
+// recordings (replayBar.ts).
 
 import { Application } from 'pixi.js';
 import { relayUrl } from '../net/netClient';
@@ -17,8 +18,10 @@ import { $, applyTexts, fitTools, openPanel, refit, updateMuteIcon, updateShare 
 import { wirePause } from './pauseMenu';
 import { Game, WATCH_SPEEDS } from './game';
 import { LANG, loadLang, setLang } from './i18n';
-import { readReplayFile, replayFromJson } from './replayFile';
+import { wireRecordings } from './replayBar';
+import { replayFromJson } from './replayFile';
 import { privacyUrl, ReplayUpload, replayUrl } from './replayUpload';
+import { downloadRecord } from './replayStore';
 import { loadSave } from './save';
 import { wireSettings } from './settings';
 
@@ -30,8 +33,9 @@ const FONT_WAIT_MS = 2500;
 declare global {
   interface Window {
     /** Console helpers: Hexfront.replay() is the last match as a JSON-safe replay,
-     *  Hexfront.watch(r) shows one (a replay or a shelf document), Hexfront.check(r) plays it
-     *  headless against its hashes. */
+     *  Hexfront.watch(r) shows one (a replay, a record or a shelf document), Hexfront.check(r)
+     *  plays it headless against its hashes; recent()/record(id)/recording(true) are the kept
+     *  recordings (recorder.ts), seek/step/select/pause drive the one watched (watchCtl.ts). */
     Hexfront?: unknown;
   }
 }
@@ -106,6 +110,8 @@ export async function boot(platform: Platform): Promise<void> {
   game.toMenu();
   game.online.resume();
   $('loading').classList.add('hidden');
+  // every match is recorded; on a local host the replay bar, the list and ?replay= (replayBar.ts)
+  const rec = wireRecordings(game, LOCAL_HOST.test(location.hostname), import.meta.env.DEV);
   const parse = (x: unknown): Replay => {
     const r = replayFromJson(typeof x === 'string' ? (JSON.parse(x) as unknown) : x);
     if (!r) throw new Error('not a replay');
@@ -114,9 +120,24 @@ export async function boot(platform: Platform): Promise<void> {
   window.Hexfront = {
     game,
     replay: () => game.lastReplay,
-    watch: (x: unknown) => game.watch(parse(x)),
+    watch: (x: unknown) => rec.watch(parse(x)),
     check: (x: unknown) => checkReplay(parse(x)),
     runReplay,
+    /** The recordings kept in this browser, newest first; record(id) one of them in full. */
+    recent: () => rec.store?.list(),
+    record: (id: string) => rec.store?.get(id),
+    /** The match being played (or the last one) as a record, saved as a file with `true`. */
+    recording: (save?: boolean) => {
+      const r = game.recorder.current();
+      if (r && save) downloadRecord(r);
+      return r;
+    },
+    /** Driving a replay being watched: seek(tick), step(n), select(unitId), pause(bool). */
+    seek: (t: number) => rec.ctl.seek(t),
+    step: (n = 1) => rec.ctl.step(n),
+    select: (id: number) => rec.ctl.select(id),
+    pause: (p = true) => rec.ctl.setPaused(p),
+    ctl: rec.ctl,
   };
 }
 
@@ -302,17 +323,4 @@ function wire(g: Game, platform: Platform, settings: (tap: () => void) => void):
     code.value = code.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
   });
 
-  // on a local host, a replay file dropped on the page plays (Hexfront.replay() saved, or a shelf file)
-  if (LOCAL_HOST.test(location.hostname)) {
-    document.addEventListener('dragover', (e) => e.preventDefault());
-    document.addEventListener('drop', (e) => {
-      e.preventDefault();
-      const file = e.dataTransfer?.files[0];
-      if (!file) return;
-      void readReplayFile(file).then((r) => {
-        if (!r) console.warn(`[hexfront] ${file.name} holds no replay`);
-        else g.watch(r);
-      });
-    });
-  }
 }

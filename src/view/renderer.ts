@@ -17,6 +17,7 @@ import type { Tile } from '../sim/map';
 import { TEAM_BLUE } from '../sim/rules';
 import type { BurstKind, SimEvent } from '../sim/types';
 import { Camera } from './camera';
+import { DebugLayer } from './debugLayer';
 import { EffectLayer } from './effects';
 import { Juice, type DrawUi, type Frame, type Vis } from './frame';
 import { DecorLayer } from './decor';
@@ -61,6 +62,8 @@ export class Renderer {
   private hud = new Hud(this.juice);
   private light = LOOK_B ? new LightLayer() : null;
   private overlays = new Overlays(this.juice);
+  /** The replay's debug overlay (debugLayer.ts), off unless app/watchCtl.ts turns it on. */
+  readonly debug = new DebugLayer();
   /** Set by the app: a troop of `team` just reached the board. The sim says a troop exists the
    *  instant it is trained, but the view keeps it in the air for BIRTH_TOTAL, so the cue belongs
    *  here and not on the event. */
@@ -71,7 +74,7 @@ export class Renderer {
 
   constructor(private readonly app: Application) {
     if (this.table) this.world.addChild(this.table.root);
-    this.world.addChild(this.ground.root, this.decor.root, this.offers.root, this.effects.under, this.sprites.birth.under, this.sprites.root, this.offers.tags, this.sprites.birth.root, this.effects.root);
+    this.world.addChild(this.ground.root, this.decor.root, this.offers.root, this.effects.under, this.sprites.birth.under, this.sprites.root, this.offers.tags, this.sprites.birth.root, this.effects.root, this.debug.root);
     // a troop landing out of its birth light spends the same ring and sparks as any other impact
     this.sprites.birth.land = (x, y, team) => {
       this.effects.ring(x, y, 0.35, teamLight(team));
@@ -128,6 +131,16 @@ export class Renderer {
     this.sprites.build(eng, this.cam);
     this.offers.reset();
     this.effects.reset();
+  }
+  /** The same match at another tick (a replay sought back or forth): the board and its pieces
+   *  rebuilt from `eng`, the camera left where the viewer put it. */
+  resync(eng: Engine): void {
+    this.eng = eng;
+    this.ground.build(eng, this.cam);
+    this.decor.build(eng, this.cam);
+    this.sprites.build(eng, this.cam);
+    this.debug.clearTrail();
+    this.reset();
   }
   /** Clears per-match juice. The camera is not juice, so it is left alone: a new match goes
    *  through `setView`, which resets the zoom and the scale together, and the online catch-up jump
@@ -301,6 +314,7 @@ export class Renderer {
     this.offers.draw(f);
     this.sprites.draw(f);
     this.effects.draw(f);
+    this.debug.draw(f);
     this.ovBtn.draw(f, ui.look ?? false);
     // Behind the menu the match is a backdrop: no bars, no hand (the menu has its own buttons).
     // A panel over a match is the same backdrop: the result card used to come up with the clock,

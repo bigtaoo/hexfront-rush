@@ -10,8 +10,9 @@
 // flip it; dragging, the mouse wheel, the arrow keys and the overview only move the camera.
 //
 // Replays: every match records checkpoint hashes as it goes (recordChecks); its end leaves
-// lastReplay, a solo match goes to the relay's collector too (replayUpload.ts), and watch() shows
-// any replay again with a ReplayInput in place of the player.
+// lastReplay, every match is kept on this machine (recorder.ts), a solo match goes to the relay's
+// collector too (replayUpload.ts), and watch() shows any replay again with a ReplayInput in place
+// of the player (watchCtl.ts: pause, step, seek and the debug overlay on a local host).
 
 import type { Application, Ticker } from 'pixi.js';
 import { catchUpRate } from '../net/netInput';
@@ -38,6 +39,7 @@ import { Hints } from './hints';
 import { T } from './i18n';
 import { MatchStats } from './matchStats';
 import { Online } from './online';
+import { matchLabel, Recorder } from './recorder';
 import type { ReplayUpload } from './replayUpload';
 import { showResult } from './result';
 import { bossIntro, isBoss } from './rival';
@@ -86,11 +88,15 @@ export class Game {
   /** Seconds until the results panel comes up after the end. */
   pendingResult = 0;
   lastReplay: Replay | null = null;
+  /** Every match played, kept on this machine (boot() gives it its sinks). */
+  readonly recorder = new Recorder(typeof __HF_BUILD__ === 'string' ? __HF_BUILD__ : 'test');
   /** Where solo replays go; null when they go nowhere (no relay, dev without ?upload). */
   uploads: ReplayUpload | null = null;
   /** The replay being watched, and how fast. */
   watching: Replay | null = null;
   watchSpeed: number = WATCH_SPEEDS[0];
+  /** Called after every sim tick (watchCtl.ts keeps a replay's seek points and stuck troops). */
+  onTick: ((eng: Engine) => void) | null = null;
   /** The match being played (or the last one): a campaign stage, a quick match or the daily one. */
   match: MatchKind = { kind: 'quick' };
   /** The chapter the campaign panel shows, and on which campaign (Normal or Hard). */
@@ -195,6 +201,7 @@ export class Game {
   toMenu(): void {
     // a solo match left before its end goes as quit
     this.uploads?.end();
+    this.recorder.end();
     this.platform.gameplayStop();
     this.online.stop();
     this.watching = null;
@@ -267,6 +274,7 @@ export class Game {
     this.setupEngine({ ...config, aiBlue: this.dev.autoplay }, TEAM_BLUE, input);
     this.show(null);
     if (!this.dev.autoplay) this.uploads?.start(this.eng, input.log, TEAM_BLUE);
+    this.recorder.start(this.eng, input.log, { mode: 'solo', label: matchLabel(m), team: TEAM_BLUE });
     this.tut = tutorial ? { step: 0, t: 0 } : null;
     // a boss opens with its banner and its own music (rival.ts)
     this.sound.music(isBoss(m) ? 'boss' : 'battle');
@@ -284,6 +292,7 @@ export class Game {
       return false;
     }
     this.uploads?.end();
+    this.recorder.end();
     this.platform.gameplayStop();
     this.online.stop();
     this.mode = 'watch';
@@ -300,7 +309,7 @@ export class Game {
 
   setWatchSpeed(speed: number): void {
     this.watchSpeed = speed;
-    $('speedBtn').textContent = `${speed}×`;
+    $('speedBtn').textContent = speed ? `${speed}×` : '❚❚';
   }
 
   /** The results panel; `res` null for a replay cut short (result.ts). */
@@ -377,13 +386,14 @@ export class Game {
   }
 
   // ---------------- the fixed-step loop ----------------
-  /** One sim tick with its bookkeeping. */
-  private simStep(cmds: Cmd[], fx: Fx): void {
+  /** One sim tick with its bookkeeping (watchCtl.ts runs it too, to seek a replay). */
+  simStep(cmds: Cmd[], fx: Fx): void {
     const eng = this.eng;
     eng.step(cmds);
     recordChecks(eng);
     this.stats.step(eng, this.localTeam);
     handleEvents(this, eng, fx);
+    this.onTick?.(eng);
     if (this.mode === 'online' && eng.tick % HASH_EVERY === 0) this.online.sendHash(eng);
   }
 

@@ -9,6 +9,7 @@
     "server/relay.ts",
     "server/collect.ts",
     "scripts/replays.ts",
+    "scripts/replay.ts",
     "scripts/balance.ts"
   ]
 }

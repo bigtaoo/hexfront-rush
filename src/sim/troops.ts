@@ -109,6 +109,13 @@ function separate(e: Engine): void {
   }
   gPx.fill(0, 0, us.length);
   gPy.fill(0, 0, us.length);
+  // the debug probe (unitDebug.ts) only watches: what walking did this tick, before the crowd
+  const probe = e.probe;
+  if (probe) {
+    probe.tick = e.tick;
+    probe.push.clear();
+    for (const u of us) if (u.alive) probe.push.set(u.id, { walk: [u.x - u.px, u.y - u.py], raw: [0, 0], cap: [0, 0], got: [0, 0] });
+  }
   const gen = ++gGen;
   const col = (x: number) => Math.min(gw - 1, Math.max(0, Math.floor(x / cell)));
   const row = (y: number) => Math.min(gh - 1, Math.max(0, Math.floor(y / cell)));
@@ -186,7 +193,14 @@ function separate(e: Engine): void {
       px = muldiv(px, cap, d);
       py = muldiv(py, cap, d);
     }
+    const x0 = u.x, y0 = u.y;
     nudge(e, u, px, py);
+    const p = probe?.push.get(u.id);
+    if (p) {
+      p.raw = [gPx[i]!, gPy[i]!];
+      p.cap = [px, py];
+      p.got = [u.x - x0, u.y - y0];
+    }
   }
 }
 
@@ -286,7 +300,7 @@ function unitStepToward(e: Engine, u: Unit, tg: Entity, speed: number): void {
  *  bug this replaces. A troop whose barracks has been destroyed keeps the brake and nothing else,
  *  so it walks up to the same line the rest of its wave is holding rather than stopping where the
  *  building used to be. */
-const HOLD_MARCH = 4, HOLD_LINE = 11;
+export const HOLD_MARCH = 4, HOLD_LINE = 11;
 
 function unitMuster(e: Engine, u: Unit, speed: number): void {
   const here = e.tileAt(u.x, u.y);
