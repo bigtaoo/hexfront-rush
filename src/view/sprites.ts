@@ -111,7 +111,7 @@ export class SpriteLayer {
   draw(f: Frame): void {
     const eng = f.eng, cam = f.cam, vis = f.vis;
     const n = ++this.frame;
-    this.birth.begin();
+    this.birth.begin(f.dt);
     this.walls.update(eng);
     for (const t of eng.tiles) {
       const v = cam.tv[t.i]!;

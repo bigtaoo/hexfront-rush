@@ -268,6 +268,8 @@ export class OfferLayer {
   readonly tags = new Container();
   /** tile -> seconds since the local player flipped that card */
   readonly flips = new Map<number, number>();
+  /** flips whose opening light has played (a paused game keeps a new flip at t = 0 for many frames) */
+  private flipLit = new Set<number>();
   /** tile -> the face of a card being flipped, so a spent card (a mystery) finishes its flip */
   private faces = new Map<number, number>();
   /** tile -> seconds since its card appeared (whether on screen or not) */
@@ -283,6 +285,7 @@ export class OfferLayer {
   reset(): void {
     this.lastFlip = null;
     this.flips.clear();
+    this.flipLit.clear();
     this.faces.clear();
     this.reveals.clear();
     this.last = [];
@@ -299,13 +302,15 @@ export class OfferLayer {
       // The same light and the same dust for every card, whatever is under it: what it was is
       // only played once the sim says (renderer.onEvent), never guessed here (hidden cards rule).
       const v = cam.tv[ti];
-      if (v && t === 0) {
+      if (v && !this.flipLit.has(ti)) {
+        this.flipLit.add(ti);
         emitFx('flipStart', v.x, v.y);
         this.lastFlip = { x: v.x, y: v.y, t: this.clock };
       }
       if (v && t < EDGE && nt >= EDGE) emitFx('flipEdge', v.x, v.y);
       if (nt > 0.7 || eng.tiles[ti]!.bld) {
         this.flips.delete(ti);
+        this.flipLit.delete(ti);
         this.faces.delete(ti);
       } else this.flips.set(ti, nt);
     }

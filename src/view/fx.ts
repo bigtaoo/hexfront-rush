@@ -18,10 +18,12 @@
 //
 // It is all view: Math.random is used freely and nothing here ever reaches the sim.
 //
-// Anyone may emit: `emitFx(name, x, y, opts)` goes to the layer that is drawing (one per
+// Anyone may emit: `emitFx(name, x, y, opts)` goes to the layer that drew last (one per
 // renderer), so offers.ts and birth.ts trigger their effects without a reference being threaded
-// through the renderer. An emit before the sheet is loaded, or with no layer, is dropped. The
-// layer loads its own sheet (14 KB) when the first one is made, so boot does not wait on it.
+// through the renderer; a layer becomes that one when it is made or updates, and destroying it
+// hands the role back to another live layer. An emit before the sheet is loaded, or with no
+// layer, is dropped. The sheet (14 KB) is loaded when a layer is made, so boot does not wait on
+// it; a failed load is tried again at the next layer or reset (a new match), not never.
 //
 // CHECKING ONE BY EYE. In a dev build `window.hfFx('treasure', tile)` fires any preset at a
 // tile's centre (`hfFx()` lists them), and `hfFx.count` is the live particle count.
@@ -35,12 +37,24 @@ import { AMBIENT, DUST, FX, type FxName, type Preset } from './fxPresets';
 import { COL, SQUASH, teamLight, teamSpark } from './viewConst';
 
 let frames: Record<string, Texture> | null = null;
+let loading: Promise<void> | null = null;
 
-export async function loadFx(): Promise<void> {
-  if (frames) return;
-  // mipmapped: at the overview zoom a 64 px puff is drawn a dozen pixels across
-  const tex = await Assets.load<Texture>({ src: fxUrl, data: { autoGenerateMipmaps: true } });
-  frames = await new Spritesheet(tex, fxJson as unknown as SpritesheetData).parse();
+export function loadFx(): Promise<void> {
+  if (frames) return Promise.resolve();
+  loading ??= (async () => {
+    // mipmapped: at the overview zoom a 64 px puff is drawn a dozen pixels across
+    const tex = await Assets.load<Texture>({ src: fxUrl, data: { autoGenerateMipmaps: true } });
+    frames = await new Spritesheet(tex, fxJson as unknown as SpritesheetData).parse();
+  })().finally(() => {
+    loading = null; // a failure may be tried again; a success has set frames
+  });
+  return loading;
+}
+
+/** Starts the sheet loading if it is not there yet (in the browser only: the tests run in node). */
+function ensureFx(): void {
+  if (frames || typeof window === 'undefined') return;
+  loadFx().catch((err: unknown) => console.warn('fx sheet failed to load; effects are off until the next match', err));
 }
 
 /** How much the layer may carry, by quality level (quality.ts LEVELS names). The cap counts live
@@ -69,6 +83,8 @@ export interface FxOpts {
   colors?: readonly string[];
 }
 
+/** Every live layer, and the one emits go to (the last made or updated). */
+const alive: FxLayer[] = [];
 let current: FxLayer | null = null;
 /** Start an effect at a view position. See the file head. */
 export function emitFx(name: FxName, x: number, y: number, o?: FxOpts): void {
@@ -137,11 +153,11 @@ export class FxLayer {
     this.glow = mk();
     this.glow.blendMode = 'add';
     this.layers = [this.ground, this.air, this.glow];
+    alive.push(this);
     current = this;
-    // no window under the tests (node): no sheet to load and no console to hook into
-    if (typeof window === 'undefined') return;
-    loadFx().catch((err: unknown) => console.warn('fx sheet failed to load; effects are off', err));
-    if (import.meta.env.DEV) devHook(this);
+    ensureFx();
+    // no window under the tests (node): no console to hook into
+    if (import.meta.env.DEV && typeof window !== 'undefined') devHook();
   }
 
   /** Live particles (the ?fx=lab readout). */
@@ -215,6 +231,7 @@ export class FxLayer {
 
   /** Advance and lay out every particle, and let the decorations breathe. */
   update(f: Frame): void {
+    current = this;
     this.last = f;
     const dt = Math.min(f.dt, 0.1);
     this.theme = f.eng.themeKey;
@@ -290,6 +307,7 @@ export class FxLayer {
   }
 
   reset(): void {
+    ensureFx();
     for (const e of this.live) {
       this.layers[e.layer]!.removeParticle(e.p);
       this.pool.push(e.p);
@@ -302,7 +320,9 @@ export class FxLayer {
 
   destroy(): void {
     this.reset();
-    if (current === this) current = null;
+    const i = alive.indexOf(this);
+    if (i >= 0) alive.splice(i, 1);
+    if (current === this) current = alive[alive.length - 1] ?? null;
     for (const l of this.layers) l.destroy();
   }
 }
@@ -322,14 +342,16 @@ export function ambientKind(obst: string, event: number, theme: string): string 
 }
 
 /** window.hfFx (dev builds only): see the file head. */
-function devHook(layer: FxLayer): void {
+/** window.hfFx (dev builds only, see the file head). It follows `current`, so a renderer rebuilt
+ *  after a hot reload is the one it fires into. */
+function devHook(): void {
   const w = window as unknown as Record<string, unknown>;
   const fn = (name?: FxName, tile?: number, o?: FxOpts): string[] | void => {
     if (!name) return Object.keys(FX);
-    const f = layer.last;
+    const f = current?.last;
     const v = f ? f.cam.tv[tile ?? 0] : null;
-    if (v) layer.emit(name, v.x, v.y, o);
+    if (v) emitFx(name, v.x, v.y, o);
   };
-  Object.defineProperty(fn, 'count', { get: () => layer.count });
+  Object.defineProperty(fn, 'count', { get: () => current?.count ?? 0 });
   w.hfFx = fn;
 }

@@ -120,6 +120,8 @@ export class BirthFx {
   private pools: Sprite[][] = [[], []];
   private used = [0, 0];
   private n = 0;
+  /** This frame's seconds (0 while paused), for what is shed per second rather than per frame. */
+  private dt = 0;
 
   constructor() {
     this.under.addChild(this.groundPen.g);
@@ -127,8 +129,9 @@ export class BirthFx {
   }
 
   /** Clears last frame's drawing and retires the sprites it no longer needs. */
-  begin(): void {
+  begin(dt: number): void {
     this.n++;
+    this.dt = dt;
     this.groundPen.p.clear();
     this.airPen.p.clear();
     for (let L = 0; L < 2; L++) {
@@ -220,8 +223,9 @@ export class BirthFx {
     this.glow(1, x, y, 0.3 * g, Math.min(1, st.t * 6));
     pen.circle(x, y, 0.2 * g, null, teamSpark(u.team), 0.07);
     pen.circle(x, y, 0.1 * g, COL.coin);
-    // sparks shed along the flight (the drawn trail above is the orb's smear; these drift and die)
-    if (Math.random() < 0.6) emitFx('trail', x, y, { team: u.team });
+    // sparks shed along the flight (the drawn trail above is the orb's smear; these drift and die):
+    // per second, not per frame -- a paused game sheds none, a 144 Hz screen no more than a 60 Hz one
+    if (Math.random() < this.dt * 36) emitFx('trail', x, y, { team: u.team });
     return -1;
   }
 
