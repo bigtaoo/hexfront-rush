@@ -22,6 +22,7 @@ import beasts  # noqa: E402
 import body as B  # noqa: E402
 import pose  # noqa: E402
 from prim import ball, block, group, lathe, rod  # noqa: E402
+from form import box, slab, sweep  # noqa: E402
 
 
 def model_militia():
@@ -122,7 +123,13 @@ def model_shield():
     B.face(hair=None, brow=False)
     B.helmet('silver', crest='team')
     B.cloak('team', drop=0.06)
-    B.arm(-0.152, out=-0.046, hy=-0.060, thumb=True)
+    # THE SHIELD HAND IS ON THE SHIELD. It used to hang at his side (out -0.046, hy -0.060) with
+    # the shield parked 0.076 in front of the fist: on the board nobody can tell, but it is a
+    # door floating beside a man, and audit.py's FLOAT caught it. The fist now closes on the grip
+    # behind the boss - on_face(0, 0, -0.032) below, 13 mm into the back boards - with the
+    # forearm reaching forward and out from the cuff at elbow height, the way a shield is held.
+    # No thumb: it would be inside the planks.
+    B.arm(-0.152, out=-0.140, hy=-0.131, hz=0.392)
     B.arm(0.146, out=0.098, hy=-0.098, thumb=True)   # the sword hand, out where it can be seen
     with group('armL'), group('gear'):
         # THE RED LINE: the shield is the biggest block in the silhouette. It was a 0.19 disc at
@@ -163,12 +170,17 @@ def model_shield():
         # has. 0.118 keeps the four quarters of bare board showing - a cross that eats its own
         # field stops being a device and becomes a painted disc - while carrying half again as
         # many pixels on the largest flat any of the nine troops owns.
+        # dy 0.056: the bars' underside lies ON the leather ring at their ends (its face is at
+        # 0.040 there) - at 0.062 the tips hovered 6 mm off the bevel, a shadow line round them.
         for sz in ((2 * R - 0.040, 0.030, 0.118), (0.118, 0.030, 2 * R - 0.040)):
-            block(sz, 'team', on_face(0, 0, 0.062), rot=(0, 0, face), bevel=0.006, name='cross')
+            block(sz, 'team', on_face(0, 0, 0.056), rot=(0, 0, face), bevel=0.006, name='cross')
         ball(0.082, 'silver', on_face(0, 0, 0.082), scale=(1.0, 0.55, 1.0), name='boss')
-        for a in range(8):                # studs round the rim, on the face's own axes
-            t = 2 * math.pi * a / 8
-            ball(0.022, 'silver', on_face(0.252 * math.cos(t), 0.252 * math.sin(t), 0.072),
+        # studs round the rim, set INTO it: the face there (the leather ring over the bevel) is
+        # at dy 0.040, so a 0.022 stud centred at 0.054 sinks 8 mm. At 0.072 they floated 10 mm
+        # above the board. Turned 22.5 degrees so none of the eight hides under a bar of the cross.
+        for a in range(8):
+            t = 2 * math.pi * (a + 0.5) / 8
+            ball(0.022, 'silver', on_face(0.252 * math.cos(t), 0.252 * math.sin(t), 0.054),
                  name='stud')
     with group('armR'), group('gear'):  # the sword held back and low: raised, it fuses with
         tilt = math.radians(20)           # the helmet under the ink
@@ -187,7 +199,11 @@ def model_shield():
         def at(dx, dz):                   # a point on the sword, measured from the grip
             return (gx + dx * SW, gy, gz + dz * SW)
 
-        rod(0.022 * SW, 0.090 * SW, 'darkwood', at(0, 0), rot=(0, tilt, 0), name='grip')
+        # the grip runs from inside the pommel to inside the guard. It was 0.090 long about the
+        # fist, which stopped 6 mm short of the guard: the blade was a separate piece held up by
+        # nothing but the fist beside it (audit.py: GRIP). Along the tilted axis the pommel sits
+        # at -0.043 and the guard's underside at +0.052; 0.100 about +0.010 sinks into both.
+        rod(0.022 * SW, 0.100 * SW, 'darkwood', at(0.0034, 0.0094), rot=(0, tilt, 0), name='grip')
         block((0.082 * SW, 0.026 * SW, 0.024 * SW), 'gold', at(0.022, 0.060), rot=(0, tilt, 0),
               bevel=0.005 * SW, name='guard')
         block((0.050 * SW, 0.020 * SW, 0.300 * SW), 'silver', at(0.072, 0.216), rot=(0, tilt, 0),
@@ -231,7 +247,15 @@ def model_bowman():
     # wherever the fist is. The bow goes up to the chest with them, because a bow gripped at the
     # waist is a bow nobody is aiming.
     BOWZ, DRAWX, DRAWZ = 0.470, 0.226, 0.085
-    BOW_R, BOW_Y = 0.430, -0.070          # the stave's radius and the plane the whole bow lies in
+    BOW_R = 0.430                         # the stave's radius
+    # THE PLANE THE WHOLE BOW LIES IN, and it comes FORWARD WITH THE DRAW. Carried, -0.070 is
+    # right: the string runs nock to nock out at x 0.23, clear of a coat 0.175 wide. Drawn, the
+    # nocking point comes across to his chin, and in that plane the lower half of the string ran
+    # through his belt and the drawing forearm through his collar (audit.py, bowman@a1). An
+    # archer pushes the bow out as he draws; PUSH is that push, held through the loose frame and
+    # let go over the next, so the release is a recoil and not a jump.
+    PUSH = 0.190 * max(d, min(1.0, -6.0 * k))   # 0.15 still ran the top half through the cap
+    BOW_Y = -0.070 - PUSH
     BOW_SPAN = math.radians(54.5)
     BOW_CX = FIST_X - BOW_R               # so the belly of the stave lands exactly on the fist
     BEND = 0.080                          # how far the tips come back under the draw
@@ -249,14 +273,21 @@ def model_bowman():
     # lying across the one place the eye has to read a thin tan stave against a cream string.
     # The guard hit exactly this and solved it the same way (fore='team', fr=0.030, elb): a
     # narrow blue limb crossing the bow separates from it by hue, by value and by width.
+    # the elbow is BEHIND the bow's plane (y -0.020 against BOW_Y -0.070): at y -0.128 the upper
+    # arm crossed that plane right where the braced string hangs, and the string ran through his
+    # own arm (audit.py). Rolled back, the arm reaches the grip from behind the string - which is
+    # where an archer's bow arm is, and why archers wear a bracer on the inside of it.
     B.arm(0.146, out=0.260, hy=BOW_Y, hz=BOWZ, thumb=True,
-          fore='team', fr=0.030, elb=(0.268, -0.128, 0.436))    # the bow hand, ON the belly
+          fore='team', fr=0.030, elb=(0.268, -0.020, 0.436))    # the bow hand, ON the belly
     if abs(k) > 0.01:
         # `elb` carries the limb round the OUTSIDE of the coat - a rod drawn straight from a
         # shoulder at x -0.150 to a fist on the centreline spends its middle inside the torso and
         # comes out of the render as a shoulder, a gap and a floating hand (see body.arm).
-        B.arm(-0.150, out=APEX[0] + 0.150, hy=BOW_Y, hz=APEX[2], thumb=True,
-              fore='team', fr=0.030, elb=(-0.252, -0.136, 0.442 + 0.088 * d))
+        # On the string the hand IS the nocking point. Past the loose it is not on anything, and
+        # it stays back in the old plane: carried forward with the bow, pose.DRAW's 42-degree
+        # kick swung the forearm back down through his belt (audit.py, bowman@a3).
+        B.arm(-0.150, out=APEX[0] + 0.150, hy=BOW_Y if d > 0 else -0.070, hz=APEX[2],
+              thumb=True, fore='team', fr=0.030, elb=(-0.252, -0.136, 0.442 + 0.088 * d))
     else:
         # off the string it just hangs - and it hangs OUTSIDE him, built the same way as the
         # drawing arm above. A bare B.arm here puts a shoulder at x -0.150 and a fist near the
@@ -302,12 +333,13 @@ def model_bowman():
             t = a / span
             return (cx + r * math.cos(a) - BEND * k * t * t, y, cz + r * math.sin(a))
 
-        for bi in range(34):
-            ball(0.032, 'tan', stave_pt(-span + 2 * span * bi / 33),
-                 scale=(1.0, 0.9, 1.0), name='stave')                    # stave
+        # ONE swept tube through the curve. It was 34 balls in a row, and at board size that is
+        # what it looked like: a string of beads, ribbed along its whole length (audit.py: BEADS).
+        sweep([stave_pt(-span + 2 * span * bi / 10) for bi in range(11)], (0.032, 0.029), 'tan',
+              normal=(0, 1, 0), steps=6, name='stave')
         nocks = [stave_pt(-span), stave_pt(span)]
-        for n in nocks:
-            ball(0.026, 'leather', n, name='nock')
+        for n in nocks:                   # a leather whipping over each end of the stave, wider
+            ball(0.036, 'leather', n, name='nock')   # than it, so it caps the tube's flat end
         # the string runs in TWO halves through a nocking point, so a draw is a V and a rest is
         # the old straight line - at k=0 the apex lands exactly on it, bead for bead.
         apex = APEX                   # the same point the string hand was placed on, above
@@ -336,11 +368,26 @@ def model_bowman():
             # in the air past the bow and the arrow grew no longer however hard he pulled. Tail
             # on the nocking point, head 0.09 back from where it rests, and the shaft runs 0.30
             # long at the brace to 0.44 at full draw: the lengthening is the draw, at 40 px.
+            # AND IT RESTS ON THE BOW HAND, not through it. Laid along x at the apex's height the
+            # shaft ran down the middle of the bow fist and 0.10 of the forearm behind it - an
+            # arrow growing out of his wrist (audit.py: THROUGH). An arrow lies on the knuckle,
+            # so it is aimed from the nocking point over REST, the top of the fist, and runs on
+            # to the head's x.
+            # The rest is also BESIDE the stave, on the camera's side of it (0.040 in front of
+            # the bow's plane: stave 0.032 + shaft 0.013, less a hair): over the top of the grip
+            # the shaft would run straight down the middle of an upright stave.
             head = 0.530 - 0.090 * d
-            rod(0.013, head - apex[0], 'tan', ((apex[0] + head) / 2, y, apex[2]),
-                rot=(0, math.radians(90), 0),   # the head sticks out PAST the stave: a line
-                name='arrow')                   # crossing and leaving the D stops it closing
-            ball(0.026, 'white', apex, scale=(1.0, 1.0, 0.4), name='fletch')   # into a disc
+            rest = (FIST_X, y - 0.040, BOWZ + 0.036)
+            dv = [rest[i] - apex[i] for i in range(3)]
+            f = (head - apex[0]) / dv[0]
+            sweep([apex, tuple(apex[i] + dv[i] * f for i in range(3))], 0.013, 'tan', seg=10,
+                  steps=2, name='arrow')   # the head sticks out PAST the stave: a line crossing
+            #                              # and leaving the D stops it closing into a disc
+            # the fletching just AHEAD of the string fingers: on the nocking point it sat wholly
+            # inside the fist (audit.py: BURIED), a part nobody could see
+            u = [c / math.sqrt(sum(c * c for c in dv)) for c in dv]
+            ball(0.026, 'white', tuple(apex[i] + u[i] * 0.060 for i in range(3)),
+                 scale=(1.0, 1.0, 0.4), name='fletch')   # into a disc
     # NO QUIVER. He had one on his back and it was tried in three places: on the bow side it hid
     # behind the torso for four frames of six and swung out from under the shoulder in the other
     # two, which reads as a glitch; moved across, and again raised and narrowed, it came out as a
@@ -362,10 +409,26 @@ def model_adept():
           'team', name='robe')            # a skirt to the knee: a full robe would hide the walk
     B.face()
     B.pointy_hat('team', 'gold')
-    for i in range(7):                    # stars on the hat and the robe: the one painted detail
-        a = 2 * math.pi * i / 7           # that survives 40 px, because it is gold on team blue
-        ball(0.026, 'gold', (0.150 * math.cos(a), -0.104 + 0.040 * abs(math.sin(a)),
-                             0.900 + 0.150 * math.sin(a) * 0.5), scale=(1.0, 0.4, 1.0), name='star')
+    # stars on the hat and the robe: the one painted detail that survives 40 px, because it is
+    # gold on team blue. THE HAT'S STARS ARE ON THE HAT. They used to be laid on an ellipse of
+    # their own in front of it - 0.150 out where the cone is 0.143, so half of them stood off
+    # its face, two sank into the brim - and they were not in the head group, so whenever the
+    # head turned the hat left its stars behind in the air (audit.py: FLOAT). Each is now set
+    # on the cone's own surface (body.pointy_hat's profile, 10 mm into it), all round the side
+    # the camera sees, in the head group.
+    cone = [(0.156, 0.840), (0.136, 0.930), (0.096, 1.080), (0.040, 1.200), (0.0, 1.260)]
+
+    def cone_r(z):
+        for (r0, z0), (r1, z1) in zip(cone, cone[1:]):
+            if z0 <= z <= z1:
+                return r0 + (r1 - r0) * (z - z0) / (z1 - z0)
+        return 0.0
+    with group('head'):
+        for phi, z in ((-70, 0.905), (-20, 0.900), (30, 0.910), (-45, 1.000), (5, 1.010),
+                       (-20, 1.100)):
+            r = cone_r(z) + 0.024 - 0.010
+            f = math.radians(phi)
+            ball(0.024, 'gold', (r * math.sin(f), 0.052 - r * math.cos(f), z), name='star')
     for x, z in ((-0.100, 0.330), (0.064, 0.396), (0.020, 0.268)):
         ball(0.030, 'gold', (x, B.on_skin(B.TUNIC, x, max(z, 0.270), 0.004), z),
              scale=(1.0, 0.4, 1.0), name='star')
@@ -403,15 +466,27 @@ def model_adept():
         # a ring of sparks cost no frames and almost no canvas (the crystal is already the top of
         # the silhouette, with nothing in front of it), and they are the only cue that says the
         # spell went off rather than that he is pointing at something.
+        # It GROWS UPWARD, out of the claw: the bottom of the stone stays where the claw holds
+        # it and only the top rises. Grown about its own centre it swallowed the claw, the
+        # glint and the first sparks whole (audit.py, adept@a2..a5) - a stone that eats its
+        # own setting is a stone that is no longer being held.
         f = pose.act('adept')
-        tip = (0.320, -0.115, 0.950)
-        ball(0.066 * (1.0 + 0.52 * f), 'yellow', tip, scale=(0.9, 0.9, 1.15), name='crystal')
-        ball(0.024 * (1.0 + 0.90 * f), 'white', (0.296, -0.145, 0.976), name='glint')
+        r = 0.066 * (1.0 + 0.52 * f)
+        tip = (0.320, -0.115, 0.874 + 1.15 * r)
+        ball(r, 'yellow', tip, scale=(0.9, 0.9, 1.15), name='crystal')
+        #     the glint sits ON the face that looks at the camera (up-left-front), half proud
+        #     of it, so it is a highlight on the stone and not a bead buried in it
+        gd = (-0.48, -0.60, 0.64)
+        gr = 0.024 * (1.0 + 0.90 * f)
+        ball(gr, 'white', tuple(tip[i] + gd[i] * r * (0.9, 0.9, 1.15)[i] * 0.92 for i in range(3)),
+             name='glint')
         if f > 0.30:
+            # a ring that starts OUTSIDE the stone and opens with the cast
+            ring = 1.15 * r + 0.020 + 0.060 * f
             for si in range(6):
                 a = 2 * math.pi * si / 6 + 0.4
-                ball(0.018 * f, 'yellow', (tip[0] + 0.105 * f * math.cos(a), tip[1] - 0.034,
-                                           tip[2] + 0.105 * f * math.sin(a)), name='spark')
+                ball(0.018 * f, 'yellow', (tip[0] + ring * math.cos(a), tip[1] - 0.034,
+                                           tip[2] + ring * math.sin(a)), name='spark')
     return 1.32
 
 
@@ -468,192 +543,140 @@ def model_guard():
         block((0.096, 0.024, 0.100), 'gold', (0, -0.160, 0.944), bevel=0.012, name='plate')
         lathe([(0.0, 1.030), (0.046, 1.062), (0.040, 1.160), (0.0, 1.206)], 'team',
               loc=(0.058, 0.020, 0), name='plume')
-    # THE CROSSBOW IS CARRIED LEVEL, AT THE CHEST, IN TWO HANDS THAT ARE REALLY ON IT.
-    #
-    # At yaw 34 and elevation 18 a model direction (dx, dy, dz) lands on screen at
+    # THE CROSSBOW, read off the camera rather than eyeballed. At yaw 34 and elevation 18 a model
+    # direction (dx, dy, dz) lands on screen at
     #     right = 0.829 dx - 0.559 dy        up = 0.173 dx + 0.256 dy + 0.951 dz
-    # and the camera's depth runs 0.532 dx + 0.788 dy - 0.309 dz, smaller being nearer. Every
-    # number below is read off those three lines rather than eyeballed.
+    # and the camera's depth runs 0.532 dx + 0.788 dy - 0.309 dz, smaller being nearer.
     #
-    # 1. WHERE IT POINTS. He faces -y, and -y lands at -25 degrees on screen keeping 0.615 of
-    #    its own length: a weapon laid along his nose points into the floor and loses a third of
-    #    itself doing it. World +x lands at +12 degrees and 0.847, but it is square across him -
-    #    a man aiming over his own shoulder. HALFWAY between them, (1, -1, 0)/root2, is not a
-    #    compromise, it is the LONGEST line this camera can draw at all, 0.983 of itself,
-    #    because it is very nearly square to the view axis. It lands within four degrees of
-    #    level and 45 degrees off his nose, which is what a man in three-quarter view with a
-    #    crossbow in two hands actually does with it.
-    # 2. AND SIX DEGREES UP. The 0.18 of z earns its six degrees twice over: it carries the
-    #    prod's lower tip clear of the boots - a tip that dips below the soles becomes the
-    #    sprite's bottom edge, and then the whole figure floats above its own hex - and a muzzle
-    #    carried a shade high is a man on watch rather than a man holding a plank.
-    # 3. THE PROD STANDS UP, and that is the whole of this pass. Square to the stock and nearly
-    #    in z, a limb lands at 100 degrees on screen keeping 0.947 of its length, so the cross
-    #    between prod and stock is 94 degrees where the cant got 54 - and the stock no longer
-    #    has to be bent away from the shot to earn it.
-    # 4. THE DAYLIGHT. The air between the prod and the string is how a crossbow is read at
-    #    40 px, and level, BOTH of its dimensions project nearly whole: the span runs up the
-    #    screen at 0.947 and anything along the stock runs across it at 0.966. So the string is
-    #    carried SPANNED, back to the nut, the way a loaded crossbow really is carried - the V
-    #    it makes is the one shape nothing but a crossbow has, and it holds 0.118 of screen
-    #    against 0.057 for the same prod with its string flat. Flat is kept for the shot alone.
-    #    None of it is bought with asymmetry: the two limbs are the same limb mirrored, to the
-    #    millimetre, which the canted version could not manage without making one of them half
-    #    again as long as the other.
-    W = 1.36                                     # EVERY LENGTH IN THE WEAPON, SCALED, and
-    #                                            # nothing else on the model touched. The GRIP is
-    #                                            # not scaled: both arms are placed from on(0)
-    #                                            # and on(GRIP_L), so a longer fore-end carries
-    #                                            # the leading hand out along it by itself.
-    X0, Y0, Z0 = -0.120, -0.200, 0.395           # where the trigger fist closes: just inside his
-    #                                            # near shoulder and a hand in front of the coat.
-    #                                            # A level stock has to start this far back if
-    #                                            # the fore-end is to finish in open air - any
-    #                                            # further out and the bolthead walks off the
-    #                                            # frame on the side it leaves, any further in
-    #                                            # and the butt swings back behind the beard,
-    #                                            # where a dark block against white is the
-    #                                            # loudest thing on the model.
+    # It is ONE RIGID WEAPON in its own frame - D along the shot, T its top, S the way the prod
+    # spans - and it is rolled so that its TOP FACES THE CAMERA. That is the crossbow every
+    # drawing of one shows: the prod standing square across the stock, the string coming back
+    # off both tips to the nut in a V, the bolt lying in the groove with daylight all round it.
+    # The previous pass stood the prod up in the vertical plane through the stock and ran the
+    # string in that same plane - through the wood, which no crossbow can do - and built each
+    # limb out of two straight rods with a ball at the knee, which is a hexagon, not a bow. Now
+    # the string and bolt ride ON the stock (T * GROOVE above its axis), the prod is one swept
+    # tube that curves smoothly back and flicks forward at the tips (form.sweep), and the stock
+    # is a drawn profile (form.slab), not a box.
+    #
+    # D points halfway between his nose and world +x, six degrees up: the longest line this
+    # camera draws (0.983 of itself), landing within four degrees of level on the side every
+    # unit faces before the game mirrors it - a bar leaving the figure on the side it shoots
+    # from is what says 'this one shoots that way' at 40 px. T is the view axis with D's share
+    # taken out, so S = T x D comes out within four degrees of screen-vertical: the prod is the
+    # tallest thing the weapon can draw, and the V of the string lies flat to the camera, whole.
+    W = 1.36                                     # every length in the weapon, scaled together
+    X0, Y0, Z0 = -0.120, -0.200, 0.395           # the stock's wrist, where the trigger fist is
 
     def _unit(v):
         m = math.sqrt(sum(c * c for c in v))
         return tuple(c / m for c in v)
 
     O = (X0, Y0, Z0)
-    D = _unit((1.0, -1.0, 0.18))                 # butt -> nose: the line the bolt leaves on
-    BACK = tuple(-c for c in D)
-    UP = _unit((-D[0] * D[2], -D[1] * D[2], 1.0 - D[2] * D[2]))
-    #                                            # square to the stock and in the vertical plane
-    #                                            # through it - world z with the stock's share of
-    #                                            # it taken out. Prod, nut, trigger and bolt are
-    #                                            # all built on this pair, so the weapon stays
-    #                                            # one rigid frame whatever the stock does.
+    D = _unit((1.0, -1.0, 0.18))
     _n = (-0.532, -0.788, 0.309)                 # straight at the camera, by the depth formula
     _k = sum(_n[i] * D[i] for i in range(3))
-    FRONT = _unit(tuple(_n[i] - _k * D[i] for i in range(3)))
-    #                                            # ...with the part that runs along the stock
-    #                                            # taken out, so a fist moved by it comes PROUD
-    #                                            # of the wood instead of sliding up it. Level
-    #                                            # with the stock the ball swallows the wood and
-    #                                            # the wood swallows the ball, and nobody is
-    #                                            # holding anything.
-    GRIP_L = 0.175 * W                           # the fore-end hand, this far along from the
-    HAND_UP = 0.030                              # trigger, and both fists this far towards us
+    T = _unit(tuple(_n[i] - _k * D[i] for i in range(3)))
+    S = (T[1] * D[2] - T[2] * D[1], T[2] * D[0] - T[0] * D[2], T[0] * D[1] - T[1] * D[0])
+    GROOVE = 0.026 * W                           # string and bolt ride this far above the axis
 
-    def on(sv, up=0.0):                          # a point sv along the stock, up above it
-        return tuple(O[i] + D[i] * sv + UP[i] * up for i in range(3))
+    def P(sv, s=0.0, t=0.0):                     # sv along the shot, s across, t up off the top
+        return tuple(O[i] + D[i] * sv + S[i] * s + T[i] * t for i in range(3))
 
-    def hold(sv):                                # where a fist closes on the stock at sv
-        p = on(sv)
-        return tuple(p[i] + FRONT[i] * HAND_UP for i in range(3))
-
-    def aim(u):                                  # euler that takes a block's long (+y) axis to u
-        return (math.asin(max(-1.0, min(1.0, u[2]))), 0.0, math.atan2(-u[0], u[1]))
-
-    gt, gf = hold(0.0), hold(GRIP_L)
-    # THE ARMS. Both elbows sit OUTSIDE the coat's 0.175 so no part of a limb is buried in the
-    # torso, and each is placed by where it lands ON SCREEN, not by where it sits in the model.
-    # The trigger arm hangs: elbow at the hip, forearm coming up at 56 degrees to meet the
-    # trigger. The fore arm reaches out and down, elbow held proud to screen right of the
-    # straight line so the limb has a bend in it, and its forearm drops dead vertical onto the
-    # stock. The rule both obey is that a forearm may never lie ALONG the weapon: bare chibi
-    # forearms at 0.042 across came out as two pale logs exactly where the crossbow was and ate
-    # it whole, which is why both are sleeved in team colour and thinned to 0.030.
+    # THE HANDS ARE UNDER IT, not on top: a fist on the top face would sit straight over the
+    # string and the bolt, which are the two things that say crossbow. The trigger hand closes
+    # round the wrist from below, the fore hand cups the fore-end from below, both a little
+    # proud towards us so the ball overlaps the wood - the overlap is what says held.
+    gt = P(0.000, -0.020 * W, 0.010 * W)
+    gf = P(0.215 * W, -0.030 * W, 0.010 * W)
+    # Both elbows sit OUTSIDE the coat's 0.175 so no part of a limb is buried in the torso, and
+    # the forearms are sleeved in team colour and thin: bare chibi forearms lying along the
+    # weapon came out as two pale logs exactly where the crossbow was and ate it.
     B.arm(-0.150, sleeve='team', out=gt[0] + 0.150, hy=gt[1], hz=gt[2],
-          thumb=True, fore='team', fr=0.030, elb=(-0.200, -0.180, 0.280))
+          thumb=True, fore='team', fr=0.030, elb=(-0.200, -0.120, 0.330))
     B.arm(0.150, sleeve='team', out=gf[0] - 0.150, hy=gf[1], hz=gf[2],
           thumb=True, fore='team', fr=0.030, elb=(0.230, -0.088, 0.418))
     with group('armR'), group('gear'):
-        # Everything here is a SOLID ROD or a block. An earlier pass drew the limbs, the string
-        # and the bolt as body.line bead chains, and three dotted lines running parallel through
-        # one small shape came out as a lattice - at board scale it read as a net, not a weapon.
-        # Beads are for a stave that curves (the bowman's) or a cord that hangs; a crossbow is
-        # all straight lines, and straight lines want cylinders.
-        def seg(a, b, r, mat, name):             # one straight rod from a to b
-            d = tuple(b[k] - a[k] for k in range(3))
-            L = math.sqrt(sum(c * c for c in d))
-            u = tuple(c / L for c in d)
-            rod(r, L, mat, tuple(a[k] + d[k] / 2 for k in range(3)),
-                rot=(math.asin(max(-1.0, min(1.0, -u[1]))), math.atan2(u[0], u[2]), 0),
-                name=name, seg=14)
+        # THE STOCK is a profile, drawn in the plane the camera sees (D, S) and given its
+        # thickness along T: a slim fore-end, the tiller, a narrow wrist where the hand goes and
+        # a butt that drops away below it, through a closed smooth curve.
+        prof = [(0.455, 0.000), (0.440, 0.016), (0.300, 0.017), (0.120, 0.019), (-0.020, 0.021),
+                (-0.110, 0.024), (-0.175, 0.028), (-0.192, 0.000), (-0.188, -0.050),
+                (-0.170, -0.080), (-0.135, -0.074), (-0.080, -0.044), (-0.030, -0.028),
+                (0.040, -0.032), (0.110, -0.028), (0.300, -0.021), (0.440, -0.018)]
+        slab([(a * W, b * W) for a, b in prof], 0.044 * W, 'darkwood', P(0.0), D, S, steps=6,
+             bevel=0.006 * W, name='stock')
+        # silver bands where the prod's mount and the lock sit, standing proud of the wood
+        for sv, w in ((0.300, 0.046), (0.130, 0.056)):
+            box((0.016 * W, w * W, 0.052 * W), 'silver', P(sv * W, -0.002 * W), D, S,
+                bevel=0.004 * W, name='band')
+        # the lock plate under the nut, and the long trigger lever hanging back under the wrist
+        # into the fist that pulls it
+        slab([(-0.040 * W, 0.0), (0.0, 0.016 * W), (0.050 * W, 0.0), (0.0, -0.016 * W)],
+             0.006 * W, 'silver', P(0.075 * W, 0.0, 0.022 * W), D, S, steps=6, name='lock')
+        sweep([P(0.070 * W, -0.024 * W), P(0.040 * W, -0.060 * W), P(-0.015 * W, -0.078 * W)],
+              (0.006 * W, 0.009 * W), 'silver', normal=T, name='trigger')
+        # THE PROD: one tube along a smooth curve. Each limb leaves the mount square across the
+        # stock, sweeps back towards the shooter as it goes out - back = SWEEP * s^2 - and its
+        # last fifth flicks forward again, which is the recurve. Tapering from the mount to the
+        # tips, flat out of plane. Light beech, because a darkwood limb sits a shade off ink and
+        # the outline eats it. Two limbs, one curve, mirrored exactly.
+        SPAN, SWEEP, FLICK = 0.225 * W, 0.120 * W, 0.032 * W
+        NOSE = 0.400 * W
+        lift = 0.6 * GROOVE
 
-        block((0.042 * W, 0.500 * W, 0.054 * W), 'darkwood', on(0.150 * W), rot=aim(D),
-              bevel=0.008 * W, name='stock')
-        # the butt is SHORT, and it is the only part of the weapon behind his hands
-        block((0.048 * W, 0.090 * W, 0.092 * W), 'darkwood', on(-0.115 * W, 0.004 * W),
-              rot=aim(D), bevel=0.012 * W, name='butt')
-        # a dark wrap on the wood at each fist. The hand overlapping the stock is what says
-        # HELD; the wrap is what says held HERE - a value change exactly at the contact, so the
-        # eye has a reason to stop there instead of running the pale skin and the pale wood
-        # together into one shape.
-        for sv in (0.0, GRIP_L):
-            seg(on(sv - 0.044 * W), on(sv + 0.044 * W), 0.030 * W, 'leather', 'wrap')
-        # the trigger hangs BELOW the stock now rather than off its side, because below is where
-        # a level stock has room and where the trigger hand already is
-        block((0.026 * W, 0.030 * W, 0.072 * W), 'silver', on(0.050 * W, -0.052 * W),
-              rot=aim(D), bevel=0.006 * W, name='trigger')
-        # THE PROD. Two limbs out of a nose block, each square to the stock and swept back along
-        # it, so the string drawn tip to tip stands clear BEHIND the nose and the bolthead clears
-        # everything. They are pale tan because at darkwood a limb sits a shade off INK and its
-        # own outline eats it, and they are built in two segments apiece - a knee at three fifths
-        # of the span - because a recurve is what tells the eye this bar is a BOW and not a
-        # crossguard. The two differ by the sign of one number and by nothing else. The sixth of
-        # a difference the render still shows between them is the 0.173*dx term in the camera's
-        # up vector, the same term that lays any bar across this view over at 12 degrees: a bar
-        # laid across the view tilts, and the far half of a tilted bar is shorter. Every straight
-        # thing in this scene does it. The canted version hid that sixth by sliding the prod
-        # along +x, and paid 0.46 of real limb length in three dimensions for the hiding - a
-        # crossbow whose two limbs are different lengths is a crossbow nobody believes.
-        nose = on(0.400 * W)
-        SPAN, SWEEP = 0.195 * W, 0.120 * W
-        ball(0.028 * W, 'leather', nose, scale=(1.0, 1.2, 1.0), name='nose')
+        def limb(s):
+            a = abs(s)
+            back = SWEEP * a * a - FLICK * max(0.0, a - 0.78) / 0.22
+            return P(NOSE - back, SPAN * s, lift)
+        ss = (-1.0, -0.90, -0.75, -0.55, -0.30, 0.0, 0.30, 0.55, 0.75, 0.90, 1.0)
+
+        def girth(s):
+            a = abs(s)
+            return (0.020 * W - 0.008 * W * a, 0.017 * W - 0.008 * W * a)
+        sweep([limb(s) for s in ss], [girth(s) for s in ss], 'wood', normal=T, shape=3.0,
+              seg=14, steps=8, name='prod')
+        # silver caps over the last tenth of each limb, and the mount the prod passes through
         tips = []
-        for s in (1, -1):
-            knee = tuple(nose[i] + UP[i] * (0.60 * SPAN * s) + BACK[i] * (0.18 * SWEEP)
-                         for i in range(3))
-            tip = tuple(nose[i] + UP[i] * (SPAN * s) + BACK[i] * SWEEP for i in range(3))
-            seg(nose, knee, 0.017 * W, 'tan', 'limb')
-            seg(knee, tip, 0.015 * W, 'tan', 'limb')
-            ball(0.016 * W, 'tan', knee, name='knee')    # two rods meeting at an angle leave a
-            #                                            # notch on the outside of the bend
-            ball(0.021 * W, 'leather', tip, name='tipnock')
-            tips.append(tip)
-        # THE STRING IS WHERE THE SHOT IS. Nothing else on a 40 px crossbow can carry one: the
-        # kick is four pixels of muzzle and the bolt is three. He carries it SPANNED - back off
-        # the tips to a nut over the stock, the V that only a crossbow makes - and on the loose
-        # it snaps flat between the tips and the bolt is gone with it, which is two frames of a
-        # different SHAPE rather than two frames of a different detail. pose.ACT_REST has him
-        # at 1.0, so this holds for the still, the walk and the turn alike.
+        for sg in (1, -1):
+            cs = [sg * a for a in (0.86, 0.93, 1.0)]
+            sweep([limb(s) for s in cs], [(0.016 * W, 0.011 * W)] * 3, 'silver', normal=T,
+                  shape=3.0, seg=14, steps=4, name='tipcap')
+            tips.append(limb(sg * 0.985))
+        box((0.050 * W, 0.064 * W, 0.060 * W), 'silver', P(NOSE + 0.004 * W, 0.0, 0.004 * W),
+            D, S, bevel=0.010 * W, name='mount')
+        # THE STRING is where the shot is: spanned back to the nut it is the V only a crossbow
+        # makes, and on the loose it snaps flat between the tips and the bolt is gone with it -
+        # two frames of a different SHAPE, not of a different detail. It runs in the plane of
+        # the groove, over the wood, never through it. pose.ACT_REST holds him spanned.
         k = pose.act('guard')
+        nut = P(0.080 * W, 0.0, GROOVE)
         mid = tuple((tips[0][j] + tips[1][j]) / 2 for j in range(3))
-        nut = on(0.100 * W, 0.045 * W)           # the bolt's own nock: where the string comes
-        apex = tuple(mid[j] + (nut[j] - mid[j]) * k for j in range(3))      # back to. Set in
-        #                                        # the gap between the two fists, where neither
-        #                                        # one covers the point of the V.
+        apex = tuple(mid[j] + (nut[j] - mid[j]) * k for j in range(3))
         if k > 0.01:
-            seg(tips[0], apex, 0.011 * W, 'cream', 'string')
-            seg(apex, tips[1], 0.011 * W, 'cream', 'string')
+            for a, b in ((tips[0], apex), (apex, tips[1])):
+                sweep([a, b], 0.0075 * W, 'cream', steps=1, seg=10, name='string')
         else:
-            seg(tips[0], tips[1], 0.011 * W, 'cream', 'string')
-        # THE BOLT IS A WHOLE BOLT AGAIN, and it is the brightest line on the piece. The canted
-        # version showed only the head, because a pale rod lying along a pale stock is a BARREL
-        # whatever is carved on the end of it - and canted, a barrel is what the whole weapon
-        # read as. That trap is shut now from the other side: the stock under it is darkwood,
-        # the prod crosses both at 94 degrees, the string comes back to its nock, and it ends in
-        # a POINT. What it buys is the FACING - one bright level line leaving the figure on the
-        # side the bolt goes.
-        #
-        # The head is a square plate turned 45 degrees in the plane of stock and prod, so it
-        # lands as a DIAMOND. A plain block there came out as a grey rectangle on a stick - a
-        # flag, a sign, a paddle, anything but a point - and the edge-on alternative is a two
-        # pixel line that the outline swallows. Pitching aim()'s euler turns the block about its
-        # own thin axis, and that axis is horizontal and square to the stock: exactly the normal
-        # of the plane the diamond has to lie in, and nearly straight at the camera.
+            # loosed, the string lies across the deck: the tips sit lower than the top of the
+            # wood, so a straight line from tip to tip went through the stock (audit.py, a3/a4).
+            # It rides over the top face instead, a hair above the wood.
+            deck = tuple(mid[j] + T[j] * (0.022 * W + 0.0080 * W - lift) for j in range(3))
+            for a, b in ((tips[0], deck), (deck, tips[1])):
+                sweep([a, b], 0.0075 * W, 'cream', steps=1, seg=10, name='string')
+        # THE BOLT lies in the groove from the nut out past the prod, the brightest line on the
+        # piece, and it ends in a broad flat head drawn in the camera's plane - a barbed point
+        # at 40 px, where a turned head is a blob and an edge-on blade is nothing.
         if pose.nocked('guard'):
-            seg(nut, on(0.470 * W, 0.045 * W), 0.013 * W, 'cream', 'bolt')
-            a = aim(D)
-            block((0.016 * W, 0.060 * W, 0.060 * W), 'silver', on(0.500 * W, 0.045 * W),
-                  rot=(a[0] + math.radians(45.0), a[1], a[2]), bevel=0.006 * W, name='bolthead')
+            sweep([nut, P(0.480 * W, 0.0, GROOVE)], 0.0085 * W, 'cream', steps=1, seg=10,
+                  name='bolt')
+            for sg in (1, -1):                   # two team vanes at the nock end
+                slab([(0.0, 0.0), (0.050 * W, 0.0), (0.012 * W, 0.022 * W * sg),
+                      (-0.004 * W, 0.020 * W * sg)], 0.004 * W, 'team',
+                     P(0.088 * W, 0.0, GROOVE), D, S, name='vane')
+            head = [(-0.006, 0.000), (-0.016, 0.034), (0.006, 0.026), (0.090, 0.000),
+                    (0.006, -0.026), (-0.016, -0.034)]
+            slab([(a * W, b * W) for a, b in head], 0.010 * W, 'silver',
+                 P(0.476 * W, 0.0, GROOVE), D, S, bevel=0.002 * W, name='bolthead')
     return 1.30
 
 

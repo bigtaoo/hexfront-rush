@@ -234,4 +234,5 @@ def main():
             build(n, t, out, kind or None)
 
 
-main()
+if __name__ == "__main__":
+    main()

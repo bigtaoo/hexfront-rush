@@ -16,6 +16,11 @@ one set of lights and one outline, which is what makes the set read as one hand.
 1. `tools/art3d/prim.py` holds the primitives (`lathe`, `block`, `ball`, `rod`, `prism`, `fan`,
    `flag`, `windows`) and the palette. A model is a function that calls them and returns the
    height in view units it should be framed to.
+   `tools/art3d/form.py` adds the shaped ones prim.py cannot make: `sweep` (a tube along a smooth
+   curve through control points, section tapering per point, superellipse section, open or
+   closed), `slab` (any outline, smoothed or not, extruded to a thickness), `box` (a block along
+   any three axes), `carve` (boolean cut, applied) and `smooth` (subdivision). A curved part - a
+   bow limb, a stock's profile, a blade - is one of these, never straight rods meeting at balls.
 2. The models live in four files, each registering `MODELS`, `YAW`, and where it differs from the
    default, `ELEVS` and `TEAMLESS`: `troops.py` (six humanoids) and `beasts.py` (ogre, colossus,
    drake) on the shared `body.py` / `pose.py`; `builds.py` (castle, barracks 1-4, tower, mine,
@@ -26,6 +31,64 @@ one set of lights and one outline, which is what makes the set read as one hand.
 4. `python tools/art3d/sprite.py <renderdir> art` trims each frame, scales it to the same opaque
    area as the sprite it replaces, and lays the dark ink outline on: writes `art/<group>/out/*.png`.
 5. `python tools/art/pack.py` -> `src/assets/atlas.webp` + `atlas.json`.
+
+Before a full render, look at the model from every side at once: `blender -b -P
+tools/art3d/views.py -- <sheet.png> <name>[@<kind><frame>] [--focus armR.gear --solo]` renders
+game / front / left / right / back / top / high / below into one labelled contact sheet in about
+nine seconds. The game tile is the sprite's own camera and light. A string running through the
+wood, a limb on the wrong side of a hand, a part floating off the body - none of it shows from the
+game angle alone, and all of it shows on the sheet.
+
+### Checking a model before it is rendered (since 2026-11-30)
+
+Every model change goes through two checks, in this order, before the 27-frame render:
+
+**1. The machine check: `tools/art3d/audit.py`.**
+`blender -b -P tools/art3d/audit.py -- <name>[@<kind><frame>|@all] [...] [--json out] [--notes]`
+builds the model in each frame asked for (`@all` is every frame of every cycle, posed the way the
+render poses it) and tests the parts against each other with BVH trees. It ends on `AUDIT OK` or
+`AUDIT FAIL` (exit 1). The codes:
+
+| code | level | what it means |
+|---|---|---|
+| FLOAT | error | a part, or a connected clump of parts, touches nothing on the body: a hand off its arm, a gap at the elbow, a leg that came away in the swing |
+| GRIP | error | a weapon no hand touches, or a fist that only grazes it. The fist's ball has to sink at least 25% into the wood: a hand beside the grip reads as a hand beside the grip |
+| THROUGH | error | a long thin part whose MIDDLE runs through something bigger - a string through the stock, a forearm through the collar, a rope through the ram's head. Ends may go in (that is how a rod is joined) |
+| BURIED | error | a part entirely inside another one: built and never seen |
+| BEADS | warning | five or more same-named balls in a touching row: a curve faked with beads. Rebuild it as one `form.sweep` |
+| DEAD | warning | a member of a repeated set (a toe, a stud) buried in its neighbour |
+| UNSEEN / TINY | note (`--notes`) | no camera ray reaches it in this frame / under a pixel at board size: a candidate to delete |
+
+Parts with the same name are one part built in pieces and are never tested against each other. A
+crossing that is meant (the ridge pole in the crotch of the colossus' crossed posts) goes in
+`ALLOW` in audit.py, and a part meant to hang in the air (the adept's sparks) in `AIRBORNE`, both
+**with the reason next to it**. Run `@all`, not just the still: most of what
+the first full run found was in the motion - the shield slid 27 mm off the hand in the walk
+because the gear turned about the old fist height, the bowman's string went through his belt only
+at full draw, the adept's crystal swallowed its own claw only at the top of the cast, the drake's
+legs came off only on the beat. The whole cast, all frames, takes about ten minutes; run it in the
+background.
+
+**2. The eye check: the views sheet, against this list.** The audit cannot say whether a model
+is good-looking; this is what to look for on the eight views:
+
+* **Arms are joined.** Shoulder to upper arm to elbow to forearm to hand is one unbroken chain
+  from every side, with the elbow on the outside of the body, not inside the coat.
+* **The hand is ON the weapon.** The fist closes round the grip (the grip passes through the
+  fist), a two-handed weapon has both hands on it, and a shield's strap is on the forearm. A
+  weapon that is merely near a hand is not held.
+* **Weapons are the right way round.** A bow's string is on the archer's side of the stave and
+  the arrow rests on the stave; a crossbow's limbs are at the head and the bolt on the tiller;
+  nothing a missile flies along points into the body.
+* **Nothing extra.** Every part should be visible from the game angle in some frame. A part that
+  is only seen from below or behind is a part to delete; a part inside another is a mistake.
+* **No beads.** A curve is one sweep - a chain of balls reads ribbed at 40 px.
+* **Strings, cords, shafts and ropes run in the open.** They may end in wood or a hand; their
+  middles never pass through wood, cloth or a body, in any frame.
+* **It stands up.** Feet on the ground, the weight over them; a flier's legs hang from the body.
+* **Silhouette and value.** The weapon and the limb holding it are different values (a team
+  forearm across a wooden staff, not skin along it), and the outline alone names the troop.
+
 
 The camera elevation is per model, because a prop is read from much further above than a soldier:
 `UNIT_ELEV` 18 for troops, 26-36 for buildings, 30-44 for props (`builds.ELEVS`, `props.ELEVS`).

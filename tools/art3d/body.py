@@ -17,6 +17,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+from form import sweep  # noqa: E402
+from mathutils import Vector  # noqa: E402
 from prim import ball, block, group, lathe, rod  # noqa: E402
 
 TUNIC = [(0.130, 0.266), (0.148, 0.326), (0.154, 0.432), (0.146, 0.516), (0.106, 0.556)]
@@ -113,11 +115,14 @@ def face(hair='hair', skin='skin', brow=True):
             if brow:                       # or the eye has nothing to sit under
                 ball(0.030, hair or 'leather', (x, on_skin(FACE, x, 0.752, 0.010), 0.752),
                      scale=(1.15, 0.35, 0.30), name='brow')
-        for i in range(9):                 # a smile cut as one curved slot: beads that do not
-            g = (i - 4) / 4                # overlap read as three separate dots
+        smile = []                         # a smile cut as one curved slot, swept, not beaded:
+        for i in range(9):                 # a row of balls folds at every joint and reads as
+            g = (i - 4) / 4                # teeth, or as three separate dots when they part
             gx, gz = g * 0.036, 0.648 - 0.013 * (1 - g * g)
-            ball(0.019, 'mouth', (gx, on_skin(FACE, gx, gz, 0.005), gz),
-                 scale=(1.0, 0.5, 0.78), name='grin')
+            smile.append((gx, on_skin(FACE, gx, gz, 0.005), gz))
+        sweep(smile, (0.0148, 0.0095), 'mouth', normal=(0, 0, 1), seg=12, steps=4, name='grin')
+        for end in (smile[0], smile[-1]):  # round corners of the mouth
+            ball(0.0148, 'mouth', end, scale=(1.0, 0.64, 1.0), name='grin')
         if hair:
             mop(hair)
 
@@ -273,18 +278,39 @@ def pointy_hat(mat='team', trim='gold', h=1.26):
         ball(0.030, trim, (0.030, 0.090, h - 0.02), name='tip')
 
 
-def line(p0, p1, mat, n, bead=0.012, scale=(1.0, 1.0, 1.0), name='bead'):
-    """A straight cord (a drawn bowstring, a sling cord) as a bead chain between two points."""
-    for i in range(n):
-        f = i / (n - 1)
-        ball(bead, mat, tuple(a + (b - a) * f for a, b in zip(p0, p1)), scale=scale, name=name)
+def _tube(pts, mat, r, scale, name):
+    """One smooth tube through pts with a ball on each end, all named `name`.
+
+    `scale` squashes the whole thing the way it used to squash each bead (a feather flat in y):
+    the tube is swept in the unsquashed space about its middle and the object is scaled back."""
+    sc = Vector(scale)
+    mid = sum((Vector(q) for q in pts), Vector()) / len(pts)
+    raw = [Vector([mid[i] + (q[i] - mid[i]) / sc[i] for i in range(3)]) for q in pts]
+    ob = sweep([tuple(q) for q in raw], r, mat, seg=14, steps=6, name=name)
+    for v in ob.data.vertices:
+        v.co -= mid
+    ob.location = mid
+    ob.scale = sc
+    for q in (pts[0], pts[-1]):
+        ball(r, mat, tuple(q), scale=scale, name=name)
+    return ob
+
+
+def line(p0, p1, mat, n=0, bead=0.012, scale=(1.0, 1.0, 1.0), name='bead'):
+    """A straight cord (a drawn bowstring, a sling cord): one tube of radius `bead` from p0 to p1.
+
+    It used to be n balls in a row, and at board size that is exactly what it looked like - a
+    dotted line where the beads were spaced out, a ribbed log where they were not. audit.py now
+    calls any such run of five balls BEADS. `n` is kept so the callers read the same; it is unused.
+    """
+    return _tube([p0, p1], mat, bead, scale, name)
 
 
 def arc(centre, radius, a0, a1, mat, n, bead=0.016, y=0.0, scale=(1.0, 1.0, 1.0), name='bead'):
-    """A curved stave (a bow, a tusk, a tail) as a bead chain on a circle in the x-z plane:
-    prim.py has no swept curve, and beads keep an even thickness where joined rods would kink.
-    `centre` is (x, z), the angles are radians measured from +x towards +z."""
-    for i in range(n):
-        a = a0 + (a1 - a0) * i / (n - 1)
-        ball(bead, mat, (centre[0] + radius * math.cos(a), y, centre[1] + radius * math.sin(a)),
-             scale=scale, name=name)
+    """A curved stave (a bow, a tusk, a tail): one tube on a circle in the x-z plane.
+    `centre` is (x, z), the angles are radians measured from +x towards +z; `n` points steer the
+    curve (more for a longer arc)."""
+    k = max(n, 3)
+    pts = [(centre[0] + radius * math.cos(a0 + (a1 - a0) * i / (k - 1)), y,
+            centre[1] + radius * math.sin(a0 + (a1 - a0) * i / (k - 1))) for i in range(k)]
+    return _tube(pts, mat, bead, scale, name)

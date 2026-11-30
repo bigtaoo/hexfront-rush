@@ -49,6 +49,8 @@ HOVER = math.radians(18)         # how far each wing beats either side of level.
 # of the upstroke stood the wings on edge, and for half the cycle the only team colour on the
 # piece went to a sliver: on this model the membrane IS the livery, so it may never close.
 HOVER_BOB = 0.075                # how far the body rises and falls on the beat
+DRAKE_HIP = (0.0, 0.140, 0.505)  # the tucked legs turn about the thigh, not the body's centre:
+#                                  0.14 off it, a 9 degree swing lifted the leg clear of the belly
 HOVER_LEG = math.radians(9)      # the tucked feet swing after the body and carry nothing
 
 
@@ -462,8 +464,8 @@ def hover(i: int):
     f = math.sin(t)
     hip, sh = _joints('drake')
     turns = [('wingL', WING, -HOVER * f, 'y'), ('wingR', WING, HOVER * f, 'y'),
-             ('legL', hip, HOVER_LEG * math.sin(t - 0.8)),
-             ('legR', hip, HOVER_LEG * math.sin(t - 1.1)),
+             ('legL', DRAKE_HIP, HOVER_LEG * math.sin(t - 0.8)),
+             ('legR', DRAKE_HIP, HOVER_LEG * math.sin(t - 1.1)),
              ('head', sh, math.radians(5) * math.sin(t - 1.2)),
              # and the whole piece noses up as it is lifted, down as it falls away again
              ('^', (0.0, 0.0, sh), math.radians(5) * math.sin(t + 1.4))]
@@ -561,6 +563,10 @@ GRIP = {'ogre': 0.300, 'colossus': 0.350,
         # the guard's crossbow is carried at the chest now, so it swings and recoils
         # about the hands that hold it, not about the waist height a hanging fist has
         'guard': 0.400}
+# The LEFT hand's gear turns about that hand when it is not hanging at FIST. The shield fist was
+# raised to elbow height, behind the boss (troops.model_shield): swung about the old 0.252 the
+# whole shield slid 27 mm off the hand on every other walk frame, and the audit caught it.
+GRIP_L = {'shield': (-0.292, -0.131, 0.392)}
 
 
 # ---------------------------------------------------------------------------- nine walks, not one
@@ -718,7 +724,8 @@ def walk_rock(i: int, name: str):
     # a march rectifies the stride: at m = 1 each leg kicks forward on its half of the cycle and
     # hangs straight the rest, which is a goose step, and a goose step is what a toy soldier is
     m = q('march', 0.0)
-    turns = [('armL.gear', grip, -drag), ('armR.gear', grip, drag * 0.6 * q('armR')),
+    gripL = GRIP_L.get(name, grip)
+    turns = [('armL.gear', gripL, -drag), ('armR.gear', grip, drag * 0.6 * q('armR')),
              ('body.gear', sh, GEAR_SWAY * (ROCK_ROLL * k * q('roll') * rg - roll), 'y'),
              ('legL', hip, leg * (s + m * abs(s))), ('legR', hip, leg * (-s + m * abs(s))),
              ('armL', sh, -arm * sl * q('armL')), ('armR', sh, arm * sl * 0.6 * q('armR')),
@@ -762,7 +769,7 @@ def walk_rock(i: int, name: str):
     if q('gearwag', 0.0):
         # on the lagged gear curve, about y: the face of the shield swings edge-on and back, so a
         # troop who is all shield reads as all shield even when his arm is bolted down
-        turns.append(('armL.gear', grip, math.radians(q('gearwag', 0.0)) * sg, 'y'))
+        turns.append(('armL.gear', gripL, math.radians(q('gearwag', 0.0)) * sg, 'y'))
     if q('fling', 0.0):
         f = math.radians(q('fling', 0.0)) * _rockw(t + 2 * math.pi * ROCK_LEAD)
         turns += [('armL', sh, -f, 'y'), ('armR', sh, -f, 'y')]
@@ -983,6 +990,19 @@ CYCLES = {'w': (walk_rock, WALK), 'a': (strike, STRIKE), 't': (swivel, TURN),
           'u': (walk_rock, WALK), 'b': (stand, 1)}
 if os.environ.get('HF_WALK') == 'scissor':
     CYCLES['w'] = (walk, WALK)
+
+
+def turn_now(name: str, gname: str) -> float:
+    """The angle group `gname` is turned by (about x) in the frame being built, 0 in the still.
+
+    For a part that cannot ride on a group's joint because it STRETCHES between that group and
+    the rest: the colossus' ropes hang from the fixed ridge and tie onto the sliding ram, so
+    their lower end has to be put where the ram's joint is about to carry the beam."""
+    kind, i = FRAME
+    if kind not in CYCLES:
+        return 0.0
+    turns, _ = CYCLES[kind][0](i, name)
+    return sum(t[2] for t in turns if t[0] == gname and (len(t) < 4 or t[3] == 'x'))
 
 
 def yaw_deg(kind, i: int, base: float) -> float:

@@ -18,6 +18,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import body as B  # noqa: E402
+import pose  # noqa: E402
+from form import sweep  # noqa: E402
 from prim import ball, block, fan, group, lathe, rod  # noqa: E402
 
 
@@ -39,8 +41,10 @@ def model_ogre():
             lathe([(0.168, 0), (0.170, 0.070), (0.158, 0.230), (0.146, 0.380), (0.0, 0.420)],
                   'ogre', loc=(x, 0, 0), name='leg')
             ball(0.126, 'ogre', (x, -0.090, 0.055), scale=(1.0, 1.5, 0.46), name='foot')
-            for t in (-0.072, 0.0, 0.072):   # toes: a round foot reads as a stump
-                ball(0.048, 'tusk', (x + t, -0.172, 0.038), scale=(1.0, 1.0, 0.7), name='toe')
+            for t in (-0.072, 0.0, 0.072):   # toes: a round foot reads as a stump. On the RIM of
+                rim = 0.189 * math.sqrt(1 - (t / 0.126) ** 2)   # the foot, or the middle one is
+                ball(0.048, 'tusk', (x + t, -0.090 - rim + 0.026, 0.038),   # swallowed whole
+                     scale=(1.0, 1.0, 0.7), name='toe')
     belly = [(0.236, 0.330), (0.300, 0.430), (0.318, 0.560), (0.296, 0.700), (0.214, 0.780),
              (0.0, 0.800)]
     lathe(belly, 'ogre', name='belly')
@@ -150,7 +154,13 @@ def model_ogre():
     # up under it says "this is heavy" for free.
     HAND_LOG = along(-0.40)
     with group('armR'):
-        B.line((0.300, -0.010, 0.566), HAND_LOG, 'ogre', 12, bead=0.088, name='forearm')
+        # the forearm stops 0.06 short of the fist's centre: run all the way in, its round end
+        # was a ball wholly inside the fist (audit.py DEAD) - built, and never seen
+        E0 = (0.300, -0.010, 0.566)
+        dv = [HAND_LOG[k] - E0[k] for k in range(3)]
+        dl = math.sqrt(sum(c * c for c in dv))
+        B.line(E0, [HAND_LOG[k] - dv[k] / dl * 0.060 for k in range(3)], 'ogre', 12, bead=0.088,
+               name='forearm')
         ball(0.136, 'ogre', HAND_LOG, name='fist')   # bigger than the log is thick, or it vanishes
     with group('armR'), group('gear'):
         # A LOG, not a club. What was here first was a studded mace: a 0.09 thick dark stick
@@ -176,7 +186,9 @@ def model_ogre():
         #    which is cheap here, instead of on width, which is not. Flat-and-long rendered at
         #    460 px wide and shrank him below the colossus; DLOG is 50 degrees for that reason.
         butt, tip = along(-0.55), along(0.56)   # 1.11 of timber, through the fist and out both ends
-        B.line(butt, tip, 'wood', 30, bead=0.105, name='log')
+        # ONE tube with flat sawn ends. It was 30 balls of 0.105 in a row, which rendered as a
+        # ribbed thing - a rolling pin of rings, a caterpillar - not a trunk (audit.py: BEADS).
+        sweep([butt, tip], 0.105, 'wood', seg=18, steps=4, name='log')
         # a rag knotted round the upper end. Measured at board size he carried only 10.5% team
         # colour - the kilt and the sash are big flats, but they sit on a body that is bigger
         # still, and half of the kilt is behind the near thigh at this yaw. This band is out past
@@ -187,12 +199,15 @@ def model_ogre():
         # kept SHORT and off the end: run up to the tip and the timber reads as painted
         # rather than bound, and a painted log is a prop issued by a quartermaster, which
         # is the one thing this unit is not. A hand's width, with bare wood above it.
-        B.line(along(0.17), along(0.29), 'team', 7, bead=0.114, name='logband')
+        sweep([along(0.17), along(0.29)], 0.114, 'team', seg=18, steps=4, name='logband')
         # end grain on the TOP end, which is the end that clears his head and is therefore the
         # only end anyone sees. A plain brown cylinder has no end, so at 40 px it reads as a bar
         # of something; the pale disc is what makes it a sawn tree. It was on the butt for three
         # rounds, where his own hip covered it in all six frames.
-        ball(0.086, 'tan', along(0.58), scale=(1.0, 1.0, 0.5), name='endgrain')
+        # A DISC ON THE SAWN END, proud of it by 15 mm. It used to be a flattened ball at
+        # along(0.58), which is inside the last bead of the old ball-chain log - entirely buried,
+        # so the pale end this comment asks for was never in any frame (audit.py: BURIED).
+        sweep([along(0.556), along(0.575)], 0.090, 'tan', seg=18, steps=1, name='endgrain')
         # two lopped branch stubs, both on the upper half. They used to be spaced evenly along
         # the log, which put one of them inside his own shoulder; up here they are against open
         # sky. They cost four pixels each and they are the difference between a log and a
@@ -308,17 +323,29 @@ def model_colossus():
         for sx in (-1, 1):
             rod(0.050, leg, 'wood', (sx * FOOT_X / 2, gy, (FOOT_Z + APEX_Z) / 2),
                 rot=(0, -sx * tilt, 0), name='post')
-    rod(0.048, 0.62, 'leather', (0, 0, APEX_Z - 0.05), rot=(math.radians(90), 0, 0), name='ridge')
-    # THE ROPES BELONG TO THE FRAME, not to the beam, and that is a deliberate lie. A real slung
-    # ram SLIDES: both ropes stay parallel and the log shuttles level, which is a translation,
-    # and pose.apply() only turns things. The trick is a pivot far below the ground (pose.
-    # RAM_PIVOT), where a few degrees is near enough a straight slide - but a rotation about a
-    # point that far away would also carry the rope tops sideways, off the ridge they hang from.
-    # So the ropes stay put and the beam slides behind them. At 20 px nobody can measure the
-    # difference, and what they see instead is the one thing that matters: the log moving
-    # independently of the frame, which is the whole difference between slung and bolted.
-    for ry in (-0.26, 0.20):
-        B.line((0, ry, APEX_Z - 0.07), (0, ry, 1.30), 'leather', 8, bead=0.030, name='rope')
+    rod(0.048, 0.96, 'leather', (0, 0, APEX_Z - 0.05), rot=(math.radians(90), 0, 0), name='ridge')
+    # THE ROPES HANG FROM THE FRAME and are tied to the beam. pose.apply() only turns things,
+    # so the slide is a turn about a pivot a metre underground (pose.RAM_PIVOT), and a rope
+    # cannot ride on that joint: it would carry the rope tops sideways off the ridge. So the
+    # ropes are not posed at all - they are BUILT per frame between the two ends below.
+    # They hang OUTSIDE the two A-frames, off the ends of the ridge: inside, near the apex,
+    # the posts close in to x 0.02 and the top of each rope ran through the timber.
+    # THE ROPES SWING WITH THE LOG. Hung plumb from the frame while the log slid under them,
+    # the slide (13 degrees about RAM_PIVOT at a4) ran the ram's head straight through the
+    # front rope at a2 and lifted the tilted beam into the back one at a4 (audit.py THROUGH).
+    # Each rope's top stays on the ridge and its foot goes where the ram's joint carries the
+    # point of the beam it is tied to - which is how a slung ram looks mid-stroke anyway.
+    # And swinging, a rope crosses the plane of its A-frame on every stroke. Up near the apex
+    # the two posts have closed to within a rope's width of each other, so it has to cross
+    # BELOW z 1.56, where they have opened out: hung at y 0.30 it crossed at 1.64 and went
+    # through the post (audit.py THROUGH, a1-a3). At 0.45, with the ridge out to 0.96 to carry
+    # it, even the 13 degree extreme crosses at 1.54.
+    th = pose.turn_now('colossus', 'ram')
+    for ry in (-0.45, 0.45):
+        fy, fz = ry, 1.30 - pose.RAM_PIVOT
+        foot = (0, fy * math.cos(th) - fz * math.sin(th),
+                fy * math.sin(th) + fz * math.cos(th) + pose.RAM_PIVOT)
+        B.line((0, ry, APEX_Z - 0.07), foot, 'leather', 8, bead=0.030, name='rope')
     with group('ram'):
         # THE LOG IS LONGER THAN THE CARRIAGE, and it has to be. At 1.24 it fitted neatly
         # inside the machine, which meant the mantlet covered all of it and the only part
@@ -348,12 +375,15 @@ def model_colossus():
         ball(0.032, 'black', (0, -0.99, 1.158), scale=(1.3, 1.0, 0.8), name='nostril')
         for sh in (-1, 1):
             ball(0.036, 'black', (sh * 0.100, -0.852, 1.270), scale=(0.9, 1.0, 1.1), name='eye')
-            for k in range(7):     # the curl: the one shape on this piece that is not a straight
-                ang = math.radians(40 + 46 * k)   # line or a circle, and it is what says 'ram'
-                rr = 0.122 - 0.009 * k
-                ball(0.054 - 0.003 * k, 'tusk',
-                     (sh * 0.134, -0.74 + rr * math.cos(ang), 1.30 + rr * math.sin(ang)),
-                     name='horn')
+            curl = []              # the curl: the one shape on this piece that is not a straight
+            for k in range(7):     # line or a circle, and it is what says 'ram'. One tapering
+                ang = math.radians(40 + 46 * k)   # sweep: seven balls 46 degrees apart read as
+                rr = 0.122 - 0.009 * k            # seven separate dots round the ear
+                curl.append((sh * 0.134, -0.74 + rr * math.cos(ang), 1.30 + rr * math.sin(ang)))
+            sweep(curl, [0.054 - 0.003 * k for k in range(7)], 'tusk', normal=(1, 0, 0),
+                  seg=16, steps=8, name='horn')
+            ball(0.054, 'tusk', curl[0], name='horn')
+            ball(0.036, 'tusk', curl[-1], name='horn')
     # NOTHING SITS IN FRONT OF THE HEAD. The attack IS the beam, and the beam does not swing:
     # it SLIDES, fore and aft along its own line, the way a log on ropes actually moves. The
     # travel is short and it is level, so the whole stroke happens in the strip of air directly
@@ -433,10 +463,19 @@ def _wing(s: int):
     with group('wingL' if s < 0 else 'wingR'):
         fan(hub, rim, 'team', thick=0.030, name='web')
         hb = tuple(hub[k] + n[k] * E for k in range(3))
-        _bone(hb, tip, 0.032, 0.009, 'horn', name='spar')
+        # the spar's root is driven 0.06 INTO the shoulder: at the top of the upstroke the hinge
+        # lifts the hub 0.03 and the whole wing came away from him by 5 mm (audit.py FLOAT,
+        # drake@w4). Rooted inside, it is plugged into the body all the way round the beat.
+        um = math.sqrt(sum(c * c for c in u))
+        root = tuple(hb[k] - u[k] / um * 0.060 for k in range(3))
+        _bone(root, tip, 0.032, 0.009, 'horn', name='spar')
         _bone(wrist, f2, 0.019, 0.008, 'horn', name='finger')
         _bone(wrist, f3, 0.018, 0.008, 'horn', name='finger')
-        ball(0.028, 'horn', hb, scale=(1.0, 1.3, 1.0), name='knuckle')
+        # the knuckle is the WRIST, where the three bones meet. At the root it was a ball smaller
+        # than the spar's own end, and on every downstroke the root dips into the shoulder and
+        # took it under the skin (audit.py BURIED, drake@w0-w2 and a1-a4). Out at the wrist it
+        # is the one joint a bat's wing actually shows, and it is clear of the body all cycle.
+        ball(0.028, 'horn', wrist, scale=(1.0, 1.3, 1.0), name='knuckle')
 
 
 # the fuselage, nose to tail tip, as one profile. Two things it has to get right that the first
@@ -480,11 +519,15 @@ def model_drake():
         r = _dr_r(f)
         ball(r, 'scale', (0.0, DR_Y0 + DR_LEN * f, _dr_z(f)), name='body')
         f += max(0.0018, 0.10 * r / DR_LEN)
-    for k in range(13):                      # the pale belly, flush along the underside and
-        g = 0.045 + 0.40 * (k / 12)          # standing a hair proud of it so it is not fighting
-        rb = 0.74 * _dr_r(g)                 # the body for the same pixels
-        ball(rb, 'belly', (0.0, DR_Y0 + DR_LEN * g, _dr_z(g) - _dr_r(g) + rb - 0.010),
-             name='belly')
+    bp, bs = [], []                          # the pale belly, flush along the underside and
+    for k in range(13):                      # standing a hair proud of it so it is not fighting
+        g = 0.045 + 0.40 * (k / 12)          # the body for the same pixels. Swept: thirteen
+        rb = 0.74 * _dr_r(g)                 # balls along it read as a row of plates
+        bp.append((0.0, DR_Y0 + DR_LEN * g, _dr_z(g) - _dr_r(g) + rb - 0.010))
+        bs.append(rb)
+    sweep(bp, bs, 'belly', normal=(1, 0, 0), seg=18, steps=6, name='belly')
+    for c, r in ((bp[0], bs[0]), (bp[-1], bs[-1])):
+        ball(r, 'belly', c, name='belly')
     for k in range(7):                       # the crest: a sawtooth down the TAIL, behind the
         g = 0.56 + 0.052 * k                 # wings where it is in the clear. Low and pale on the
         h = 0.052 * (1 - 0.55 * k / 6)       # back it was a row of fish scales lying on him
@@ -492,17 +535,34 @@ def model_drake():
              scale=(0.28, 0.75, 1.9), name='fin')
     for x in (-0.115, 0.115):                # the legs are not legs any more, they are landing
         with group('legL' if x < 0 else 'legR'):      # gear: folded up under the body, trailing
+            # ONE LEG, not three balls that each happen to touch the belly. As separate lumps
+            # they were held on only by the belly, so the moment the beat swung the leg the
+            # shin and the foot came away from everything (audit.py FLOAT, drake@w1-w5). The
+            # shin is a tube from inside the thigh to inside the foot, and pose.hover turns the
+            # leg about the thigh (pose.DRAKE_HIP), which is the one point that stays in him.
             ball(0.082, 'scale', (x, 0.140, 0.505), scale=(1.0, 1.45, 1.00), name='thigh')
-            ball(0.050, 'scale', (x, 0.285, 0.408), scale=(1.0, 1.45, 0.85), name='shin')
+            sweep([(x, 0.170, 0.480), (x, 0.285, 0.408), (x, 0.365, 0.346)],
+                  [(0.050, 0.060), (0.046, 0.054), (0.040, 0.046)], 'scale', normal=(1, 0, 0),
+                  seg=14, steps=6, name='shin')
             ball(0.056, 'scale', (x, 0.378, 0.336), scale=(1.0, 1.05, 0.72), name='foot')
-            for t in (-0.046, 0.0, 0.046):   # and the claws hang below everything else: at 40 px
-                ball(0.030, 'horn', (x + t, 0.414, 0.272),   # that gap under the belly is the
-                     scale=(1.0, 1.45, 0.72), name='claw')   # only proof he is off the ground
+            # and the claws hang below everything else: at 40 px that gap under the belly is the
+            # only proof he is off the ground. EACH CLAW GROWS OUT OF THE FOOT: they used to sit
+            # at one height (z 0.272) under a foot whose sole curves up to the sides, so all
+            # three hung 6-8 mm clear of it (audit.py: FLOAT). Each is now hung from the sole
+            # right above it (the foot's own ellipsoid, 0.056 x 0.059 x 0.040 about its centre)
+            # and sunk 8 mm into it.
+            for t in (-0.046, 0.0, 0.046):
+                q = (t / 0.056) ** 2 + ((0.400 - 0.378) / 0.0588) ** 2
+                sole = 0.336 - 0.0403 * math.sqrt(max(0.0, 1.0 - q))
+                ball(0.030, 'horn', (x + t, 0.400, sole - 0.0216 + 0.008),
+                     scale=(1.0, 1.45, 0.72), name='claw')
     with group('head'):                      # the neck reaches FORWARD, with a slight rise, so
-        for k in range(5):                   # the head leads the body instead of sitting on it
-            g = k / 4
-            ball(0.098 - 0.016 * g, 'scale', (0, -0.345 - 0.245 * g, 0.618 + 0.062 * g),
-                 name='neck')
+        # the head leads the body instead of sitting on it. One tapering tube, not five balls
+        # in a row (audit.py: BEADS): balls this close still leave a notch between each pair.
+        neck = [(0, -0.345 - 0.245 * g, 0.618 + 0.062 * g) for g in (0.0, 0.5, 1.0)]
+        sweep(neck, [0.098, 0.090, 0.082], 'scale', seg=18, steps=6, name='neck')
+        ball(0.098, 'scale', neck[0], name='neck')
+        ball(0.082, 'scale', neck[-1], name='neck')
         # the collar is a disc across the neck now, not a ring turned about z: a lathe ring on a
         # horizontal neck came out as a halo lying flat
         ball(0.108, 'gold', (0, -0.395, 0.628), scale=(1.0, 0.24, 1.0), name='collar')
@@ -510,9 +570,11 @@ def model_drake():
         ball(0.082, 'scale', (0, -0.805, 0.660), scale=(0.88, 1.45, 0.64), name='snout')
         ball(0.062, 'belly', (0, -0.805, 0.620), scale=(0.90, 1.40, 0.42), name='chin')
         for x in (-0.044, 0.044):            # two little fangs out of the top jaw
-            ball(0.018, 'tusk', (x, -0.905, 0.612), scale=(0.8, 0.8, 1.4), name='fang')
-        for x in (-0.026, 0.026):
-            ball(0.012, 'black', (x, -0.936, 0.672), name='nostril')
+            # set INTO the jaw's underside (the snout ellipsoid's sole is at z 0.635 here): at
+            # y -0.905 they hung 7 mm in front of it, two teeth in mid-air (audit.py: FLOAT)
+            ball(0.018, 'tusk', (x, -0.880, 0.622), scale=(0.8, 0.8, 1.4), name='fang')
+        for x in (-0.026, 0.026):            # 7 mm into the snout's tip, not 6 mm off it
+            ball(0.012, 'black', (x, -0.917, 0.672), name='nostril')
         for x in (-0.086, 0.086):
             ball(0.046, 'white', (x, -0.678, 0.732), scale=(1.0, 0.52, 0.92), name='eye')
             ball(0.029, 'black', (x, -0.698, 0.732), scale=(1.0, 0.5, 1.0), name='pupil')
