@@ -107,6 +107,20 @@ describe('screen and world', () => {
     }
   });
 
+  it('draws what flies above the ground under it on both sides (D139)', () => {
+    // the sim bakes a projectile's height into world y; red's flip used to turn it down, under the body
+    const eng = { tiles: [{ x: 0, y: 0 }] } as unknown as Engine;
+    for (const team of [TEAM_BLUE, TEAM_RED]) {
+      const c = fresh(390, 844);
+      c.setView(eng, team);
+      const h = 300, x = 1500, groundY = 4000;
+      const ground = c.view(x, groundY);
+      const air = c.view(x, groundY - h);
+      air.y += c.lift(h);
+      expect(ground.y - air.y).toBeCloseTo((h / FP) * SQUASH, 10);
+    }
+  });
+
   it('flips the board for red and only for red, and the flip is its own inverse', () => {
     const eng = { tiles: [{ x: 0, y: 0 }, { x: 1500, y: 3000 }] } as unknown as Engine;
     const blue = fresh(390, 844), red = fresh(390, 844);

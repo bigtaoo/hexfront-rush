@@ -104,6 +104,13 @@ export class Camera {
     const y = v / SQUASH;
     return this.flip ? VIEW_FLIP_Y - y : y;
   }
+  /** The view-y correction for a height the sim bakes into world y (a projectile flies at
+   *  `y - height`: PROJ.launchDy over the shooter, aimDy over the target). On the blue side vy
+   *  already turns that up the screen; the red side's flip turns it down, under the body, so it is
+   *  put back up: twice over, once to undo the flip and once to lift it (D139). */
+  lift(h: number): number {
+    return this.flip ? (-2 * h * SQUASH) / FP : 0;
+  }
   /** World fixed point -> view units. */
   view(x: number, y: number): Pt {
     return { x: x / FP, y: this.vy(y / FP) };

@@ -14,7 +14,7 @@ import { T } from '../app/i18n';
 import type { Engine } from '../sim/engine';
 import { FP } from '../sim/fixed';
 import type { Tile } from '../sim/map';
-import { TEAM_BLUE } from '../sim/rules';
+import { PROJ, TEAM_BLUE } from '../sim/rules';
 import type { BurstKind, SimEvent } from '../sim/types';
 import { Camera } from './camera';
 import { DebugLayer } from './debugLayer';
@@ -247,8 +247,8 @@ export class Renderer {
       case 'ring': // a splash: the ring ends as wide as what it reached
         if (p) emitFx(e.kind === 'fire' ? 'splashFire' : 'splash', p.x, p.y, { scale: (e.r ?? 0) / FP / 0.5 });
         break;
-      case 'hit':
-        if (p) emitFx(HIT_FX[e.kind ?? ''] ?? 'hitSpark', p.x, p.y);
+      case 'hit': // it lands aimDy over the target (camera.lift: above the body on either side)
+        if (p) emitFx(HIT_FX[e.kind ?? ''] ?? 'hitSpark', p.x, p.y + this.cam.lift(PROJ.aimDy));
         break;
       case 'melee':
         if (p) emitFx(e.kind === 'bld' ? 'meleeBld' : 'melee', p.x, p.y);

@@ -87,6 +87,20 @@ const floaterDone = (fl: Floater): boolean => {
   return true;
 };
 
+/** How high (world fixed point) a projectile is at `alpha` between its last tick and this one. The
+ *  sim flies it in a straight line from launchDy over the shooter to aimDy over the target, so the
+ *  height goes from one to the other with the share of the way flown. That share comes from its age
+ *  (life counts down from PROJ.life, one step of `speed` a tick) and what is left to the target, so
+ *  nothing has to be remembered and a replay sought into the middle of a volley gets it right too.
+ *  Only the red side draws with it (Camera.lift). */
+export function flightHeight(pr: Projectile, alpha: number): number {
+  const gone = Math.max(0, (PROJ.life - pr.life - 1 + alpha) * pr.speed);
+  const x = pr.px + (pr.x - pr.px) * alpha, y = pr.py + (pr.y - pr.py) * alpha;
+  const left = Math.hypot(pr.tx - x, pr.ty - y);
+  const f = gone + left > 0 ? gone / (gone + left) : 1;
+  return PROJ.launchDy + (PROJ.aimDy - PROJ.launchDy) * f;
+}
+
 export class EffectLayer {
   /** Above the sprites: projectiles, particles, rings, floaters. */
   readonly root = new Container();
@@ -204,8 +218,11 @@ export class EffectLayer {
     for (const pr of eng.projs) {
       if (pr.life <= 0) continue;
       const q = cam.lerpPos(pr, alpha);
+      q.y += cam.lift(flightHeight(pr, alpha));
       if (!inView(f.vis, q.x, q.y)) continue;
       const from = cam.view(pr.px, pr.py), to = cam.view(pr.x, pr.y);
+      from.y += cam.lift(flightHeight(pr, 0));
+      to.y += cam.lift(flightHeight(pr, 1));
       const a = Math.atan2(to.y - from.y, to.x - from.x);
       const ca = Math.cos(a), sa = Math.sin(a);
       this.trail(pr, q.x, q.y, a, f.dt);
