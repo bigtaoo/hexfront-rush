@@ -374,9 +374,10 @@ FRAME = (None, 0)
 # recover), and what the piece carries when it is not attacking at all:
 #   bowman   0 at rest - a walking archer's bow is slack - up to a full draw, then PAST the brace
 #            line on the loose, which is the frame that says the arrow left rather than vanished
-#   guard    the crossbow is carried with the string forward (the triangle of daylight between
-#            prod and string is how it is read at 40 px, and it has to survive the other 21
-#            frames), spanned to the nut for the aim, and snapped flat again on the shot
+#   guard    1 at rest: the crossbow is carried SPANNED and loaded, the way a loaded crossbow
+#            is. Levelled, the string drawn back to the nut makes a V that only a crossbow
+#            makes, and it holds twice the daylight of a flat string. Flat is the loose alone -
+#            two frames of a different shape, which is what tells the board the bolt left
 #   slinger  1 at rest: the stone lives in the pouch, and the attack is the only time it leaves
 #   adept    the crystal lights on frame 2, with the hit - not on 1 with the wind-up. His crystal
 #            is the moment of the spell the way a spear tip is the moment of a thrust, and
@@ -393,7 +394,7 @@ ACT = {'bowman': (0.55, 0.80, 1.0, -0.16, -0.04, 0.0),
        'guard': (1.0, 1.0, 1.0, 0.0, 0.0, 1.0),
        'slinger': (1.0, 1.0, 1.0, 0.0, 0.0, 0.5),
        'adept': (0.10, 0.25, 0.55, 1.0, 0.85, 0.40)}
-ACT_REST = {'slinger': 1.0}
+ACT_REST = {'slinger': 1.0, 'guard': 1.0}
 LOOSE = {'bowman', 'guard', 'slinger'}   # the three with a missile that can be out of the frame
 
 

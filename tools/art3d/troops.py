@@ -416,8 +416,8 @@ def model_adept():
 
 
 def model_guard():
-    """The castle guard as a nutcracker WITH A CROSSBOW: shako, white beard, team coat, and a
-    prod carried CANTED - stock up across the chest, bolt head level with the shako band.
+    """The castle guard as a nutcracker WITH A CROSSBOW: shako, white beard, team coat, and the
+    weapon carried LEVEL in two hands, pointing the way the bolt goes.
 
     He used to carry a halberd, and the halberd was a lie. src/sim/guard.ts has fired a bolt at
     2.4 tiles since the day it was written - `fire(..., 'bolt', PROJ.bolt, ...)`, 14 a shot every
@@ -426,21 +426,20 @@ def model_guard():
     that size the weapon IS the unit: everything the player knows about what a piece does, it
     reads off the thing in its hands.
 
-    The crossbow also settles a problem the halberd never could. Eight of the nine pieces here
-    are a vertical figure holding a vertical stick, and the halberd's head was a grey dot three
-    pixels wide on top of one more stick. A prod is a WIDE HORIZONTAL BAR across the chest -
-    0.52 of span on a 0.34 body - and nothing else on this board is shaped like that.
+    The crossbow was then carried CANTED for four passes - stock up across the chest at 66
+    degrees, prod lying flat along world x - because a prod on x is the widest bar this camera
+    can draw, and once the prod was pinned there the cant was the only way left to make a cross
+    with it. It bought that cross with the one thing a crossbow is for: at 66 degrees the weapon
+    points at the sky over his own shoulder, and a shooter whose weapon aims nowhere is a man
+    holding a frame. This pass turns the whole weapon ninety degrees about its own axis instead
+    - stock along the shot, prod standing up at the nose - and the cross comes back BIGGER for
+    nothing, 94 degrees against 54, because a prod square to a level stock is already vertical
+    on screen.
 
-    What the bar alone does not give is a CROSS, and that is what the cant at TILT buys. The
-    prod lies along world x and lands at screen 11.8 degrees whatever is done to the rest of
-    the weapon; the stock is the only part that can move against it. Carried level the two sat
-    38 degrees apart and the whole thing read as a rifle, a single pale stick with a dark block
-    behind it, in every frame where the string is flat - the still, all six walk frames, and
-    the two release frames. Canted to 66 the gap is 54 degrees, which is a cross, and the
-    triangle of empty air between limb and string goes from 0.04 of a body to 0.16 - thirty
-    pixels of daylight at this figure's height, where eight were being eaten whole by the
-    outlines. The derivation, and why the first version of it bought those pixels by making
-    one limb half again as long as the other, is in the comment on the tips below.
+    What that buys on top is what the cant never could: a FACING. Stock, bolt and bolthead all
+    lie on one line running out to screen right, which is the side every unit in this game faces
+    before the renderer mirrors it, and at 40 px a bar leaving a figure on the side it shoots
+    from says 'this one shoots that way' before the player has read anything else about him.
 
     The trousers were white and they disappeared on snow (#d5d9d3), taking the legs with them,
     which is fatal for a unit whose whole joke is what its legs are doing. Stone fixed the snow
@@ -469,109 +468,101 @@ def model_guard():
         block((0.096, 0.024, 0.100), 'gold', (0, -0.160, 0.944), bevel=0.012, name='plate')
         lathe([(0.0, 1.030), (0.046, 1.062), (0.040, 1.160), (0.0, 1.206)], 'team',
               loc=(0.058, 0.020, 0), name='plume')
-    # THE CROSSBOW IS CARRIED AT THE CHEST, IN TWO HANDS THAT ARE REALLY ON IT.
+    # THE CROSSBOW IS CARRIED LEVEL, AT THE CHEST, IN TWO HANDS THAT ARE REALLY ON IT.
     #
-    # Six passes. The last three were all about things you can only decide by PROJECTING, so the
-    # numbers below are worked out, not eyeballed. At yaw 34 and elevation 18 a model direction
-    # (dx, dy, dz) lands on screen at
+    # At yaw 34 and elevation 18 a model direction (dx, dy, dz) lands on screen at
     #     right = 0.829 dx - 0.559 dy        up = 0.173 dx + 0.256 dy + 0.951 dz
-    # and the camera's depth runs 0.532 dx + 0.788 dy - 0.309 dz, smaller being nearer.
+    # and the camera's depth runs 0.532 dx + 0.788 dy - 0.309 dz, smaller being nearer. Every
+    # number below is read off those three lines rather than eyeballed.
     #
-    # 1. HEIGHT. At the hanging fist height (0.252) the weapon sat across his waist, in the band
-    #    where belt, buttons and thighs already fight, and it read as luggage. body.arm takes hz
-    #    now, so the fists come UP to the chest and the forearms are rebuilt to aim at them.
-    # 2. TILT. The prod runs along x, which lands at 12 degrees above horizontal. A stock laid
-    #    along -y with a -14 degree tilt lands at -1 degree - within twelve degrees of the prod,
-    #    which is to say ON it, and that is why it read as a plank however it was coloured. The
-    #    stock is tilted DOWN at the nose (+13) and also SWUNG across (0.30 of x per unit of y),
-    #    which puts it near -60 degrees: seventy off the prod, and now it is a cross.
-    # 3. THE ARMS. Chest-high meant both arms reaching, and bare chibi forearms at 0.042 across
-    #    came out as two pale logs lying exactly along the weapon - the crossbow vanished inside
-    #    his own arms. They are SLEEVED in team blue and thinned, so what crosses the chest is
-    #    dark and the pale things on screen are the weapon and the hands only.
-    X0, Y0, Z0 = 0.200, -0.060, 0.310            # the trigger grip: where the right fist closes.
-    #                                            # Bringing the whole weapon onto the middle of
-    #                                            # the chest was tried, to shorten the left arm's
-    #                                            # reach, and it was a worse picture: centred, the
-    #                                            # stock lies across the buttons and the thing
-    #                                            # flattens into one long plank. It belongs off to
-    #                                            # his right, where the trigger fist also clears
-    #                                            # the 0.175 coat by itself.
-    SWING, TILT = 0.18, math.radians(-52.0)      # across, and the NOSE UP. A man on watch carries
-    #                                            # a crossbow muzzle-high so he can shoot without
-    #                                            # first lifting it; the earlier pass had it the
-    #                                            # other way round, pointing at his own boots.
-    #                                            # The angle the eye reads is the SCREEN one:
-    #                                            # up = -0.173 SWING - 0.256 - 0.951 tan TILT over
-    #                                            # right = 0.559 - 0.829 SWING. The camera looks
-    #                                            # DOWN at 18 degrees, so the whole scale is pushed
-    #                                            # under the horizon: the nose only starts to rise
-    #                                            # on screen past TILT -17, whatever it does in the
-    #                                            # world. It is also, against intuition, the LONGER
-    #                                            # picture - tilting up turns the stock towards the
-    #                                            # camera and shortens it, but past about -30 the
-    #                                            # height it gains on screen wins that back, and
-    #                                            # the gap to the prod opens with it. That took it
-    #                                            # to -39, and -39 WAS STILL A BAR. The prod lies
-    #                                            # along x and lands at 12 degrees whatever else
-    #                                            # is done to it; -39 puts the stock at 50, and 38
-    #                                            # degrees between the two is not a cross, it is a
-    #                                            # rifle. Every frame where the string is flat -
-    #                                            # the still, the walk, and the two release frames
-    #                                            # - came out as one long pale stick with a dark
-    #                                            # block at the back of it. -52 puts the stock at
-    #                                            # 66: 54 degrees off the prod, which is a cross,
-    #                                            # and 0.43 of screen length against 0.34, so the
-    #                                            # steeper carry is also the bigger picture. It
-    #                                            # stops at -52 because the bolt head climbs the
-    #                                            # frame with the nose - screen up 0.77 here,
-    #                                            # beside the shako band - and by -60 it is level
-    #                                            # with the plume.
-    W = 1.36                                     # EVERY LENGTH IN THE WEAPON, SCALED UP, and
-    #                                            # nothing else on the model touched. At its old
-    #                                            # size the prod spanned 0.37 of screen width
-    #                                            # against a 0.35 body: the one shape on this
-    #                                            # piece that was meant to be louder than the man
-    #                                            # was exactly as wide as he is, and it read as a
-    #                                            # toy he had been handed. At 1.36 the prod spans
-    #                                            # 0.51 - half as wide again as the body - the
-    #                                            # butt still clears the beard (screen up 0.29,
-    #                                            # the beard starts at 0.55), and the bolt head
-    #                                            # sits out at screen right 0.42, so no part of
-    #                                            # the weapon crosses the face. THE GRIP IS NOT
-    #                                            # SCALED: X0/Y0/Z0 is where his fist closes, and
-    #                                            # both arms are placed from on(0) and on(GRIP_L),
-    #                                            # so a longer fore-end carries the leading hand
-    #                                            # out along it by itself.
-    _v = (-SWING, -1.0, -math.tan(TILT))
-    _m = math.sqrt(sum(c * c for c in _v))
-    V = tuple(c / _m for c in _v)                # unit vector from the butt towards the nose
-    GRIP_L = 0.175 * W                           # the fore-end hand, this far along from the
-    HAND_Y = -0.022                              # trigger, and both fists sit this much in FRONT
-    #                                            # of the wood: by the depth formula above that
-    #                                            # brings a fist just proud of the stock so it
-    #                                            # OVERLAPS it. Level with it, the ball swallows
-    #                                            # the stock and the stock swallows the ball, and
-    #                                            # nobody is holding anything.
+    # 1. WHERE IT POINTS. He faces -y, and -y lands at -25 degrees on screen keeping 0.615 of
+    #    its own length: a weapon laid along his nose points into the floor and loses a third of
+    #    itself doing it. World +x lands at +12 degrees and 0.847, but it is square across him -
+    #    a man aiming over his own shoulder. HALFWAY between them, (1, -1, 0)/root2, is not a
+    #    compromise, it is the LONGEST line this camera can draw at all, 0.983 of itself,
+    #    because it is very nearly square to the view axis. It lands within four degrees of
+    #    level and 45 degrees off his nose, which is what a man in three-quarter view with a
+    #    crossbow in two hands actually does with it.
+    # 2. AND SIX DEGREES UP. The 0.18 of z earns its six degrees twice over: it carries the
+    #    prod's lower tip clear of the boots - a tip that dips below the soles becomes the
+    #    sprite's bottom edge, and then the whole figure floats above its own hex - and a muzzle
+    #    carried a shade high is a man on watch rather than a man holding a plank.
+    # 3. THE PROD STANDS UP, and that is the whole of this pass. Square to the stock and nearly
+    #    in z, a limb lands at 100 degrees on screen keeping 0.947 of its length, so the cross
+    #    between prod and stock is 94 degrees where the cant got 54 - and the stock no longer
+    #    has to be bent away from the shot to earn it.
+    # 4. THE DAYLIGHT. The air between the prod and the string is how a crossbow is read at
+    #    40 px, and level, BOTH of its dimensions project nearly whole: the span runs up the
+    #    screen at 0.947 and anything along the stock runs across it at 0.966. So the string is
+    #    carried SPANNED, back to the nut, the way a loaded crossbow really is carried - the V
+    #    it makes is the one shape nothing but a crossbow has, and it holds 0.118 of screen
+    #    against 0.057 for the same prod with its string flat. Flat is kept for the shot alone.
+    #    None of it is bought with asymmetry: the two limbs are the same limb mirrored, to the
+    #    millimetre, which the canted version could not manage without making one of them half
+    #    again as long as the other.
+    W = 1.36                                     # EVERY LENGTH IN THE WEAPON, SCALED, and
+    #                                            # nothing else on the model touched. The GRIP is
+    #                                            # not scaled: both arms are placed from on(0)
+    #                                            # and on(GRIP_L), so a longer fore-end carries
+    #                                            # the leading hand out along it by itself.
+    X0, Y0, Z0 = -0.120, -0.200, 0.395           # where the trigger fist closes: just inside his
+    #                                            # near shoulder and a hand in front of the coat.
+    #                                            # A level stock has to start this far back if
+    #                                            # the fore-end is to finish in open air - any
+    #                                            # further out and the bolthead walks off the
+    #                                            # frame on the side it leaves, any further in
+    #                                            # and the butt swings back behind the beard,
+    #                                            # where a dark block against white is the
+    #                                            # loudest thing on the model.
 
-    def on(sv, dz=0.0):                          # a point sv along the stock, dz above it
-        return (X0 + V[0] * sv, Y0 + V[1] * sv, Z0 + V[2] * sv + dz)
+    def _unit(v):
+        m = math.sqrt(sum(c * c for c in v))
+        return tuple(c / m for c in v)
+
+    O = (X0, Y0, Z0)
+    D = _unit((1.0, -1.0, 0.18))                 # butt -> nose: the line the bolt leaves on
+    BACK = tuple(-c for c in D)
+    UP = _unit((-D[0] * D[2], -D[1] * D[2], 1.0 - D[2] * D[2]))
+    #                                            # square to the stock and in the vertical plane
+    #                                            # through it - world z with the stock's share of
+    #                                            # it taken out. Prod, nut, trigger and bolt are
+    #                                            # all built on this pair, so the weapon stays
+    #                                            # one rigid frame whatever the stock does.
+    _n = (-0.532, -0.788, 0.309)                 # straight at the camera, by the depth formula
+    _k = sum(_n[i] * D[i] for i in range(3))
+    FRONT = _unit(tuple(_n[i] - _k * D[i] for i in range(3)))
+    #                                            # ...with the part that runs along the stock
+    #                                            # taken out, so a fist moved by it comes PROUD
+    #                                            # of the wood instead of sliding up it. Level
+    #                                            # with the stock the ball swallows the wood and
+    #                                            # the wood swallows the ball, and nobody is
+    #                                            # holding anything.
+    GRIP_L = 0.175 * W                           # the fore-end hand, this far along from the
+    HAND_UP = 0.030                              # trigger, and both fists this far towards us
+
+    def on(sv, up=0.0):                          # a point sv along the stock, up above it
+        return tuple(O[i] + D[i] * sv + UP[i] * up for i in range(3))
+
+    def hold(sv):                                # where a fist closes on the stock at sv
+        p = on(sv)
+        return tuple(p[i] + FRONT[i] * HAND_UP for i in range(3))
 
     def aim(u):                                  # euler that takes a block's long (+y) axis to u
         return (math.asin(max(-1.0, min(1.0, u[2]))), 0.0, math.atan2(-u[0], u[1]))
 
-    gl, gr = on(GRIP_L), on(0.0)
-    # Both arms go through an ELBOW at |x| 0.205, outside the coat's 0.175, so no part of a limb
-    # is buried in the torso. The HEIGHT of each elbow is chosen against the stock, and that rule
-    # flipped when the nose went up: what matters is that forearm and weapon CROSS on screen, and
-    # a forearm lying along the stock is the pale-log failure again in team colour. With the stock
-    # now climbing at +50, the leading elbow has to come up with it, to 0.450 - left at the waist
-    # that forearm ran at +35 and all but doubled the stock up. The trigger elbow stays down at
-    # the hip, where its short forearm turns up to the trigger at +121 and cuts the stock square.
-    B.arm(-0.150, sleeve='team', out=gl[0] + 0.150, hy=gl[1] + HAND_Y, hz=gl[2],
-          thumb=True, fore='team', fr=0.030, elb=(-0.205, -0.130, 0.380))
-    B.arm(0.150, sleeve='team', out=gr[0] - 0.150, hy=gr[1] + HAND_Y, hz=gr[2],
-          thumb=True, fore='team', fr=0.030, elb=(0.205, -0.130, 0.330))
+    gt, gf = hold(0.0), hold(GRIP_L)
+    # THE ARMS. Both elbows sit OUTSIDE the coat's 0.175 so no part of a limb is buried in the
+    # torso, and each is placed by where it lands ON SCREEN, not by where it sits in the model.
+    # The trigger arm hangs: elbow at the hip, forearm coming up at 56 degrees to meet the
+    # trigger. The fore arm reaches out and down, elbow held proud to screen right of the
+    # straight line so the limb has a bend in it, and its forearm drops dead vertical onto the
+    # stock. The rule both obey is that a forearm may never lie ALONG the weapon: bare chibi
+    # forearms at 0.042 across came out as two pale logs exactly where the crossbow was and ate
+    # it whole, which is why both are sleeved in team colour and thinned to 0.030.
+    B.arm(-0.150, sleeve='team', out=gt[0] + 0.150, hy=gt[1], hz=gt[2],
+          thumb=True, fore='team', fr=0.030, elb=(-0.200, -0.180, 0.280))
+    B.arm(0.150, sleeve='team', out=gf[0] - 0.150, hy=gf[1], hz=gf[2],
+          thumb=True, fore='team', fr=0.030, elb=(0.230, -0.088, 0.418))
     with group('armR'), group('gear'):
         # Everything here is a SOLID ROD or a block. An earlier pass drew the limbs, the string
         # and the bolt as body.line bead chains, and three dotted lines running parallel through
@@ -586,93 +577,83 @@ def model_guard():
                 rot=(math.asin(max(-1.0, min(1.0, -u[1]))), math.atan2(u[0], u[2]), 0),
                 name=name, seg=14)
 
-        back = tuple(-c for c in V)
-        block((0.042 * W, 0.510 * W, 0.054 * W), 'darkwood', on(0.175 * W), rot=aim(back),
+        block((0.042 * W, 0.500 * W, 0.054 * W), 'darkwood', on(0.150 * W), rot=aim(D),
               bevel=0.008 * W, name='stock')
-        # the butt is SHORT. Any longer and it rides up behind the right shoulder into the
-        # beard, and a dark block against a white beard is the loudest thing on the model
-        block((0.048 * W, 0.090 * W, 0.092 * W), 'darkwood', on(-0.055 * W, 0.006 * W),
-              rot=aim(back), bevel=0.012 * W, name='butt')
+        # the butt is SHORT, and it is the only part of the weapon behind his hands
+        block((0.048 * W, 0.090 * W, 0.092 * W), 'darkwood', on(-0.115 * W, 0.004 * W),
+              rot=aim(D), bevel=0.012 * W, name='butt')
         # a dark wrap on the wood at each fist. The hand overlapping the stock is what says
         # HELD; the wrap is what says held HERE - a value change exactly at the contact, so the
         # eye has a reason to stop there instead of running the pale skin and the pale wood
         # together into one shape.
         for sv in (0.0, GRIP_L):
             seg(on(sv - 0.044 * W), on(sv + 0.044 * W), 0.030 * W, 'leather', 'wrap')
-        block((0.026 * W, 0.030 * W, 0.072 * W), 'silver', on(0.050 * W, -0.054 * W),
-              rot=aim(back), bevel=0.006 * W, name='trigger')
-        # the prod: two limbs out of a nose block, swept back along the stock so the string,
-        # drawn tip to tip, stands clear BEHIND the nose. The limbs are pale tan, because at
-        # darkwood a limb sits a shade off INK and its own outline eats it - and the triangle
-        # of daylight between the two limbs and the string is the whole read. They stay along
-        # world x: x is the one axis the camera spreads almost fully, so a prod laid on it is
-        # the widest line the model can draw.
-        nose = on(0.430 * W)
-        # THE TWO LIMBS ARE THE SAME LIMB MIRRORED, in the model, with nothing added to one
-        # side. They were not. The prod used to be rooted at the nose but hung off a point
-        # 0.195 BACK down the stock, and then slid 0.095 along +x to put the nose over the
-        # middle of the string on screen. Both moves were projection fixes and both were
-        # wrong in the same way: the stock does not run straight up the screen, it runs up at
-        # 66 degrees, so anything measured back along it lands sideways as well as down, and
-        # the sideways part is what had to be slid back. The slide bought screen symmetry by
-        # spending real symmetry - the near limb came out 0.46 longer than the far one IN
-        # THREE DIMENSIONS - and a crossbow whose two limbs are different lengths is a
-        # crossbow nobody believes, at any size, from any angle.
-        #
-        # Take the back-sweep out and the slide has nothing left to correct. The tips hang off
-        # the nose itself, SPAN either side and DROOP below, so they differ by the sign of one
-        # number and by nothing else. What is left on screen is 0.353 against 0.295, a fifth,
-        # and that fifth is not a modelling error: it is the 0.173*dx term in the camera's up
-        # vector, the same term that lays the prod over at 12 degrees instead of flat. A bar
-        # laid across the view tilts, and the far half of a tilted bar is shorter. Every
-        # straight thing in this scene does it. The old slide hid that fifth - it got the
-        # screen lengths to within a seventh - and the model paid 0.46 for the hiding. Taking
-        # the fifth back is the trade: a shape that is wrong by a fifth in one projection
-        # against a shape that was wrong by a half in every projection there is.
-        #
-        # DROOP is what opens the triangle of daylight between the limbs and the string, and
-        # it is the only thing that does. Work the projection through: the gap between the
-        # nose and a flat string is 0.506 * (back-sweep) + 0.931 * (droop), with the SPAN
-        # cancelling out of it exactly - span is along x, the string is along x, and sliding a
-        # line along itself does not move it. So widening the prod buys silhouette and not one
-        # pixel of hole, and the back-sweep that buys hole at 0.506 is the very term that
-        # broke the symmetry. Droop buys it at 0.931 and costs only cant. At 0.125 the
-        # daylight is 0.158 of a body, 0.04 less than the lopsided version had, against the
-        # flat NOTHING a straight prod leaves - a straight prod puts the limbs on the string's
-        # own line and the three of them come out as one bar. The price is a prod sitting 27
-        # degrees out of square with the stock, which is a deep recurve and is the one liberty
-        # this weapon still takes.
-        SPAN, DROOP = 0.245 * W, 0.125 * W            # SPAN went up with DROOP to hold the
-        tips = [(nose[0] - SPAN, nose[1], nose[2] - DROOP),   # triangle's AREA, not just its
-                (nose[0] + SPAN, nose[1], nose[2] - DROOP)]   # height: 0.045 against 0.051
+        # the trigger hangs BELOW the stock now rather than off its side, because below is where
+        # a level stock has room and where the trigger hand already is
+        block((0.026 * W, 0.030 * W, 0.072 * W), 'silver', on(0.050 * W, -0.052 * W),
+              rot=aim(D), bevel=0.006 * W, name='trigger')
+        # THE PROD. Two limbs out of a nose block, each square to the stock and swept back along
+        # it, so the string drawn tip to tip stands clear BEHIND the nose and the bolthead clears
+        # everything. They are pale tan because at darkwood a limb sits a shade off INK and its
+        # own outline eats it, and they are built in two segments apiece - a knee at three fifths
+        # of the span - because a recurve is what tells the eye this bar is a BOW and not a
+        # crossguard. The two differ by the sign of one number and by nothing else. The sixth of
+        # a difference the render still shows between them is the 0.173*dx term in the camera's
+        # up vector, the same term that lays any bar across this view over at 12 degrees: a bar
+        # laid across the view tilts, and the far half of a tilted bar is shorter. Every straight
+        # thing in this scene does it. The canted version hid that sixth by sliding the prod
+        # along +x, and paid 0.46 of real limb length in three dimensions for the hiding - a
+        # crossbow whose two limbs are different lengths is a crossbow nobody believes.
+        nose = on(0.400 * W)
+        SPAN, SWEEP = 0.195 * W, 0.120 * W
         ball(0.028 * W, 'leather', nose, scale=(1.0, 1.2, 1.0), name='nose')
-        for tp in tips:
-            seg(nose, tp, 0.016 * W, 'tan', 'limb')  # LONG and THIN: the prod has to be the
-            ball(0.021 * W, 'leather', tp, name='tipnock')   # longest line in the weapon, or
-        #                                            # the stock is, and then it is a gun
+        tips = []
+        for s in (1, -1):
+            knee = tuple(nose[i] + UP[i] * (0.60 * SPAN * s) + BACK[i] * (0.18 * SWEEP)
+                         for i in range(3))
+            tip = tuple(nose[i] + UP[i] * (SPAN * s) + BACK[i] * SWEEP for i in range(3))
+            seg(nose, knee, 0.017 * W, 'tan', 'limb')
+            seg(knee, tip, 0.015 * W, 'tan', 'limb')
+            ball(0.016 * W, 'tan', knee, name='knee')    # two rods meeting at an angle leave a
+            #                                            # notch on the outside of the bend
+            ball(0.021 * W, 'leather', tip, name='tipnock')
+            tips.append(tip)
         # THE STRING IS WHERE THE SHOT IS. Nothing else on a 40 px crossbow can carry one: the
-        # kick is four pixels of muzzle and the bolt is three. Spanned, the string comes back
-        # off the tips to a nut over the stock and the prod closes into a kite; on the release
-        # frame it snaps flat between the tips again and the bolt is gone with it. CARRIED it
-        # stays flat - the triangle of daylight between the two limbs and a straight string is
-        # how the piece is read for the other twenty-one frames, and that may not be spent on
-        # an attack that lasts four.
+        # kick is four pixels of muzzle and the bolt is three. He carries it SPANNED - back off
+        # the tips to a nut over the stock, the V that only a crossbow makes - and on the loose
+        # it snaps flat between the tips and the bolt is gone with it, which is two frames of a
+        # different SHAPE rather than two frames of a different detail. pose.ACT_REST has him
+        # at 1.0, so this holds for the still, the walk and the turn alike.
         k = pose.act('guard')
         mid = tuple((tips[0][j] + tips[1][j]) / 2 for j in range(3))
-        nut = on(0.090 * W, 0.030 * W)               # just ahead of the trigger, where the
-        apex = tuple(mid[j] + (nut[j] - mid[j]) * k for j in range(3))   # right fist already is
+        nut = on(0.100 * W, 0.045 * W)           # the bolt's own nock: where the string comes
+        apex = tuple(mid[j] + (nut[j] - mid[j]) * k for j in range(3))      # back to. Set in
+        #                                        # the gap between the two fists, where neither
+        #                                        # one covers the point of the V.
         if k > 0.01:
             seg(tips[0], apex, 0.011 * W, 'cream', 'string')
             seg(apex, tips[1], 0.011 * W, 'cream', 'string')
         else:
             seg(tips[0], tips[1], 0.011 * W, 'cream', 'string')
-        # only the head of the bolt, out past the string. It used to be a full shaft lying in
-        # the groove, and that was the single thing keeping the musket read alive: a pale rod
-        # parallel to a pale stock is a BARREL, whatever is carved on the end of it.
+        # THE BOLT IS A WHOLE BOLT AGAIN, and it is the brightest line on the piece. The canted
+        # version showed only the head, because a pale rod lying along a pale stock is a BARREL
+        # whatever is carved on the end of it - and canted, a barrel is what the whole weapon
+        # read as. That trap is shut now from the other side: the stock under it is darkwood,
+        # the prod crosses both at 94 degrees, the string comes back to its nock, and it ends in
+        # a POINT. What it buys is the FACING - one bright level line leaving the figure on the
+        # side the bolt goes.
+        #
+        # The head is a square plate turned 45 degrees in the plane of stock and prod, so it
+        # lands as a DIAMOND. A plain block there came out as a grey rectangle on a stick - a
+        # flag, a sign, a paddle, anything but a point - and the edge-on alternative is a two
+        # pixel line that the outline swallows. Pitching aim()'s euler turns the block about its
+        # own thin axis, and that axis is horizontal and square to the stock: exactly the normal
+        # of the plane the diamond has to lie in, and nearly straight at the camera.
         if pose.nocked('guard'):
-            seg(on(0.360 * W, 0.036 * W), on(0.500 * W, 0.036 * W), 0.012 * W, 'cream', 'bolt')
-            ball(0.018 * W, 'silver', on(0.522 * W, 0.036 * W), scale=(0.7, 1.7, 0.7),
-                 name='bolthead')
+            seg(nut, on(0.470 * W, 0.045 * W), 0.013 * W, 'cream', 'bolt')
+            a = aim(D)
+            block((0.016 * W, 0.060 * W, 0.060 * W), 'silver', on(0.500 * W, 0.045 * W),
+                  rot=(a[0] + math.radians(45.0), a[1], a[2]), bevel=0.006 * W, name='bolthead')
     return 1.30
 
 
