@@ -20,6 +20,7 @@ import { Camera } from './camera';
 import { DebugLayer } from './debugLayer';
 import { EffectLayer } from './effects';
 import { emitFx } from './fx';
+import type { FxName } from './fxPresets';
 import { Juice, type DrawUi, type Frame, type Vis } from './frame';
 import { DecorLayer } from './decor';
 import { groundBg, GroundLayer } from './ground';
@@ -32,17 +33,24 @@ import { Overlays, type BannerOpts, type CardPop } from './overlays';
 import { setDigitDensity } from './digits';
 import { SpriteLayer } from './sprites';
 import { TableLayer } from './table';
-import { COL, teamLight, teamSpark, type Pt } from './viewConst';
+import { COL, teamLight, type Pt } from './viewConst';
 
 /** What a burst of particles looks like, by what threw it. The sim names only the occasion
  *  (types.ts BurstKind) and the colour is picked here: a guard's white armour, a unit's spark in
  *  its side's colour, a building's grey dust, gold, and a claimed tile in its new owner's colour. */
-const BURST_COL: Record<BurstKind, (team: number) => string> = {
-  guard: () => '#ffffff',
-  unit: teamSpark,
-  rubble: () => '#a8a29e',
+/** The flat dots still left on a 'burst' event. A guard, a troop and a building falling are the
+ *  picture particles of their own events now (guardDown, unitDown, bldDown: D138), so they are
+ *  null here and their burst draws nothing. */
+const BURST_COL: Record<BurstKind, ((team: number) => string) | null> = {
+  guard: null,
+  unit: null,
+  rubble: null,
   gold: () => COL.coin,
   claim: teamLight,
+};
+/** What a projectile's landing looks like, by what it was (sim 'hit' carries the kind). */
+const HIT_FX: Record<string, FxName> = {
+  arrow: 'hitSpark', bolt: 'hitSpark', tower: 'hitSpark', stone: 'hitStone', orb: 'hitOrb', fire: 'hitFire',
 };
 
 /** How much gold one flying coin stands for, and the most a single payout ever sends. Seven mines
@@ -231,10 +239,22 @@ export class Renderer {
     const fx = this.effects;
     switch (e.type) {
       case 'burst':
-        if (p) fx.burst(p.x, p.y, BURST_COL[e.burst ?? 'guard'](e.team ?? TEAM_BLUE), e.n ?? 8);
+        if (p) {
+          const col = BURST_COL[e.burst ?? 'guard'];
+          if (col) fx.burst(p.x, p.y, col(e.team ?? TEAM_BLUE), e.n ?? 8);
+        }
         break;
-      case 'ring':
-        if (p) fx.ring(p.x, p.y, (e.r ?? 0) / FP, e.kind === 'fire' ? '#fb923c' : '#a5b4fc');
+      case 'ring': // a splash: the ring ends as wide as what it reached
+        if (p) emitFx(e.kind === 'fire' ? 'splashFire' : 'splash', p.x, p.y, { scale: (e.r ?? 0) / FP / 0.5 });
+        break;
+      case 'hit':
+        if (p) emitFx(HIT_FX[e.kind ?? ''] ?? 'hitSpark', p.x, p.y);
+        break;
+      case 'melee':
+        if (p) emitFx(e.kind === 'bld' ? 'meleeBld' : 'melee', p.x, p.y);
+        break;
+      case 'unitDown':
+        if (p) emitFx('fall', p.x, p.y);
         break;
       case 'dmg':
         if (p) this.overlays.damageNumber(e.id ?? 0, p.x, p.y, e.amount ?? 0, mine ? COL.hurt : '#ffffff');
@@ -287,8 +307,10 @@ export class Renderer {
         break;
       case 'bldDown':
         this.juice.shake += mine ? 0.75 : 0.55;
+        if (p) emitFx('collapse', p.x, p.y, { scale: e.kind === 'base' ? 1.5 : 1 });
         break;
       case 'guardDown':
+        if (p) emitFx('fall', p.x, p.y, { scale: 1.4 });
         if (p) fx.floater(p.x, p.y - 0.8, T(mine ? 'guardDown' : 'guardBeaten'), mine ? COL.hurt : COL.coin);
         break;
       case 'guardBack':

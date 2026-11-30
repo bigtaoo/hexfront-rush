@@ -42,7 +42,7 @@ export function updateUnits(e: Engine): void {
           else {
             damage(e, tg, def.dmg, u.team, def.bldMult);
             u.lungeT = e.tick;
-            e.emit('melee', { team: u.team, x: tg.x, y: tg.y });
+            e.emit('melee', { team: u.team, x: tg.x, y: tg.y, kind: tg.kind });
           }
         }
         if (Math.abs(tg.x - u.x) > 50) u.face = tg.x > u.x ? 1 : -1;
@@ -398,7 +398,8 @@ export function updateProjectiles(e: Engine): void {
         }
         e.emit('ring', { x: p.tx, y: p.ty, r: p.splash, kind: p.kind });
       }
-      e.emit('hit', { team: p.team, victim: tg ? tg.team : 0 });
+      // where and with what it landed is for the view's impact (fx); nothing in the sim reads events
+      e.emit('hit', { team: p.team, victim: tg ? tg.team : 0, x: p.tx, y: p.ty, kind: p.kind });
     } else {
       p.x += muldiv(dx, p.speed, d);
       p.y += muldiv(dy, p.speed, d);

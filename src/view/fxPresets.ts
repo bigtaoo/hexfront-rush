@@ -74,6 +74,10 @@ const LAMP = ['#fef3c7', '#fde68a'];
 const WOODC = ['#b07a43', '#8a5a2b', '#c99a5b'];
 const SMOKE = ['#a8a29e', '#d6d3d1', '#c7bfb3'];
 const EMBER = ['#fdba74', '#fb923c', '#fde047'];
+/** Sparks drawn with normal blend: additive gold on snow sums to white, so the fight's sparks are
+ *  painted amber in the air layer and read the same on every ground (D138). */
+const SPARK = ['#fbbf24', '#f59e0b', '#fcd34d'];
+const EMBERD = ['#fb923c', '#f97316', '#fbbf24'];
 const TAU = Math.PI * 2;
 
 /** A ring of dust thrown out along the ground. */
@@ -202,9 +206,134 @@ export const FX = {
       drag: 0.6, size: [0.35, 0.5], grow: 1.8, alpha: 0.22, fadeIn: 0.25, fade: 0.6, colors: ['dust'], flat: true,
       spin: [0.2, 0.5], angle: [0, TAU], offset: [0, 0.15] },
   ],
+
+  // ---- P4: the fight (renderer.onEvent and effects.ts projectiles; DECISIONS.md D138). A hit
+  // happens thousands of times a match, so these are a handful of pieces each, short-lived, and
+  // MINOR below: they give way to everything else when the layer is full. None is team-coloured --
+  // a blow landing is not something either side owns -- so light is gold and dust is the ground's.
+  /** Steel on steel: a quick amber flash at chest height and sparks flung off it. */
+  melee: [
+    { tex: ['glow'], layer: 'glow', n: 1, life: [0.14, 0.14], speed: [0, 0], size: [0.6, 0.6], grow: 1.3, alpha: 0.5,
+      fadeIn: 0.01, fade: 0.9, colors: ['#f59e0b'], offset: [0, -0.25] },
+    { tex: ['streak'], layer: 'air', n: [3, 4], life: [0.16, 0.26], speed: [1.8, 2.8], dir: -Math.PI / 2, spread: 2.6,
+      gravity: 7, drag: 3, size: [0.08, 0.1], colors: SPARK, align: true, fadeIn: 0.01, fade: 0.6, offset: [0, -0.25] },
+    dustRing(2, 0.12, [0.25, 0.45], [0.16, 0.22], 0.4, [0.3, 0.45]),
+  ],
+  /** An axe in a wall: splinters and a puff of the wall's dust, no sparks. */
+  meleeBld: [
+    chips(3, [1.2, 1.9], [0.35, 0.5]),
+    { tex: ['puff0', 'puff1', 'puff2'], layer: 'air', n: 2, life: [0.35, 0.5], speed: [0.2, 0.5], up: [0.2, 0.4], drag: 3,
+      size: [0.2, 0.28], grow: 1.6, alpha: 0.45, colors: ['dust'], spin: [0.3, 1], angle: [0, TAU], offset: [0, -0.3] },
+  ],
+  /** An arrow or a bolt strikes home: a pin of light and a couple of sparks. */
+  hitSpark: [
+    { tex: ['glow'], layer: 'glow', n: 1, life: [0.12, 0.12], speed: [0, 0], size: [0.45, 0.45], grow: 1.2, alpha: 0.45,
+      fadeIn: 0.01, fade: 0.9, colors: ['#f59e0b'] },
+    { tex: ['streak'], layer: 'air', n: [2, 3], life: [0.14, 0.22], speed: [1.5, 2.4], gravity: 6, drag: 3,
+      size: [0.08, 0.09], colors: SPARK, align: true, fadeIn: 0.01, fade: 0.6 },
+  ],
+  /** A sling stone: it raises the ground's dust and some grit, and gives off no light. */
+  hitStone: [
+    { tex: ['puff0', 'puff1', 'puff2'], layer: 'air', n: 2, life: [0.35, 0.5], speed: [0.2, 0.5], drag: 3,
+      size: [0.18, 0.26], grow: 1.7, alpha: 0.5, colors: ['dust'], spin: [0.3, 1], angle: [0, TAU] },
+    { tex: ['chip0', 'chip1'], layer: 'air', n: 2, life: [0.3, 0.4], speed: [0.5, 1], up: [0.8, 1.3], gravity: 7.5,
+      size: [0.08, 0.1], colors: ['#a8a29e', '#8f877d'], spin: [5, 12], angle: [0, TAU], fade: 0.25, fadeIn: 0.01 },
+  ],
+  /** The adept's orb bursts: a gold bloom and motes thrown out. Its splash ring is `splash`. */
+  hitOrb: [
+    { tex: ['glow'], layer: 'glow', n: 1, life: [0.3, 0.3], speed: [0, 0], size: [1.2, 1.2], grow: 1.3, alpha: 0.55,
+      fadeIn: 0.02, fade: 0.85, colors: ['#f59e0b'] },
+    { tex: ['dot'], layer: 'air', n: 7, life: [0.3, 0.5], speed: [0.8, 1.6], drag: 3.5, size: [0.09, 0.14],
+      colors: SPARK, twinkle: 18 },
+  ],
+  /** The drake's fire lands: an orange bloom, embers going up, a little smoke. */
+  hitFire: [
+    { tex: ['glow'], layer: 'glow', n: 1, life: [0.35, 0.35], speed: [0, 0], size: [1.3, 1.3], grow: 1.3, alpha: 0.6,
+      fadeIn: 0.02, fade: 0.85, colors: ['#fb923c'] },
+    { tex: ['dot'], layer: 'air', n: 8, life: [0.4, 0.7], speed: [0.4, 1.2], up: [0.6, 1.2], drag: 2, gravity: -0.4,
+      size: [0.09, 0.14], colors: EMBERD, twinkle: 16, radius: [0, 0.25] },
+    { tex: ['puff0', 'puff1', 'puff2'], layer: 'air', n: 2, life: [0.8, 1.1], speed: [0, 0.2], up: [0.3, 0.5], drag: 1.2,
+      size: [0.3, 0.4], grow: 1.9, alpha: 0.32, fade: 0.7, colors: SMOKE, spin: [0.2, 0.6], angle: [0, TAU], radius: [0, 0.2] },
+  ],
+  /** The splash: a ring on the ground that ends as wide as what it reached, `scale` = splash radius
+   *  / 0.5 (the ring frame's rim is at 0.43 of its height: 0.8 x 1.45 x 0.43 = 0.5). */
+  splash: [
+    { tex: ['ring'], layer: 'ground', n: 1, life: [0.35, 0.35], speed: [0, 0], size: [0.8, 0.8], grow: 1.45, alpha: 0.7,
+      fadeIn: 0.01, fade: 0.9, colors: ['#fde68a'], flat: true },
+  ],
+  splashFire: [
+    { tex: ['ring'], layer: 'ground', n: 1, life: [0.4, 0.4], speed: [0, 0], size: [0.8, 0.8], grow: 1.45, alpha: 0.55,
+      fadeIn: 0.01, fade: 0.9, colors: ['#fb923c'], flat: true },
+    { tex: ['hexglow'], layer: 'ground', n: 1, life: [0.6, 0.6], speed: [0, 0], size: [1, 1], alpha: 0.3,
+      fadeIn: 0.05, fade: 0.8, colors: ['#f59e0b'], flat: true },
+  ],
+  /** A shot leaves: the guard's or a tower's crossbow (`dir` points it along the shot). */
+  muzzle: [
+    { tex: ['glow'], layer: 'glow', n: 1, life: [0.1, 0.1], speed: [0, 0], size: [0.4, 0.4], alpha: 0.5,
+      fadeIn: 0.01, fade: 0.9, colors: ['#f59e0b'] },
+    { tex: ['streak'], layer: 'air', n: 2, life: [0.1, 0.16], speed: [2, 3], dir: 0, spread: 0.6, drag: 4,
+      size: [0.08, 0.08], colors: SPARK, align: true, fadeIn: 0.01 },
+  ],
+  /** The drake opens its mouth. */
+  muzzleFire: [
+    { tex: ['glow'], layer: 'glow', n: 1, life: [0.18, 0.18], speed: [0, 0], size: [0.7, 0.7], alpha: 0.55,
+      fadeIn: 0.01, fade: 0.9, colors: ['#fb923c'] },
+    { tex: ['dot'], layer: 'air', n: 3, life: [0.2, 0.32], speed: [1, 1.8], dir: 0, spread: 0.9, drag: 3,
+      size: [0.1, 0.14], colors: EMBERD },
+  ],
+  /** The adept's hands light up as the orb leaves. */
+  muzzleOrb: [
+    { tex: ['glow'], layer: 'glow', n: 1, life: [0.18, 0.18], speed: [0, 0], size: [0.6, 0.6], alpha: 0.45,
+      fadeIn: 0.01, fade: 0.9, colors: ['#f59e0b'] },
+  ],
+  /** Behind a projectile in flight, called at a rate (effects.ts TRAIL): fire sheds embers and smoke. */
+  trailFire: [
+    { tex: ['dot'], layer: 'air', n: 1, life: [0.22, 0.36], speed: [0, 0.2], up: [0.1, 0.3], size: [0.1, 0.15], grow: 0.5,
+      alpha: 0.9, fadeIn: 0.01, fade: 0.8, colors: EMBERD, radius: [0, 0.05] },
+    { tex: ['puff0', 'puff1', 'puff2'], chance: 0.3, layer: 'air', n: 1, life: [0.4, 0.6], speed: [0, 0.1], up: [0.1, 0.25],
+      size: [0.14, 0.2], grow: 2, alpha: 0.25, fade: 0.8, colors: SMOKE, spin: [0.2, 0.6], angle: [0, TAU] },
+  ],
+  trailOrb: [
+    { tex: ['dot'], layer: 'air', n: 1, life: [0.2, 0.3], speed: [0, 0.12], size: [0.1, 0.14], grow: 0.4, alpha: 0.85,
+      fadeIn: 0.01, fade: 1, colors: SPARK },
+  ],
+  /** A crossbow bolt's faint wake (the guard's and the towers'). */
+  trailBolt: [
+    { tex: ['dot'], layer: 'air', n: 1, life: [0.12, 0.18], speed: [0, 0], size: [0.08, 0.1], grow: 0.5, alpha: 0.7,
+      fadeIn: 0.01, fade: 1, colors: SPARK },
+  ],
+  /** A piece is knocked over: it is painted wood, so a puff of the ground's dust, a few splinters
+   *  and a thread of smoke. `scale` 1.4 for a castle guard. */
+  fall: [
+    dustRing(5, 0.2, [0.4, 0.7], [0.26, 0.34], 0.7, [0.45, 0.65]),
+    chips(4, [1.4, 2.2], [0.45, 0.6]),
+    { tex: ['wisp'], layer: 'air', n: 1, life: [0.9, 1.2], speed: [0, 0.05], up: [0.3, 0.45], drag: 0.6,
+      size: [0.3, 0.38], grow: 1.6, alpha: 0.3, fadeIn: 0.15, fade: 0.6, colors: SMOKE, offset: [0, -0.2], flutter: 0.05 },
+  ],
+  /** A building comes down: a shock ring, a wide slow wave of dust, a column of it rising, and its
+   *  timber and stone flying. Big on purpose -- it happens a few times a match and it matters. */
+  collapse: [
+    { tex: ['ring'], layer: 'ground', n: 1, life: [0.45, 0.45], speed: [0, 0], size: [1.5, 1.5], grow: 1.8, alpha: 0.4,
+      fadeIn: 0.01, fade: 0.9, colors: ['#fef3c7'], flat: true },
+    dustRing(14, 0.45, [0.9, 1.4], [0.42, 0.6], 0.65, [0.8, 1.1]),
+    { tex: ['puff0', 'puff1', 'puff2'], layer: 'air', n: 7, life: [1.1, 1.6], speed: [0, 0.25], radius: [0, 0.4],
+      up: [0.4, 0.8], drag: 1.4, size: [0.45, 0.65], grow: 2, alpha: 0.5, fade: 0.65, colors: ['dust'],
+      spin: [0.2, 0.6], angle: [0, TAU], offset: [0, -0.3], delay: [0, 0.2] },
+    chips(9, [2, 3.2], [0.55, 0.8]),
+    { tex: ['chip0', 'chip1'], layer: 'air', n: 5, life: [0.5, 0.7], speed: [0.6, 1.4], up: [1.6, 2.6], gravity: 7.5,
+      radius: [0, 0.35], size: [0.09, 0.13], colors: ['#a8a29e', '#8f877d', '#d6d3d1'], spin: [5, 12],
+      angle: [0, TAU], fade: 0.25, fadeIn: 0.01 },
+  ],
 } satisfies Record<string, readonly Preset[]>;
 
 export type FxName = keyof typeof FX;
+
+/** The fight's effects: they stop at the quality level's `minor` share of the layer, so a melee of
+ *  forty troops can never use up the room a flip or a landing needs. */
+export const MINOR: ReadonlySet<FxName> = new Set<FxName>([
+  'melee', 'meleeBld', 'hitSpark', 'hitStone', 'hitOrb', 'hitFire', 'muzzle', 'muzzleFire', 'muzzleOrb',
+  'trailFire', 'trailOrb', 'trailBolt',
+]);
 
 /** Decorations that breathe: which effect, how often per tile (s), and at most how many of their
  *  particles on the board at once -- a forest map has thirty trees, and four leaves in the air

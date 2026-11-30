@@ -4,11 +4,13 @@
 
 import { Container, Text } from 'pixi.js';
 import type { Engine } from '../sim/engine';
-import { TEAM_BLUE } from '../sim/rules';
+import { PROJ, TEAM_BLUE, type Missile } from '../sim/rules';
+import type { Projectile } from '../sim/types';
 import type { Camera } from './camera';
 import { inView, type Frame } from './frame';
 import { Num, NUM_TEXT } from './digits';
-import { FxLayer } from './fx';
+import { emitFx, fxMul, FxLayer } from './fx';
+import type { FxName } from './fxPresets';
 import { label, liveGraphics, setLabel } from './pen';
 import { COL } from './viewConst';
 
@@ -49,6 +51,17 @@ const MAX_FLOATERS = 5;
 /** How long a hurried label takes to leave (s): long enough to be a fade and not a blink. */
 const RUSH = 0.22;
 
+/** Trail pieces per second of flight, by projectile kind, before the quality level's multiplier.
+ *  A wooden arrow and a sling stone give off nothing; a bolt leaves a faint wake. (D138) */
+const TRAIL: Partial<Record<Missile, { fx: FxName; rate: number }>> = {
+  fire: { fx: 'trailFire', rate: 45 },
+  orb: { fx: 'trailOrb', rate: 35 },
+  bolt: { fx: 'trailBolt', rate: 30 },
+  tower: { fx: 'trailBolt', rate: 30 },
+};
+/** The flash as a shot leaves, by projectile kind. */
+const MUZZLE: Partial<Record<Missile, FxName>> = { bolt: 'muzzle', tower: 'muzzle', fire: 'muzzleFire', orb: 'muzzleOrb' };
+
 /** Mark everything over `max` for a quick exit, oldest first. Exported for its test. */
 export function hurryOldest(list: { rush: number | null }[], max = MAX_FLOATERS, rush = RUSH): void {
   for (let i = 0; i < list.length - max; i++) {
@@ -88,6 +101,9 @@ export class EffectLayer {
   private marker: { x: number; y: number; t: number } | null = null;
   /** The picture particles (fx.ts): dust, light, smoke, leaves. */
   readonly pics = new FxLayer();
+  /** Where each projectile was drawn last frame (its trail is laid along the stretch since), and
+   *  so whether it is new: a shot seen for the first time gets its muzzle flash. */
+  private seen = new WeakMap<Projectile, { x: number; y: number; acc: number }>();
 
   constructor() {
     this.root.addChild(this.pics.air, this.fx.g, this.pics.glow, this.labels);
@@ -192,6 +208,7 @@ export class EffectLayer {
       const from = cam.view(pr.px, pr.py), to = cam.view(pr.x, pr.y);
       const a = Math.atan2(to.y - from.y, to.x - from.x);
       const ca = Math.cos(a), sa = Math.sin(a);
+      this.trail(pr, q.x, q.y, a, f.dt);
       switch (pr.kind) {
         case 'bolt':
         case 'arrow':
@@ -213,6 +230,32 @@ export class EffectLayer {
           break;
       }
     }
+  }
+
+  /** A projectile's muzzle flash (the first frame it is seen, if it has only just left) and its
+   *  trail: TRAIL's rate of pieces per second, spread evenly along the stretch flown since the last
+   *  frame so a fast shot leaves a line and not a row of beads. */
+  private trail(pr: Projectile, x: number, y: number, a: number, dt: number): void {
+    let s = this.seen.get(pr);
+    if (!s) {
+      s = { x, y, acc: Math.random() };
+      this.seen.set(pr, s);
+      // a replay sought into the middle of a volley sees shots already half way: no flash for those
+      const m = MUZZLE[pr.kind];
+      if (m && pr.life >= PROJ.life - 2) emitFx(m, x, y, { dir: a });
+    }
+    const t = TRAIL[pr.kind];
+    if (t && dt > 0) {
+      s.acc += t.rate * fxMul() * dt;
+      const n = Math.floor(s.acc);
+      s.acc -= n;
+      for (let i = 0; i < n; i++) {
+        const u = (i + 1) / n;
+        emitFx(t.fx, s.x + (x - s.x) * u, s.y + (y - s.y) * u);
+      }
+    }
+    s.x = x;
+    s.y = y;
   }
 
   destroy(): void {

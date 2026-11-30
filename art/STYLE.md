@@ -317,6 +317,17 @@ level under slight minification, which blurred the sprites as much as the stretc
     spear heads (`spots`) instead of embers.
   - Measure on a magnified view before writing a number down: render the stage, then drawImage the
     canvas (resolution 2) onto an overlay canvas and read the position off that.
+- The fight (D138): hits, melee, splashes, falls and collapses carry no team colour. A blow landing is
+  not something either side owns, so the light is gold, the dust is the ground's and the debris is
+  wood and stone.
+  - Sparks are painted amber in the air layer, not added in the glow layer. Additive gold over the
+    snow board sums to white, which breaks the "nothing cold" rule. Only the short flash at the point
+    of impact is additive.
+  - A hit happens thousands of times a match, so each hit is a handful of pieces that live for about a
+    tenth of a second, and the fight's presets (MINOR) stop at a share of the cap that leaves room for
+    flips and spawns.
+  - A sling stone gives off no light: dust and grit only. A building coming down is big on purpose,
+    because it happens a few times a match and it matters.
 - To check one by eye, run `hfFx('name', tile)` in a dev build's console. It fires any preset at a
   tile; `hfFx()` lists the presets and `hfFx.count` is the live particle count.
 

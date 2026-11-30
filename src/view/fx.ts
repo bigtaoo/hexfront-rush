@@ -33,7 +33,7 @@ import fxJson from '../assets/fx.json';
 import fxUrl from '../assets/fx.webp?url';
 import { EVENT_LIST, TEAM_BLUE } from '../sim/rules';
 import { inView, type Frame } from './frame';
-import { AMBIENT, DUST, FX, type FxName, type Preset } from './fxPresets';
+import { AMBIENT, DUST, FX, MINOR, type FxName, type Preset } from './fxPresets';
 import { COL, SQUASH, teamLight, teamSpark } from './viewConst';
 
 let frames: Record<string, Texture> | null = null;
@@ -59,12 +59,16 @@ function ensureFx(): void {
 
 /** How much the layer may carry, by quality level (quality.ts LEVELS names). The cap counts live
  *  particles; `mul` scales every emit's count; `ambient` scales how often the decorations breathe
- *  (0: never -- the battery saver keeps only what tells the player something happened). */
-const LEVEL: Record<string, { cap: number; mul: number; ambient: number }> = {
-  high: { cap: 450, mul: 1, ambient: 1 },
-  low: { cap: 220, mul: 0.6, ambient: 0.5 },
-  saver: { cap: 90, mul: 0.35, ambient: 0 },
+ *  (0: never -- the battery saver keeps only what tells the player something happened). `minor` is
+ *  where the fight's effects (fxPresets MINOR) stop: a hit happens thousands of times a match, and
+ *  the rest of the cap is kept for what happens a few times a minute (D138). */
+const LEVEL: Record<string, { cap: number; mul: number; ambient: number; minor: number }> = {
+  high: { cap: 450, mul: 1, ambient: 1, minor: 280 },
+  low: { cap: 220, mul: 0.6, ambient: 0.5, minor: 120 },
+  saver: { cap: 90, mul: 0.35, ambient: 0, minor: 40 },
 };
+/** The level's count multiplier (effects.ts scales its trail rates by it). */
+export const fxMul = (): number => level.mul;
 let level = LEVEL.high!;
 export function setFxLevel(name: string): void {
   level = LEVEL[name] ?? LEVEL.high!;
@@ -81,6 +85,8 @@ export interface FxOpts {
   count?: number;
   /** Overrides the preset's colours (a ground tint that depends on the map). */
   colors?: readonly string[];
+  /** Overrides the preset's heading (radians): a muzzle flash points along its shot. */
+  dir?: number;
 }
 
 /** Every live layer, and the one emits go to (the last made or updated). */
@@ -169,6 +175,9 @@ export class FxLayer {
     if (!frames) return;
     const list: readonly Preset[] = FX[name];
     if (!list) return;
+    // off screen it is not seen, and a fight off to one side must not fill the layer
+    if (this.last && !inView(this.last.vis, x, y)) return;
+    const cap = MINOR.has(name) ? level.minor : level.cap;
     const k = o.scale ?? 1;
     for (const pre of list) {
       if (pre.chance !== undefined && Math.random() > pre.chance) continue;
@@ -176,7 +185,7 @@ export class FxLayer {
       // a preset's single piece (a hex glow, a ring) is never thinned out: it IS the effect
       const n = n0 <= 1 ? 1 : Math.max(1, Math.round(n0 * level.mul * (o.count ?? 1)));
       for (let i = 0; i < n; i++) {
-        if (this.live.length >= level.cap) return;
+        if (this.live.length >= cap) return;
         this.spawn(pre, x, y, k, o);
       }
     }
@@ -214,7 +223,7 @@ export class FxLayer {
     }
     // velocity: outward from the centre for a ring spawn, else along dir +- spread/2
     const sp = rnd(pre.speed) * Math.sqrt(k);
-    const ang = pre.outward ? a0 : (pre.dir ?? 0) + (Math.random() - 0.5) * (pre.spread ?? Math.PI * 2);
+    const ang = pre.outward ? a0 : (o.dir ?? pre.dir ?? 0) + (Math.random() - 0.5) * (pre.spread ?? Math.PI * 2);
     const vx = Math.cos(ang) * sp;
     let vy = Math.sin(ang) * sp;
     if (pre.outward || pre.flat) vy *= SQUASH;
@@ -341,7 +350,6 @@ export function ambientKind(obst: string, event: number, theme: string): string 
   return '';
 }
 
-/** window.hfFx (dev builds only): see the file head. */
 /** window.hfFx (dev builds only, see the file head). It follows `current`, so a renderer rebuilt
  *  after a hot reload is the one it fires into. */
 function devHook(): void {
