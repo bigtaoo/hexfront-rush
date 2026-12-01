@@ -17,7 +17,7 @@
 //   toward the side giving ground while it moves;
 // - the last three seconds before a wave strike once a second: the number and the plaque's rim;
 // - the moment a wave goes out the plaque lights and a sheen runs along the bar.
-// The battery saver (fx.ts fxAmbient 0) keeps the beat and the flash, which say something, and
+// The battery saver (fx.ts fxMul 0.35, the lowest tier) keeps the beat and the flash, which say something, and
 // drops the sparks, the halo and the sheen, which only decorate.
 
 import { Container, type Text } from 'pixi.js';
@@ -27,7 +27,7 @@ import { enemyOf, PHASE_PLAY, siegePct, unitCap, WAVE_TICKS } from '../sim/rules
 import type { Engine } from '../sim/engine';
 import type { Num } from './digits';
 import { snapPx } from './digits';
-import { fxAmbient, fxMul } from './fx';
+import { fxMul } from './fx';
 import type { Frame } from './frame';
 import { beat, BAR_RIM, FLASH_S, glide, PLAQUE_BEZEL, popScale, Sparks, topLayout, waveClock, waveFlash, type TopLayout } from './hudFx';
 import { fitWidth, liveGraphics, type LabelOpts, type Pen } from './pen';
@@ -139,7 +139,9 @@ export class TopBar {
       this.k = target;
       this.sparks.clear();
     }
-    const amb = fxAmbient(), mul = amb > 0 ? fxMul() : 0;
+    // the battery saver is the tier whose count multiplier is 0.35 (fx.ts LEVEL); low (0.6) keeps
+    // the decorations at fewer sparks
+    const m = fxMul(), amb = m > 0.35 ? 1 : 0, mul = amb > 0 ? m : 0;
 
     // ---- the badges
     const cap = unitCap(eng.elapsed(), eng.siegeAt);
