@@ -28,6 +28,12 @@ const BIRD_EVERY: [number, number] = [14, 28];
 export const MOTE_N = 16;
 /** How far below a bird its shadow falls, view units (it flies that high). */
 const BIRD_HIGH = 2.2;
+/** How far past the board a flock comes in and goes out at most, when the view is wider than the
+ *  board (a landscape screen): it crosses the whole visible sky, not just the board, so it never
+ *  pops in or out in plain sight -- but a far zoom-out does not send it on a long empty flight. */
+const BIRD_REACH = 12;
+/** Room a bird needs to be wholly out of sight: its wing span and its shadow, which falls downwind. */
+const BIRD_CLEAR = 1;
 
 interface Cloud {
   g: Graphics;
@@ -153,17 +159,22 @@ export class AmbientLayer {
       c.g.scale.set(c.r);
     }
     const p = this.air.p.clear();
-    // ---- the birds
+    // ---- the birds: in and out beyond whichever is wider, the board or the view
+    const lo = Math.max(Math.min(b.x0, f.vis.x0), b.x0 - BIRD_REACH);
+    const hi = Math.min(Math.max(b.x1, f.vis.x1), b.x1 + BIRD_REACH);
     this.nextFlock -= dt * amb;
     if (this.nextFlock <= 0 && dt > 0) {
       this.nextFlock = rnd(BIRD_EVERY[0], BIRD_EVERY[1]);
-      this.flocks.push(this.flock());
+      this.flocks.push(this.flock(lo, hi));
     }
     for (let i = this.flocks.length - 1; i >= 0; i--) {
       const fl = this.flocks[i]!;
       fl.x += fl.vx * dt;
       fl.y += fl.vy * dt;
-      if ((fl.vx > 0 && fl.x > b.x1 + 3) || (fl.vx < 0 && fl.x < b.x0 - 3)) {
+      // gone once the hindmost bird is past the far edge, not the leader: the ones behind trail it
+      // by up to a tile and a half and would vanish in mid-air
+      const back = fl.x + fl.birds.reduce((m, bd) => (fl.vx > 0 ? Math.min(m, bd.dx) : Math.max(m, bd.dx)), 0);
+      if ((fl.vx > 0 && back > hi + BIRD_CLEAR) || (fl.vx < 0 && back < lo - BIRD_CLEAR)) {
         this.flocks.splice(i, 1);
         continue;
       }
@@ -204,18 +215,22 @@ export class AmbientLayer {
     if (dt > 0) while (this.motes.length < want) this.motes.push({ x: rnd(v.x0, v.x1), y: rnd(v.y0, v.y1), vx: m.vx * rnd(0.6, 1.4), vy: m.vy * rnd(0.6, 1.4), t: -rnd(0, 4), life: rnd(5, 9), ph: rnd(0, 7) });
   }
 
-  /** A flock of two to four, coming in off one side at a slant, high over the board. */
-  private flock(): Flock {
+  /** A flock of two to four, coming in from beyond `lo` or `hi` at a slant, high over the board. */
+  private flock(lo: number, hi: number): Flock {
     const b = this.box, dir = Math.random() < 0.5 ? 1 : -1;
     const n = 2 + Math.floor(Math.random() * 3);
     const birds: Bird[] = [];
     for (let k = 0; k < n; k++) birds.push({ dx: -dir * k * rnd(0.35, 0.55), dy: (k % 2 ? 1 : -1) * k * rnd(0.18, 0.3), ph: rnd(0, 7) });
-    return { x: dir > 0 ? b.x0 - 2.5 : b.x1 + 2.5, y: rnd(b.y0, b.y1 - BIRD_HIGH), vx: dir * rnd(1.1, 1.6), vy: rnd(-0.15, 0.15), birds };
+    return { x: dir > 0 ? lo - 2.5 : hi + 2.5, y: rnd(b.y0, b.y1 - BIRD_HIGH), vx: dir * rnd(1.1, 1.6), vy: rnd(-0.15, 0.15), birds };
   }
 
   /** How much is moving now (for tests): clouds, birds in flight, motes in the air. */
   get count(): { clouds: number; birds: number; motes: number } {
     return { clouds: this.clouds.length, birds: this.flocks.reduce((n, f) => n + f.birds.length, 0), motes: this.motes.length };
+  }
+  /** Where the birds are (for tests). */
+  birdsAt(): Pt[] {
+    return this.flocks.flatMap((fl) => fl.birds.map((bd) => ({ x: fl.x + bd.dx, y: fl.y + bd.dy })));
   }
   /** Where the clouds are (for tests). */
   cloudsAt(): Pt[] {

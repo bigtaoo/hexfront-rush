@@ -5,6 +5,7 @@
 
 import type { Engine } from '../sim/engine';
 import type { SimEvent } from '../sim/types';
+import { wonMatch } from './outcome';
 
 export type Buzz = 'legend' | 'lost' | 'castle' | 'win' | 'lose';
 
@@ -68,7 +69,7 @@ export class Haptics {
     if ((e.type === 'barracks' || e.type === 'mysteryWin') && mine && e.rarity === 3 && e.unit) this.buzz('legend');
     else if (e.type === 'bldDown' && mine && e.kind !== 'base') this.buzz('lost');
     else if (e.type === 'dmg' && mine && eng.blds.find((b) => b.id === e.id)?.type === 'base') this.buzz('castle');
-    else if (e.type === 'end' && e.winner) this.buzz(e.winner === me ? 'win' : 'lose');
+    else if (e.type === 'end' && e.winner !== undefined) this.buzz(wonMatch(e.winner, me) ? 'win' : 'lose');
   }
 }
 

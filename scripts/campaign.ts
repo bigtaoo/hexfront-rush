@@ -14,7 +14,7 @@
 
 import { CHAPTERS, STAGES_PER_CHAPTER, eventsGoal, hardStage, stageAt, stageLabel, type Stage } from '../src/app/campaign';
 import { generateMap } from '../src/sim/map';
-import { TEAM_BLUE, TEAM_RED } from '../src/sim/rules';
+import { TEAM_BLUE, TEAM_NONE, TEAM_RED } from '../src/sim/rules';
 import { playBalanceMatch } from './balanceMatch';
 
 const PROXY = JSON.parse(process.env.PROXY ?? '{}');
@@ -22,6 +22,10 @@ const PROXY = JSON.parse(process.env.PROXY ?? '{}');
 export interface StageReport { id: number; wins: number; games: number; winSecs: number[]; eventsOk: number; castleLows: number[]; firstWon: boolean }
 
 /** Stage id over n maps (the stage's own first); `rival` overrides fields of its rival's setup. */
+/** The stand-in (blue) won as the game credits it: an even split at the time limit is a win
+ *  (src/app/outcome.ts); a match that never ended is not. */
+const blueWon = (m: { winner: number; reason: string }): boolean => m.winner === TEAM_BLUE || (m.winner === TEAM_NONE && m.reason === 'time');
+
 export function calibrate(id: number, n: number, rival: Partial<Stage['rival']> = {}): StageReport {
   const st: Stage = stageAt(id);
   const r: StageReport = { id, wins: 0, games: 0, winSecs: [], eventsOk: 0, castleLows: [], firstWon: false };
@@ -29,7 +33,7 @@ export function calibrate(id: number, n: number, rival: Partial<Stage['rival']> 
     const seed = i === 0 ? st.seed : (st.seed * 7 + i * 7919) >>> 0;
     const m = playBalanceMatch(seed, { blue: { skill: 3, ...PROXY, ...(st.you ?? {}) }, red: { ...st.rival, ...rival }, siege: st.siege, limit: st.limit });
     r.games++;
-    if (m.winner !== TEAM_BLUE) continue;
+    if (!blueWon(m)) continue;
     r.wins++;
     if (i === 0) r.firstWon = true;
     r.winSecs.push(m.secs);
@@ -54,7 +58,7 @@ export function mapRate(id: number, seed = stageAt(id).seed): number {
     for (const d of [-10, 0, 10]) {
       const red = { ...st.rival, income: (st.rival.income ?? 100) + d };
       const m = playBalanceMatch(seed, { blue: { skill: 3, ...PROXY, ...(st.you ?? {}), style }, red, siege: st.siege, limit: st.limit });
-      if (m.winner === TEAM_BLUE) wins++;
+      if (blueWon(m)) wins++;
     }
   }
   return Math.round((100 * wins) / 15);

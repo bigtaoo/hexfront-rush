@@ -69,8 +69,9 @@ const SIDE_RANGE: Record<keyof SideSetup, readonly [number, number, number]> = {
   barracks: [-1, -1, 3],
   towers: [0, 0, 3],
 };
-/** The latest time limit any config may set, seconds: the engine's own backstop (rules.ts
- *  MAX_PLAY_TICKS), and what replayShape.ts sizes a replay for. */
+/** The latest time limit any config may set, seconds, and what replayShape.ts sizes a replay
+ *  for. The engine ends play at its own `limitAt` (this config's limit), not at this cap; rules.ts
+ *  MAX_PLAY_TICKS is the same cap in ticks, for the tests that run a match out to the longest. */
 export const LIMIT_MAX = 60 * 60;
 // the siege stops early enough that a limit LIMIT_MIN_AFTER_SIEGE past it still fits
 const SIEGE_RANGE = [60, LIMIT_MAX - LIMIT_MIN_AFTER_SIEGE] as const;

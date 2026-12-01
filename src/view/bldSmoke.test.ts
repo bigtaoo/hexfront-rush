@@ -108,6 +108,23 @@ describe('a hurt building on the board', () => {
     }
   });
 
+  it('does not puff on the frame it is hit under half, nor in step with its neighbours', () => {
+    const vs = [view('barracks', 0.4), view('mine', 0.4), view('base', 0.4)];
+    for (const v of vs) v.run(1 / 60);
+    expect(puffs()).toEqual([]);
+    // the three started together; their first puffs come at different moments
+    const first: number[] = [];
+    for (let i = 0; i < 60 * SMOKE.every[1] + 2; i++) {
+      vs.forEach((v, k) => {
+        const n = puffs().length;
+        v.run(1 / 60);
+        if (puffs().length > n && first[k] === undefined) first[k] = i;
+      });
+    }
+    expect(first.filter((x) => x !== undefined).length).toBe(3);
+    expect(new Set(first).size).toBeGreaterThan(1);
+  });
+
   it('adds nothing while the game is paused, however long', () => {
     view('mine', 0.1).run(20, 0);
     expect(puffs()).toEqual([]);

@@ -278,7 +278,8 @@ export class BuildingView {
   /** The picture's drawn size (view units), and seconds to its next puff of smoke (bldSmoke.ts). */
   private wide: number;
   private tall: number;
-  private smokeT = 0;
+  /** Seconds to the next puff; below 0 while not smoking (the first gap is drawn when it starts). */
+  private smokeT = -1;
   seen = 0;
 
   constructor(b: Building) {
@@ -383,10 +384,14 @@ export class BuildingView {
     const amb = fxAmbient();
     const dt = Math.min(f.dt, 0.1);
     if (!lv || amb <= 0) {
-      this.smokeT = 0;
+      this.smokeT = -1;
       return;
     }
     if (dt <= 0) return;
+    // it starts part-way into a gap, not at a puff: the buildings one blow takes under half (a
+    // siege volley, a splash) would otherwise all puff on the same frame, the lockstep the jittered
+    // gap is there to break, and the first puff would land on the very frame of the hit
+    if (this.smokeT < 0) this.smokeT = (0.25 + 0.75 * Math.random()) * smokeGap(lv);
     this.smokeT -= dt * amb;
     if (this.smokeT > 0) return;
     this.smokeT = smokeGap(lv);

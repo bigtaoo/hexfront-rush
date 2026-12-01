@@ -9,6 +9,7 @@ import { $ } from './dom';
 import { haptics } from './haptics';
 import type { Game } from './game';
 import { T } from './i18n';
+import { wonMatch } from './outcome';
 import { COL, teamCol } from '../view/viewConst';
 
 /** full: sound, visuals and flow; visual: the menu's demo; none: a fast-forward, flow only. */
@@ -135,13 +136,14 @@ function onMatchEnd(g: Game, eng: Engine, e: SimEvent, loud: boolean): void {
   g.platform.gameplayStop();
   $('pauseBtn').classList.add('hidden');
   if (loud) {
-    const won = e.winner === me;
-    g.sound.play(won ? 'win' : e.winner ? 'lose' : 'beep');
+    // an even split at the time limit counts as a win (outcome.ts)
+    const won = wonMatch(e.winner, me);
+    g.sound.play(won ? 'win' : 'lose');
     // the same wood band as the fight banner, not a neutral black veil: this one hangs two seconds
     // in front of the carved-wood result panel, and black over a warm board greyed the whole screen
     // out just before the panel slid in warm
-    const tint = won ? '#93c5fd' : e.winner ? '#fca5a5' : '#ffffff';
-    g.renderer.banner(won ? T('victory') : e.winner ? T('defeat') : T('draw'), {
+    const tint = won ? '#93c5fd' : '#fca5a5';
+    g.renderer.banner(won ? T('victory') : T('defeat'), {
       size: 64,
       life: 2.2,
       color: tint,

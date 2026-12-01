@@ -5,7 +5,7 @@
 // the leaderboards. A replay's result counts for nothing.
 
 import { TICK_RATE } from '../sim/fixed';
-import { TEAM_BLUE, TEAM_RED, enemyOf } from '../sim/rules';
+import { TEAM_BLUE, TEAM_NONE, TEAM_RED, enemyOf } from '../sim/rules';
 import type { MatchResult } from '../sim/types';
 import { achievementsMet, newOnes } from './achievements';
 import { allStars, bestOf, fmtTime, recordGoals, showStars } from './campaignUi';
@@ -13,12 +13,14 @@ import { $, countUp, replay, updateRecord } from './dom';
 import type { Game } from './game';
 import { T } from './i18n';
 import type { SideStats } from './matchStats';
+import { wonMatch } from './outcome';
 
 /** The panel for `res` (null: a replay cut short, the page was hidden or left). */
 export function showResult(g: Game, res: MatchResult | null): void {
   g.state = 'result';
   const me = g.localTeam, foe = enemyOf(me), save = g.save, m = g.match, st = g.stats;
-  const won = !!res && res.winner === me;
+  // an even split at the time limit is a win for both sides (outcome.ts)
+  const won = !!res && wonMatch(res.winner, me);
   const lost = !!res && res.winner === foe;
   const solo = g.mode === 'solo' && !!res;
   const counted = g.mode === 'solo' || g.mode === 'online';
@@ -61,7 +63,7 @@ export function showResult(g: Game, res: MatchResult | null): void {
   title.className = won ? 'win' : lost ? 'lose' : 'draw';
   const reason = !res ? null : res.reason;
   $('resultReason').textContent =
-    reason === null ? '' : reason === 'base' ? T('baseDestroyed') : reason === 'forfeit' ? (won ? T('rivalLeft') : T('youLeft')) : T('timeUp');
+    reason === null ? '' : reason === 'base' ? T('baseDestroyed') : reason === 'forfeit' ? (won ? T('rivalLeft') : T('youLeft')) : res!.winner === TEAM_NONE ? T('timeTie') : T('timeUp');
   $('watchBtn').classList.toggle('hidden', !g.replayToWatch());
   $('chipMe').style.background = me === TEAM_BLUE ? 'var(--team-b)' : 'var(--team-r)';
   $('chipFoe').style.background = me === TEAM_BLUE ? 'var(--team-r)' : 'var(--team-b)';

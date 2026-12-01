@@ -46,6 +46,27 @@ describe('the board idles', () => {
     a.destroy();
   });
 
+  it('on a view wider than the board, a flock comes in and goes out out of sight, all of it', () => {
+    // a landscape screen: the camera sees eight units of empty sky either side of the board
+    const wide = { x0: -9, x1: 29, y0: -1, y1: 31 };
+    const out = (p: Pt) => p.x < wide.x0 - 0.5 || p.x > wide.x1 + 0.5;
+    const a = new AmbientLayer();
+    let prev: Pt[] = [], crossed = 0;
+    for (let i = 0; i < 30 * 120; i++) {
+      a.update(frame(1 / 30, wide));
+      const now = a.birdsAt();
+      // every bird that appeared or vanished this frame was beyond the view's edge
+      const gone = prev.filter((p) => !now.some((q) => Math.abs(q.x - p.x) < 0.2 && Math.abs(q.y - p.y) < 0.2));
+      const born = now.filter((q) => !prev.some((p) => Math.abs(q.x - p.x) < 0.2 && Math.abs(q.y - p.y) < 0.2));
+      for (const p of gone) expect(out(p), `vanished at ${p.x.toFixed(2)}`).toBe(true);
+      for (const q of born) expect(out(q), `appeared at ${q.x.toFixed(2)}`).toBe(true);
+      crossed += gone.length;
+      prev = now;
+    }
+    expect(crossed).toBeGreaterThanOrEqual(4);
+    a.destroy();
+  });
+
   it('the battery saver hides all of it and moves nothing', () => {
     setFxLevel('saver');
     const a = new AmbientLayer();
