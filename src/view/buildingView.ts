@@ -5,16 +5,18 @@
 //
 // Only WallLayer and BuildingView leave this file; the badge is private to it.
 
-import { Container, Graphics, Sprite } from 'pixi.js';
+import { Container, Graphics, type Mesh, Sprite } from 'pixi.js';
 import type { Engine } from '../sim/engine';
 import { TICK_RATE, ticks } from '../sim/fixed';
 import { BUILD, HIT_FLASH, UNITS } from '../sim/rules';
 import type { Building } from '../sim/types';
 import { BIRTH } from './birth';
+import { FlagPicture, flagsOf, heldCrouch, PAY_SPOT, payHop, PUSH_S, shotHop, trainHop } from './bldIdle';
 import { artH, artSprite, artW, buildingTex, castSprite, setCast, PPU, TILE_FOOT, unitTex } from './art';
 import { coin, hpBar, shadowCtx } from './bodies';
 import type { Camera } from './camera';
 import type { Frame } from './frame';
+import { emitFx, fxAmbient } from './fx';
 import { type Live, liveGraphics, Pen, sharedCtx } from './pen';
 import { LOOK_B } from './lookB';
 import { COL, RARITY_COLOR, SQUASH } from './viewConst';
@@ -45,6 +47,8 @@ export const BADGE_R = LOOK_B ? 0.2 : 0.27;
  *  wall. It stays well inside the tile (0.45 + the badge's 0.26 against a half-width of 0.87), so
  *  it never covers a neighbouring tile's offer. */
 const BADGE_X_BASE = 0.45;
+/** No tick: a barracks whose troop is not waiting at the cap. */
+const NO_TICK = -2e9;
 
 /** Where a building's badge, and the ring around it, are drawn (view units from its foot). */
 export function badgeSpot(type: string): { x: number; y: number } {
@@ -222,8 +226,25 @@ export class BuildingView {
   /** The contact ellipse, in the old look only: lookB grounds a building with the sprite's own
    *  baked outline and its cast shadow, which is what the reference does (bodies.ts D114). */
   private shadow = LOOK_B ? null : new Graphics(shadowCtx(0.7));
-  private body: Sprite;
-  private flash: Sprite;
+  /** The picture, its shadow and its hit flash: what hops when it pays, trains or shoots (bldIdle.ts).
+   *  The badge stays out of it, on the ground. */
+  private bob = new Container();
+  private body: Sprite | Mesh;
+  private flash: Sprite | Mesh;
+  /** The picture as a mesh whose flags flutter, when it flies any. */
+  private flags: FlagPicture | null = null;
+  /** This building's offset in the flags' wave, so no two fly in step. */
+  private phase: number;
+  /** The tick of the last payout seen, and the timer and tick it was last read at. */
+  private paidT = -1e9;
+  private lastTimer = -1;
+  private seenT = -1;
+  /** A barracks: the tick its troop came due at the cap (NO_TICK: not waiting), and how much of
+   *  its crouch it held as the last troop left. */
+  private fullT = NO_TICK;
+  private pushFrom = 1;
+  /** Where the coins jump from, view units from the tile centre. */
+  private paySpot: { x: number; y: number };
   private dyn: Live = liveGraphics();
   private hp: Live = liveGraphics();
   /** The hp bar's last reading: hp quantised to 1/1000, -1 while it is whole. */
@@ -236,8 +257,18 @@ export class BuildingView {
   constructor(b: Building) {
     const t = buildingTex(b.type, b.team, b.rarity || 0);
     const k = bldScale(b.type, artW(t), artH(t));
-    this.body = artSprite(t, TILE_FOOT);
-    this.flash = artSprite(t, TILE_FOOT);
+    const fl = flagsOf(t.label);
+    if (fl.length) {
+      this.flags = new FlagPicture(t, fl);
+      this.body = this.flags.mesh();
+      this.flash = this.flags.mesh();
+      this.body.position.set(0, TILE_FOOT);
+      this.flash.position.set(0, TILE_FOOT);
+    } else {
+      this.body = artSprite(t, TILE_FOOT);
+      this.flash = artSprite(t, TILE_FOOT);
+    }
+    this.phase = ((b.id * 0.618) % 1) * 7;
     this.body.scale.set(k / PPU);
     this.flash.scale.set(k / PPU);
     this.flash.blendMode = 'add';
@@ -247,15 +278,23 @@ export class BuildingView {
     this.pop.pivot.set(0, TILE_FOOT);
     this.pop.position.set(0, TILE_FOOT);
     if (this.shadow) this.pop.addChild(this.shadow);
-    this.pop.addChild(this.body, this.flash);
+    this.bob.pivot.set(0, TILE_FOOT);
+    this.bob.position.set(0, TILE_FOOT);
+    this.bob.addChild(this.body, this.flash);
+    this.pop.addChild(this.bob);
     if (LOOK_B) {
       const c = castSprite(t, TILE_FOOT);
       setCast(c, k / PPU, k / PPU);
-      this.pop.addChildAt(c, 0);
+      this.bob.addChildAt(c, 0);
     }
+    const spot = PAY_SPOT[b.type];
+    const at = badgeSpot(b.type);
+    this.paySpot = spot ? { x: (spot.u - 0.5) * artW(t) * k, y: TILE_FOOT - (1 - spot.v) * artH(t) * k } : { x: at.x, y: at.y - 0.12 };
     if (b.type !== 'tower') this.pop.addChild(makeBadge(b));
     this.pop.addChild(this.dyn.g);
     this.root.addChild(this.pop, this.hp.g);
+    // the meshes never destroy the geometry they share (Pixi leaves it to its owner)
+    this.root.once('destroyed', () => this.flags?.geometry.destroy());
   }
 
   update(b: Building, f: Frame): void {
@@ -266,6 +305,7 @@ export class BuildingView {
     const k0 = 0.6 + 0.4 * pop + (pop < 1 ? Math.sin(pop * Math.PI) * 0.15 : 0);
     this.pop.scale.set(pop < 1 ? k0 * 1.08 : 1, k0);
     this.flash.visible = eng.tick - b.hitT < HIT_FLASH;
+    this.idle(b, f);
     // the moving parts: the badge's ring, the castle's coin timer
     const p = this.dyn.p.clear();
     switch (b.type) {
@@ -289,6 +329,67 @@ export class BuildingView {
     }
     const k = b.hp / b.maxhp;
     const own = b.team === f.local;
+    this.hpBar(b, k, own);
+  }
+
+  /** The building's idle life (bldIdle.ts, D143): its flags, and the hop of a payout, a troop or
+   *  a shot. All of it is read off the tick, alpha, Frame.time and the building's own timers, so a
+   *  paused game holds it where it is. */
+  private idle(b: Building, f: Frame): void {
+    const eng = f.eng, at = (n: number) => (n + f.alpha) / TICK_RATE;
+    this.flags?.set(f.time, this.phase, fxAmbient() > 0);
+    let hop = 0;
+    switch (b.type) {
+      case 'base':
+      case 'mine': {
+        // A payout is the timer starting over, seen as it happens: not a timer standing at 0 (the
+        // match's intro, where nothing counts yet), and not one found lower after the building was
+        // off screen for a while. The hop then runs on the tick, so a pause holds it.
+        if (eng.tick !== this.seenT) {
+          if (b.timer < this.lastTimer && eng.tick - this.seenT <= 3 && b.timer < 3) {
+            this.paidT = eng.tick - b.timer;
+            emitFx('coinHop', this.root.position.x + this.paySpot.x, this.root.position.y + this.paySpot.y);
+          }
+          this.lastTimer = b.timer;
+          this.seenT = eng.tick;
+        }
+        hop = payHop(b.type, at(eng.tick - this.paidT));
+        break;
+      }
+      case 'barracks': {
+        if (!b.unit) break;
+        const spawn = UNITS[b.unit as keyof typeof UNITS].spawn;
+        // A troop due while the team is at its cap waits with spawnT at 0: the barracks stands up
+        // out of its crouch from the tick that began (or is found standing, if that was off
+        // screen), and pushes the troop out from wherever it stands when the troop does leave.
+        if (eng.tick !== this.seenT) {
+          if (b.spawnT <= 0) {
+            if (this.fullT === NO_TICK) this.fullT = eng.tick - this.seenT <= 3 ? eng.tick : -1e9;
+          } else if (this.fullT !== NO_TICK) {
+            this.pushFrom = heldCrouch((eng.tick - (spawn - b.spawnT) - this.fullT) / TICK_RATE);
+            this.fullT = NO_TICK;
+          }
+          this.seenT = eng.tick;
+        }
+        if (b.spawnT <= 0) {
+          hop = trainHop(0, null) * heldCrouch(at(eng.tick - this.fullT));
+        } else {
+          const since = at(spawn - b.spawnT);
+          if (since >= PUSH_S) this.pushFrom = 1;
+          hop = trainHop((b.spawnT - f.alpha) / TICK_RATE, since < PUSH_S ? since : null, this.pushFrom);
+        }
+        break;
+      }
+      case 'tower': {
+        const rate = BUILD.tower.rate!;
+        if (b.cd > 0) hop = shotHop(at(rate - b.cd));
+        break;
+      }
+    }
+    this.bob.scale.set(1 - hop * 0.5, 1 + hop);
+  }
+
+  private hpBar(b: Building, k: number, own: boolean): void {
     const hq = b.hp < b.maxhp ? Math.round(k * 1000) : -1;
     if (hq !== this.hpQ || own !== this.hpOwn) {
       this.hpQ = hq;

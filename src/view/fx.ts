@@ -69,6 +69,8 @@ const LEVEL: Record<string, { cap: number; mul: number; ambient: number; minor: 
 };
 /** The level's count multiplier (effects.ts scales its trail rates by it). */
 export const fxMul = (): number => level.mul;
+/** The level's share of decoration (0 on the battery saver: buildingView's flags stand still). */
+export const fxAmbient = (): number => level.ambient;
 let level = LEVEL.high!;
 export function setFxLevel(name: string): void {
   level = LEVEL[name] ?? LEVEL.high!;

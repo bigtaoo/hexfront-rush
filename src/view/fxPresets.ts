@@ -182,6 +182,12 @@ export const FX = {
     { tex: ['star'], layer: 'glow', n: 1, life: [0.5, 0.7], speed: [0, 0], radius: [0, 0.22], size: [0.35, 0.5],
       spin: [1, 2], fadeIn: 0.4, fade: 0.6, colors: LAMP, offset: [0, -0.3] },
   ],
+  /** A castle or a mine pays (bldIdle.ts, D143): a few coin-lights jump out of its gold and drop
+   *  back. Small and few: it plays every few seconds on every paying building on the board. */
+  coinHop: [
+    { tex: ['dot'], layer: 'glow', n: 3, life: [0.42, 0.55], speed: [0.15, 0.4], dir: -Math.PI / 2, spread: 1.4,
+      up: [1.3, 1.8], gravity: 6.5, size: [0.07, 0.1], alpha: 0.9, fadeIn: 0.05, fade: 0.35, colors: GOLD, twinkle: 14 },
+  ],
   /** A warband's spear heads catch the lamp now and then (it has no fire: spears and a shield). */
   steel: [
     { tex: ['star'], layer: 'glow', n: 1, life: [0.45, 0.65], speed: [0, 0], size: [0.3, 0.42], spin: [1, 2],

@@ -10,6 +10,8 @@ import { Engine } from '../sim/engine';
 import { TEAM_BLUE } from '../sim/rules';
 import { installCanvas } from '../test/canvasFakes';
 import { BIRTH, BirthFx } from './birth';
+import { BuildingView } from './buildingView';
+import type { Frame } from './frame';
 import { emitFx } from './fx';
 import { Renderer } from './renderer';
 
@@ -62,5 +64,40 @@ describe('a paused game does not pile effects up', () => {
     fx.begin(1 / 60);
     fx.step(u, mid + 1 / 60, p, door);
     expect(fired('trail')).toBe(1);
+  });
+
+  it("a castle's payout jumps once, and a paused castle holds its hop without paying again", () => {
+    const eng = new Engine({ seed: 5, aiBlue: false, aiRed: false });
+    const b = eng.blds.find((x) => x.type === 'base' && x.team === TEAM_BLUE)!;
+    const bv = new BuildingView(b);
+    const bob = (bv as unknown as { bob: { scale: { x: number; y: number } } }).bob;
+    const frame = (alpha: number, time: number): Frame =>
+      ({ eng, alpha, dt: 0, time, ui: {}, cam: null, vis: { x0: -1e9, x1: 1e9, y0: -1e9, y1: 1e9 }, local: TEAM_BLUE }) as unknown as Frame;
+    bv.update(b, frame(0, 0));
+    spy.mockClear();
+    // run the match to just before the castle's next payout, drawing every tick as the game does
+    let guard = 0, prev = b.timer;
+    for (; ++guard < 1000; prev = b.timer) {
+      eng.step(null);
+      if (b.timer < prev) break; // it paid on this tick: the next frame sees it
+      bv.update(b, frame(0, 0.5));
+    }
+    expect(b.timer).toBe(0);
+    expect(fired('coinHop')).toBe(0);
+    eng.step(null); // a tick into the hop, so it is off rest
+    bv.update(b, frame(0.5, 1));
+    expect(fired('coinHop')).toBe(1);
+    const y = bob.scale.y;
+    expect(y).toBeGreaterThan(1);
+    for (let i = 0; i < 30; i++) bv.update(b, frame(0.5, 1)); // paused
+    expect(fired('coinHop')).toBe(1);
+    expect(bob.scale.y).toBe(y);
+    // it settles, and pays again on the next payout only
+    for (let i = 0; i < 30; i++) {
+      eng.step(null);
+      bv.update(b, frame(0, 1));
+    }
+    expect(bob.scale.y).toBe(1);
+    expect(fired('coinHop')).toBe(1);
   });
 });
