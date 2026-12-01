@@ -14,7 +14,8 @@ import { SQUASH } from './viewConst';
 // foot now. These hold that apart from two ways of undoing it: putting it back in the middle, and
 // pushing it so far out that it hangs over the neighbouring tile's offer card. The mine's feet were
 // not empty either: its cart stands there, and the badge hid it, tipping and all (D146); it wears
-// the badge at its right-hand foot too, held clear of every frame of the cart.
+// the badge at its right-hand foot too, held clear of every frame of the cart. Nor were a barracks'
+// feet: its door is there, and the badge covered the half of it that swings (D147).
 
 installCanvas();
 /** Half a tile's width in view units (a hex is 1.73 across). */
@@ -25,6 +26,8 @@ const GATE_HALF = 0.2;
  *  buildings. Where the card on a tile one row up reaches to comes from offers.ts itself
  *  (CARD_BOX), so these tests cannot drift from the card they are measuring against. */
 const ROW = 1.5 * SQUASH, LANE = 0.35;
+/** The badge's outer edge: the disc with its dark rim, and the ring drawn just outside it. */
+const OUTER = BADGE_R + 0.06;
 /** A frame's size in view units as the renderer sees it. artW/artH read Texture.width, which Pixi
  *  takes from `orig` -- the untrimmed canvas it restores from sourceSize -- while frame.w/h is the
  *  opaque box pack.py cropped to. 301 of the 315 frames are trimmed, so reading frame.w here would
@@ -54,32 +57,48 @@ describe("a building's badge", () => {
   });
 
   it("stays on the castle's own tile", () => {
-    expect(badgeSpot('base').x + BADGE_R + 0.06).toBeLessThan(HALF_TILE);
+    expect(badgeSpot('base').x + OUTER).toBeLessThan(HALF_TILE);
   });
 
-  it('leaves a barracks and a tower wearing it at their feet', () => {
-    for (const type of ['barracks', 'tower']) expect(badgeSpot(type).x).toBe(0);
+  it('stands at the same height on every building that wears one', () => {
     expect(badgeSpot('base').y).toBe(badgeSpot('mine').y);
     expect(badgeSpot('base').y).toBe(badgeSpot('barracks').y);
   });
 
+  /** How far the badge, with its ring, stays from a moving part: the nearest point of each frame's
+   *  opaque box, in view units, against the badge's centre, less the badge's outer radius. */
+  function clearance(type: string, still: string, parts: string[]) {
+    const frames = atlasJson.frames as Record<string, AtlasFrame>;
+    const at = badgeSpot(type);
+    const { w, h } = box(frames[still]!);
+    const k = bldScale(type, w, h);
+    return parts.map((name) => {
+      const f = frames[name]!;
+      expect(f, name).toBeDefined();
+      const s = f.spriteSourceSize, src = f.sourceSize;
+      // the frame's opaque box in view units: anchored at the middle of its foot, like the picture
+      const x0 = (s.x / src.w - 0.5) * w * k, x1 = ((s.x + s.w) / src.w - 0.5) * w * k;
+      const y0 = TILE_FOOT - (1 - s.y / src.h) * h * k, y1 = TILE_FOOT - (1 - (s.y + s.h) / src.h) * h * k;
+      const nx = Math.max(x0, Math.min(at.x, x1)), ny = Math.max(y0, Math.min(at.y, y1));
+      return { name, gap: Math.hypot(at.x - nx, at.y - ny) - OUTER };
+    });
+  }
+
   it("stands clear of the mine's cart, level or tipped, and on the mine's own tile", () => {
-    const at = badgeSpot('mine');
-    // the disc with its dark rim, and the ring drawn just outside it
-    const outer = BADGE_R + 0.06;
-    expect(at.x + outer).toBeLessThan(HALF_TILE);
+    expect(badgeSpot('mine').x + OUTER).toBeLessThan(HALF_TILE);
     for (const side of ['blue', 'red']) {
-      const still = (atlasJson.frames as Record<string, AtlasFrame>)[`mine_${side}`]!;
-      const { w, h } = box(still);
-      const k = bldScale('mine', w, h);
-      for (let i = 0; i < 3; i++) {
-        const f = (atlasJson.frames as Record<string, AtlasFrame>)[`mine_${side}_p${i}`]!;
-        const s = f.spriteSourceSize, src = f.sourceSize;
-        // the frame's opaque box in view units: anchored at the middle of its foot, like the picture
-        const x0 = (s.x / src.w - 0.5) * w * k, x1 = ((s.x + s.w) / src.w - 0.5) * w * k;
-        const y0 = TILE_FOOT - (1 - s.y / src.h) * h * k, y1 = TILE_FOOT - (1 - (s.y + s.h) / src.h) * h * k;
-        const nx = Math.max(x0, Math.min(at.x, x1)), ny = Math.max(y0, Math.min(at.y, y1));
-        expect(Math.hypot(at.x - nx, at.y - ny), `mine_${side}_p${i}`).toBeGreaterThan(outer);
+      const parts = [0, 1, 2].map((i) => `mine_${side}_p${i}`);
+      for (const { name, gap } of clearance('mine', `mine_${side}`, parts)) expect(gap, name).toBeGreaterThan(0);
+    }
+  });
+
+  it("stands clear of a barracks' door, shut or open, on every tier, and on its own tile", () => {
+    expect(badgeSpot('barracks').x + OUTER).toBeLessThan(HALF_TILE);
+    for (let tier = 1; tier <= 4; tier++) {
+      for (const side of ['blue', 'red']) {
+        // the open frames' boxes take in the doorway itself, so they cover the shut door too
+        const parts = [0, 1, 2].map((i) => `barracks${tier}_${side}_o${i}`);
+        for (const { name, gap } of clearance('barracks', `barracks${tier}_${side}`, parts)) expect(gap, name).toBeGreaterThan(0);
       }
     }
   });

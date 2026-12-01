@@ -41,8 +41,8 @@ function mix(a: string, b: string, k: number): string {
  *  and the full-colour picture are what tell a building from an offer's flat symbol (offers.ts). */
 const BADGE_Y = LOOK_B ? 0.24 : 0.2;
 export const BADGE_R = LOOK_B ? 0.2 : 0.27;
-/** Where the badge sits on a castle, out from the middle (view units). A barracks or a tower wears
- *  its badge centred at its feet, over nothing but its own base. The castle cannot: it is the
+/** Where the badge sits on a castle, out from the middle (view units). Nothing wears its badge
+ *  centred at its feet any more, because nothing has bare ground there. The castle: it is the
  *  widest picture on the board and its gate -- the one part of it the eye reads as a door, and
  *  what the whole sprite is built around -- sits exactly where the middle lands, so the coin and
  *  its ring were stamped on the arch. It moves out to the castle's right-hand foot, onto plain
@@ -55,12 +55,18 @@ const BADGE_X_BASE = 0.45;
  *  measured in buildingView.test.ts); the mine is narrower than the castle, so it goes a little
  *  further out, and still stays inside its tile (0.5 + 0.26 against 0.87). */
 const BADGE_X_MINE = 0.5;
+/** Where it sits on a barracks. The barracks' door is at its feet, a little left of the middle, and
+ *  a centred badge covered the door's lower half -- the half that swings when a troop comes out
+ *  (D145), so the door seemed to open from nowhere. It moves out to the right-hand foot like the
+ *  castle's, clear of the door open or shut on all four tiers (measured in buildingView.test.ts). */
+const BADGE_X_BARRACKS = 0.45;
+const BADGE_X: Record<string, number> = { base: BADGE_X_BASE, mine: BADGE_X_MINE, barracks: BADGE_X_BARRACKS };
 /** No tick: a barracks whose troop is not waiting at the cap. */
 const NO_TICK = -2e9;
 
 /** Where a building's badge, and the ring around it, are drawn (view units from its foot). */
 export function badgeSpot(type: string): { x: number; y: number } {
-  return { x: type === 'base' ? BADGE_X_BASE : type === 'mine' ? BADGE_X_MINE : 0, y: BADGE_Y };
+  return { x: BADGE_X[type] ?? 0, y: BADGE_Y };
 }
 /** How big a building's picture is drawn (view units; a tile is 1.73 wide, rows are 1.5 apart).
  *  Fitting every picture into one box, as looka does, made the board a wall of same-sized blocks
