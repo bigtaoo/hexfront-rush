@@ -3,7 +3,7 @@
 
 import type { Engine } from '../sim/engine';
 import { makeReplay } from '../sim/replay';
-import { SIEGE } from '../sim/rules';
+import { SIEGE, TEAM_NONE } from '../sim/rules';
 import type { SimEvent } from '../sim/types';
 import { $ } from './dom';
 import { haptics } from './haptics';
@@ -150,6 +150,18 @@ function onMatchEnd(g: Game, eng: Engine, e: SimEvent, loud: boolean): void {
       band: 'rgba(46,26,10,0.62)',
       bandEdge: tint,
     });
+    // a castle falling explains itself (the winner sweeps the board); the clock running out does
+    // not -- play just stops, and the player may not have been watching the top bar -- so say why
+    // under it, in the result panel's own words. Same height asked for as the title, so the banner
+    // stack (overlays.ts) sets it just below it, band against band; bare, it was lost among the price tags
+    if (e.reason === 'time') {
+      g.renderer.banner(e.winner === TEAM_NONE ? T('timeTie') : T('timeUp'), {
+        size: 26,
+        life: 2.2,
+        color: '#fde68a',
+        band: 'rgba(46,26,10,0.62)',
+      });
+    }
   }
   g.pendingResult = loud ? 2.0 : 0.01;
   g.renderer.hint = null;
