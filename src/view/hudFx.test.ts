@@ -4,7 +4,7 @@ import { Engine } from '../sim/engine';
 import { TICK_RATE } from '../sim/fixed';
 import { TEAM_BLUE } from '../sim/rules';
 import { installCanvas } from '../test/canvasFakes';
-import { badgeR, BAR_RIM, beat, clockText, FLASH_S, glide, HOT_SECONDS, LAST_S, lastFlash, PLAQUE_BEZEL, POP_S, popScale, SPARK_CAP, Sparks, timeClock, topLayout, TUG_MAX } from './hudFx';
+import { badgeR, BAR_RIM, beat, clockCue, clockText, COUNT_S, FLASH_S, glide, HOT_SECONDS, LAST_S, lastFlash, PLAQUE_BEZEL, POP_S, popScale, SPARK_CAP, Sparks, timeClock, topLayout, TUG_MAX } from './hudFx';
 import { Renderer } from './renderer';
 
 // The top bar's layout and motion (D144), headless: where its parts sit on every screen the game is
@@ -67,6 +67,23 @@ describe('the match clock', () => {
     expect(clockText(65)).toBe('1:05');
     // between two ticks (the renderer's alpha) it moves on smoothly
     expect(timeClock(S / 2, L).since).toBeCloseTo(0.5, 9);
+  });
+
+  it('beeps as the last minute begins and on each of the last five seconds, on the whole tick only', () => {
+    const at = (left: number) => clockCue(left, S);
+    expect(at(LAST_S * S)).toBeGreaterThan(0);
+    expect(at(LAST_S * S + 1)).toBe(0);
+    expect(at(LAST_S * S - 1)).toBe(0);
+    for (let n = COUNT_S; n >= 1; n--) expect(at(n * S), `${n}`).toBeGreaterThan(0);
+    expect(at((COUNT_S + 1) * S)).toBe(0);
+    expect(at(S / 2)).toBe(0);
+    // not on the bell (the result's sting is there), nor after it
+    expect(at(0)).toBe(0);
+    expect(at(-S)).toBe(0);
+    // across a whole eight-minute match: one for the minute, five for the count
+    let n = 0;
+    for (let t = 0; t <= L; t++) if (clockCue(L - t, S) > 0) n++;
+    expect(n).toBe(1 + COUNT_S);
   });
 
   it('strikes once at the start of each of the last ten seconds, and only then', () => {

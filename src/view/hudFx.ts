@@ -96,6 +96,20 @@ export function beat(c: TimeClock): number {
   return c.s >= 1 && c.s <= HOT_SECONDS ? Math.exp(-c.since * 9) : 0;
 }
 
+/** The clock's last whole seconds that each sound a beep, as the count to the fight does. */
+export const COUNT_S = 5;
+/** The clock's own sound (events.ts plays it): how loud a beep the tick with `left` ticks to go
+ *  sounds, 0 for none. One as the last minute begins, with the plaque's light (lastFlash), and one
+ *  on each of the last COUNT_S seconds: the clock is the one end the player can see coming, and on
+ *  a busy board its pulse alone goes unseen. On the tick a whole second begins, the frame the
+ *  number changes; quieter than the count to the fight. Nothing on the bell: the result's sting
+ *  plays there. */
+export function clockCue(left: number, rate = TICK_RATE): number {
+  if (left <= 0 || left % rate !== 0) return 0;
+  const s = left / rate;
+  return s === LAST_S || s <= COUNT_S ? 0.6 : 0;
+}
+
 /** How long the light of the last minute beginning lasts, seconds. */
 export const FLASH_S = 0.55;
 /** 0..1: the light on the plaque and the bar the moment the last minute begins. */

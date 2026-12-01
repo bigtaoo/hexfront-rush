@@ -3,7 +3,9 @@
 
 import type { Engine } from '../sim/engine';
 import { makeReplay } from '../sim/replay';
-import { SIEGE, TEAM_NONE } from '../sim/rules';
+import { TICK_RATE } from '../sim/fixed';
+import { PHASE_PLAY, SIEGE, TEAM_NONE } from '../sim/rules';
+import { clockCue } from '../view/hudFx';
 import type { SimEvent } from '../sim/types';
 import { $ } from './dom';
 import { haptics } from './haptics';
@@ -20,6 +22,10 @@ export function handleEvents(g: Game, eng: Engine, fx: Fx): void {
   const S = g.sound;
   const me = g.localTeam;
   const buzz = fx === 'full' && (g.mode === 'solo' || g.mode === 'online');
+  if (fx === 'full' && eng.phase === PHASE_PLAY && g.mode !== 'demo') {
+    const v = clockCue(eng.limitAt - eng.elapsed(), TICK_RATE);
+    if (v > 0) S.play('beep', v);
+  }
   for (const e of eng.events) {
     if (buzz) haptics.onEvent(e, eng, me);
     if (e.type === 'end') {
