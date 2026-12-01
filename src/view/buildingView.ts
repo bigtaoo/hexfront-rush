@@ -11,7 +11,8 @@ import { TICK_RATE, ticks } from '../sim/fixed';
 import { BUILD, HIT_FLASH, UNITS } from '../sim/rules';
 import type { Building } from '../sim/types';
 import { BIRTH } from './birth';
-import { DOOR, doorFrame, doorHeld, doorOpen } from './bldDoor';
+import { CART, cartTip } from './bldCart';
+import { DOOR, doorHeld, doorOpen, partFrame } from './bldDoor';
 import { FlagPicture, flagsOf, heldCrouch, PAY_SPOT, payHop, PUSH_S, shotHop, trainHop } from './bldIdle';
 import { artH, artSprite, artW, buildingTex, castSprite, setCast, PPU, tex, TILE_FOOT, unitTex } from './art';
 import { coin, hpBar, shadowCtx } from './bodies';
@@ -40,7 +41,7 @@ function mix(a: string, b: string, k: number): string {
  *  and the full-colour picture are what tell a building from an offer's flat symbol (offers.ts). */
 const BADGE_Y = LOOK_B ? 0.24 : 0.2;
 export const BADGE_R = LOOK_B ? 0.2 : 0.27;
-/** Where the badge sits on a castle, out from the middle (view units). A barracks or a mine wears
+/** Where the badge sits on a castle, out from the middle (view units). A barracks or a tower wears
  *  its badge centred at its feet, over nothing but its own base. The castle cannot: it is the
  *  widest picture on the board and its gate -- the one part of it the eye reads as a door, and
  *  what the whole sprite is built around -- sits exactly where the middle lands, so the coin and
@@ -48,12 +49,18 @@ export const BADGE_R = LOOK_B ? 0.2 : 0.27;
  *  wall. It stays well inside the tile (0.45 + the badge's 0.26 against a half-width of 0.87), so
  *  it never covers a neighbouring tile's offer. */
 const BADGE_X_BASE = 0.45;
+/** Where it sits on a mine. The mine's cart stands at its feet, right where a centred badge went,
+ *  and the badge hid all of it -- the cart that tips out when the mine pays (D146) as well. It moves
+ *  out to the mine's right-hand foot, clear of the cart even tipped all the way (the frames' boxes
+ *  measured in buildingView.test.ts); the mine is narrower than the castle, so it goes a little
+ *  further out, and still stays inside its tile (0.5 + 0.26 against 0.87). */
+const BADGE_X_MINE = 0.5;
 /** No tick: a barracks whose troop is not waiting at the cap. */
 const NO_TICK = -2e9;
 
 /** Where a building's badge, and the ring around it, are drawn (view units from its foot). */
 export function badgeSpot(type: string): { x: number; y: number } {
-  return { x: type === 'base' ? BADGE_X_BASE : 0, y: BADGE_Y };
+  return { x: type === 'base' ? BADGE_X_BASE : type === 'mine' ? BADGE_X_MINE : 0, y: BADGE_Y };
 }
 /** How big a building's picture is drawn (view units; a tile is 1.73 wide, rows are 1.5 apart).
  *  Fitting every picture into one box, as looka does, made the board a wall of same-sized blocks
@@ -244,13 +251,14 @@ export class BuildingView {
    *  its crouch it held as the last troop left. */
   private fullT = NO_TICK;
   private pushFrom = 1;
-  /** A barracks' door (bldDoor.ts, D145): its open frames (patches laid over the picture, none if
-   *  the atlas has none), the sprite that shows them, how open it stood as the last troop left, and
-   *  which frame it is showing (0: shut, the picture itself). */
-  private doorTex: Texture[] = [];
-  private door: Sprite | null = null;
+  /** The one part of the picture that moves: a barracks' door (bldDoor.ts, D145) or a mine's cart
+   *  (bldCart.ts, D146). Its frames (patches laid over the picture, none if the atlas has none), the
+   *  sprite that shows them, and which frame it is showing (0: shut or level, the picture itself);
+   *  and how open a barracks' door stood as the last troop left. */
+  private partTex: Texture[] = [];
+  private part: Sprite | null = null;
+  partAt = 0;
   private doorFrom = 1;
-  doorAt = 0;
   /** Where the coins jump from, view units from the tile centre. */
   private paySpot: { x: number; y: number };
   private dyn: Live = liveGraphics();
@@ -289,14 +297,16 @@ export class BuildingView {
     this.bob.pivot.set(0, TILE_FOOT);
     this.bob.position.set(0, TILE_FOOT);
     this.bob.addChild(this.body);
-    if (b.type === 'barracks') {
-      this.doorTex = Array.from({ length: DOOR.frames }, (_, i) => tex(`${t.label}_o${i}`));
-      if (this.doorTex.every((d) => d !== Texture.EMPTY)) {
+    const cyc = b.type === 'barracks' ? 'o' : b.type === 'mine' ? 'p' : '';
+    if (cyc) {
+      const n = cyc === 'o' ? DOOR.frames : CART.frames;
+      this.partTex = Array.from({ length: n }, (_, i) => tex(`${t.label}_${cyc}${i}`));
+      if (this.partTex.every((d) => d !== Texture.EMPTY)) {
         // under the hit flash, which flashes the shut door: a ghost of it for a tenth of a second
-        this.door = artSprite(this.doorTex[0]!, TILE_FOOT);
-        this.door.scale.set(k / PPU);
-        this.door.visible = false;
-        this.bob.addChild(this.door);
+        this.part = artSprite(this.partTex[0]!, TILE_FOOT);
+        this.part.scale.set(k / PPU);
+        this.part.visible = false;
+        this.bob.addChild(this.part);
       }
     }
     this.bob.addChild(this.flash);
@@ -373,6 +383,10 @@ export class BuildingView {
           this.seenT = eng.tick;
         }
         hop = payHop(b.type, at(eng.tick - this.paidT));
+        if (b.type === 'mine') {
+          const left = (BUILD.mine.incomeEvery! - b.timer - f.alpha) / TICK_RATE;
+          this.showPart(cartTip(left, at(eng.tick - this.paidT)), CART.frames);
+        }
         break;
       }
       case 'barracks': {
@@ -394,13 +408,13 @@ export class BuildingView {
         }
         if (b.spawnT <= 0) {
           hop = trainHop(0, null) * heldCrouch(at(eng.tick - this.fullT));
-          this.showDoor(doorHeld(at(eng.tick - this.fullT)));
+          this.showPart(doorHeld(at(eng.tick - this.fullT)), DOOR.frames);
         } else {
           const since = at(spawn - b.spawnT);
           if (since >= PUSH_S) this.pushFrom = this.doorFrom = 1;
           const left = (b.spawnT - f.alpha) / TICK_RATE, after = since < PUSH_S ? since : null;
           hop = trainHop(left, after, this.pushFrom);
-          this.showDoor(doorOpen(left, after, this.doorFrom));
+          this.showPart(doorOpen(left, after, this.doorFrom), DOOR.frames);
         }
         break;
       }
@@ -413,14 +427,14 @@ export class BuildingView {
     this.bob.scale.set(1 - hop * 0.5, 1 + hop);
   }
 
-  /** Show the door this open: the nearest of its frames, or the picture's own shut door. */
-  private showDoor(open: number): void {
-    const i = doorFrame(open);
-    if (i === this.doorAt) return;
-    this.doorAt = i;
-    if (!this.door) return;
-    this.door.visible = i > 0;
-    if (i > 0) this.door.texture = this.doorTex[i - 1]!;
+  /** Show the moving part this far along: the nearest of its frames, or the picture's own. */
+  private showPart(at: number, frames: number): void {
+    const i = partFrame(at, frames);
+    if (i === this.partAt) return;
+    this.partAt = i;
+    if (!this.part) return;
+    this.part.visible = i > 0;
+    if (i > 0) this.part.texture = this.partTex[i - 1]!;
   }
 
   private hpBar(b: Building, k: number, own: boolean): void {

@@ -1006,11 +1006,26 @@ def door_deg() -> float:
 
 
 def ajar(i: int, name: str):
-    """A door frame moves nothing but the door, which the model builds already swung."""
+    """A door or cart frame moves nothing but the door or the cart, which the model builds
+    already swung."""
     return [], 0.0
 
 
 CYCLES['o'] = (ajar, len(DOOR_DEG))
+
+# ------------------------------------------------- a mine's cart tipping as it pays (D146)
+# The same kind of cycle: builds.model_mine hangs the tub on its right-hand rail and turns it by
+# CART_DEG[i] in frame i of `mine@p`; the still is the cart standing level.
+CART_DEG = (14, 28, 42)
+
+
+def cart_deg() -> float:
+    """How far over the mine's cart being built is tipped, degrees: 0 but in a pay frame."""
+    kind, i = FRAME
+    return float(CART_DEG[i]) if kind == 'p' else 0.0
+
+
+CYCLES['p'] = (ajar, len(CART_DEG))
 
 
 def turn_now(name: str, gname: str) -> float:

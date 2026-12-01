@@ -1,21 +1,24 @@
-"""Cuts the barracks' door frames down to patches the board lays over the still (D145).
+"""Cuts a building's moving-part frames down to patches the board lays over the still.
 
-usage: python tools/art3d/doors.py <render dir> [--threshold 10] [--grow 2] [--dry]
-The render dir holds toys.py's renders of the still and its door cycle, one run:
-    blender -b -P tools/art3d/toys.py -- <render dir> barracks1 barracks1@o ...
+The barracks' door (`_o*`, D145) and the mine's cart (`_p*`, D146).
+
+usage: python tools/art3d/patches.py <render dir> [--threshold 10] [--grow 2] [--dry]
+The render dir holds toys.py's renders of the stills and their part cycles, one run:
+    blender -b -P tools/art3d/toys.py -- <render dir> barracks1 barracks1@o mine mine@p ...
 Each group goes through sprite.py exactly as the still always has (same area match, same
-outline, same inner lines), into a scratch folder. Then every door frame is compared with the
-still that came out beside it, and only the pixels that changed - the leaf, the hole behind it,
-the leaf's shadow on the step, grown by a couple of pixels - are kept, on a canvas the size of
-the committed still and at the same place on it. pack.py trims the rest away and records the
-offset (spriteSourceSize), so in the game a patch is a sprite with the still's own anchor laid on
-top of the still, and a frame costs the atlas only the door's box, not a building's.
+outline, same inner lines), into a scratch folder. Then every part frame is compared with the
+still that came out beside it, and only the pixels that changed - the part, what it uncovers,
+its shadow, grown by a couple of pixels - are kept, on a canvas the size of the committed still
+and at the same place on it. pack.py trims the rest away and records the offset
+(spriteSourceSize), so in the game a patch is a sprite with the still's own anchor laid on top of
+the still, and a frame costs the atlas only the part's box, not a building's.
 
 The re-made still is checked against the committed one before anything is written: a patch cut
-against a still that is not the one on the board would draw a seam round the door. The renders
+against a still that is not the one on the board would draw a seam round the part. The renders
 are deterministic (toys.py re-renders the committed barracks1_blue byte for byte), so a mismatch
 means the model or the sprite step changed under the still, and the still wants re-making first.
 """
+import re
 import shutil
 import subprocess
 import sys
@@ -28,6 +31,8 @@ from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'art' / 'buildings' / 'out'
+# a part frame's name ends in its cycle letter and index: barracks1_blue_o2, mine_red_p0
+PART = re.compile(r'_[op]\d+$')
 
 
 def rgba(p: Path) -> np.ndarray:
@@ -57,7 +62,7 @@ def place(made: np.ndarray, kept: np.ndarray):
 
 def patch(still: np.ndarray, frame: np.ndarray, thr: int, grow: int) -> np.ndarray:
     """The pixels of `frame` that differ from `still` by more than `thr`, grown by `grow`: the
-    largest connected piece only. The door is one piece (leaf, hole, the leaf's shadow); what
+    largest connected piece only. A part is one piece (a door's leaf, hole and shadow); what
     else changes between two renders is a window's glint here and there, a few pixels the
     denoiser settled differently, and a patch carrying them would stretch its box across the
     house and pin the old glint over the still's."""
@@ -85,14 +90,14 @@ def main():
         grow = int(args[i + 1])
         del args[i:i + 2]
     src = Path(args[0]).resolve()
-    tmp = Path(tempfile.mkdtemp(prefix='doors'))
+    tmp = Path(tempfile.mkdtemp(prefix='patches'))
     try:
         subprocess.run([sys.executable, str(ROOT / 'tools/art3d/sprite.py'), str(src), str(tmp),
                         '--group', 'buildings'], check=True, cwd=ROOT)
         made = tmp / 'buildings' / 'out'
         total = 0
-        for still in sorted(made.glob('barracks?_*.png')):
-            if '_o' in still.stem:
+        for still in sorted(made.glob('*.png')):
+            if PART.search(still.stem):
                 continue
             kept_p = OUT / still.name
             kept = rgba(kept_p)
@@ -102,7 +107,9 @@ def main():
                   f'{kept.shape[1]}x{kept.shape[0]}, at ({dx},{dy}), mean {mean:.3f} worst {worst}')
             if worst > 24:
                 sys.exit(f'{still.stem}: the re-made still is not the committed one; re-make it first')
-            for fp in sorted(made.glob(f'{still.stem}_o*.png')):
+            for fp in sorted(made.glob(f'{still.stem}_*.png')):
+                if not PART.search(fp.stem) or fp.stem.rsplit('_', 1)[0] != still.stem:
+                    continue
                 p = patch(mine, rgba(fp), thr, grow)
                 canvas = np.zeros_like(kept)
                 # the patch onto the committed canvas, shifted by where the re-made still sits

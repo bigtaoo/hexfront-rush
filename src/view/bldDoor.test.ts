@@ -104,7 +104,7 @@ describe("a barracks' door on the board", () => {
     const { eng, b, bv, frame } = view();
     expect(b).toBeDefined();
     bv.update(b, frame(0));
-    expect(bv.doorAt).toBe(0);
+    expect(bv.partAt).toBe(0);
     // to the tick the troop is due
     let guard = 0;
     while (b.spawnT > 1 && ++guard < 5000) {
@@ -112,16 +112,16 @@ describe("a barracks' door on the board", () => {
       bv.update(b, frame(0));
     }
     bv.update(b, frame(0.9));
-    expect(bv.doorAt).toBe(DOOR.frames);
+    expect(bv.partAt).toBe(DOOR.frames);
     // paused there: the same frame, however many times it is drawn
     for (let i = 0; i < 30; i++) bv.update(b, frame(0.9));
-    expect(bv.doorAt).toBe(DOOR.frames);
+    expect(bv.partAt).toBe(DOOR.frames);
     // it leaves, and the door shuts behind it
     const opened: number[] = [];
     for (let i = 0; i < Math.ceil(PUSH_S * TICK_RATE) + 2; i++) {
       eng.step(null);
       bv.update(b, frame(0));
-      opened.push(bv.doorAt);
+      opened.push(bv.partAt);
     }
     expect(opened[0]).toBe(DOOR.frames);
     expect(opened.at(-1)).toBe(0);

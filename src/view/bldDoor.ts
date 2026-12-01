@@ -4,7 +4,7 @@
 //
 // The door frames are renders of the same model with the leaf hung on its hinge and turned out
 // (tools/art3d/builds.py _door, pose.py DOOR_DEG), cut down to the box around the door
-// (tools/art3d/doors.py): a patch laid over the still at the still's own anchor, so a frame costs the
+// (tools/art3d/patches.py): a patch laid over the still at the still's own anchor, so a frame costs the
 // atlas the door's box and not a building's. The closed door is the still itself -- no patch.
 //
 // Like the barracks' crouch (bldIdle.ts), all of it is read off spawnT, the tick and alpha: a paused
@@ -52,9 +52,13 @@ export function doorOpen(left: number | null, since: number | null, from = 1): n
   return 0;
 }
 
-/** Which picture a door this open shows: 0 the still (shut), 1..frames the patches. The nearest
- *  step, so a door just off shut is still shut and one nearly open is open. */
-export function doorFrame(open: number): number {
-  return Math.max(0, Math.min(DOOR.frames, Math.round(open * DOOR.frames)));
+/** Which picture a part this far along (a door this open, a cart this far over: 0 to 1) shows
+ *  out of `frames` patches: 0 the still, 1..frames the patches. The nearest step, so a door just
+ *  off shut is still shut and one nearly open is open. */
+export function partFrame(at: number, frames: number): number {
+  return Math.max(0, Math.min(frames, Math.round(at * frames)));
 }
+
+/** Which picture a door this open shows (partFrame over the door's frames). */
+export const doorFrame = (open: number): number => partFrame(open, DOOR.frames);
 

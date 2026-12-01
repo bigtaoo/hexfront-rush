@@ -12,7 +12,9 @@ import { SQUASH } from './viewConst';
 // what the middle of it is built around, so the coin and its ring were stamped across the arch,
 // over the one part of the sprite the eye reads as a door. It stands at the castle's right-hand
 // foot now. These hold that apart from two ways of undoing it: putting it back in the middle, and
-// pushing it so far out that it hangs over the neighbouring tile's offer card.
+// pushing it so far out that it hangs over the neighbouring tile's offer card. The mine's feet were
+// not empty either: its cart stands there, and the badge hid it, tipping and all (D146); it wears
+// the badge at its right-hand foot too, held clear of every frame of the cart.
 
 installCanvas();
 /** Half a tile's width in view units (a hex is 1.73 across). */
@@ -27,6 +29,11 @@ const ROW = 1.5 * SQUASH, LANE = 0.35;
  *  takes from `orig` -- the untrimmed canvas it restores from sourceSize -- while frame.w/h is the
  *  opaque box pack.py cropped to. 301 of the 315 frames are trimmed, so reading frame.w here would
  *  measure a box bldScale is never handed; the buildings only happen to be packed tight today. */
+type AtlasFrame = {
+  frame: { w: number; h: number };
+  spriteSourceSize: { x: number; y: number; w: number; h: number };
+  sourceSize: { w: number; h: number };
+};
 function box(f: { frame: { w: number; h: number }; sourceSize?: { w: number; h: number } }) {
   const s = f.sourceSize ?? f.frame;
   return { w: s.w / PPU, h: s.h / PPU };
@@ -50,9 +57,31 @@ describe("a building's badge", () => {
     expect(badgeSpot('base').x + BADGE_R + 0.06).toBeLessThan(HALF_TILE);
   });
 
-  it('leaves every other building wearing it at its feet', () => {
-    for (const type of ['mine', 'barracks', 'tower']) expect(badgeSpot(type).x).toBe(0);
+  it('leaves a barracks and a tower wearing it at their feet', () => {
+    for (const type of ['barracks', 'tower']) expect(badgeSpot(type).x).toBe(0);
     expect(badgeSpot('base').y).toBe(badgeSpot('mine').y);
+    expect(badgeSpot('base').y).toBe(badgeSpot('barracks').y);
+  });
+
+  it("stands clear of the mine's cart, level or tipped, and on the mine's own tile", () => {
+    const at = badgeSpot('mine');
+    // the disc with its dark rim, and the ring drawn just outside it
+    const outer = BADGE_R + 0.06;
+    expect(at.x + outer).toBeLessThan(HALF_TILE);
+    for (const side of ['blue', 'red']) {
+      const still = (atlasJson.frames as Record<string, AtlasFrame>)[`mine_${side}`]!;
+      const { w, h } = box(still);
+      const k = bldScale('mine', w, h);
+      for (let i = 0; i < 3; i++) {
+        const f = (atlasJson.frames as Record<string, AtlasFrame>)[`mine_${side}_p${i}`]!;
+        const s = f.spriteSourceSize, src = f.sourceSize;
+        // the frame's opaque box in view units: anchored at the middle of its foot, like the picture
+        const x0 = (s.x / src.w - 0.5) * w * k, x1 = ((s.x + s.w) / src.w - 0.5) * w * k;
+        const y0 = TILE_FOOT - (1 - s.y / src.h) * h * k, y1 = TILE_FOOT - (1 - (s.y + s.h) / src.h) * h * k;
+        const nx = Math.max(x0, Math.min(at.x, x1)), ny = Math.max(y0, Math.min(at.y, y1));
+        expect(Math.hypot(at.x - nx, at.y - ny), `mine_${side}_p${i}`).toBeGreaterThan(outer);
+      }
+    }
   });
 });
 

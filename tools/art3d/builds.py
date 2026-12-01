@@ -26,7 +26,7 @@ import bpy
 
 sys.path.insert(0, str(Path(__file__).parent))
 from prim import ball, block, flag, lathe, prism, rod  # noqa: E402
-import pose  # noqa: E402  the door's swing in a door frame
+import pose  # noqa: E402  the door's swing and the cart's tip in their frames
 
 # A piece whose interest is on its vertical front face - a gate, a door, a row of merlons - is
 # ruined by a steep camera: at 42 degrees the front face foreshortens to a third of its height and
@@ -114,13 +114,19 @@ def _door(x, y, z, w, h, panels=3):
         # off the back face, the leaf's front corner swung out to the left of the frame and into
         # the timber brace beside it. Turning about +z swings +x towards +y (into the wall), so
         # out is negative.
-        bpy.ops.object.empty_add(location=(x - (w - 0.02) / 2, y - 0.036, z))
-        hinge = bpy.context.active_object
-        for o in leaf:
-            o.parent = hinge
-            o.matrix_parent_inverse = hinge.matrix_world.inverted()
-        hinge.rotation_euler = (0, 0, -math.radians(deg))
-        bpy.context.view_layer.update()
+        _hang(leaf, (x - (w - 0.02) / 2, y - 0.036, z), (0, 0, -math.radians(deg)))
+
+
+def _hang(parts, at, rot):
+    """Hang `parts` on an empty at `at` and turn it by `rot` (radians about x, y, z): a door on
+    its hinge, a cart on its rail."""
+    bpy.ops.object.empty_add(location=at)
+    hinge = bpy.context.active_object
+    for o in parts:
+        o.parent = hinge
+        o.matrix_parent_inverse = hinge.matrix_world.inverted()
+    hinge.rotation_euler = rot
+    bpy.context.view_layer.update()
 
 
 def _timber(x0, x1, y, z0, z1, braces=True):
@@ -456,14 +462,21 @@ def model_mine():
     # rails and the cart, heaped with gold
     for x in (-0.08, 0.08):
         block((0.022, 0.36, 0.018), 'darkwood', (x + 0.3, -0.72, 0.037), bevel=0.0, name='rail')
-    block((0.3, 0.24, 0.15), 'brown', (0.3, -0.75, 0.155), bevel=0.025, name='cart')
+    tub = [block((0.3, 0.24, 0.15), 'brown', (0.3, -0.75, 0.155), bevel=0.025, name='cart')]
     for z in (0.11, 0.20):
-        block((0.31, 0.25, 0.022), 'darkwood', (0.3, -0.75, z), bevel=0.004, name='cartband')
+        tub.append(block((0.31, 0.25, 0.022), 'darkwood', (0.3, -0.75, z), bevel=0.004,
+                         name='cartband'))
     for (x, y) in ((0.19, -0.64), (0.41, -0.64), (0.19, -0.86), (0.41, -0.86)):
         rod(0.045, 0.03, 'black', (x, y, 0.075), rot=(0, math.pi / 2, 0), name='wheel')
     for (dx, dy, r) in ((-0.07, 0.0, 0.06), (0.06, 0.03, 0.065), (0.0, -0.05, 0.055),
                         (0.08, -0.06, 0.05), (-0.08, -0.06, 0.05), (0.0, 0.02, 0.06)):
-        ball(r, 'nugget', (0.3 + dx, -0.75 + dy, 0.245 + r * 0.5), scale=(1, 1, 0.8))
+        tub.append(ball(r, 'nugget', (0.3 + dx, -0.75 + dy, 0.245 + r * 0.5), scale=(1, 1, 0.8)))
+    deg = pose.cart_deg()
+    if deg:
+        # a payout tips the tub out over its right-hand rail, away from the adit, the wheels
+        # staying on the rails (pose.CART_DEG, src/view/bldCart.ts): the coins that jump out of
+        # it on the board come out of a cart that is emptying
+        _hang(tub, (0.45, -0.75, 0.08), (0, math.radians(deg), 0))
     flag((0.07, 0.28, 1.34), pole_h=0.62, h=0.22, w=0.28)
     return 1.9
 
