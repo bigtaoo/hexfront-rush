@@ -181,12 +181,12 @@ export class AmbientLayer {
     const m = MOTE[f.eng.themeKey] ?? MOTE.meadow;
     const want = Math.round(MOTE_N * amb);
     const v = f.vis;
-    if (dt > 0) while (this.motes.length < want) this.motes.push({ x: rnd(v.x0, v.x1), y: rnd(v.y0, v.y1), vx: m.vx * rnd(0.6, 1.4), vy: m.vy * rnd(0.6, 1.4), t: -rnd(0, 4), life: rnd(5, 9), ph: rnd(0, 7) });
     for (let i = this.motes.length - 1; i >= 0; i--) {
       const o = this.motes[i]!;
       o.t += dt;
-      // one the camera has left behind (the opening's pan, a zoom) goes, and comes back where it looks
-      const off = o.x < v.x0 || o.x > v.x1 || o.y < v.y0 || o.y > v.y1;
+      // one the camera has left behind (the opening's pan, a zoom) goes, and comes back where it looks;
+      // not while paused, where nothing comes back until play resumes and a pan would empty the air
+      const off = dt > 0 && (o.x < v.x0 || o.x > v.x1 || o.y < v.y0 || o.y > v.y1);
       if (o.t >= o.life || off || this.motes.length > want) {
         this.motes.splice(i, 1);
         continue;
@@ -199,6 +199,9 @@ export class AmbientLayer {
       p.circle(o.x + Math.sin(o.ph + o.t * 1.3) * m.wob, o.y, m.r, m.col);
     }
     p.a = 1;
+    // the ones gone come back where the camera looks now (after the culling, so none is born only
+    // to be thrown out for a view it was not born in); each waits a moment before it fades in
+    if (dt > 0) while (this.motes.length < want) this.motes.push({ x: rnd(v.x0, v.x1), y: rnd(v.y0, v.y1), vx: m.vx * rnd(0.6, 1.4), vy: m.vy * rnd(0.6, 1.4), t: -rnd(0, 4), life: rnd(5, 9), ph: rnd(0, 7) });
   }
 
   /** A flock of two to four, coming in off one side at a slant, high over the board. */

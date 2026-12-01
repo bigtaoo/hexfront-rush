@@ -27,7 +27,7 @@ import { enemyOf, PHASE_PLAY, siegePct, unitCap } from '../sim/rules';
 import type { Engine } from '../sim/engine';
 import type { Num } from './digits';
 import { snapPx } from './digits';
-import { fxMul } from './fx';
+import { fxAmbient, fxMul } from './fx';
 import type { Frame } from './frame';
 import { beat, BAR_RIM, clockText, FLASH_S, glide, lastFlash, LAST_S, PLAQUE_BEZEL, popScale, Sparks, timeClock, topLayout, type TopLayout } from './hudFx';
 import { fitWidth, grad, liveGraphics, type LabelOpts, type Paint, type Pen } from './pen';
@@ -141,9 +141,9 @@ export class TopBar {
       this.k = target;
       this.sparks.clear();
     }
-    // the battery saver is the tier whose count multiplier is 0.35 (fx.ts LEVEL); low (0.6) keeps
-    // the decorations at fewer sparks
-    const m = fxMul(), amb = m > 0.35 ? 1 : 0, mul = amb > 0 ? m : 0;
+    // the battery saver is the tier with no decoration (fx.ts fxAmbient, as the board's AmbientLayer
+    // reads it); low keeps the decorations at fewer sparks
+    const amb = fxAmbient() > 0 ? 1 : 0, mul = amb > 0 ? fxMul() : 0;
 
     // ---- the badges
     const cap = unitCap(eng.elapsed(), eng.siegeAt);

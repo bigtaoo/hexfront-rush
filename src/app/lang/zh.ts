@@ -89,6 +89,7 @@ export default {
   tw_gold: '{who}初始金币：{n}', tw_income: '{who}收入 {d}', tw_castle: '{who}城堡血量 {d}',
   tw_barracks: '{who}城堡旁自带一座{r}兵营', tw_tower: '{who}城堡旁自带一座哨塔', tw_towers: '{who}城堡旁自带 {n} 座哨塔',
   tw_siege: '{t} 开始攻城',
+  tw_limit: '限时 {t}',
   headStart: '看广告：开局金币 +{n}', headStartOn: '先手已就绪：开局金币 +{n}',
   leaderboard: '排行榜', boardSub: '战役总星数', boardLoading: '加载中…',
   boardEmpty: '还没有成绩：去战役里赢星星吧！', boardAnon: '玩家',

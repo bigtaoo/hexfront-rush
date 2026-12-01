@@ -89,6 +89,7 @@ export default {
   tw_gold: '{who}: złoto na start {n}', tw_income: '{who}: dochód {d}', tw_castle: '{who}: siła zamku {d}',
   tw_barracks: '{who}: zamek startuje z koszarami ({r})', tw_tower: '{who}: zamek startuje z wieżą strażniczą', tw_towers: '{who}: wieże strażnicze przy zamku: {n}',
   tw_siege: 'Oblężenie zaczyna się o {t}',
+  tw_limit: 'Limit czasu: {t}',
   headStart: 'Obejrzyj reklamę: +{n} złota na start', headStartOn: 'Przewaga gotowa: +{n} złota na start',
   leaderboard: 'Ranking', boardSub: 'Suma gwiazdek z kampanii', boardLoading: 'Wczytywanie…',
   boardEmpty: 'Brak wyników: zdobywaj gwiazdki w kampanii!', boardAnon: 'Gracz',

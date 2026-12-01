@@ -89,6 +89,7 @@ export default {
   tw_gold: '{who}: ouro inicial {n}', tw_income: '{who}: renda {d}', tw_castle: '{who}: resistência do castelo {d}',
   tw_barracks: '{who}: o castelo já vem com um quartel ({r})', tw_tower: '{who}: o castelo já vem com uma torre de vigia', tw_towers: '{who}: o castelo já vem com {n} torres de vigia',
   tw_siege: 'O cerco começa em {t}',
+  tw_limit: 'Limite de tempo: {t}',
   headStart: 'Assistir a um anúncio: +{n} de ouro inicial', headStartOn: 'Vantagem pronta: +{n} de ouro inicial',
   leaderboard: 'Classificação', boardSub: 'Total de estrelas da campanha', boardLoading: 'Carregando…',
   boardEmpty: 'Ainda não há pontuações: ganhe estrelas na campanha!', boardAnon: 'Jogador',

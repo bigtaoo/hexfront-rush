@@ -19,6 +19,9 @@ const HINT_GAP = 3;
 /** The time limit is said this far into the match: after the opening's first cards, while there is
  *  all of it left to plan with. */
 const TIME_AT = 15 * TICK_RATE;
+/** ...and until half the match is gone: told any later, "this map is limited to 8:00" is news the
+ *  clock in the top bar has long given, and in the last seconds it only gets in the way. */
+const TIME_UNTIL = 0.5;
 /** The siege hint comes this long before the siege. */
 const SIEGE_LEAD = 20 * TICK_RATE;
 
@@ -66,7 +69,7 @@ export class Hints {
   private due(g: Game): { bit: number; text: string } | null {
     const seen = g.save.hints, eng = g.eng, me = eng.team[g.localTeam]!, el = eng.elapsed();
     if (!(seen & HINT_MINE) && me.built.mine === 0 && me.offers.some((oi) => oi >= 0 && OFFER_LIST[oi]!.kind === 'mine')) return { bit: HINT_MINE, text: T('hint_mine') };
-    if (!(seen & HINT_TIME) && el >= TIME_AT) return { bit: HINT_TIME, text: T('hint_time', { t: fmtTime(Math.round(eng.limitAt / TICK_RATE)) }) };
+    if (!(seen & HINT_TIME) && el >= TIME_AT && el < eng.limitAt * TIME_UNTIL) return { bit: HINT_TIME, text: T('hint_time', { t: fmtTime(Math.round(eng.limitAt / TICK_RATE)) }) };
     if (!(seen & HINT_MYSTERY) && me.offers.some((oi) => oi >= 0 && OFFER_LIST[oi]!.kind === 'mystery')) return { bit: HINT_MYSTERY, text: T('hint_mystery') };
     if (!(seen & HINT_SIEGE) && el >= eng.siegeAt - SIEGE_LEAD && el < eng.siegeAt) {
       return { bit: HINT_SIEGE, text: T('hint_siege', { t: fmtTime(Math.round(eng.siegeAt / TICK_RATE)) }) };

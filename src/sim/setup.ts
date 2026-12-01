@@ -54,7 +54,10 @@ export const STD_SIEGE = 6 * 60;
  *  nearly every time, so the clock settles what the castle would have, only sooner. */
 export const STD_LIMIT = 8 * 60;
 export const LIMIT_AFTER_SIEGE = 4 * 60;
-export const stdLimit = (siege: number): number => Math.min(STD_LIMIT, siege + LIMIT_AFTER_SIEGE);
+/** The least time between the siege and the limit, standard or set: a clock that ran out before
+ *  the castles start to fall would settle by tiles a map built around its siege, without it. */
+export const LIMIT_MIN_AFTER_SIEGE = 2 * 60;
+export const stdLimit = (siege: number): number => Math.max(Math.min(STD_LIMIT, siege + LIMIT_AFTER_SIEGE), siege + LIMIT_MIN_AFTER_SIEGE);
 
 /** Each field's standard value and its allowed range. */
 const SIDE_RANGE: Record<keyof SideSetup, readonly [number, number, number]> = {
@@ -66,8 +69,12 @@ const SIDE_RANGE: Record<keyof SideSetup, readonly [number, number, number]> = {
   barracks: [-1, -1, 3],
   towers: [0, 0, 3],
 };
-const SIEGE_RANGE = [60, 60 * 60] as const;
-const LIMIT_RANGE = [60, 60 * 60] as const;
+/** The latest time limit any config may set, seconds: the engine's own backstop (rules.ts
+ *  MAX_PLAY_TICKS), and what replayShape.ts sizes a replay for. */
+export const LIMIT_MAX = 60 * 60;
+// the siege stops early enough that a limit LIMIT_MIN_AFTER_SIEGE past it still fits
+const SIEGE_RANGE = [60, LIMIT_MAX - LIMIT_MIN_AFTER_SIEGE] as const;
+const LIMIT_RANGE = [60, LIMIT_MAX] as const;
 const SIDE_KEYS: readonly (keyof SideSetup)[] = ['skill', 'style', 'gold', 'castle', 'income', 'barracks', 'towers'];
 
 const clampInt = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.trunc(v)));
@@ -86,7 +93,8 @@ export function sideSetup(s: Partial<SideSetup> = {}): SideSetup {
 export function makeConfig(c: ConfigInput): EngineConfig {
   const num = (v: unknown, r: readonly [number, number], std: number) =>
     typeof v === 'number' && Number.isFinite(v) ? clampInt(v, r[0], r[1]) : std;
-  const siege = num(c.siege, SIEGE_RANGE, STD_SIEGE), limit = num(c.limit, LIMIT_RANGE, stdLimit(siege));
+  const siege = num(c.siege, SIEGE_RANGE, STD_SIEGE);
+  const limit = Math.max(num(c.limit, LIMIT_RANGE, stdLimit(siege)), siege + LIMIT_MIN_AFTER_SIEGE);
   return { seed: c.seed >>> 0, aiBlue: !!c.aiBlue, aiRed: !!c.aiRed, blue: sideSetup(c.blue), red: sideSetup(c.red), siege, limit };
 }
 
@@ -110,5 +118,6 @@ export function parseConfig(c: unknown): EngineConfig | null {
   if (x.siege !== undefined && !isInt(x.siege, SIEGE_RANGE[0], SIEGE_RANGE[1])) return null;
   if (x.limit !== undefined && !isInt(x.limit, LIMIT_RANGE[0], LIMIT_RANGE[1])) return null;
   const siege = (x.siege as number | undefined) ?? STD_SIEGE, limit = (x.limit as number | undefined) ?? stdLimit(siege);
+  if (limit < siege + LIMIT_MIN_AFTER_SIEGE) return null;
   return { seed: x.seed, aiBlue: x.aiBlue, aiRed: x.aiRed, blue, red, siege, limit };
 }

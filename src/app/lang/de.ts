@@ -89,6 +89,7 @@ export default {
   tw_gold: '{who}: Startgold {n}', tw_income: '{who}: Einkommen {d}', tw_castle: '{who}: Burgstärke {d}',
   tw_barracks: '{who}: Burg startet mit Kaserne ({r})', tw_tower: '{who}: Burg startet mit einem Wachturm', tw_towers: '{who}: Burg startet mit {n} Wachtürmen',
   tw_siege: 'Die Belagerung beginnt bei {t}',
+  tw_limit: 'Zeitlimit: {t}',
   headStart: 'Werbung ansehen: +{n} Startgold', headStartOn: 'Vorsprung bereit: +{n} Startgold',
   leaderboard: 'Bestenliste', boardSub: 'Sterne der Kampagne insgesamt', boardLoading: 'Wird geladen …',
   boardEmpty: 'Noch keine Ergebnisse: Hol dir Sterne in der Kampagne!', boardAnon: 'Spieler',

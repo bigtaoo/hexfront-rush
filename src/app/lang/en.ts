@@ -89,6 +89,7 @@ export default {
   tw_gold: '{who} starting gold: {n}', tw_income: '{who} income {d}', tw_castle: '{who} castle strength {d}',
   tw_barracks: '{who} castle comes with a {r} barracks', tw_tower: '{who} castle comes with a watchtower', tw_towers: '{who} castle comes with {n} watchtowers',
   tw_siege: 'The siege starts at {t}',
+  tw_limit: 'Time limit: {t}',
   headStart: 'Watch an ad: +{n} starting gold', headStartOn: 'Head start ready: +{n} starting gold',
   leaderboard: 'Leaderboard', boardSub: 'Total campaign stars', boardLoading: 'Loading…',
   boardEmpty: 'No scores yet: win stars in the campaign!', boardAnon: 'Player',

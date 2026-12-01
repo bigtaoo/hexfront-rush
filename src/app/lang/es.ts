@@ -89,6 +89,7 @@ export default {
   tw_gold: '{who}: oro inicial {n}', tw_income: '{who}: ingresos {d}', tw_castle: '{who}: resistencia del castillo {d}',
   tw_barracks: '{who}: el castillo trae un cuartel ({r})', tw_tower: '{who}: el castillo trae una atalaya', tw_towers: '{who}: el castillo trae {n} atalayas',
   tw_siege: 'El asedio empieza a los {t}',
+  tw_limit: 'Límite de tiempo: {t}',
   headStart: 'Ver un anuncio: +{n} de oro inicial', headStartOn: 'Ventaja lista: +{n} de oro inicial',
   leaderboard: 'Clasificación', boardSub: 'Estrellas totales de la campaña', boardLoading: 'Cargando…',
   boardEmpty: 'Aún no hay puntuaciones: ¡gana estrellas en la campaña!', boardAnon: 'Jugador',

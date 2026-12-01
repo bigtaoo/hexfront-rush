@@ -3,7 +3,7 @@
 // quick match difficulty and daily button, and the results' stars. What a match is (a stage, a
 // quick match, the daily challenge) and what its result earns is decided here; game.ts runs it.
 
-import { STD_SIEGE, sideSetup, type ConfigInput, type SideSetup } from '../sim/setup';
+import { makeConfig, STD_LIMIT, STD_SIEGE, sideSetup, type ConfigInput, type SideSetup } from '../sim/setup';
 import {
   CHAPTERS, EVENTS_ON_MAP, GOAL_EVENTS, GOAL_PAR, GOAL_WIN, SKIRMISH, STAGE_COUNT, STAGES_PER_CHAPTER, chapterStars, dailyStage, dayNumber, goalsMet,
   hardOpen, hardStage, nextStage, stageAt, stageConfig, stageLabel, stageOpen, totalStars, type Stage,
@@ -88,6 +88,10 @@ export function twists(st: Stage): string[] {
   sides('barracks', (who, v) => T('tw_barracks', { who, r: T(['r_common', 'r_rare', 'r_epic', 'r_legendary'][v]!) }));
   sides('towers', (who, v) => T(v === 1 ? 'tw_tower' : 'tw_towers', { who, n: v }));
   if ((st.siege ?? STD_SIEGE) !== STD_SIEGE) out.push(T('tw_siege', { t: fmtTime(st.siege!) }));
+  // the clock the match will really run to (a set one, or the standard one, which an early siege
+  // brings forward): told whenever it is not the usual 8:00, so no stage ends on a surprise
+  const limit = makeConfig({ seed: 0, siege: st.siege, limit: st.limit }).limit;
+  if (limit !== STD_LIMIT) out.push(T('tw_limit', { t: fmtTime(limit) }));
   return out;
 }
 

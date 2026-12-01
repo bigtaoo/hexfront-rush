@@ -89,6 +89,7 @@ export default {
   tw_gold: "{who}: oro iniziale {n}", tw_income: "{who}: rendita {d}", tw_castle: "{who}: resistenza del castello {d}",
   tw_barracks: "{who}: castello con una caserma {r}", tw_tower: "{who}: castello con una torre di guardia", tw_towers: "{who}: castello con {n} torri di guardia",
   tw_siege: "L'assedio inizia a {t}",
+  tw_limit: 'Limite di tempo: {t}',
   headStart: "Guarda una pubblicità: +{n} oro iniziale", headStartOn: "Vantaggio pronto: +{n} oro iniziale",
   leaderboard: "Classifica", boardSub: "Stelle totali della campagna", boardLoading: "Caricamento…",
   boardEmpty: "Ancora nessun punteggio: vinci stelle nella campagna!", boardAnon: "Giocatore",

@@ -1,6 +1,7 @@
 // The board's idle life (ambient.ts): it moves by the frame's dt, so a paused board holds still;
 // the battery saver turns it off; the clouds come back in at the windward edge once off the board;
-// and motes the camera has left behind come back where it looks.
+// and motes the camera has left behind come back where it looks (not while paused, when nothing
+// could come back).
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { installCanvas } from '../test/canvasFakes';
@@ -85,6 +86,20 @@ describe('the board idles', () => {
     const far = { x0: 100, x1: 110, y0: 100, y1: 110 };
     for (let i = 0; i < 3; i++) a.update(frame(1 / 30, far));
     // every one now born in the new view (some still waiting to fade in)
+    expect(a.count.motes).toBe(MOTE_N);
+    const anyOld = (a as unknown as { motes: Pt[] }).motes.some((m) => m.x < 100 || m.y < 100);
+    expect(anyOld).toBe(false);
+    a.destroy();
+  });
+
+  it('a pan while paused leaves the air as it was, to move on once play resumes', () => {
+    const a = new AmbientLayer();
+    for (let i = 0; i < 30; i++) a.update(frame(1 / 30));
+    const far = { x0: 100, x1: 110, y0: 100, y1: 110 };
+    for (let i = 0; i < 10; i++) a.update(frame(0, far));
+    // nothing would come back until play resumes, so nothing goes
+    expect(a.count.motes).toBe(MOTE_N);
+    a.update(frame(1 / 30, far));
     expect(a.count.motes).toBe(MOTE_N);
     const anyOld = (a as unknown as { motes: Pt[] }).motes.some((m) => m.x < 100 || m.y < 100);
     expect(anyOld).toBe(false);

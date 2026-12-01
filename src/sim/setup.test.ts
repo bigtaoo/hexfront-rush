@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import { AI_STYLES } from './ai';
 import { RARITY } from './rules';
-import { AI_SKILL_MAX, AI_SKILL_STD, makeConfig, parseConfig, sideSetup, STD_SIEGE } from './setup';
+import { AI_SKILL_MAX, AI_SKILL_STD, LIMIT_MAX, LIMIT_MIN_AFTER_SIEGE, makeConfig, parseConfig, sideSetup, STD_LIMIT, STD_SIEGE } from './setup';
 
 describe('the ranges agree with the tables they stand for', () => {
   it('every AI style is reachable', () => {
@@ -57,7 +57,20 @@ describe('makeConfig', () => {
 
   it('clamps the siege to its range', () => {
     expect(makeConfig({ seed: 1, siege: 1 }).siege).toBe(60);
-    expect(makeConfig({ seed: 1, siege: 99999 }).siege).toBe(60 * 60);
+    expect(makeConfig({ seed: 1, siege: 99999 }).siege).toBe(LIMIT_MAX - LIMIT_MIN_AFTER_SIEGE);
+  });
+
+  it('never lets the clock run out before the siege has had two minutes', () => {
+    // the standard limit: eight minutes, or four past an early siege, but never under two past it
+    expect(makeConfig({ seed: 1 }).limit).toBe(STD_LIMIT);
+    expect(makeConfig({ seed: 1, siege: 120 }).limit).toBe(360);
+    expect(makeConfig({ seed: 1, siege: 600 }).limit).toBe(600 + LIMIT_MIN_AFTER_SIEGE);
+    // a set limit is kept when it leaves the siege room, else held back to two minutes past it
+    expect(makeConfig({ seed: 1, siege: 120, limit: 300 }).limit).toBe(300);
+    expect(makeConfig({ seed: 1, limit: 300 }).limit).toBe(STD_SIEGE + LIMIT_MIN_AFTER_SIEGE);
+    const most = makeConfig({ seed: 1, siege: 99999, limit: 99999 });
+    expect(most.limit).toBe(LIMIT_MAX);
+    expect(most.limit - most.siege).toBe(LIMIT_MIN_AFTER_SIEGE);
   });
 });
 
@@ -80,6 +93,9 @@ describe('parseConfig: a config from outside', () => {
     expect(parseConfig({ ...good, blue: { ...good.blue, gold: 99999 } })).toBeNull();
     expect(parseConfig({ ...good, blue: { ...good.blue, style: AI_STYLES.length } })).toBeNull();
     expect(parseConfig({ ...good, siege: 1 })).toBeNull();
+    // a clock that runs out before the siege has had two minutes is no config makeConfig makes
+    expect(parseConfig({ ...good, siege: 360, limit: 360 + LIMIT_MIN_AFTER_SIEGE - 1 })).toBeNull();
+    expect(parseConfig({ ...good, siege: 360, limit: 360 + LIMIT_MIN_AFTER_SIEGE })?.limit).toBe(360 + LIMIT_MIN_AFTER_SIEGE);
   });
 
   it('refuses a half-written side, a wrong type and a non-object', () => {

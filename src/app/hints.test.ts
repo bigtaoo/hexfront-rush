@@ -67,6 +67,16 @@ describe('which hint is due', () => {
     expect(g.renderer.hint).toBe(timeHint(e));
   });
 
+  it('keeps the time limit to itself once half the match is gone', () => {
+    const e = playing();
+    e.team[TEAM_BLUE]!.built.mine = 1;
+    const g = fake(e, { ...freshSave(), hints: HINT_MYSTERY });
+    const h = new Hints();
+    e.playT = Math.ceil(e.limitAt / 2);
+    h.update(g, 1 / 60);
+    expect(g.renderer.hint).toBeNull();
+  });
+
   it('says nothing outside a solo match that is running', () => {
     const e = playing();
     const h = new Hints();

@@ -89,6 +89,7 @@ export default {
   tw_gold: '{who} : or de départ {n}', tw_income: '{who} : revenu {d}', tw_castle: '{who} : solidité du château {d}',
   tw_barracks: '{who} : château doté d\'une caserne ({r})', tw_tower: '{who} : château doté d\'une tour de guet', tw_towers: '{who} : château doté de {n} tours de guet',
   tw_siege: 'Le siège commence à {t}',
+  tw_limit: 'Limite de temps : {t}',
   headStart: 'Regarder une pub : +{n} d’or de départ', headStartOn: 'Avance prête : +{n} d’or de départ',
   leaderboard: 'Classement', boardSub: 'Total d’étoiles de la campagne', boardLoading: 'Chargement…',
   boardEmpty: 'Pas encore de score : gagnez des étoiles dans la campagne !', boardAnon: 'Joueur',

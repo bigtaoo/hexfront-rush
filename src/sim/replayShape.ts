@@ -4,14 +4,17 @@
 // this file as is from server/.
 
 import type { Replay } from './replay';
-import { parseConfig } from './setup.ts';
+import { LIMIT_MAX, parseConfig } from './setup.ts';
 
-/** Ticks in one replay, at most: half an hour at 30 Hz (a match is 3 minutes plus the intro). */
-export const MAX_REPLAY_TICKS = 30 * 60 * 30;
+/** Ticks in one replay, at most: the longest time limit a config may set, plus a minute for the
+ *  intro and the end, at 30 Hz. A match is usually over in minutes, but one that runs to its clock
+ *  must still make a replay. */
+export const MAX_REPLAY_TICKS = 30 * (LIMIT_MAX + 60);
 /** Commands in one replay, at most: each seat sends at most one per tick. */
 export const MAX_REPLAY_CMDS = 20_000;
-/** Checkpoint hashes in one replay, at most (the relay keeps one every second). */
-export const MAX_REPLAY_CHECKS = 2_000;
+/** Checkpoint hashes in one replay, at most (the relay keeps one every second, so a match that
+ *  runs to the longest limit needs one per second of MAX_REPLAY_TICKS). */
+export const MAX_REPLAY_CHECKS = 4_000;
 
 const REASONS = ['base', 'time', 'forfeit'];
 

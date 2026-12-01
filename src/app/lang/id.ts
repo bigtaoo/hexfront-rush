@@ -89,6 +89,7 @@ export default {
   tw_gold: '{who}: emas awal {n}', tw_income: '{who}: pendapatan {d}', tw_castle: '{who}: kekuatan kastel {d}',
   tw_barracks: '{who}: kastel dilengkapi barak {r}', tw_tower: '{who}: kastel dilengkapi menara pengawas', tw_towers: '{who}: kastel dilengkapi {n} menara pengawas',
   tw_siege: 'Pengepungan dimulai pada {t}',
+  tw_limit: 'Batas waktu: {t}',
   headStart: 'Tonton iklan: +{n} emas awal', headStartOn: 'Modal awal siap: +{n} emas awal',
   leaderboard: 'Papan peringkat', boardSub: 'Total bintang kampanye', boardLoading: 'Memuat…',
   boardEmpty: 'Belum ada skor: raih bintang di kampanye!', boardAnon: 'Pemain',

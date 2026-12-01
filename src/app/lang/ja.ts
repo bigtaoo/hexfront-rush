@@ -89,6 +89,7 @@ export default {
   tw_gold: '{who}初期ゴールド：{n}', tw_income: '{who}収入 {d}', tw_castle: '{who}城の耐久 {d}',
   tw_barracks: '{who}城に{r}の兵舎付き', tw_tower: '{who}城に物見塔付き', tw_towers: '{who}城に物見塔{n}基付き',
   tw_siege: '攻城戦は{t}に開始',
+  tw_limit: '制限時間 {t}',
   headStart: '広告を見て：初期ゴールド +{n}', headStartOn: 'スタート準備完了：初期ゴールド +{n}',
   leaderboard: 'ランキング', boardSub: 'キャンペーンの星の合計', boardLoading: '読み込み中…',
   boardEmpty: 'まだ記録がありません：キャンペーンで星を集めよう！', boardAnon: 'プレイヤー',

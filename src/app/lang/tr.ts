@@ -89,6 +89,7 @@ export default {
   tw_gold: '{who}: başlangıç altını {n}', tw_income: '{who}: gelir {d}', tw_castle: '{who}: kale dayanıklılığı {d}',
   tw_barracks: '{who}: kale bir kışlayla başlar ({r})', tw_tower: '{who}: kale bir gözcü kulesiyle başlar', tw_towers: '{who}: kale {n} gözcü kulesiyle başlar',
   tw_siege: 'Kuşatma başlangıcı: {t}',
+  tw_limit: 'Süre sınırı: {t}',
   headStart: 'Reklam izle: +{n} başlangıç altını', headStartOn: 'Avantaj hazır: +{n} başlangıç altını',
   leaderboard: 'Liderlik tablosu', boardSub: 'Toplam sefer yıldızı', boardLoading: 'Yükleniyor…',
   boardEmpty: 'Henüz skor yok: seferde yıldız kazan!', boardAnon: 'Oyuncu',

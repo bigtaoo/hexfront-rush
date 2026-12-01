@@ -89,6 +89,7 @@ export default {
   tw_gold: '{who} 시작 골드: {n}', tw_income: '{who} 수입 {d}', tw_castle: '{who} 성 내구도 {d}',
   tw_barracks: '{who} 성에 {r} 병영이 딸려 있음', tw_tower: '{who} 성에 망루가 딸려 있음', tw_towers: '{who} 성에 망루 {n}개가 딸려 있음',
   tw_siege: '공성전 시작: {t}',
+  tw_limit: '제한 시간: {t}',
   headStart: '광고 보기: 시작 골드 +{n}', headStartOn: '선발 보너스 준비: 시작 골드 +{n}',
   leaderboard: '순위표', boardSub: '캠페인 별 합계', boardLoading: '불러오는 중…',
   boardEmpty: '아직 기록이 없습니다: 캠페인에서 별을 모으세요!', boardAnon: '플레이어',

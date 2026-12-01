@@ -164,4 +164,15 @@ describe('campaign ui', () => {
       }
     }
   });
+
+  it('names the clock whenever the match will not run to the usual 8:00', () => {
+    const st = stageAt(0);
+    const limitLine = (x: typeof st) => twists(x).filter((t) => t.startsWith('Time limit'));
+    expect(limitLine({ ...st, siege: undefined, limit: undefined })).toEqual([]);
+    // an early siege brings the standard clock forward with it
+    expect(limitLine({ ...st, siege: 150, limit: undefined })).toEqual([`Time limit: ${fmtTime(390)}`]);
+    // a clock set to run out before the siege is held back to two minutes past it: here, 8:00 again
+    expect(limitLine({ ...st, siege: undefined, limit: 300 })).toEqual([]);
+    expect(limitLine({ ...st, siege: 120, limit: 300 })).toEqual([`Time limit: ${fmtTime(300)}`]);
+  });
 });

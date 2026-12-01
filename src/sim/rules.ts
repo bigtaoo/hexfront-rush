@@ -4,13 +4,14 @@
 
 import { perTick, TICK_RATE, ticks, toFp } from './fixed';
 import { TILE } from './hex';
+import { LIMIT_MAX } from './setup';
 
 /** Bump when a rules change alters the outcome of a replay. */
 export const ENGINE_VERSION = 24;
 
 /** A match ends when a castle falls, a player leaves, or its time limit (setup.ts `limit`, set per
  *  map) runs out and the tiles decide. This is the longest a limit may be set to. */
-export const MAX_PLAY_TICKS = ticks(60 * 60);
+export const MAX_PLAY_TICKS = ticks(LIMIT_MAX);
 /** Siege: a long match must end, so from `after` on, each `every` both sides' troops hit
  *  buildings `dmgStep` percent harder and the troop cap rises by `capStep`. The same for both: the
  *  side with more and better barracks fills the new room first and breaks through. A normal match
