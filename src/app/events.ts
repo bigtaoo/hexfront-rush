@@ -44,6 +44,9 @@ export function handleEvents(g: Game, eng: Engine, fx: Fx): void {
         S.play('go');
         break;
       case 'siege':
+        // the limit falls a whole number of steps past the siege, so the bell's tick is also a
+        // step: it would pop over the end banner and beep over the result sound
+        if (eng.elapsed() >= eng.limitAt) break;
         R.banner(T(e.n === 1 ? 'siege' : 'siegeMore', { n: (e.n ?? 1) * SIEGE.dmgStep }), { size: 40, life: 2.2, color: '#fca5a5', y: 0.3 });
         S.play('beep');
         break;

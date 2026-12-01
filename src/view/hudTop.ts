@@ -23,7 +23,7 @@
 
 import { Container, type Text } from 'pixi.js';
 import { T } from '../app/i18n';
-import { enemyOf, PHASE_PLAY, siegePct, unitCap } from '../sim/rules';
+import { enemyOf, PHASE_PLAY, siegeLevel, siegePct, unitCap } from '../sim/rules';
 import type { Engine } from '../sim/engine';
 import type { Num } from './digits';
 import { snapPx } from './digits';
@@ -145,8 +145,12 @@ export class TopBar {
     // reads it); low keeps the decorations at fewer sparks
     const amb = fxAmbient() > 0 ? 1 : 0, mul = amb > 0 ? fxMul() : 0;
 
+    // the match as of its last playing tick: the limit falls a whole number of siege steps past the
+    // siege, so the bell's own tick is also a step, and the cap and the surcharge would tick up
+    // just as play stops
+    const lastT = Math.min(eng.elapsed(), eng.limitAt - 1);
     // ---- the badges
-    const cap = unitCap(eng.elapsed(), eng.siegeAt);
+    const cap = unitCap(lastT, eng.siegeAt);
     this.units[0]!.see(Tme.units, POP_UP, POP_DOWN);
     this.units[1]!.see(Tfoe.units, POP_UP, POP_DOWN);
     const ka = this.units[0]!.tick(dt), kb = this.units[1]!.tick(dt);
@@ -185,9 +189,9 @@ export class TopBar {
     ck.scale.set(1 + 0.12 * hit);
     this.plaque(px, py, pw, ph, divX, hit, fl, amb);
     // the siege surcharge, when there is one, beside the plaque
-    const siege = eng.siegeLevel();
+    const siege = siegeLevel(lastT, eng.siegeAt);
     const sx = px + pw + PLAQUE_BEZEL + 8;
-    const sg = s.text('siege', siege ? T('siegeTag', { n: siegePct(eng.elapsed(), eng.siegeAt) - 100 }) : '', sx, my, { size: Math.max(10, ph * 0.5), color: COL.hurt, weight: 800, stroke: 'rgba(0,0,0,0.45)', align: 'left' }, !!siege);
+    const sg = s.text('siege', siege ? T('siegeTag', { n: siegePct(lastT, eng.siegeAt) - 100 }) : '', sx, my, { size: Math.max(10, ph * 0.5), color: COL.hurt, weight: 800, stroke: 'rgba(0,0,0,0.45)', align: 'left' }, !!siege);
     if (siege) fitWidth(sg, Math.max(1, L.ra - L.r - RING - 6 - sx));
 
     // ---- the tug bar: tiles held, own side from the left
