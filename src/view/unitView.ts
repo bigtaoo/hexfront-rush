@@ -18,8 +18,13 @@ import {
   TURN_RATE, turnTag, WALK_FRAMES,
 } from './gait';
 
+/** The rarity ring of an epic or legendary troop: a thin oval lying on the ground round its base,
+ *  a hair wider than the base. bdfea50 rewrote it as `circle(0, 0, 1, _, color, s)` -- a radius of a
+ *  whole tile and a stroke as wide as the troop -- and every epic and legendary piece stood in a
+ *  fat purple or gold crescent (D142). */
+export const RING_RX = 1.05, RING_RY = 0.4, RING_W = 0.05;
 const ringCtx = (color: string, s: number) =>
-  sharedCtx(`ring|${color}|${s}`, (p: Pen) => p.circle(0, 0, 1, undefined, color, s));
+  sharedCtx(`rring|${color}|${s.toFixed(3)}`, (p: Pen) => p.ellipse(0, 0, s * RING_RX, s * RING_RY, null, color, RING_W));
 
 /** The ground point under a troop of size s, below its centre. */
 export const unitFoot = (s: number): number => s * 0.85;

@@ -167,8 +167,11 @@ Until the tutorial is done, Play starts it (stage 1-1) straight away, with no ru
 
 **First-time hints** (`src/app/hints.ts`), after the tutorial, on the same hint pill, each said once ever (Save.hints), one at a time for 6 s with 3 s between, only in solo matches: the waves (the first barracks: troops gather and march out together every 15 s), the mystery card (the first one offered: 25 gold, it may hold nothing, a squad or even a barracks, and it opens the tiles around it), the siege (20 s before it: when it starts; troops then hit buildings harder and more are allowed), the troop cap (the first time the army reaches it: barracks wait for room; the siege raises the cap). They explain rules, never what a face-down card holds. A hint too long for one line wraps onto two or three (Chinese and Japanese break between characters); the quest's text in the bottom panel shrinks to its box.
 
-A pointing hand taps where the current step wants the player: the nearest affordable card to the castle (build), then a
-barracks card (barracks), then the nearest map event (events).
+A pointing hand taps where the current step wants the player, and only ever a card the player can flip right now:
+the nearest affordable card to the castle (build), then an affordable barracks card (barracks), then -- in the events
+step -- the affordable card nearest the nearest map event, the first stone of the road there. The event itself is not
+tappable (it sits out in the open until a card under it is flipped), so it is marked with a slow gold ring instead of
+the hand. When the player cannot pay for any card the hand simply goes away; the hint stays (D142).
 
 ## Online 1v1 (lockstep)
 - **Menu → Online 1v1:** "Create room" shows a 4-letter code. The rival types it and presses "Join". The creator plays blue, the joiner plays red.

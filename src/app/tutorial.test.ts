@@ -13,7 +13,7 @@ import { OFFER_LIST, PHASE_PLAY, TEAM_BLUE } from '../sim/rules';
 import type { Game } from './game';
 import en from './lang/en';
 import { freshSave, type Save } from './save';
-import { guideTarget, TUTORIAL_SEED, updateTutorial, type Tutorial } from './tutorial';
+import { guideGoal, guideTarget, TUTORIAL_SEED, updateTutorial, type Tutorial } from './tutorial';
 
 /** The tutorial's own match, played to the moment the player may tap. */
 function tutorialEngine(): Engine {
@@ -29,7 +29,7 @@ function fake(e: Engine, tut: Tutorial | null, save: Save = freshSave()) {
     save,
     tut,
     localTeam: TEAM_BLUE,
-    renderer: { hint: null as string | null, guide: null as unknown },
+    renderer: { hint: null as string | null, guide: null as unknown, goal: null as unknown },
     saves: 0,
     persist(): void {
       g.saves++;
@@ -53,11 +53,37 @@ describe('where the hand points', () => {
     expect(cardCost(oi)).toBeLessThanOrEqual(e.team[TEAM_BLUE]!.gold);
   });
 
-  it('points at a barracks in step 1 and at a map event in step 2', () => {
+  it('points at a barracks in step 1', () => {
     const e = tutorialEngine();
     const bar = guideTarget(e, TEAM_BLUE, 1)!;
     expect(OFFER_LIST[e.team[TEAM_BLUE]!.offers[e.tiles.indexOf(bar)]!]!.kind).toBe('barracks');
-    expect(guideTarget(e, TEAM_BLUE, 2)!.event).toBeTruthy();
+  });
+
+  it('in step 2 marks the event and taps the card that starts the way to it, never the event', () => {
+    // the event sits out in the open: a tap on it does nothing, and the hand used to tap it (D142)
+    const e = tutorialEngine();
+    const tm = e.team[TEAM_BLUE]!;
+    const goal = guideGoal(e, TEAM_BLUE, 2)!;
+    expect(goal.event).toBeTruthy();
+    expect(tm.offers[goal.i]).toBeLessThan(0);
+    const tap = guideTarget(e, TEAM_BLUE, 2)!;
+    expect(tap).not.toBe(goal);
+    expect(tm.offers[tap.i]).toBeGreaterThanOrEqual(0);
+    // of every card the player could flip, it is the one nearest the event
+    const d = (t: { x: number; y: number }) => (t.x - goal.x) ** 2 + (t.y - goal.y) ** 2;
+    for (const t of e.tiles) {
+      const oi = tm.offers[t.i]!;
+      if (oi >= 0 && !t.bld && cardCost(oi) <= tm.gold) expect(d(t)).toBeGreaterThanOrEqual(d(tap));
+    }
+    expect(guideGoal(e, TEAM_BLUE, 1)).toBeNull();
+  });
+
+  it('taps nothing the player cannot pay for, in any step', () => {
+    const e = tutorialEngine();
+    e.team[TEAM_BLUE]!.gold = 15; // below the cheapest card
+    for (const step of [0, 1, 2]) expect(guideTarget(e, TEAM_BLUE, step), `step ${step}`).toBeNull();
+    // the goal is a place, not a tap: it stays marked
+    expect(guideGoal(e, TEAM_BLUE, 2)).not.toBeNull();
   });
 
   it('has nothing to point at past the last step', () => {
@@ -102,6 +128,7 @@ describe('the steps', () => {
     expect(g.saves).toBe(1);
     expect(g.renderer.hint).toBeNull();
     expect(g.renderer.guide).toBeNull();
+    expect(g.renderer.goal).toBeNull();
   });
 
   it('says nothing before the match has begun', () => {

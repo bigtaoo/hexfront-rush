@@ -1,6 +1,7 @@
 // The first match's tutorial: a hint line and a pointing hand. Step 0 asks for any card, step 1
-// for a barracks (or moves on after a while), step 2 points at the nearest map event (a chest or a
-// camp: first to flip it takes it), step 3 says how to win and then it is done for good.
+// for a barracks (or moves on after a while), step 2 marks the nearest map event (a chest or a
+// camp: first to flip it takes it) and points at the card that starts the way there, step 3 says
+// how to win and then it is done for good.
 // It is always played on TUTORIAL_SEED: the same map and the same cards (cardLayout.ts), with a
 // mine, a barracks and a mystery among the six cards around the castle, as on every map.
 
@@ -8,7 +9,7 @@ import { cardCost } from '../sim/economy';
 import type { Engine } from '../sim/engine';
 import { NTILES } from '../sim/hex';
 import { baseTile, type Tile } from '../sim/map';
-import { OFFER_LIST, PHASE_PLAY, type Offer } from '../sim/rules';
+import { OFFER_LIST, PHASE_PLAY } from '../sim/rules';
 import type { Game } from './game';
 import { T } from './i18n';
 
@@ -26,45 +27,51 @@ export interface Tutorial {
   t: number;
 }
 
-/** Where the hand points: the nearest card the player can pay for (any card in step 0, a barracks
- *  in step 1). "Nearest" means nearest the own castle, which is where the camera opens. */
-export function guideTarget(eng: Engine, me: number, step: number): Tile | null {
+/** The map event step 2 is about: the one nearest the own castle, or null when none is left. */
+export function guideGoal(eng: Engine, me: number, step: number): Tile | null {
+  if (step !== 2) return null;
   const home = eng.tiles[baseTile(me)]!;
-  const tm = eng.team[me]!;
-  const near = (pred: (o: Offer) => boolean): Tile | null => {
-    let best: Tile | null = null;
-    let bd = Infinity;
-    for (let i = 0; i < NTILES; i++) {
-      const oi = tm.offers[i]!;
-      if (oi < 0) continue;
-      const t = eng.tiles[i]!;
-      const o = OFFER_LIST[oi]!;
-      if (t.bld || !pred(o)) continue;
-      // affordable first, then by distance
-      const d = (t.x - home.x) ** 2 + (t.y - home.y) ** 2 + (cardCost(oi) > tm.gold ? 1e15 : 0);
-      if (d < bd) {
-        bd = d;
-        best = t;
-      }
+  let best: Tile | null = null;
+  let bd = Infinity;
+  for (const t of eng.tiles) {
+    if (!t.event) continue;
+    const d = (t.x - home.x) ** 2 + (t.y - home.y) ** 2;
+    if (d < bd) {
+      bd = d;
+      best = t;
     }
-    return best;
-  };
-  if (step === 0) return near(() => true);
-  if (step === 1) return near((o) => o.kind === 'barracks');
-  if (step === 2) {
-    let best: Tile | null = null;
-    let bd = Infinity;
-    for (const t of eng.tiles) {
-      if (!t.event) continue;
-      const d = (t.x - home.x) ** 2 + (t.y - home.y) ** 2;
-      if (d < bd) {
-        bd = d;
-        best = t;
-      }
-    }
-    return best;
   }
-  return null;
+  return best;
+}
+
+/** Where the hand points: a card the player can flip right now, or nowhere.
+ *
+ *  The hand TAPS, so it may only ever tap something a tap would do: a card on the player's own
+ *  frontier that their gold pays for. It used to point at the nearest card even when the player
+ *  could not pay for any (a tap on it does nothing), and in step 2 at the map event itself, which
+ *  sits out in the open, several tiles from anything the player can flip -- the player was shown a
+ *  tap that could not work. Now step 0 takes any card and step 1 a barracks, nearest the own castle
+ *  (where the camera opens); step 2 takes the card nearest the event, the first paving stone of the
+ *  way there, and the event itself is marked by `guideGoal` without a hand on it. With no gold for
+ *  any of them the hand goes, and the hint line goes on teaching. */
+export function guideTarget(eng: Engine, me: number, step: number): Tile | null {
+  const tm = eng.team[me]!;
+  const to = step === 2 ? guideGoal(eng, me, step) : step < 2 ? eng.tiles[baseTile(me)]! : null;
+  if (!to) return null;
+  let best: Tile | null = null;
+  let bd = Infinity;
+  for (let i = 0; i < NTILES; i++) {
+    const oi = tm.offers[i]!;
+    if (oi < 0 || cardCost(oi) > tm.gold) continue;
+    const t = eng.tiles[i]!;
+    if (t.bld || (step === 1 && OFFER_LIST[oi]!.kind !== 'barracks')) continue;
+    const d = (t.x - to.x) ** 2 + (t.y - to.y) ** 2;
+    if (d < bd) {
+      bd = d;
+      best = t;
+    }
+  }
+  return best;
 }
 
 export function updateTutorial(g: Game, dt: number): void {
@@ -76,6 +83,7 @@ export function updateTutorial(g: Game, dt: number): void {
   const total = b.mine + b.tower + b.barracks + b.mystery;
   const R = g.renderer;
   R.guide = guideTarget(eng, g.localTeam, tut.step);
+  R.goal = guideGoal(eng, g.localTeam, tut.step);
   switch (tut.step) {
     case 0:
       R.hint = T('tip_build');
@@ -94,6 +102,7 @@ export function updateTutorial(g: Game, dt: number): void {
       if (tut.t > 6) {
         R.hint = null;
         R.guide = null;
+        R.goal = null;
         g.save.tutorialDone = true;
         g.persist();
         g.tut = null;

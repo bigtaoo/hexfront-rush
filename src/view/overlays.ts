@@ -166,6 +166,8 @@ export class Overlays {
   hint: string | null = null;
   /** The tile the tutorial hand points at. */
   guide: Tile | null = null;
+  /** Where the tutorial wants the player to get to (a map event): marked, never tapped. */
+  goal: Tile | null = null;
 
   constructor(private juice: Juice) {
     this.hand.anchor.set(HAND_TIP_X, 1);
@@ -181,6 +183,7 @@ export class Overlays {
   reset(): void {
     this.hint = null;
     this.guide = null;
+    this.goal = null;
     this.card = null;
     for (const b of this.banners) b.view.destroy();
     this.banners = [];
@@ -320,13 +323,23 @@ export class Overlays {
     });
   }
 
-  /** The tutorial hand: taps the guided tile, with a ring on each tap. */
+  /** The tutorial hand: taps the guided tile, with a ring on each tap. The goal, if there is one,
+   *  gets a ring of its own that breathes in place and never shrinks to a point: it says "here",
+   *  not "tap" -- a goal is out of reach by definition, and the hand's tap ring on it read as an
+   *  invitation to tap something that does nothing. */
   private drawGuide(f: Frame, play: boolean): void {
     const rp = this.ringG.p.clear();
-    const at = this.guide && play ? f.cam.tv[this.guide.i] : null;
+    const cam = f.cam;
+    const goal = this.goal && play ? cam.tv[this.goal.i] : null;
+    if (goal) {
+      const g = cam.worldToScreen(goal.x, goal.y);
+      const b = 0.5 + 0.5 * Math.sin(f.time * 3);
+      const r = Math.max(14, cam.scale * 0.62) * (1 + 0.06 * b);
+      rp.circle(g.x, g.y, r, null, `rgba(255,214,102,${(0.55 + 0.35 * b).toFixed(3)})`, 3);
+    }
+    const at = this.guide && play ? cam.tv[this.guide.i] : null;
     this.hand.visible = !!at;
     if (!at) return;
-    const cam = f.cam;
     const p = cam.worldToScreen(at.x, at.y);
     const u = (f.time * 1.1) % 1;
     const press = u < 0.25 ? u / 0.25 : u < 0.4 ? 1 : Math.max(0, 1 - (u - 0.4) / 0.3);

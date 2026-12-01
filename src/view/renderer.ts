@@ -127,6 +127,12 @@ export class Renderer {
   set guide(t: Tile | null) {
     this.overlays.guide = t;
   }
+  get goal(): Tile | null {
+    return this.overlays.goal;
+  }
+  set goal(t: Tile | null) {
+    this.overlays.goal = t;
+  }
 
   /** Point the view at an engine, seen from `local`'s side. */
   setView(eng: Engine, local: number): void {
