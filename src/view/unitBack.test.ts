@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import atlasJson from '../assets/atlas.json';
-import { awayNext, BACK_FRAMES, WALK_FRAMES } from './gait';
+import { awayNext, BACK_FRAMES, screenVy, WALK_FRAMES } from './gait';
 
 const NAMES = Object.keys(atlasJson.frames);
 /** Every troop picture the atlas carries a walk cycle for, `<troop>_<side>`. */
@@ -58,5 +58,29 @@ describe('awayNext', () => {
     expect(awayNext(true, -0.35)).toBe(true);
     expect(awayNext(false, -0.35)).toBe(false);
     expect(awayNext(true, 0.2)).toBe(true);
+  });
+});
+
+describe('screenVy', () => {
+  it('reads depth off the screen, so the red side, drawn upside down, turns it over (D152)', () => {
+    expect(screenVy(0, -2, false)).toBe(-1);        // up the board, up a blue player's screen
+    expect(screenVy(0, -2, true)).toBe(1);          // the same step comes DOWN a red player's
+    expect(screenVy(3, 4, false)).toBeCloseTo(0.8);
+    expect(screenVy(3, 4, true)).toBeCloseTo(-0.8);
+    expect(awayNext(false, screenVy(0, 1, true))).toBe(true); // red's own army marching off
+  });
+
+  it('is zero for a piece that did not move', () => {
+    expect(screenVy(0, 0, false)).toBe(0);
+    expect(screenVy(0, 0, true)).toBe(0);
+  });
+});
+
+describe('the castle guard', () => {
+  it('carries a back to walk away on, both teams, now that it is used (D152)', () => {
+    for (const t of ['blue', 'red']) {
+      expect(NAMES).toContain(`guard_${t}_b0`);
+      for (let i = 0; i < BACK_FRAMES; i++) expect(NAMES).toContain(`guard_${t}_u${i}`);
+    }
   });
 });

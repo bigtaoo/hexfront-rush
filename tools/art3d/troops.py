@@ -121,6 +121,7 @@ def model_shield():
     B.legs(cloth='leather', boot='boot')
     B.torso(mat='team', belt='leather')
     B.face(hair=None, brow=False)
+    B.nape('hair')             # under the helmet's rim: from behind, the bowl over skin was a face
     B.helmet('silver', crest='team')
     B.cloak('team', drop=0.06)
     # THE SHIELD HAND IS ON THE SHIELD. It used to hang at his side (out -0.046, hy -0.060) with
@@ -532,6 +533,7 @@ def model_guard():
     for z in (0.400, 0.456, 0.512):
         ball(0.016, 'gold', (0, -0.172, z), name='button')
     B.face(hair=None, brow=False)
+    B.nape('white')            # white like the beard: from behind, the shako over bare skin was a face
     with group('head'):
         lathe([(0.0, 0.610), (0.150, 0.656), (0.154, 0.714), (0.0, 0.756)], 'white',
               loc=(0, -0.030, 0), name='beard', scale=(1, 0.85, 1))

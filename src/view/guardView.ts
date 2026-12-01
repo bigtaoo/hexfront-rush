@@ -4,14 +4,14 @@
 
 import { Container, Graphics, Sprite } from 'pixi.js';
 import { GUARD, HIT_FLASH } from '../sim/rules';
-import { artH, artSprite, castSprite, guardAnim, guardSix, guardTex, PPU, setCast } from './art';
+import { artH, artSprite, castSprite, guardAnim, guardBack, guardSix, guardTex, PPU, setCast } from './art';
 import { hpBar, shadowCtx } from './bodies';
 import { type Frame } from './frame';
 import { type Live, liveGraphics } from './pen';
 import { CAST, LOOK_B } from './lookB';
 import {
-  DEATH_S, fallTag, idleTag, lungeK, LUNGE_S, STRIKE_S, STRIKE_T, TURN_MIN, TURN_RATE, turnTag,
-  walkPhase, WALK_FRAMES,
+  awayNext, BACK_FRAMES, DEATH_S, fallTag, idleTag, lungeK, LUNGE_S, STRIKE_S, STRIKE_T, TURN_MIN, TURN_RATE, turnTag,
+  screenVy, walkPhase, WALK_FRAMES,
 } from './gait';
 
 /** The castle guard's foot, below its position. */
@@ -64,6 +64,10 @@ export class GuardView {
   private anim = false;
   /** Whether that atlas carries the six-frame strike, and so the brace between shots (art.ts). */
   private six = false;
+  /** Whether it carries a back to walk away from us on, and whether it is walking away right now:
+   *  the troops' hysteresis (gait.ts awayNext), read up the SCREEN (screenVy), not up the board. */
+  private backs = false;
+  private awayCur = false;
   /** The cooldown last seen: the guard shoots a bolt, which the sim shows only as the cooldown
    *  rising on the tick it looses (unitView.ts), and when the shot playing now started. */
   private prevCd = -1;
@@ -77,6 +81,8 @@ export class GuardView {
       this.kTag = ' ';
       this.anim = guardAnim(g.team);
       this.six = guardSix(g.team);
+      this.backs = guardBack(g.team);
+      this.awayCur = false;
       const t = guardTex(g.team);
       this.body.texture = t;
       this.flash.texture = t;
@@ -104,10 +110,17 @@ export class GuardView {
       const d = face - this.faceCur, st = TURN_RATE * dt;
       this.faceCur = Math.abs(d) <= st ? face : this.faceCur + (d > 0 ? st : -st);
     }
+    // Walking up the screen it shows its back, as a troop does (unitView.ts): it used to march
+    // up it face first, which reads as walking backwards. A shot turns it to the front for good,
+    // the crossbow being drawn from the front only, and it turns away again once it walks off.
+    if (shot || this.lungeAt >= 0) this.awayCur = false;
+    else this.awayCur = awayNext(this.awayCur, g.moving ? screenVy(g.x - g.px, g.y - g.py, f.cam.flip) : 0);
+    const away = this.anim && this.backs && this.awayCur;
     // it turns through the drawn views the atlas carries, like a troop (unitView.ts turnTag):
-    // at full width throughout, rather than squashing to a sliver and back
-    const turn = turnTag(this.faceCur);
-    this.show(this.anim ? this.frameTag(f.time, turn, ph, tm, g.cd) : turn);
+    // at full width throughout, rather than squashing to a sliver and back. Those are drawn from
+    // the front, so a guard with its back to us does not use them.
+    const turn = away ? '' : turnTag(this.faceCur);
+    this.show(this.anim ? this.frameTag(f.time, turn, ph, tm, g.cd, away) : turn);
     const fx = turn
       ? this.faceCur < 0
         ? -1
@@ -172,7 +185,7 @@ export class GuardView {
 
   /** Which rendered frame it shows, as a troop's (unitView.ts frameTag): the turn first, then the
    *  shot it is playing, then the walk cycle, else '' for the still. */
-  private frameTag(time: number, turn: string, ph: number, tm: number, cd: number): string {
+  private frameTag(time: number, turn: string, ph: number, tm: number, cd: number, away: boolean): string {
     if (turn) return turn;
     if (this.lungeAt >= 0) {
       const el = time - this.lungeAt;
@@ -184,6 +197,7 @@ export class GuardView {
       }
     }
     if (ph < 0) {
+      if (away) return '_b0';
       // reloading, so braced over the bow rather than breathing on its post: the troops' guard
       // pose, for the same reason (unitView.ts frameTag). `_a5` has the crossbow re-spanned with
       // a fresh bolt on it (pose.py ACT), which is what it stands holding until it shoots again.
@@ -192,6 +206,7 @@ export class GuardView {
       // offset from each other so the pair does not shift its weight on the same beat
       return idleTag(time + tm * 1.1);
     }
+    if (away) return `_u${Math.min(BACK_FRAMES - 1, Math.floor(ph * BACK_FRAMES))}`;
     return `_w${Math.min(WALK_FRAMES - 1, Math.floor(ph * WALK_FRAMES))}`;
   }
 

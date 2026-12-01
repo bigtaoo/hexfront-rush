@@ -49,6 +49,15 @@ const AWAY_ON = -0.45, AWAY_OFF = 0.25;
 export function awayNext(prev: boolean, vy: number): boolean {
   return vy < AWAY_ON ? true : vy > AWAY_OFF ? false : prev;
 }
+/** Which way a step (dx, dy in the sim) goes in depth on THIS screen, -1 straight up it (away from
+ *  the camera) to +1 straight down it: the sim's y, turned over for the red side, whose camera
+ *  flips the board top to bottom (camera.ts `flip`). Reading the sim's y as it stood had a red
+ *  player's own army marching up the screen face first - backwards - and the blue army coming
+ *  down at them with its back turned (D152). Zero for a piece that did not move. */
+export function screenVy(dx: number, dy: number, flip: boolean): number {
+  const d = Math.hypot(dx, dy);
+  return d > 0 ? (flip ? -dy : dy) / d : 0;
+}
 /** Frames in the rendered topple (tools/art3d/pose.py FALL), and the share of DEATH_S they play
  *  over: the piece is down well before it has finished fading out. */
 export const FALL_FRAMES = 3, FALL_S = 0.55;

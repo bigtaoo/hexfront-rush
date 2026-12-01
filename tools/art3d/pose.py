@@ -610,21 +610,30 @@ SIG = {
     # troop whose shoulders roll into the step instead of being dragged by it: both arms wide,
     # chest out, a little spring. The sling is one curved cord with a pouch at the end - the only
     # soft thing in the army - so it is thrown wider than the fist that holds it and comes back late
-    'slinger': dict(roll=1.6, leg=1.25, arm=1.7, armR=0.7, head=0.0, lag=1.4, lean=-6,
-                    swagger=7, fling=14, bounce=0.016),
+    # D152 halved the throw of the body (roll 1.6 -> 1.0, swagger 7 -> 3.5, fling 14 -> 7): at six
+    # frames a second his trunk crossed 10% of his own height every step and he read as a man being
+    # shaken, not one strolling. The spring is in the legs and the cord; the chest only leans into it
+    'slinger': dict(roll=1.0, leg=1.25, arm=1.7, armR=0.7, head=0.0, lag=1.4, lean=-6,
+                    swagger=3.5, fling=7, bounce=0.016),
     # one arm has a door on it. He lists towards it, and that arm does not swing at all
     # gearwag was 38 with a 0.19 disc. The disc is now 0.60 across, and the same angle threw it
     # into a flat ellipse on the tipped frames - a dropped lid, not a shield. The swing is in
     # degrees, the shield is in pixels, so tripling the shield means cutting the degrees.
-    'shield': dict(roll=1.15, leg=0.85, armL=0.12, tilt=11, lag=1.3, gearwag=14),
+    # D152: roll 1.15 -> 0.75, gearwag 14 -> 9. His head crossed 10% of his height every step,
+    # the most of the nine, and 9 degrees of tip in one frame; the list (tilt) is a constant and
+    # stays, it is the swinging that read as a shaken sprite
+    'shield': dict(roll=0.75, leg=0.85, armL=0.12, tilt=11, lag=1.3, gearwag=9),
     # the bow stays flat - it stops reading as a bow otherwise - so his character had to go
     # somewhere else, and it went into his neck: he stalks, head thrust out ahead of his own
     # shoulders and jabbing forward once a step. A chicken that has been handed a bow
     # roll is nearly off, and it is the bow that turns it off: a body roll swings the x-z plane the
     # bow lives in towards edge-on, the daylight between stave and string shuts, and for a third of
     # the cycle he was carrying a plank again. He is a stalking hunter; not rocking suits him.
+    # D152: nod 8 -> 4 and gawk 16 -> 8. The jab is still there, but at 16 degrees of yaw a step
+    # the whole head swapped sides between two frames (9.4 degrees of tip per frame, the most of
+    # the nine) and on the board it was a twitch, not a peck
     'bowman': dict(roll=0.25, leg=0.95, arm=0.3, head=0.95, bounce=0.011,
-                   lean=18, nod=8, gawk=16),
+                   lean=18, nod=4, gawk=8),
     # nod was 18 and it ate him: head-down under a 42 degree camera turns the cap inside out, you
     # get the crown instead of the face, and for three of the six frames he had no face at all. The
     # peck has to go FORWARD, not DOWN - so most of it now sits in gawk (yaw, which keeps the brow
@@ -676,8 +685,12 @@ SIG = {
     # as walking, and a troop who looks like he is toppling is a bug, not a character),
     # a hip that drops on the loaded side instead of hopping (limp +0.022 -> -0.030), and a float
     # that ends in a slam (stomp 0.030 -> 0.062, and stomp is cubed, so it is nearly all slam).
-    'ogre': dict(roll=1.6, leg=0.62, arm=0.5, armR=0.06, lag=1.9, limp=-0.030, lean=-4, swagger=4,
-                 nod=22, gawk=15, fling=11, stomp=0.062, peer=30, gaze=-12),
+    # D152, round 3: roll 1.6 -> 1.1, nod 22 -> 12, stomp 0.062 -> 0.035. At the board's six frames
+    # a second the slam was a 16% hop of his whole height and the nod threw his head 8 degrees a
+    # frame: on a phone it read as the sprite shaking. Weight is still the short stride and the
+    # foot-to-foot list; it just no longer jumps out of its own outline to say so
+    'ogre': dict(roll=1.1, leg=0.62, arm=0.5, armR=0.06, lag=1.9, limp=-0.030, lean=-4, swagger=4,
+                 nod=12, gawk=15, fling=11, stomp=0.035, peer=30, gaze=-12),
     # IT IS NOT A BODY. roll 2.8 and the rest were a stone giant falling from side to side, and
     # that read was right for a giant - which is why the ogre's hard rule (roll never over 1.7,
     # or the figure reads as toppling rather than walking) was deliberately not applied here.

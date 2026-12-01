@@ -87,6 +87,9 @@ export const unitFall = (type: UnitKey, team: number): boolean =>
 export const guardAnim = (team: number): boolean => !!frames?.[`guard_${side(team)}_w0`];
 /** Whether the castle guard's atlas carries the six-frame strike (see unitGuard). */
 export const guardSix = (team: number): boolean => !!frames?.[`guard_${side(team)}_a5`];
+/** Whether that atlas carries the guard's back: it then walks up the screen with its back to us,
+ *  as a troop does (unitBack below), instead of marching up it face first (D152). */
+export const guardBack = (team: number): boolean => !!frames?.[`guard_${side(team)}_u0`];
 export const guardTex = (team: number, frame = ''): Texture =>
   (frame && frames?.[`guard_${side(team)}${frame}`]) || tex(`guard_${side(team)}`);
 

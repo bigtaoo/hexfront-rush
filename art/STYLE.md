@@ -82,6 +82,10 @@ is good-looking; this is what to look for on the eight views:
   nothing a missile flies along points into the body.
 * **Nothing extra.** Every part should be visible from the game angle in some frame. A part that
   is only seen from below or behind is a part to delete; a part inside another is a mistake.
+  "Behind" means behind in EVERY frame: since D132 a troop walking up the screen is drawn from
+  the back (`_u`, `_b0`), so its back, its backpack and the back of its head are seen. A bare
+  head is hair at the back (body.py `nape`), or a skin-coloured skull walking away reads as a
+  face walking backwards (D152).
 * **No beads.** A curve is one sweep - a chain of balls reads ribbed at 40 px.
 * **Strings, cords, shafts and ropes run in the open.** They may end in wood or a hand; their
   middles never pass through wood, cloth or a body, in any frame.

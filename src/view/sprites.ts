@@ -17,7 +17,7 @@ import { obstacleGroup } from './obstacleView';
 import type { Camera } from './camera';
 import { inView, type Frame } from './frame';
 import { type UnitLook, UnitView } from './unitView';
-import { DEATH_S, dotCtx, walkPhase } from './gait';
+import { DEATH_S, dotCtx, screenVy, walkPhase } from './gait';
 
 /** A map event waiting on its tile. On free ground it stands full size; once the local team has a
  *  card on the tile it shrinks to a badge on the card's top right corner (sprites draw above the
@@ -199,10 +199,10 @@ export class SpriteLayer {
       LOOK.bob = Math.abs(step) * 0.06 + idle;
       LOOK.step = step;
       LOOK.phase = ph;
-      // up the board is away from us: engine.ts stamps px/py at the top of every tick, so which
-      // way a piece is walking in depth is already here and the sim needs no third facing
-      const dy = u.y - u.py, dd = Math.hypot(u.x - u.px, dy);
-      LOOK.vy = dd > 0 ? dy / dd : 0;
+      // up the screen is away from us: engine.ts stamps px/py at the top of every tick, so which
+      // way a piece is walking in depth is already here and the sim needs no third facing. On
+      // the red side the board is drawn upside down, and so is depth (gait.ts screenVy)
+      LOOK.vy = screenVy(u.x - u.px, u.y - u.py, cam.flip);
       // a newborn troop is still in the air: birth.ts draws the light carrying it, and hands back
       // the age of the piece itself -- below zero while there is no piece to draw yet
       const age = unitAge(eng.tick, u.bornT, f.alpha);

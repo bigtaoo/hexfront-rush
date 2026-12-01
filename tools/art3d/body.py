@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from form import sweep  # noqa: E402
+from form import box, carve, sweep  # noqa: E402
 from mathutils import Vector  # noqa: E402
 from prim import ball, block, group, lathe, rod  # noqa: E402
 
@@ -125,6 +125,29 @@ def face(hair='hair', skin='skin', brow=True):
             ball(0.0148, 'mouth', end, scale=(1.0, 0.64, 1.0), name='grin')
         if hair:
             mop(hair)
+            nape(hair)
+
+
+def nape(mat='hair', lo=0.628, hi=0.800, front=0.046, rake=0.85, thick=0.012):
+    """Hair over the back of the skull, from under the cap down to the nape, behind the ears.
+
+    D132 gave every foot troop a back view, and on it the head was a ball of bare skin with a tuft
+    on top: the mop is a crown, and below it the lathe is the same skin the face is. At 40 px a
+    featureless skin disc above a shirt IS a face - a blank one - so a troop walking away read as
+    one walking backwards towards you (D152). This shell is the head plus `thick`, cut by a plane
+    that runs from behind the ear (y `front` at z 0.70) forward over the crown (`rake`), so from
+    the front only a rim of it shows behind the ear, and from behind it is the whole back of the
+    head. Hatted and helmeted troops call it too: under a brim the back of the head is still there.
+    """
+    with group('head'):
+        zs = [lo, 0.646, 0.676, 0.706, 0.734, 0.762, 0.782, hi]
+        prof = [(on_curve(FACE, z) + (thick - 0.006 if z == lo else thick), z) for z in zs]
+        ob = lathe(prof, mat, name='nape')
+        n = Vector((0.0, 1.0, rake)).normalized()
+        p0 = Vector((0.0, front, 0.70))
+        cut = box((0.8, 0.8, 0.8), mat, tuple(p0 - n * 0.4), (1, 0, 0), (0, -rake, 1), bevel=0.0,
+                  name='nape_cut')
+        carve(ob, cut)
 
 
 def mop(mat='hair'):
