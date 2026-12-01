@@ -46,7 +46,7 @@ export default {
   how2: 'Tap a card to build it: a gold mine, watchtower, barracks or a mystery roll. Each building claims the ground around it.',
   how3: 'Drag the map, scroll or use the arrow keys to look around. The magnifier (or Space, or a pinch) shows the whole map; tap the map to zoom back in there. Arrows on the screen edge point at what is off screen.',
   how4: 'Your castle mints gold and a guard roams in front of it, claiming the tiles it walks. Barracks train a troop every few seconds; troops march on the enemy castle by themselves, capturing tiles on the way.',
-  how5: 'Chests and camps stand on the map for all to see: whoever flips the card under one first takes it. There is no clock: destroy the rival castle to win. A lucky flip (a mine, a rare barracks, a mystery that gives a squad or even a barracks) can turn any match around.',
+  how5: 'Chests and camps stand on the map for all to see: whoever flips the card under one first takes it. Destroy the rival castle to win; if the map\'s clock runs out first, the side holding more tiles wins, and a tie counts as a win. A lucky flip (a mine, a rare barracks, a mystery that gives a squad or even a barracks) can turn any match around.',
   tip_build: 'Tap a card to build it',
   tip_barracks: 'Barracks keep training troops that attack on their own',
   tip_win: 'Destroy the rival castle to win!',

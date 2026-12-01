@@ -46,7 +46,7 @@ export default {
   how2: 'Tippe auf eine Karte, um sie zu bauen: eine Goldmine, einen Wachturm, eine Kaserne oder einen Mysterium-Wurf. Jedes Gebäude beansprucht das Land um sich herum.',
   how3: 'Zieh das Spielfeld, scrolle oder nutze die Pfeiltasten, um dich umzusehen. Die Lupe (oder Leertaste, oder Zwei-Finger-Zoom) zeigt das ganze Spielfeld; tippe auf das Spielfeld, um dort wieder heranzuzoomen. Pfeile am Bildschirmrand zeigen auf das, was außerhalb liegt.',
   how4: 'Deine Burg prägt Gold, und eine Wache streift vor ihr umher und beansprucht die Felder, die sie betritt. Kasernen bilden alle paar Sekunden einen Soldaten aus; die Truppen marschieren von selbst zur gegnerischen Burg und erobern unterwegs Felder.',
-  how5: 'Truhen und Lager stehen gut sichtbar auf dem Spielfeld: Wer zuerst die Karte darunter aufdeckt, bekommt sie. Es gibt keine Uhr: Zerstöre die gegnerische Burg, um zu gewinnen. Ein Glückstreffer (eine Mine, eine seltene Kaserne, ein Mysterium mit einem Trupp oder sogar einer Kaserne) kann jedes Match drehen.',
+  how5: 'Truhen und Lager stehen gut sichtbar auf dem Spielfeld: Wer zuerst die Karte darunter aufdeckt, bekommt sie. Zerstöre die gegnerische Burg, um zu gewinnen; läuft vorher die Uhr der Karte ab, gewinnt die Seite mit mehr Feldern, und Gleichstand zählt als Sieg. Ein Glückstreffer (eine Mine, eine seltene Kaserne, ein Mysterium mit einem Trupp oder sogar einer Kaserne) kann jedes Match drehen.',
   tip_build: 'Tippe auf eine Karte, um sie zu bauen',
   tip_barracks: 'Kasernen bilden laufend Truppen aus, die von selbst angreifen',
   tip_win: 'Zerstöre die gegnerische Burg, um zu gewinnen!',

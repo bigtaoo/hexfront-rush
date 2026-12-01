@@ -46,7 +46,7 @@ export default {
   how2: 'Toque numa carta para construí-la: uma mina de ouro, torre de vigia, quartel ou um sorteio de mistério. Cada construção toma o terreno ao redor.',
   how3: 'Arraste o mapa, role ou use as setas do teclado para olhar em volta. A lupa (ou Espaço, ou um movimento de pinça) mostra o mapa inteiro; toque no mapa para voltar a ampliar ali. Setas na borda da tela apontam para o que está fora dela.',
   how4: 'Seu castelo cunha ouro e um guarda ronda à frente dele, tomando as casas por onde passa. Quartéis treinam uma tropa a cada poucos segundos; as tropas marcham sozinhas até o castelo inimigo, capturando casas pelo caminho.',
-  how5: 'Baús e acampamentos ficam no mapa à vista de todos: quem virar primeiro a carta embaixo deles leva. Não há relógio: destrua o castelo rival para vencer. Uma virada de sorte (uma mina, um quartel raro, um mistério que dá um esquadrão ou até um quartel) pode mudar qualquer partida.',
+  how5: 'Baús e acampamentos ficam no mapa à vista de todos: quem virar primeiro a carta embaixo deles leva. Destrua o castelo rival para vencer; se o tempo do mapa acabar antes, vence o lado com mais casas, e empate conta como vitória. Uma virada de sorte (uma mina, um quartel raro, um mistério que dá um esquadrão ou até um quartel) pode mudar qualquer partida.',
   tip_build: 'Toque numa carta para construir',
   tip_barracks: 'Quartéis treinam tropas sem parar, que atacam sozinhas',
   tip_win: 'Destrua o castelo rival para vencer!',
