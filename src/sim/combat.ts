@@ -15,7 +15,6 @@ export function spawnUnit(e: Engine, team: number, type: UnitKey, x: number, y: 
     kind: 'unit', type, team, id: e.nextId++, x, y, px: x, py: y, hp: def.hp, maxhp: def.hp,
     cd: Math.trunc(def.rate / 2), alive: 1, tgt: 0, retT: 0, step: -1, tile: t ? t.i : -1, bar: barId,
     hitT: -1000, lungeT: -1000, face: team === TEAM_BLUE ? 1 : -1, lane: e.rng.unit.int(1000), bornT: e.tick,
-    hold: barId ? 1 : 0, // a barracks troop waits for the wave; a mystery's sets off at once
   };
   e.units.push(u);
   e.ents.set(u.id, u);

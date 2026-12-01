@@ -52,8 +52,6 @@ export interface Unit {
   face: number;
   lane: number;
   bornT: number;
-  /** 1 while it waits where it was trained for the next wave (it still fights what comes near). */
-  hold: number;
 }
 
 export interface Building {
@@ -132,7 +130,7 @@ export interface MatchResult {
 export type BurstKind = 'guard' | 'unit' | 'rubble' | 'gold' | 'claim';
 
 export type SimEventType =
-  | 'count' | 'fight' | 'wave' | 'siege' | 'end' | 'quest' | 'income' | 'mapEvent'
+  | 'count' | 'fight' | 'siege' | 'end' | 'quest' | 'income' | 'mapEvent'
   | 'needGold' | 'mysteryNothing' | 'mysteryWin' | 'burst' | 'barracks' | 'built' | 'spawn' | 'dmg'
   | 'guardDown' | 'guardBack' | 'unitDown' | 'bldDown' | 'shoot' | 'melee' | 'ring' | 'hit';
 

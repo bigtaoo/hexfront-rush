@@ -3,11 +3,16 @@
 
 import { describe, expect, it } from 'vitest';
 import { Engine } from '../sim/engine';
+import { TICK_RATE } from '../sim/fixed';
 import { OFFER_LIST, PHASE_PLAY, TEAM_BLUE } from '../sim/rules';
+import { fmtTime } from './campaignUi';
 import type { Game } from './game';
-import { HINT_MINE, HINT_MYSTERY, HINT_WAVE, Hints } from './hints';
+import { HINT_MINE, HINT_MYSTERY, HINT_TIME, Hints } from './hints';
 import en from './lang/en';
 import { freshSave, type Save } from './save';
+
+/** The time limit's hint as an English player reads it. */
+const timeHint = (e: Engine): string => en.hint_time.replace('{t}', fmtTime(Math.round(e.limitAt / TICK_RATE)));
 
 function playing(): Engine {
   const e = new Engine({ seed: 7, aiBlue: false, aiRed: false });
@@ -50,16 +55,16 @@ describe('which hint is due', () => {
     expect(g.renderer.hint).toBe(en.hint_mine);
   });
 
-  it('skips the mine once one stands, and the waves wait for a barracks', () => {
+  it('skips the mine once one stands, and the time limit waits for the match to get going', () => {
     const e = playing();
     e.team[TEAM_BLUE]!.built.mine = 1;
     const g = fake(e, { ...freshSave(), hints: HINT_MYSTERY });
     const h = new Hints();
     h.update(g, 1 / 60);
     expect(g.renderer.hint).toBeNull();
-    e.team[TEAM_BLUE]!.built.barracks = 1;
+    e.playT = 15 * TICK_RATE;
     h.update(g, 1 / 60);
-    expect(g.renderer.hint).toBe(en.hint_wave);
+    expect(g.renderer.hint).toBe(timeHint(e));
   });
 
   it('says nothing outside a solo match that is running', () => {
@@ -113,19 +118,19 @@ describe('a hint is said once', () => {
     const e = playing();
     const g = fake(e, { ...freshSave(), hints: HINT_MYSTERY });
     const h = new Hints();
-    e.team[TEAM_BLUE]!.built.barracks = 1;
+    e.playT = 15 * TICK_RATE;
     run(h, g, 7);
     expect(g.save.hints & HINT_MINE).toBe(HINT_MINE);
     expect(g.renderer.hint).toBeNull();
     run(h, g, 2);
     expect(g.renderer.hint).toBeNull();
     run(h, g, 2);
-    expect(g.renderer.hint).toBe(en.hint_wave);
+    expect(g.renderer.hint).toBe(timeHint(e));
     run(h, g, 7);
-    expect(g.save.hints & HINT_WAVE).toBe(HINT_WAVE);
+    expect(g.save.hints & HINT_TIME).toBe(HINT_TIME);
     // both are in the save now: a fresh match says neither again
     const again = fake(playing(), g.save);
-    again.eng.team[TEAM_BLUE]!.built.barracks = 1;
+    again.eng.playT = 15 * TICK_RATE;
     run(new Hints(), again, 4);
     expect(again.renderer.hint).toBeNull();
   });

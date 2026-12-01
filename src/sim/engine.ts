@@ -27,7 +27,7 @@ import { baseTile, generateMap, type ThemeKey, type Tile } from './map';
 import { Prng, streamSeed } from './prng';
 import { makeConfig, type ConfigInput, type SideSetup } from './setup';
 import {
-  BLD_RADIUS, BUILD, ENGINE_VERSION, enemyOf, GUARD, INTRO_TICKS, MAX_PLAY_TICKS, SIEGE, siegeLevel, WAVE_TICKS,
+  BLD_RADIUS, BUILD, ENGINE_VERSION, enemyOf, GUARD, INTRO_TICKS, SIEGE, siegeLevel,
   PHASE_END, PHASE_INTRO, PHASE_PLAY, TEAM_BLUE, TEAM_NONE, TEAM_RED, TEAMS, UNITS, UNITS_BY_RARITY,
   type BuildingType, type UnitKey,
 } from './rules';
@@ -102,11 +102,14 @@ export class Engine {
 
   /** Ticks of play before the siege (config.siege). */
   readonly siegeAt: number;
+  /** Ticks of play the match may last (config.limit): then the tiles decide. */
+  readonly limitAt: number;
 
   /** config: the seed, which teams the built-in AI drives, and each side's setup (setup.ts). */
   constructor(config: ConfigInput) {
     this.config = makeConfig(config);
     this.siegeAt = ticks(this.config.siege);
+    this.limitAt = ticks(this.config.limit);
     const seed = this.config.seed;
     const m = generateMap(seed);
     this.tiles = m.tiles;
@@ -362,10 +365,6 @@ export class Engine {
       }
     } else if (this.phase === PHASE_PLAY) {
       this.playT++;
-      if (this.playT % WAVE_TICKS === 0) {
-        for (const u of this.units) u.hold = 0;
-        this.emit('wave');
-      }
       if (this.playT >= this.siegeAt && (this.playT - this.siegeAt) % SIEGE.every === 0) this.emit('siege', { n: this.siegeLevel() });
       updateEconomy(this);
       if (this.config.aiRed) aiUpdate(this, TEAM_RED);
@@ -376,8 +375,8 @@ export class Engine {
       updateProjectiles(this);
       this.countTiles();
       updateQuests(this);
-      // a safety valve only, far past any real match: a stalemate goes to the tiles
-      if (this.phase === PHASE_PLAY && this.playT >= MAX_PLAY_TICKS) {
+      // time is up: the side holding more tiles wins, an even split is a draw
+      if (this.phase === PHASE_PLAY && this.playT >= this.limitAt) {
         const a = this.team[TEAM_BLUE].tiles, b = this.team[TEAM_RED].tiles;
         this.endMatch(a > b ? TEAM_BLUE : b > a ? TEAM_RED : TEAM_NONE, 'time');
       }

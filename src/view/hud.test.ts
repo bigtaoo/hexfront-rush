@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Container, type Application } from 'pixi.js';
+import { Container, type Application, type Text } from 'pixi.js';
 import { Engine } from '../sim/engine';
 import { TEAM_BLUE } from '../sim/rules';
 import { installCanvas } from '../test/canvasFakes';
@@ -63,18 +63,24 @@ describe('hud layout', () => {
     r.destroy();
   });
 
-  // D79: the match has no time limit, so the time played decides nothing and the seconds to the
-  // next wave decide everything. The clock was the biggest thing on the screen and the countdown
-  // was small grey text beside it. If that ever swaps back, this fails.
-  it('says the next wave louder than the time played, and never on top of it', () => {
+  // D79, D148: one thing is loud on the plaque. It was the seconds to the next wave while the time
+  // played sat small beside it; now each map has a time limit and the time left is that thing, its
+  // label quiet in front of it. If that ever swaps back, this fails.
+  it('says the time left louder than its label, and never on top of it', () => {
     const r = new Renderer(app as unknown as Application);
     for (const [w, h] of SIZES) {
       hudOn(r, w, h);
       const hud = (r as unknown as { hud: { texts: Map<string, Container>; nums: Map<string, Container> } }).hud;
-      const wave = hud.texts.get('wave')!.getBounds(), clock = hud.nums.get('clock')!.getBounds();
-      const where = `${w}x${h} wave ${wave.height.toFixed(1)} clock ${clock.height.toFixed(1)}`;
-      expect(wave.height, where).toBeGreaterThan(clock.height);
-      expect(clock.x + clock.width, `${w}x${h} clock ends ${(clock.x + clock.width).toFixed(0)}, wave starts ${wave.x.toFixed(0)}`).toBeLessThanOrEqual(wave.x + 0.5);
+      const num = hud.nums.get('clock')!, txt = hud.texts.get('tleft') as Text;
+      // the test canvas has neither the glyph sheet nor real fonts: compare the sizes they were set to
+      const ch = (num as unknown as { kH: number }).kH, fs = Number(txt.style.fontSize);
+      expect(num.visible).toBe(true);
+      // a thumbnail-sized preview has no room for the label: the time alone, then
+      if (!txt.visible) continue;
+      const lb = txt.getBounds(), clock = num.getBounds();
+      const where = `${w}x${h} label ${fs.toFixed(1)} clock ${ch.toFixed(1)}`;
+      expect(ch, where).toBeGreaterThan(fs * 1.5);
+      expect(lb.x + lb.width, `${w}x${h} label ends ${(lb.x + lb.width).toFixed(0)}, clock starts ${clock.x.toFixed(0)}`).toBeLessThanOrEqual(clock.x + 0.5);
     }
     r.destroy();
   });

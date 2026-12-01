@@ -42,9 +42,6 @@ export function handleEvents(g: Game, eng: Engine, fx: Fx): void {
         });
         S.play('go');
         break;
-      case 'wave':
-        S.play('go', 0.3);
-        break;
       case 'siege':
         R.banner(T(e.n === 1 ? 'siege' : 'siegeMore', { n: (e.n ?? 1) * SIEGE.dmgStep }), { size: 40, life: 2.2, color: '#fca5a5', y: 0.3 });
         S.play('beep');

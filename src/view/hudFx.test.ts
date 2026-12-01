@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { Container, type Application } from 'pixi.js';
 import { Engine } from '../sim/engine';
 import { TICK_RATE } from '../sim/fixed';
-import { TEAM_BLUE, WAVE_TICKS } from '../sim/rules';
+import { TEAM_BLUE } from '../sim/rules';
 import { installCanvas } from '../test/canvasFakes';
-import { badgeR, BAR_RIM, beat, FLASH_S, glide, PLAQUE_BEZEL, POP_S, popScale, SPARK_CAP, Sparks, topLayout, TUG_MAX, waveClock, waveFlash } from './hudFx';
+import { badgeR, BAR_RIM, beat, clockText, FLASH_S, glide, HOT_SECONDS, LAST_S, lastFlash, PLAQUE_BEZEL, POP_S, popScale, SPARK_CAP, Sparks, timeClock, topLayout, TUG_MAX } from './hudFx';
 import { Renderer } from './renderer';
 
 // The top bar's layout and motion (D144), headless: where its parts sit on every screen the game is
@@ -54,34 +54,40 @@ describe('top bar layout', () => {
   });
 });
 
-describe('the wave clock', () => {
-  const S = TICK_RATE;
-  it('counts down from the full wave to 1, and a wave goes out on the tick the sim sends it', () => {
-    expect(waveClock(0, WAVE_TICKS).n).toBe(WAVE_TICKS / S);
-    expect(waveClock(0, WAVE_TICKS).sinceWave).toBe(Infinity);
-    expect(waveClock(WAVE_TICKS - 1, WAVE_TICKS).n).toBe(1);
-    const at = waveClock(WAVE_TICKS, WAVE_TICKS);
-    expect(at.n).toBe(WAVE_TICKS / S);
-    expect(at.sinceWave).toBe(0);
+describe('the match clock', () => {
+  const S = TICK_RATE, L = 8 * 60 * S;
+  it('counts the time left down from the limit to 0:00, which it reads only when time is up', () => {
+    expect(timeClock(0, L).s).toBe(480);
+    expect(clockText(timeClock(0, L).s)).toBe('8:00');
+    expect(clockText(timeClock(1, L).s)).toBe('8:00');
+    expect(clockText(timeClock(S, L).s)).toBe('7:59');
+    expect(timeClock(L - 1, L).s).toBe(1);
+    expect(timeClock(L, L).s).toBe(0);
+    expect(timeClock(L + 99, L).left).toBe(0);
+    expect(clockText(65)).toBe('1:05');
     // between two ticks (the renderer's alpha) it moves on smoothly
-    expect(waveClock(WAVE_TICKS + S / 2, WAVE_TICKS).sinceWave).toBeCloseTo(0.5, 9);
+    expect(timeClock(S / 2, L).since).toBeCloseTo(0.5, 9);
   });
 
-  it('strikes once at the start of each of the last three seconds, and only then', () => {
-    expect(beat(waveClock(WAVE_TICKS - 4 * S, WAVE_TICKS))).toBe(0);
-    for (const n of [3, 2, 1]) {
-      expect(beat(waveClock(WAVE_TICKS - n * S, WAVE_TICKS)), `${n}`).toBeCloseTo(1, 6);
+  it('strikes once at the start of each of the last ten seconds, and only then', () => {
+    expect(beat(timeClock(L - (HOT_SECONDS + 1) * S, L))).toBe(0);
+    for (let n = HOT_SECONDS; n >= 1; n--) {
+      expect(beat(timeClock(L - n * S, L)), `${n}`).toBeCloseTo(1, 6);
       // gone well before the next one
-      expect(beat(waveClock(WAVE_TICKS - n * S + S * 0.6, WAVE_TICKS)), `${n}`).toBeLessThan(0.01);
+      expect(beat(timeClock(L - n * S + S * 0.6, L)), `${n}`).toBeLessThan(0.01);
     }
+    // not at 0:00
+    expect(beat(timeClock(L, L))).toBe(0);
   });
 
-  it('lights once when a wave goes out and is dark again inside FLASH_S', () => {
-    expect(waveFlash(waveClock(WAVE_TICKS, WAVE_TICKS))).toBe(1);
-    expect(waveFlash(waveClock(WAVE_TICKS + FLASH_S * S * 0.5, WAVE_TICKS))).toBeCloseTo(0.25, 6);
-    expect(waveFlash(waveClock(WAVE_TICKS + FLASH_S * S, WAVE_TICKS))).toBe(0);
-    // the match does not open with a wave
-    expect(waveFlash(waveClock(0, WAVE_TICKS))).toBe(0);
+  it('lights once as the last minute begins and is dark again inside FLASH_S', () => {
+    const at = L - LAST_S * S;
+    expect(lastFlash(timeClock(at - 1, L))).toBe(0);
+    expect(lastFlash(timeClock(at, L))).toBe(1);
+    expect(lastFlash(timeClock(at + FLASH_S * S * 0.5, L))).toBeCloseTo(0.25, 6);
+    expect(lastFlash(timeClock(at + FLASH_S * S + 1, L))).toBe(0);
+    // a match a minute long or less does not open with the flash
+    expect(lastFlash(timeClock(0, LAST_S * S))).toBe(0);
   });
 });
 

@@ -1,37 +1,37 @@
-// The match's top bar (D144): the two army badges, the countdown plaque and the tug bar of tiles
-// held, laid out by hudFx.ts topLayout and moved by its time functions.
+// The match's top bar (D144, the clock D148): the two army badges, the plaque with the time left
+// and the tug bar of tiles held, laid out by hudFx.ts topLayout and moved by its time functions.
 //
 // WHAT THE REFERENCE DOES AND WHAT WAS TAKEN (D:/new/ref, every match screenshot): one loud thing,
 // the clock, in a dark slot with a lighter frame; a thick tug bar whose two ends carry big white
 // outlined numbers; the two colours lit toward the place they meet, and that place drawn as a
-// slanted streak of light. Taken in our own material: the plaque is the gold pill's raised wooden
-// frame round a dark slot (the bottom bar's loud thing wears the same), the tug bar is a groove cut
-// into the rail with cel-shaded fills (a lit band, a shaded band: the art's sticker style, not
-// smooth gradients), and the badges are wooden tokens with a team-coloured disc shaded like a
-// glossy toy. The streak is a thin line with a soft halo, not a lightning bolt: the player has
+// slanted streak of light; every part smooth, glossy on top and inside a thick dark outline. Taken
+// as it is since D148 (the first cut was cel-shaded wood, and the player found it ugly): the plaque
+// is the gold pill's polished frame round a dark sunk slot (the bottom bar's loud thing wears the
+// same), the tug bar's two fills are smooth gradients under a gloss, and the badges are glossy team
+// discs in the same polished ring (viewConst.ts CHROME). The streak is a thin line with a soft halo, not a lightning bolt: the player has
 // twice turned thick glowing rings down (D142), so every effect here is thin, short and small.
 //
 // MOTION, ALL OF IT RESTRAINED AND ALL OF IT IN TIME RATHER THAN FRAMES (hudFx.ts):
-// - a badge pops when its army grows (a wave) and dips a little when it shrinks;
+// - a badge pops when its army grows and dips a little when it shrinks;
 // - a tile count pops when it goes up; the split glides to its new place and throws a few sparks
 //   toward the side giving ground while it moves;
-// - the last three seconds before a wave strike once a second: the number and the plaque's rim;
-// - the moment a wave goes out the plaque lights and a sheen runs along the bar.
+// - the clock goes gold for the last minute, and the moment that begins the plaque lights and a
+//   sheen runs along the bar;
+// - the last ten seconds strike once a second, in red: the number and the plaque's rim.
 // The battery saver (fx.ts fxMul 0.35, the lowest tier) keeps the beat and the flash, which say something, and
 // drops the sparks, the halo and the sheen, which only decorate.
 
 import { Container, type Text } from 'pixi.js';
 import { T } from '../app/i18n';
-import { TICK_RATE } from '../sim/fixed';
-import { enemyOf, PHASE_PLAY, siegePct, unitCap, WAVE_TICKS } from '../sim/rules';
+import { enemyOf, PHASE_PLAY, siegePct, unitCap } from '../sim/rules';
 import type { Engine } from '../sim/engine';
 import type { Num } from './digits';
 import { snapPx } from './digits';
 import { fxMul } from './fx';
 import type { Frame } from './frame';
-import { beat, BAR_RIM, FLASH_S, glide, PLAQUE_BEZEL, popScale, Sparks, topLayout, waveClock, waveFlash, type TopLayout } from './hudFx';
-import { fitWidth, liveGraphics, type LabelOpts, type Pen } from './pen';
-import { COL, teamCol, teamDark, teamLight, UI, WOOD } from './viewConst';
+import { beat, BAR_RIM, clockText, FLASH_S, glide, lastFlash, LAST_S, PLAQUE_BEZEL, popScale, Sparks, timeClock, topLayout, type TopLayout } from './hudFx';
+import { fitWidth, grad, liveGraphics, type LabelOpts, type Paint, type Pen } from './pen';
+import { CHROME, COL, teamCol, teamDark, teamLight, UI } from './viewConst';
 
 /** The HUD's named text and number slots (hud.ts), which this bar draws its words and numbers in. */
 export interface Slots {
@@ -50,19 +50,21 @@ const HALO = 'rgba(255,236,170,';
 const POP_UP = 0.12, POP_DOWN = -0.05;
 /** A tile count's pop. */
 const POP_TILES = 0.22;
+/** The plaque's label is left out below this font size, px. */
+const LABEL_MIN = 7;
+/** The clock turns red for its last seconds (and strikes on each, hudFx.ts beat). */
+const HOT_COL_S = 10;
 
-/** A badge drawn at the origin: a wooden token round a team-coloured disc, lit from above. */
+/** A side's fill, top to bottom: light, its own colour, dark. */
+const teamGrad = (team: number) => grad([[0, teamLight(team)], [0.42, teamCol(team)], [1, teamDark(team)]]);
+
+/** A badge drawn at the origin: a polished ring round a glossy team-coloured disc, lit from above. */
 function badge(p: Pen, r: number, team: number): void {
-  p.circle(0, 2.5, r + RING, 'rgba(22,12,4,0.5)');
-  p.circle(0, 0, r + RING, WOOD.face, WOOD.rim, 1.5);
-  // the ring's lit top
-  p.arc(0, 0, r + RING * 0.5, Math.PI * 1.15, Math.PI * 1.85, WOOD.hi, 1.3);
-  // the disc: its dark shade, the lit face set a little high so the shade shows as a crescent below
-  p.circle(0, 0, r, teamDark(team), 'rgba(0,0,0,0.45)', 1.2);
-  p.circle(0, -r * 0.1, r * 0.88, teamCol(team));
-  // a soft lighter dome and a small hard gloss, like the page's chips
-  p.circle(0, -r * 0.28, r * 0.6, 'rgba(255,255,255,0.10)');
-  p.ellipse(-r * 0.22, -r * 0.52, r * 0.36, r * 0.17, 'rgba(255,255,255,0.42)');
+  p.circle(0, 2.5, r + RING, 'rgba(10,5,2,0.55)');
+  p.circle(0, 0, r + RING, grad(CHROME.frame), CHROME.line, 2);
+  p.circle(0, 0, r, teamGrad(team), CHROME.line, 1.5);
+  // a gloss over the disc's top, like the page's chips
+  p.ellipse(0, -r * 0.48, r * 0.66, r * 0.36, grad(CHROME.gloss));
 }
 
 /** One side's pops: what it showed last and how long ago it last changed. */
@@ -162,24 +164,25 @@ export class TopBar {
     if (Tme.units >= cap) o.circle(L.la, L.by, (L.r + RING + 2) * ka, null, CAP_COL, 2);
     if (Tfoe.units >= cap) o.circle(L.ra, L.by, (L.r + RING + 2) * kb, null, CAP_COL, 2);
 
-    // ---- the plaque: the time played, quiet, then the countdown, loud
+    // ---- the plaque: what it is, quiet, then the time left, loud
     const playing = eng.phase === PHASE_PLAY && eng.elapsed() > 0;
-    const c = waveClock(playing ? eng.elapsed() - 1 + f.alpha : eng.elapsed(), WAVE_TICKS);
-    const hit = beat(c), fl = waveFlash(c);
+    const c = timeClock(playing ? eng.elapsed() - 1 + f.alpha : eng.elapsed(), eng.limitAt);
+    const hit = beat(c), fl = lastFlash(c);
     const P = L.plaque, ph = P.h, py = P.y, my = py + ph / 2;
-    const tPlayed = Math.floor(eng.elapsed() / TICK_RATE);
-    const ck = s.num('clock', `${Math.floor(tPlayed / 60)}:${String(tPlayed % 60).padStart(2, '0')}`, 0, my, { size: ph * 0.5, color: UI.dim, weight: 800, align: 'left' });
     const padX = ph * 0.45, gap = ph * 0.34;
-    const hot = hit > 0;
-    const wv = s.text('wave', T('waveIn', { n: c.n }), 0, my, { size: ph * 0.88, color: hot ? COL.coin : UI.cream, weight: 900 });
-    fitWidth(wv, P.w - 2 * padX - ck.width - 2 * gap - 1);
-    const fit = wv.scale.x;
-    const pw = Math.min(P.w, 2 * padX + ck.width + 2 * gap + 1 + wv.width);
+    const col = c.s <= HOT_COL_S ? COL.hurt : c.left <= LAST_S ? COL.coin : UI.cream;
+    const ck = s.num('clock', clockText(c.s), 0, my, { size: ph * 0.88, color: col, weight: 900 });
+    // the label only where it can be read: on a portal's thumbnail-sized preview the time stands alone
+    const withLb = ph * 0.48 >= LABEL_MIN;
+    const lb = s.text('tleft', T('timeLeft'), 0, my, { size: ph * 0.48, color: UI.dim, weight: 800, align: 'left' }, withLb);
+    if (withLb) fitWidth(lb, Math.max(1, P.w - 2 * padX - ck.width - 2 * gap - 1));
+    const lw = withLb ? lb.width + 2 * gap + 1 : 0;
+    const pw = Math.min(P.w, 2 * padX + lw + ck.width);
     const px = cx - pw / 2;
-    ck.position.set(snapPx(px + padX), snapPx(my));
-    const divX = px + padX + ck.width + gap;
-    wv.position.set(divX + 1 + gap + wv.width / 2, my);
-    wv.scale.set(fit * (1 + 0.1 * hit));
+    lb.position.set(px + padX, my);
+    const divX = withLb ? px + padX + lb.width + gap : -1;
+    ck.position.set(snapPx(px + padX + lw + ck.width / 2), snapPx(my));
+    ck.scale.set(1 + 0.12 * hit);
     this.plaque(px, py, pw, ph, divX, hit, fl, amb);
     // the siege surcharge, when there is one, beside the plaque
     const siege = eng.siegeLevel();
@@ -192,7 +195,7 @@ export class TopBar {
     this.k = glide(this.k, target, dt, 7);
     const push = dt > 0 ? (this.k - k0) / dt : 0;
     const B = L.bar;
-    this.bar(me, foe, push, fl, c.sinceWave / FLASH_S, amb, dt, mul);
+    this.bar(me, foe, push, fl, c.sinceLast / FLASH_S, amb, dt, mul);
     this.tiles[0]!.see(a, POP_TILES, 0);
     this.tiles[1]!.see(b, POP_TILES, 0);
     const ta = this.tiles[0]!.tick(dt), tb = this.tiles[1]!.tick(dt);
@@ -201,63 +204,59 @@ export class TopBar {
     s.num('tugB', String(b), B.x + B.w - B.h * 0.5, ty, { size: tfs, color: '#fff', weight: 900, align: 'right' }).scale.set(tb);
   }
 
-  /** The plaque round the countdown: the gold pill's raised wooden frame round a dark slot, a thin
-   *  rule between the clock and the countdown; it strikes on the hot seconds and lights on a wave. */
+  /** The plaque round the clock: the gold pill's polished frame round a dark sunk slot, a thin rule
+   *  between the label and the time; it strikes on the hot seconds and lights as the last minute
+   *  begins. */
   private plaque(x: number, y: number, w: number, h: number, divX: number, hit: number, fl: number, amb: number): void {
     const p = this.frame.p.clear(), B = PLAQUE_BEZEL, R = h * 0.3;
-    p.rrect(x - B, y - B + 2, w + 2 * B, h + 2 * B, R + B, 'rgba(22,12,4,0.5)');
-    p.rrect(x - B, y - B, w + 2 * B, h + 2 * B, R + B, WOOD.face, WOOD.rim, 1.2);
-    p.rrect(x - B + 1, y - B + 0.6, w + 2 * B - 2, h * 0.5, R, WOOD.hi);
-    p.rrect(x, y, w, h, R, UI.slot);
-    // the slot's inner shadow under its top edge, and the light caught on its lower lip
-    p.rrect(x + 1.5, y + 1, w - 3, h * 0.3, R * 0.8, 'rgba(0,0,0,0.3)');
-    p.rect(x + R, y + h - 1.5, w - 2 * R, 1, 'rgba(243,214,164,0.14)');
-    p.rect(divX, y + h * 0.24, 1, h * 0.52, 'rgba(243,214,164,0.24)');
-    // the beat: a warm wash in the slot and the frame's rim lit, for a third of a second
+    p.rrect(x - B, y - B + 2, w + 2 * B, h + 2 * B, R + B, 'rgba(10,5,2,0.55)');
+    p.rrect(x - B, y - B, w + 2 * B, h + 2 * B, R + B, grad(CHROME.frame), CHROME.line, 1.5);
+    p.rrect(x, y, w, h, R, grad(CHROME.slot), CHROME.line, 1);
+    // the light caught on the slot's lower lip
+    p.rect(x + R, y + h - 1.5, w - 2 * R, 1, 'rgba(243,214,164,0.18)');
+    if (divX >= 0) p.rect(divX, y + h * 0.24, 1, h * 0.52, 'rgba(243,214,164,0.24)');
+    // the beat: a red wash in the slot and the frame's rim lit, for a third of a second
     if (hit > 0.01) {
-      p.rrect(x, y, w, h, R, `rgba(253,224,71,${(0.16 * hit).toFixed(3)})`);
-      p.rrect(x - B, y - B, w + 2 * B, h + 2 * B, R + B, null, `rgba(253,224,71,${(0.9 * hit).toFixed(3)})`, 1.4);
+      p.rrect(x, y, w, h, R, `rgba(248,113,113,${(0.18 * hit).toFixed(3)})`);
+      p.rrect(x - B, y - B, w + 2 * B, h + 2 * B, R + B, null, `rgba(252,165,165,${(0.9 * hit).toFixed(3)})`, 1.4);
     }
-    // a wave going out: the slot lights up and fades
+    // the last minute beginning: the slot lights up and fades
     if (fl > 0.01) {
       p.rrect(x, y, w, h, R, `rgba(255,244,210,${(0.3 * fl).toFixed(3)})`);
       if (amb > 0) p.rrect(x - B - 1.5, y - B - 1.5, w + 2 * B + 3, h + 2 * B + 3, R + B + 1.5, null, `rgba(255,236,170,${(0.55 * fl).toFixed(3)})`, 1.5);
     }
   }
 
-  /** The tug bar: its groove, the two cel-shaded fills meeting at a slanted streak, the sparks the
-   *  streak throws while it moves, the sheen of a wave going out. `sweep`: 0..1 across the sheen. */
+  /** The tug bar: its groove, the two glossy fills meeting at a slanted streak, the sparks the
+   *  streak throws while it moves, the sheen as the last minute begins. `sweep`: 0..1 across the sheen. */
   private bar(me: number, foe: number, push: number, fl: number, sweep: number, amb: number, dt: number, mul: number): void {
     const { x, y, w, h } = this.L!.bar;
     const p = this.fill.p.clear(), o = this.over.p;
     const sx = x + w * this.k, sl = h * 0.32;
     /** The split's x at height yy: it leans, top to the right. */
     const at = (yy: number) => sx + sl * (1 - (2 * (yy - y)) / h);
-    const band = (x0: number, x1: number, col: string) => p.poly([x0 + at(y) - sx, y, x1 + at(y) - sx, y, x1 + at(y + h) - sx, y + h, x0 + at(y + h) - sx, y + h], col);
-    p.rect(x, y, w, h, teamCol(foe));
-    p.poly([x, y, at(y), y, at(y + h), y + h, x, y + h], teamCol(me));
-    // each colour lit toward where they meet, in three soft steps each side
-    for (let i = 1; i <= 3; i++) {
-      const d = h * 1.1 * i;
-      band(sx - d, sx, hexA(teamLight(me), 0.13));
-      band(sx, sx + d, hexA(teamLight(foe), 0.13));
-    }
-    // the cel shading over both: a lit band high, a shaded one low, the groove's shadow on top
-    p.rect(x, y + h * 0.12, w, h * 0.26, 'rgba(255,255,255,0.24)');
-    p.rect(x, y + h * 0.66, w, h * 0.34, 'rgba(0,0,0,0.16)');
-    p.rect(x, y, w, Math.max(1.5, h * 0.12), 'rgba(0,0,0,0.3)');
+    const band = (x0: number, x1: number, col: Paint) => p.poly([x0 + at(y) - sx, y, x1 + at(y) - sx, y, x1 + at(y + h) - sx, y + h, x0 + at(y + h) - sx, y + h], col);
+    p.rect(x, y, w, h, teamGrad(foe));
+    p.poly([x, y, at(y), y, at(y + h), y + h, x, y + h], teamGrad(me));
+    // each colour lit toward where they meet, smoothly
+    const d = h * 3.2;
+    band(sx - d, sx, grad([[0, hexA(teamLight(me), 0)], [1, hexA(teamLight(me), 0.45)]], 'h'));
+    band(sx, sx + d, grad([[0, hexA(teamLight(foe), 0.45)], [1, hexA(teamLight(foe), 0)]], 'h'));
+    // a gloss over the top of both, the groove's shadow under its top edge
+    p.rect(x, y + h * 0.06, w, h * 0.4, grad(CHROME.gloss));
+    p.rect(x, y, w, Math.max(1.5, h * 0.1), 'rgba(0,0,0,0.3)');
     // the streak: a halo that swells while the split moves, a thin bright core
     const glow = Math.min(1, 0.45 + Math.min(1, Math.abs(push) * 8) * 0.55 + fl * 0.5);
     if (amb > 0) band(sx - h * 0.3, sx + h * 0.3, `${HALO}${(0.42 * glow).toFixed(3)})`);
     band(sx - 0.9, sx + 0.9, STREAK);
-    // a wave going out: one sheen along the bar, left to right
+    // the last minute beginning: one sheen along the bar, left to right
     if (amb > 0 && fl > 0.01) {
       const hx = x - h + (w + 2 * h) * Math.min(1, sweep);
       p.poly([hx - h * 0.2, y, hx + h * 0.6, y, hx + h * 0.2, y + h, hx - h * 0.6, y + h], `rgba(255,255,255,${(0.32 * fl).toFixed(3)})`);
     }
     // the groove the bar sits in: a dark rim, its lower lip catching the light
     const R = h * 0.42 + BAR_RIM;
-    o.rrect(x - BAR_RIM, y - BAR_RIM, w + 2 * BAR_RIM, h + 2 * BAR_RIM, R, null, 'rgba(20,10,3,0.85)', BAR_RIM);
+    o.rrect(x - BAR_RIM, y - BAR_RIM, w + 2 * BAR_RIM, h + 2 * BAR_RIM, R, null, CHROME.line, BAR_RIM);
     o.rect(x + R, y + h + BAR_RIM + 0.5, w - 2 * R, 1, UI.lip);
     // sparks off the split, thrown into the side giving ground
     this.sparks.update(dt, sx, y + h / 2, h, push, mul);

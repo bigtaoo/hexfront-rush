@@ -200,7 +200,7 @@ describe('watching a recording', () => {
     for (const u of e.units) {
       if (!u.alive) continue;
       const p = unitPlan(e, u);
-      expect(['fight', 'chase', 'muster', 'march']).toContain(p.doing);
+      expect(['fight', 'chase', 'march']).toContain(p.doing);
       if (p.step >= 0 && p.route.length) expect(p.route[0]).toBe(p.step);
       for (let i = 1; i < p.route.length; i++) expect(e.tiles[p.route[i - 1]!]!.nb).toContain(p.route[i]);
       if (p.tgt) expect(p.reach).toBeGreaterThan(0);
@@ -209,7 +209,7 @@ describe('watching a recording', () => {
     expect(seen).toBeGreaterThan(5);
   });
 
-  it("the stuck watch's quick reading is the plan's: fighting, standing at the muster line, or not", () => {
+  it("the stuck watch's quick reading is the plan's: fighting or not", () => {
     const e = new Engine(rep.config);
     let seen = 0;
     for (const t of [600, 1200, 1800, 2400, 3000]) {
@@ -217,7 +217,7 @@ describe('watching a recording', () => {
       for (const u of e.units) {
         if (!u.alive) continue;
         const p = unitPlan(e, u);
-        expect(standKind(e, u)).toBe(p.doing === 'fight' ? 'fight' : p.doing === 'muster' && p.standing ? 'muster' : 'other');
+        expect(standKind(e, u)).toBe(p.doing === 'fight' ? 'fight' : 'other');
         seen++;
       }
     }
@@ -225,7 +225,7 @@ describe('watching a recording', () => {
   });
 
   it('ticks the stuck watch was not fed start it afresh, not a window across the gap', () => {
-    const u = { id: 7, alive: true, x: 1000, y: 1000, tgt: 0, hold: 0 };
+    const u = { id: 7, alive: true, x: 1000, y: 1000, tgt: 0 };
     const fake = { tick: 0, units: [u], live: () => undefined } as unknown as EngineT;
     const w = new StandWatch();
     for (let t = 0; t < 10; t++) w.see({ ...fake, tick: t } as EngineT);
@@ -264,7 +264,7 @@ describe('watching a recording', () => {
 
   it('the stuck watch flags a troop held in place, not one that walks on', () => {
     const e = playTo(rep, new Engine(rep.config), 1200);
-    const u = e.units.find((x) => x.alive && !x.tgt && !x.hold && unitPlan(e, x).doing === 'march')!;
+    const u = e.units.find((x) => x.alive && !x.tgt && unitPlan(e, x).doing === 'march')!;
     expect(u).toBeDefined();
     const w = new StandWatch();
     const pin = { x: u.x, y: u.y };

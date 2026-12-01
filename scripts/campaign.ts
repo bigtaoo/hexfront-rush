@@ -27,7 +27,7 @@ export function calibrate(id: number, n: number, rival: Partial<Stage['rival']> 
   const r: StageReport = { id, wins: 0, games: 0, winSecs: [], eventsOk: 0, castleLows: [], firstWon: false };
   for (let i = 0; i < n; i++) {
     const seed = i === 0 ? st.seed : (st.seed * 7 + i * 7919) >>> 0;
-    const m = playBalanceMatch(seed, { blue: { skill: 3, ...PROXY, ...(st.you ?? {}) }, red: { ...st.rival, ...rival }, siege: st.siege });
+    const m = playBalanceMatch(seed, { blue: { skill: 3, ...PROXY, ...(st.you ?? {}) }, red: { ...st.rival, ...rival }, siege: st.siege, limit: st.limit });
     r.games++;
     if (m.winner !== TEAM_BLUE) continue;
     r.wins++;
@@ -53,7 +53,7 @@ export function mapRate(id: number, seed = stageAt(id).seed): number {
   for (let style = 0; style < 5; style++) {
     for (const d of [-10, 0, 10]) {
       const red = { ...st.rival, income: (st.rival.income ?? 100) + d };
-      const m = playBalanceMatch(seed, { blue: { skill: 3, ...PROXY, ...(st.you ?? {}), style }, red, siege: st.siege });
+      const m = playBalanceMatch(seed, { blue: { skill: 3, ...PROXY, ...(st.you ?? {}), style }, red, siege: st.siege, limit: st.limit });
       if (m.winner === TEAM_BLUE) wins++;
     }
   }

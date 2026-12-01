@@ -3,7 +3,7 @@
 // a given width and rail height, and how each effect moves over time.
 //
 // EVERY EFFECT HERE IS A FUNCTION OF TIME, NOT OF FRAMES (fxPause.test.ts): the countdown's beat and
-// the wave flash are read straight off the sim clock, so a paused match holds them still; the
+// the last minute's flash are read straight off the sim clock, so a paused match holds them still; the
 // badge pops, the tug bar's glide and the sparks age by the frame's dt, which is 0 while paused,
 // so nothing piles up behind a pause and a 144 Hz screen does what a 60 Hz one does.
 
@@ -23,7 +23,7 @@ export interface TopLayout {
   la: number;
   ra: number;
   by: number;
-  /** The countdown plaque's slot (inside its wooden frame), centred. Its width is the most it may
+  /** The clock plaque's slot (inside its wooden frame), centred. Its width is the most it may
    *  take; the drawing shrinks it to what it holds. */
   plaque: Box;
   /** The tug bar's slot. */
@@ -45,7 +45,7 @@ const RAIL_EDGE = 5;
 export const badgeR = (top: number): number => Math.max(4, Math.min(top * 0.32, top * 0.42 - 6.5));
 
 /** Where the top bar's parts sit on a screen W wide under a rail `top` tall. Two rows between the
- *  badges: the plaque (the one loud thing, when the next wave comes) over the tug bar. */
+ *  badges: the plaque (the time left, the one loud thing) over the tug bar. */
 export function topLayout(W: number, top: number): TopLayout {
   const r = badgeR(top);
   const pad = 10, gap = 10;
@@ -67,38 +67,41 @@ export function topLayout(W: number, top: number): TopLayout {
   };
 }
 
-/** The wave clock, read off the sim at `t` ticks of play (fractional: the view is drawn between two
- *  ticks, renderer alpha): `left` seconds to the next wave, `n` what the countdown says, `since`
- *  seconds since it last changed, and `sinceWave` seconds since a wave went out (Infinity before
- *  the first one: the match does not open with a wave). */
-export interface WaveClock {
+/** The match clock, read off the sim at `t` ticks of play (fractional: the view is drawn between
+ *  two ticks, renderer alpha) against a limit of `limit` ticks: `left` seconds of play left, `s`
+ *  the whole seconds the clock shows (rounded up, so it reads 0:00 only when time is up), `since`
+ *  seconds since that last changed, and `sinceLast` seconds since the last minute began (Infinity
+ *  before it). */
+export interface TimeClock {
   left: number;
-  n: number;
+  s: number;
   since: number;
-  sinceWave: number;
+  sinceLast: number;
 }
-export function waveClock(t: number, waveTicks: number): WaveClock {
-  t = Math.max(0, t);
-  const into = t % waveTicks;
-  const left = (waveTicks - into) / TICK_RATE;
-  const n = Math.max(1, Math.ceil(left - 1e-9));
-  return { left, n, since: n - left, sinceWave: t >= waveTicks ? into / TICK_RATE : Infinity };
+/** The last minute: the clock goes gold and the plaque lights once as it begins. */
+export const LAST_S = 60;
+export function timeClock(t: number, limit: number): TimeClock {
+  const left = Math.max(0, limit - Math.max(0, t)) / TICK_RATE;
+  const s = Math.max(0, Math.ceil(left - 1e-9));
+  return { left, s, since: s - left, sinceLast: left <= LAST_S && limit / TICK_RATE > LAST_S ? LAST_S - left : Infinity };
+}
+/** "m:ss". */
+export const clockText = (s: number): string => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
+/** The clock's last seconds: the number and the plaque's rim strike on each whole second. */
+export const HOT_SECONDS = 10;
+/** 0..1: how hard the clock is striking now. 1 the instant a hot second begins, gone in about a
+ *  third of a second, so the last ten read as ten beats and not as one long glow. */
+export function beat(c: TimeClock): number {
+  return c.s >= 1 && c.s <= HOT_SECONDS ? Math.exp(-c.since * 9) : 0;
 }
 
-/** The countdown's last seconds: the number and the plaque's rim strike on each whole second. */
-export const HOT_SECONDS = 3;
-/** 0..1: how hard the countdown is striking now. 1 the instant a hot second begins, gone in about
- *  a third of a second, so the last three read as three beats and not as one long glow. */
-export function beat(c: WaveClock): number {
-  return c.n <= HOT_SECONDS ? Math.exp(-c.since * 9) : 0;
-}
-
-/** How long the light of a wave going out lasts, seconds. */
+/** How long the light of the last minute beginning lasts, seconds. */
 export const FLASH_S = 0.55;
-/** 0..1: the light on the plaque and the bar the moment a wave goes out. */
-export function waveFlash(c: WaveClock): number {
-  if (!(c.sinceWave < FLASH_S)) return 0;
-  const u = 1 - c.sinceWave / FLASH_S;
+/** 0..1: the light on the plaque and the bar the moment the last minute begins. */
+export function lastFlash(c: TimeClock): number {
+  if (!(c.sinceLast < FLASH_S)) return 0;
+  const u = 1 - c.sinceLast / FLASH_S;
   return u * u;
 }
 

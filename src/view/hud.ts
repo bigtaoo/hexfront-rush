@@ -1,7 +1,7 @@
-// The screen HUD: the top bar (troop counts, the wave countdown with the time played quiet beside
-// it, the tug bar of tiles held: hudTop.ts draws it in this HUD's slots) and the bottom panel (the gold pill, the current quest, the online
-// status line). One thing is loud in each bar -- when the next wave comes, and what there is to
-// spend; everything else is said quietly, in a darker material (D79). The bar backgrounds and the
+// The screen HUD: the top bar (troop counts, the time left on the map's clock, the tug bar of tiles
+// held: hudTop.ts draws it in this HUD's slots) and the bottom panel (the gold pill, the current
+// quest, the online status line). One thing is loud in each bar -- the time left, and what there is
+// to spend; everything else is said quietly, in a darker material (D79). The bar backgrounds and the
 // badges are redrawn on resize; the fills each frame; texts restyle only when they change. Numbers
 // (counts, the clock, gold) are picture numbers (digits.ts), words are Texts.
 
@@ -14,28 +14,32 @@ import type { Camera } from './camera';
 import { Num, snapPx } from './digits';
 import type { Frame, Juice } from './frame';
 import { TopBar } from './hudTop';
-import { fitWidth, label, liveGraphics, setLabel, type LabelOpts, type Pen } from './pen';
-import { COL, UI, WOOD } from './viewConst';
+import { fitWidth, grad, label, liveGraphics, setLabel, type LabelOpts, type Pen } from './pen';
+import { CHROME, COL, UI } from './viewConst';
 
 export interface Status {
   text: string;
   color?: string;
 }
 
-/** Where a rail's grain lines sit across its height. Five lines plus a lit face plus six shadow
- *  steps made the rails busier than the board between them: three is enough to read as wood. */
-const GRAIN = [0.22, 0.5, 0.8];
 /** A picture number's height over the font size of the label it replaced (its outline is part of it). */
 const NUM_K = 1.1;
 /** A frame's width round its slot, px. */
 const BEZEL = 3;
+/** The thick dark line along a rail's board-facing edge, px, and the shadow it throws on the board. */
+const RAIL_LINE = 3, RAIL_SHADOW = 9;
+/** The quest sign: the gold's slot material, but see-through, as it is the quieter of the two. */
+const QUEST_BACK = [[0, 'rgba(16,9,3,0.72)'], [1, 'rgba(46,27,11,0.6)']] as const;
+/** The quest's progress, green like the moment it is finished, lit from above. */
+const QUEST_FILL = [[0, '#7ee39a'], [0.45, '#35a35c'], [1, '#1d6435']] as const;
 
-/** A raised wooden frame round a slot of x, y, w, h: its drop below, its face, its lit top. */
+/** A raised frame round a slot of x, y, w, h: its drop below, a thick dark outline, the polished
+ *  gold-brown face lit from above and a gloss on its top half (viewConst.ts CHROME). */
 function bezel(p: Pen, x: number, y: number, w: number, h: number, r: number): void {
   const X = x - BEZEL, Y = y - BEZEL, W = w + 2 * BEZEL, H = h + 2 * BEZEL, R = r + BEZEL;
-  p.rrect(X, Y + 2.5, W, H, R, WOOD.rim);
-  p.rrect(X, Y, W, H, R, WOOD.face, WOOD.rim, 1.5);
-  p.rrect(X + 1.5, Y + 1, W - 3, Math.min(H * 0.4, R * 2), Math.min(R, H * 0.2), WOOD.hi);
+  p.rrect(X, Y + 2.5, W, H, R, 'rgba(10,5,2,0.55)');
+  p.rrect(X, Y, W, H, R, grad(CHROME.frame), CHROME.line, 2);
+  p.rrect(X + 2, Y + 1.5, W - 4, H * 0.42, Math.min(R, H * 0.21), grad(CHROME.gloss));
 }
 export class Hud {
   readonly root = new Container();
@@ -98,18 +102,16 @@ export class Hud {
     this.rail(p, 0, cam.hudTop, W, 1);
     this.rail(p, H - cam.hudBot, cam.hudBot, W, -1);
   }
-  /** One of the two rails: a raised walnut bar across the screen, lit from above, with a dark rim
-   *  along the edge the board is on (`dir` 1 = the board is below it) and its shadow falling on the
-   *  board past that rim. Redrawn only on resize. */
+  /** One of the two rails: a walnut bar across the screen, smooth and lit from above, with a thick
+   *  dark line along the edge the board is on (`dir` 1 = the board is below it), a lit lip inside
+   *  that line, and its shadow falling soft on the board past it. Redrawn only on resize. */
   private rail(p: Pen, y: number, h: number, W: number, dir: 1 | -1): void {
-    p.rect(0, y, W, h, UI.rail);
-    p.rect(0, y + h * 0.74, W, h * 0.26, 'rgba(0,0,0,0.16)');
-    for (const g of GRAIN) p.rect(0, y + h * g, W, 1, UI.grain);
+    p.rect(0, y, W, h, grad(CHROME.rail));
     const edge = dir > 0 ? y + h : y;
-    p.rect(0, edge - (dir > 0 ? 2.5 : 0), W, 2.5, UI.rim);
-    p.rect(0, edge - (dir > 0 ? 4.5 : -2), W, 2, UI.lip);
+    p.rect(0, dir > 0 ? edge - RAIL_LINE : edge, W, RAIL_LINE, CHROME.line);
+    p.rect(0, dir > 0 ? edge - RAIL_LINE - 1.5 : edge + RAIL_LINE, W, 1.5, UI.lip);
     // the rail stands over the board, so it throws a shadow on it
-    for (let i = 0; i < 3; i++) p.rect(0, edge + (dir > 0 ? i * 2 : -(i + 1) * 2), W, 2, `rgba(22,12,4,${(0.18 - i * 0.055).toFixed(3)})`);
+    p.rect(0, dir > 0 ? edge : edge - RAIL_SHADOW, W, RAIL_SHADOW, grad(dir > 0 ? CHROME.shadowDown : CHROME.shadowUp));
   }
 
   draw(f: Frame): void {
@@ -137,9 +139,7 @@ export class Hud {
     J.goldAt = { x: W / 2 - gw / 2 + gfs * 0.8, y: gy };
     const gh = gfs * 1.5;
     bezel(p, gx, gy - gfs * 0.75, gw, gh, gfs * 0.75);
-    p.rrect(gx, gy - gfs * 0.75, gw, gh, gfs * 0.75, UI.slot, (f.ui.goldFlash ?? 0) > 0 ? '#f87171' : null, 3);
-    // the slot's inner shadow under its top edge
-    p.rrect(gx + 2, gy - gfs * 0.75 + 1, gw - 4, gh * 0.3, gh * 0.15, 'rgba(0,0,0,0.25)');
+    p.rrect(gx, gy - gfs * 0.75, gw, gh, gfs * 0.75, grad(CHROME.slot), (f.ui.goldFlash ?? 0) > 0 ? '#f87171' : CHROME.line, (f.ui.goldFlash ?? 0) > 0 ? 3 : 1.5);
     const pk = J.goldPop > 0 ? 1 + 0.35 * J.goldPop : J.goldPop < 0 ? 1 + 0.15 * J.goldPop : 1;
     coin(p, gx + gfs * 0.8, gy, gfs * 0.52 * pk);
     const gt = this.num('gold', String(gold), gx + gfs * 1.55, gy + 1, { size: gfs, color: J.goldShake > 0 ? COL.hurt : COL.coin, weight: 900, align: 'left' });
@@ -156,10 +156,12 @@ export class Hud {
       // phone held sideways, and by more on a preview panel
       const qfs = Math.min(Math.max(11, Math.min(15, qw / 15)), (cam.hudBot / 2 - 2.5) / 1.9);
       const flash = eng.tick - Tme.questT < TICK_RATE * 1.2;
-      p.rrect(qx, gy - qfs * 1.9, qw, qfs * 3.8, 10, flash ? 'rgba(34,140,60,0.92)' : 'rgba(26,14,5,0.62)', 'rgba(243,214,164,0.18)', 1.5);
-      const pbw = qw - 20 - qfs * 3.5;
-      p.rrect(qx + 10, gy + qfs * 0.35, pbw, qfs * 0.8, qfs * 0.4, 'rgba(18,10,3,0.55)');
-      p.rrect(qx + 10, gy + qfs * 0.35, Math.max(qfs * 0.8, (pbw * qp.prog) / qp.q.need), qfs * 0.8, qfs * 0.4, '#35a35c');
+      p.rrect(qx, gy - qfs * 1.9, qw, qfs * 3.8, 10, flash ? 'rgba(34,140,60,0.92)' : grad(QUEST_BACK), CHROME.line, 1.5);
+      const pbw = qw - 20 - qfs * 3.5, pbh = qfs * 0.8, pby = gy + qfs * 0.35;
+      p.rrect(qx + 10, pby, pbw, pbh, pbh / 2, 'rgba(18,10,3,0.6)', CHROME.line, 1);
+      const pfw = Math.max(pbh, (pbw * qp.prog) / qp.q.need);
+      p.rrect(qx + 10, pby, pfw, pbh, pbh / 2, grad(QUEST_FILL));
+      p.rrect(qx + 10 + pbh * 0.3, pby + 1, Math.max(0, pfw - pbh * 0.6), pbh * 0.38, pbh * 0.19, grad(CHROME.gloss));
       coin(p, qx + qw - qfs * 2.6, gy + qfs * 0.75, qfs * 0.45);
       // a long quest (Russian, on a phone held upright) shrinks to its box instead of running under the gold pill
       fitWidth(this.text('quest', T('quest_' + qp.q.id, { n: qp.q.need }), qx + 10, gy - qfs * 0.75, { size: qfs, color: '#ffffff', weight: 800, align: 'left' }), qw - 16);

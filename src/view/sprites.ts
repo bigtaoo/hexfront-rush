@@ -58,10 +58,6 @@ const LOOK: UnitLook = {
   flash: 0, hp: 1, own: false, id: 0, rarity: 0, time: 0,
 };
 
-/** How often a waiting troop looks round, and for how long. Prime-ish against each other so the
- *  line never glances as one. */
-const GLANCE_EVERY = 4.3, GLANCE_S = 0.4;
-
 export class SpriteLayer {
   readonly root = new Container({ sortableChildren: true });
   private obst: (Container | null)[] = [];
@@ -191,16 +187,14 @@ export class SpriteLayer {
       const moving = u.x !== u.px || u.y !== u.py;
       const ph = moving ? walkPhase(f.time + u.id * 0.37, def.speed) : -1;
       const step = moving ? Math.sin(ph * 2 * Math.PI) : 0;
-      // a troop waiting for the wave used to stand perfectly still, which read as a model the view
-      // had forgotten rather than a soldier waiting. The breath is drawn now (unitView.ts idleTag,
-      // tools/art3d/pose.py `breathe`); this sine is what a troop with no rendered frames gets
-      // instead, and the glance turns it round now and then on frames that are already in the atlas
+      // a troop standing still used to stand perfectly still, which read as a model the view had
+      // forgotten. The breath is drawn now (unitView.ts idleTag, tools/art3d/pose.py `breathe`);
+      // this sine is what a troop with no rendered frames gets instead
       const idle = moving ? 0 : 0.012 * Math.sin(f.time * 1.1 + u.id * 0.7);
-      const glance = u.hold && !moving && (f.time + u.id * 1.37) % GLANCE_EVERY < GLANCE_S;
       LOOK.type = u.type;
       LOOK.team = u.team;
       LOOK.s = def.size / FP;
-      LOOK.face = (u.face || (u.team === TEAM_BLUE ? 1 : -1)) * (glance ? -1 : 1);
+      LOOK.face = u.face || (u.team === TEAM_BLUE ? 1 : -1);
       LOOK.lunge = eng.tick - u.lungeT < LUNGE_TICKS;
       LOOK.bob = Math.abs(step) * 0.06 + idle;
       LOOK.step = step;

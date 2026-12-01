@@ -10,11 +10,9 @@
 
 import type { Engine } from './engine';
 import { dist } from './fixed';
-import { hexDist } from './hex';
-import { BASE_POS, baseTile } from './map';
+import { baseTile } from './map';
 import { bfsPath } from './path';
 import { enemyOf, UNITS } from './rules';
-import { HOLD_LINE, HOLD_MARCH } from './troops';
 import type { Entity, Unit } from './types';
 
 /** One troop's tick in separate(): world units, x then y. */
@@ -37,14 +35,12 @@ export interface CrowdProbe {
 
 export const newProbe = (): CrowdProbe => ({ tick: -1, push: new Map() });
 
-/** The four branches of updateUnits: in reach of its target, walking to it, the muster walk (or
- *  stand), the march down the enemy castle's flow field. */
-export type Doing = 'fight' | 'chase' | 'muster' | 'march';
+/** The three branches of updateUnits: in reach of its target, walking to it, the march down the
+ *  enemy castle's flow field. */
+export type Doing = 'fight' | 'chase' | 'march';
 
 export interface UnitPlan {
   doing: Doing;
-  /** A mustering troop that has made its ground and is standing on purpose. */
-  standing: boolean;
   /** Off the grid: no tile underfoot, it heads straight for the enemy castle. */
   offGrid: boolean;
   tile: number;
@@ -91,26 +87,14 @@ function descent(e: Engine, u: Unit, from: number): number[] {
   return out;
 }
 
-/** Would unitMuster stand still this tick (true) or walk on (false)? Its two brakes, verbatim. */
-function musterStands(e: Engine, u: Unit): boolean {
-  const here = e.tileAt(u.x, u.y);
-  if (!here) return false;
-  const foe = BASE_POS[enemyOf(u.team)]!;
-  const bar = e.live(u.bar);
-  const bt = bar ? e.tileAt(bar.x, bar.y) : null;
-  if (bt && hexDist(here.c, here.r, bt.c, bt.r) >= HOLD_MARCH) return true;
-  return hexDist(here.c, here.r, foe.c, foe.r) <= HOLD_LINE && (!bt || hexDist(bt.c, bt.r, foe.c, foe.r) > HOLD_LINE);
-}
-
 /** How close to `tg` counts as in reach for `u` (world units), as updateUnits measures it. */
 const reachOf = (e: Engine, u: Unit, tg: Entity): number => UNITS[u.type].range + Math.trunc(e.radiusOf(tg) / 2);
 
 /** Just what StandWatch needs of unitPlan, without the route search: in reach of its target
- *  (`fight`), standing at the muster line on purpose (`muster`), or anything else. */
-export function standKind(e: Engine, u: Unit): 'fight' | 'muster' | 'other' {
+ *  (`fight`) or anything else. */
+export function standKind(e: Engine, u: Unit): 'fight' | 'other' {
   const tg = e.live(u.tgt);
-  if (tg) return dist(tg.x - u.x, tg.y - u.y) <= reachOf(e, u, tg) ? 'fight' : 'other';
-  return u.hold && musterStands(e, u) ? 'muster' : 'other';
+  return tg && dist(tg.x - u.x, tg.y - u.y) <= reachOf(e, u, tg) ? 'fight' : 'other';
 }
 
 /** What `u` is doing and where it means to go, as of the state it is in now. */
@@ -118,7 +102,7 @@ export function unitPlan(e: Engine, u: Unit): UnitPlan {
   const cur = e.tileAt(u.x, u.y);
   const tg = e.live(u.tgt);
   const p: UnitPlan = {
-    doing: 'march', standing: false, offGrid: !cur, tile: cur ? cur.i : -1, tgt: tg ? tg.id : 0,
+    doing: 'march', offGrid: !cur, tile: cur ? cur.i : -1, tgt: tg ? tg.id : 0,
     tgtX: 0, tgtY: 0, reach: 0, tgtDist: 0, step: u.step, route: [], aimX: u.x, aimY: u.y,
   };
   if (tg) {
@@ -140,15 +124,12 @@ export function unitPlan(e: Engine, u: Unit): UnitPlan {
     }
     return p;
   }
-  p.doing = u.hold ? 'muster' : 'march';
-  p.standing = !!u.hold && musterStands(e, u);
   if (!cur) {
     const goal = e.tiles[baseTile(enemyOf(u.team))]!;
     p.aimX = goal.x;
     p.aimY = goal.y;
     return p;
   }
-  if (p.standing) return p;
   if (u.step >= 0) {
     p.route = [u.step, ...descent(e, u, u.step)];
     p.aimX = e.tiles[u.step]!.x + Math.trunc(((u.lane - 500) * 6) / 10);
@@ -167,12 +148,10 @@ interface Stand {
   y: number;
   t: number;
   fight: number;
-  muster: number;
-  march: number;
 }
 
 /** Feed it every tick (`see`), ask it who is stuck: a troop that has covered under STAND_MOVED in
- *  STAND_WIN ticks while it was not fighting and not standing at the muster line on purpose.
+ *  STAND_WIN ticks while it was not fighting.
  *  Ticks it was not fed (a seek back, or one forward that ran ticks without it) start it afresh:
  *  a window spanning them would count positions far apart in time as one tick apart. */
 export class StandWatch {
@@ -189,13 +168,10 @@ export class StandWatch {
       live.add(u.id);
       let r = this.by.get(u.id);
       if (!r || dist(u.x - r.x, u.y - r.y) > STAND_MOVED) {
-        this.by.set(u.id, { x: u.x, y: u.y, t: e.tick, fight: 0, muster: 0, march: 0 });
+        this.by.set(u.id, { x: u.x, y: u.y, t: e.tick, fight: 0 });
         continue;
       }
-      const k = standKind(e, u);
-      if (k === 'fight') r.fight++;
-      else if (k === 'muster') r.muster++;
-      else r.march++;
+      if (standKind(e, u) === 'fight') r.fight++;
     }
     for (const id of this.by.keys()) if (!live.has(id)) this.by.delete(id);
   }
@@ -203,7 +179,7 @@ export class StandWatch {
   /** Ticks `id` has stood stuck (0 when it is not). */
   stuckFor(id: number): number {
     const r = this.by.get(id);
-    if (!r || this.last - r.t < STAND_WIN || r.fight >= STAND_FIGHT || r.muster > r.march) return 0;
+    if (!r || this.last - r.t < STAND_WIN || r.fight >= STAND_FIGHT) return 0;
     return this.last - r.t;
   }
 }

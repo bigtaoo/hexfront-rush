@@ -53,6 +53,25 @@ export const UI = {
   dim: '#d4bd96',
 } as const;
 
+/** The match HUD's chrome as smooth gradients inside thick dark outlines (D148): the rails had grain
+ *  lines and flat wood, the frames flat wood with a lit band, and next to the board's painted art
+ *  they read as muddy. Each is a list of [offset, colour] stops, top to bottom (pen.ts grad). */
+export const CHROME = {
+  /** The thick outline every raised part wears. */
+  line: '#1a0e05',
+  /** A rail: walnut, lit at the top and falling to near black. */
+  rail: [[0, 'rgba(98,63,30,0.97)'], [0.45, 'rgba(66,40,17,0.97)'], [1, 'rgba(36,20,8,0.97)']],
+  /** A raised frame (the clock plaque, the gold pill, a badge's ring): polished gold-brown. */
+  frame: [[0, '#f6d9a2'], [0.4, '#d29a52'], [1, '#7a4a1e']],
+  /** The dark slot a frame holds: darkest under its top edge, as if sunk. */
+  slot: [[0, 'rgba(18,10,4,0.96)'], [1, 'rgba(52,31,13,0.94)']],
+  /** A gloss laid over the top of a raised part. */
+  gloss: [[0, 'rgba(255,255,255,0.5)'], [1, 'rgba(255,255,255,0.04)']],
+  /** The shadow a rail throws on the board, from the rail outward: down and up. */
+  shadowDown: [[0, 'rgba(10,5,2,0.42)'], [1, 'rgba(10,5,2,0)']],
+  shadowUp: [[0, 'rgba(10,5,2,0)'], [1, 'rgba(10,5,2,0.42)']],
+} as const;
+
 // Lilita One (SIL OFL 1.1, public/fonts/) has one weight and no CJK or Cyrillic: Latin text uses it
 // as is, the languages it cannot write (i18n.ts systemFont) use the system font at a heavy weight.
 const SYSTEM_STACK = ['Trebuchet MS', 'Segoe UI', 'system-ui', 'sans-serif'];

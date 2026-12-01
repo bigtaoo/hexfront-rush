@@ -1,6 +1,6 @@
 // A match's setup: the seed, which sides the built-in AI plays, and per side the AI's skill and
 // the handicaps a campaign stage gives (starting gold, castle strength, income, a barracks and
-// towers to start with), plus when the siege comes. It is part of the state (hashed) and of every replay,
+// towers to start with), plus when the siege comes and how long the match may last. It is part of the state (hashed) and of every replay,
 // so a stage plays the same on every machine. No value imports: the relay's replay check
 // (replayShape.ts) runs this file as is under Node.
 
@@ -29,6 +29,8 @@ export interface EngineConfig {
   red: SideSetup;
   /** Seconds of play before the siege starts. */
   siege: number;
+  /** Seconds of play the match may last: then the tiles decide (more tiles wins, even is a draw). */
+  limit: number;
 }
 
 /** What a caller may leave out: everything but the seed has a standard value. */
@@ -39,12 +41,20 @@ export interface ConfigInput {
   blue?: Partial<SideSetup>;
   red?: Partial<SideSetup>;
   siege?: number;
+  limit?: number;
 }
 
 export const AI_SKILL_MAX = 3;
 /** The standard (and best) AI: the menu's demo, and Normal in a quick match. */
 export const AI_SKILL_STD = 3;
 export const STD_SIEGE = 6 * 60;
+/** The time limit, unless a stage sets its own: four minutes past the siege, and never more than
+ *  eight (D148). Measured over 1008 campaign matches with no limit: half were over by 2:39, nine in
+ *  ten by 6:09, and of those that ran past 8:00 the side holding more tiles then went on to win
+ *  nearly every time, so the clock settles what the castle would have, only sooner. */
+export const STD_LIMIT = 8 * 60;
+export const LIMIT_AFTER_SIEGE = 4 * 60;
+export const stdLimit = (siege: number): number => Math.min(STD_LIMIT, siege + LIMIT_AFTER_SIEGE);
 
 /** Each field's standard value and its allowed range. */
 const SIDE_RANGE: Record<keyof SideSetup, readonly [number, number, number]> = {
@@ -57,6 +67,7 @@ const SIDE_RANGE: Record<keyof SideSetup, readonly [number, number, number]> = {
   towers: [0, 0, 3],
 };
 const SIEGE_RANGE = [60, 60 * 60] as const;
+const LIMIT_RANGE = [60, 60 * 60] as const;
 const SIDE_KEYS: readonly (keyof SideSetup)[] = ['skill', 'style', 'gold', 'castle', 'income', 'barracks', 'towers'];
 
 const clampInt = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.trunc(v)));
@@ -73,8 +84,10 @@ export function sideSetup(s: Partial<SideSetup> = {}): SideSetup {
 
 /** A full, clamped config: missing fields take their standard value. */
 export function makeConfig(c: ConfigInput): EngineConfig {
-  const siege = typeof c.siege === 'number' && Number.isFinite(c.siege) ? clampInt(c.siege, SIEGE_RANGE[0], SIEGE_RANGE[1]) : STD_SIEGE;
-  return { seed: c.seed >>> 0, aiBlue: !!c.aiBlue, aiRed: !!c.aiRed, blue: sideSetup(c.blue), red: sideSetup(c.red), siege };
+  const num = (v: unknown, r: readonly [number, number], std: number) =>
+    typeof v === 'number' && Number.isFinite(v) ? clampInt(v, r[0], r[1]) : std;
+  const siege = num(c.siege, SIEGE_RANGE, STD_SIEGE), limit = num(c.limit, LIMIT_RANGE, stdLimit(siege));
+  return { seed: c.seed >>> 0, aiBlue: !!c.aiBlue, aiRed: !!c.aiRed, blue: sideSetup(c.blue), red: sideSetup(c.red), siege, limit };
 }
 
 const isInt = (v: unknown, lo: number, hi: number): v is number => Number.isSafeInteger(v) && (v as number) >= lo && (v as number) <= hi;
@@ -95,5 +108,7 @@ export function parseConfig(c: unknown): EngineConfig | null {
   const blue = side(x.blue), red = side(x.red);
   if (!blue || !red) return null;
   if (x.siege !== undefined && !isInt(x.siege, SIEGE_RANGE[0], SIEGE_RANGE[1])) return null;
-  return { seed: x.seed, aiBlue: x.aiBlue, aiRed: x.aiRed, blue, red, siege: (x.siege as number | undefined) ?? STD_SIEGE };
+  if (x.limit !== undefined && !isInt(x.limit, LIMIT_RANGE[0], LIMIT_RANGE[1])) return null;
+  const siege = (x.siege as number | undefined) ?? STD_SIEGE, limit = (x.limit as number | undefined) ?? stdLimit(siege);
+  return { seed: x.seed, aiBlue: x.aiBlue, aiRed: x.aiRed, blue, red, siege, limit };
 }

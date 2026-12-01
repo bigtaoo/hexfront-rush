@@ -6,11 +6,11 @@ import { perTick, TICK_RATE, ticks, toFp } from './fixed';
 import { TILE } from './hex';
 
 /** Bump when a rules change alters the outcome of a replay. */
-export const ENGINE_VERSION = 23;
+export const ENGINE_VERSION = 24;
 
-/** No clock: a match ends when a castle falls (or a player leaves). This is only a safety valve
- *  for a stalemate, far past any real match; then the tiles decide. */
-export const MAX_PLAY_TICKS = ticks(25 * 60);
+/** A match ends when a castle falls, a player leaves, or its time limit (setup.ts `limit`, set per
+ *  map) runs out and the tiles decide. This is the longest a limit may be set to. */
+export const MAX_PLAY_TICKS = ticks(60 * 60);
 /** Siege: a long match must end, so from `after` on, each `every` both sides' troops hit
  *  buildings `dmgStep` percent harder and the troop cap rises by `capStep`. The same for both: the
  *  side with more and better barracks fills the new room first and breaks through. A normal match
@@ -230,9 +230,6 @@ export interface UnitDef {
   seek: number;
 }
 
-/** Barracks troops gather where they were trained (fighting whatever comes near) and set off
- *  together, both teams at once, every WAVE_TICKS of play: armies meet armies, not a trickle. */
-export const WAVE_TICKS = ticks(15);
 /** Troops alive per team; barracks wait (timer full) while the team is at the cap. */
 export const UNIT_CAP = 65;
 /** The troop cap after `playT` ticks of play (it rises in a siege). */

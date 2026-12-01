@@ -396,8 +396,8 @@ class Bar {
     const stuck = ctl.stuckFor(u.id);
     this.info.textContent = [
       `#${u.id} ${u.type} team ${u.team}  hp ${u.hp}/${u.maxhp}  speed ${UNITS[u.type].speed}/t`,
-      `pos ${u.x},${u.y}  tile ${tile ? `${tile.c},${tile.r}` : '-'}${p.offGrid ? '  OFF GRID' : ''}${u.hold ? '  holding' : ''}`,
-      `doing ${p.doing}${p.standing ? ' (standing)' : ''}  tgt ${p.tgt || '-'}  dist ${p.tgtDist}  reach ${p.reach}`,
+      `pos ${u.x},${u.y}  tile ${tile ? `${tile.c},${tile.r}` : '-'}${p.offGrid ? '  OFF GRID' : ''}`,
+      `doing ${p.doing}  tgt ${p.tgt || '-'}  dist ${p.tgtDist}  reach ${p.reach}`,
       `step ${at(p.step)}  route ${p.route.length ? p.route.slice(0, 8).map(at).join(' ') + (p.route.length > 8 ? ' …' : '') : '-'}`,
       `push walk ${v(pr?.walk)}  raw ${v(pr?.raw)}  cap ${v(pr?.cap)}  got ${v(pr?.got)}`,
       stuck ? `STUCK ${stuck} ticks` : '',

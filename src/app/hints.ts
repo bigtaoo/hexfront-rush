@@ -1,6 +1,6 @@
 // First-time hints: after the tutorial, a rule the player has not met yet is said once, on the
 // tutorial's hint pill, the first time it matters in a solo match: the gold mine (one on offer
-// with none standing), the waves (the first barracks), the siege (shortly before it), the mystery
+// with none standing), the map's time limit (a little into the match), the siege (shortly before it), the mystery
 // card (the first one offered) and the troop cap (the first time the army reaches it). One at a
 // time, for HINT_SECS, with a pause between; each is kept in the save (Save.hints) once it has
 // been up for its whole time, so one cut short by the end of the match comes back. They say how
@@ -12,9 +12,13 @@ import { fmtTime } from './campaignUi';
 import type { Game } from './game';
 import { T } from './i18n';
 
-export const HINT_WAVE = 1, HINT_SIEGE = 2, HINT_MYSTERY = 4, HINT_CAP = 8, HINT_MINE = 16;
+// Bit 1 was the waves' hint, retired with the waves (D148): old saves have it set, so it is not reused.
+export const HINT_SIEGE = 2, HINT_MYSTERY = 4, HINT_CAP = 8, HINT_MINE = 16, HINT_TIME = 32;
 const HINT_SECS = 6;
 const HINT_GAP = 3;
+/** The time limit is said this far into the match: after the opening's first cards, while there is
+ *  all of it left to plan with. */
+const TIME_AT = 15 * TICK_RATE;
 /** The siege hint comes this long before the siege. */
 const SIEGE_LEAD = 20 * TICK_RATE;
 
@@ -62,7 +66,7 @@ export class Hints {
   private due(g: Game): { bit: number; text: string } | null {
     const seen = g.save.hints, eng = g.eng, me = eng.team[g.localTeam]!, el = eng.elapsed();
     if (!(seen & HINT_MINE) && me.built.mine === 0 && me.offers.some((oi) => oi >= 0 && OFFER_LIST[oi]!.kind === 'mine')) return { bit: HINT_MINE, text: T('hint_mine') };
-    if (!(seen & HINT_WAVE) && me.built.barracks > 0) return { bit: HINT_WAVE, text: T('hint_wave') };
+    if (!(seen & HINT_TIME) && el >= TIME_AT) return { bit: HINT_TIME, text: T('hint_time', { t: fmtTime(Math.round(eng.limitAt / TICK_RATE)) }) };
     if (!(seen & HINT_MYSTERY) && me.offers.some((oi) => oi >= 0 && OFFER_LIST[oi]!.kind === 'mystery')) return { bit: HINT_MYSTERY, text: T('hint_mystery') };
     if (!(seen & HINT_SIEGE) && el >= eng.siegeAt - SIEGE_LEAD && el < eng.siegeAt) {
       return { bit: HINT_SIEGE, text: T('hint_siege', { t: fmtTime(Math.round(eng.siegeAt / TICK_RATE)) }) };

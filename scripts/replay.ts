@@ -130,7 +130,7 @@ const run = runReplay(
       const u = e.units.find((x) => x.id === unitId && x.alive);
       if (u) {
         const p = unitPlan(e, u);
-        trail.push({ t: e.tick, x: u.x, y: u.y, doing: p.doing + (p.standing ? '*' : ''), step: tileName(e, p.step), got: vec(pushOf(e, u)?.got), stuck: stand.stuckFor(u.id) });
+        trail.push({ t: e.tick, x: u.x, y: u.y, doing: p.doing, step: tileName(e, p.step), got: vec(pushOf(e, u)?.got), stuck: stand.stuckFor(u.id) });
       }
     }
   },
@@ -147,14 +147,14 @@ const e = run.engine;
 
 interface Row {
   id: number; type: string; team: number; x: number; y: number; tile: string; hp: number; doing: string; tgt: number; dist: number; reach: number;
-  step: string; route: string[]; offGrid: boolean; hold: boolean; push: PushProbe | null; stuck: number;
+  step: string; route: string[]; offGrid: boolean; push: PushProbe | null; stuck: number;
 }
 const rowOf = (u: Unit): Row => {
   const p = unitPlan(e, u);
   return {
-    id: u.id, type: u.type, team: u.team, x: u.x, y: u.y, tile: tileName(e, p.tile), hp: u.hp, doing: p.doing + (p.standing ? '*' : ''),
+    id: u.id, type: u.type, team: u.team, x: u.x, y: u.y, tile: tileName(e, p.tile), hp: u.hp, doing: p.doing,
     tgt: p.tgt, dist: p.tgtDist, reach: p.reach, step: tileName(e, p.step), route: p.route.map((i) => tileName(e, i)), offGrid: p.offGrid,
-    hold: !!u.hold, push: pushOf(e, u) ?? null, stuck: stand.stuckFor(u.id),
+    push: pushOf(e, u) ?? null, stuck: stand.stuckFor(u.id),
   };
 };
 const rows = e.units.filter((u) => u.alive && (team < 0 || u.team === team)).map(rowOf);
@@ -175,12 +175,12 @@ if (has('json')) {
   if (meta) console.log(`record ${String(meta.id)}: ${String(meta.mode)} ${String(meta.label)}, ${String(meta.end)}, build ${String(meta.build)}, player team ${String(meta.team)}`);
   console.log(`engine v${rep.v}  tick ${e.tick}/${rep.endTick} (${clock(e.tick)}/${clock(rep.endTick)})  phase ${["intro", "play", "end"][e.phase] ?? e.phase}  result ${e.result ? `team ${e.result.winner} wins` : '-'}  hash ${e.hash()}`);
   console.log(`hashes: ${hashes}`);
-  console.log(`\n${rows.length} troops alive${team >= 0 ? ` (team ${team})` : ''}; doing* = standing at the muster line on purpose; push = what it moved under the crowd last tick`);
+  console.log(`\n${rows.length} troops alive${team >= 0 ? ` (team ${team})` : ''}; push = what it moved under the crowd last tick`);
   const pad = (s: string | number, n: number): string => String(s).padEnd(n);
   console.log(`${pad('id', 6)}${pad('type', 10)}${pad('tm', 3)}${pad('x,y', 14)}${pad('tile', 7)}${pad('hp', 5)}${pad('doing', 8)}${pad('tgt', 6)}${pad('step', 7)}${pad('route', 26)}${pad('push', 12)}note`);
   for (const r of rows) {
     const route = r.route.slice(0, 4).join(' ') + (r.route.length > 4 ? ` +${r.route.length - 4}` : '');
-    const note = [r.offGrid ? 'OFF GRID' : '', r.stuck ? `STUCK ${r.stuck}t` : '', r.hold ? 'hold' : ''].filter(Boolean).join(' ');
+    const note = [r.offGrid ? 'OFF GRID' : '', r.stuck ? `STUCK ${r.stuck}t` : ''].filter(Boolean).join(' ');
     console.log(`${pad(r.id, 6)}${pad(r.type, 10)}${pad(r.team, 3)}${pad(`${r.x},${r.y}`, 14)}${pad(r.tile, 7)}${pad(r.hp, 5)}${pad(r.doing, 8)}${pad(r.tgt || '-', 6)}${pad(r.step, 7)}${pad(route || '-', 26)}${pad(vec(r.push?.got), 12)}${note}`);
   }
   if (unitId) {

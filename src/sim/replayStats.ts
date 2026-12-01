@@ -5,14 +5,14 @@
 
 import type { Engine } from './engine';
 import { runReplay, type Replay } from './replay';
-import { ENGINE_VERSION, TEAMS, UNIT_CAP, WAVE_TICKS, type OfferKind, type UnitKey } from './rules';
+import { ENGINE_VERSION, TEAMS, UNIT_CAP, type OfferKind, type UnitKey } from './rules';
 import type { EndReason } from './types';
 import { TICK_RATE } from './fixed';
 
 const OFFER_KINDS: readonly OfferKind[] = ['mine', 'tower', 'barracks', 'mystery'];
 
-/** COUNTERPLAY.md §15.4's 1:30 snapshot: six waves in, the moment the opening is over. */
-const SNAP_TICKS = WAVE_TICKS * 6;
+/** COUNTERPLAY.md §15.4's 1:30 snapshot: the moment the opening is over. */
+const SNAP_TICKS = 90 * TICK_RATE;
 
 /** One kind of seat (a player or the AI) over all the matches. */
 export interface SideStats {

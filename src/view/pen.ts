@@ -1,12 +1,35 @@
 // A small Canvas2D-like drawing helper over a Pixi 8 GraphicsContext, so the shapes ported from the
 // old canvas renderer read the same: circle(x, y, r, fill, stroke, width), rrect, poly, line...
 // Colours are CSS strings; an rgba() colour carries its alpha into the fill. `a` multiplies the
-// alpha of everything drawn after it is set (the canvas's globalAlpha).
+// alpha of everything drawn after it is set (the canvas's globalAlpha). A fill may also be a
+// gradient across the shape's own box (grad(), built once per set of stops and kept).
 
-import { Graphics, GraphicsContext, Text, type TextStyleOptions } from 'pixi.js';
+import { FillGradient, Graphics, GraphicsContext, Text, type TextStyleOptions } from 'pixi.js';
 import { fontStack, fontW, SQUASH } from './viewConst';
 
 export type LineCap = 'butt' | 'round' | 'square';
+/** What a shape is filled with: a CSS colour, or a gradient from grad(). */
+export type Paint = string | FillGradient;
+
+const grads = new Map<string, FillGradient>();
+/** A linear gradient across the box of whatever shape it fills (0..1 of it, so one gradient serves
+ *  every size), top to bottom (`dir` 'v') or left to right ('h'). Built once per set of stops: a
+ *  gradient is a texture, and the HUD redraws its fills every frame. */
+export function grad(stops: readonly (readonly [number, string])[], dir: 'v' | 'h' = 'v'): FillGradient {
+  const key = dir + stops.map((s) => `${s[0]}:${s[1]}`).join('|');
+  let g = grads.get(key);
+  if (!g) {
+    g = new FillGradient({
+      type: 'linear',
+      start: { x: 0, y: 0 },
+      end: dir === 'v' ? { x: 0, y: 1 } : { x: 1, y: 0 },
+      colorStops: stops.map(([offset, color]) => ({ offset, color })),
+      textureSpace: 'local',
+    });
+    grads.set(key, g);
+  }
+  return g;
+}
 
 export class Pen {
   /** Alpha multiplier for what is drawn next. */
@@ -18,26 +41,27 @@ export class Pen {
     this.a = 1;
     return this;
   }
-  fill(color: string): this {
-    this.g.fill(this.a === 1 ? color : { color, alpha: this.a });
+  fill(color: Paint): this {
+    if (typeof color !== 'string') this.g.fill(this.a === 1 ? color : { fill: color, alpha: this.a });
+    else this.g.fill(this.a === 1 ? color : { color, alpha: this.a });
     return this;
   }
   stroke(color: string, width: number, cap: LineCap = 'butt'): this {
     this.g.stroke({ color, width, alpha: this.a, cap, join: cap === 'round' ? 'round' : 'miter' });
     return this;
   }
-  private paint(fill?: string | null, stroke?: string | null, lw = 0.06): this {
+  private paint(fill?: Paint | null, stroke?: string | null, lw = 0.06): this {
     if (fill) this.fill(fill);
     if (stroke) this.stroke(stroke, lw);
     return this;
   }
 
-  circle(x: number, y: number, r: number, fill?: string | null, stroke?: string | null, lw = 0.06): this {
+  circle(x: number, y: number, r: number, fill?: Paint | null, stroke?: string | null, lw = 0.06): this {
     this.g.beginPath();
     this.g.circle(x, y, r);
     return this.paint(fill, stroke, lw);
   }
-  ellipse(x: number, y: number, rx: number, ry: number, fill?: string | null, stroke?: string | null, lw = 0.06): this {
+  ellipse(x: number, y: number, rx: number, ry: number, fill?: Paint | null, stroke?: string | null, lw = 0.06): this {
     this.g.beginPath();
     this.g.ellipse(x, y, rx, ry);
     return this.paint(fill, stroke, lw);
@@ -53,18 +77,18 @@ export class Pen {
     }
     return this.poly(pts, fill);
   }
-  rect(x: number, y: number, w: number, h: number, fill?: string | null, stroke?: string | null, lw = 0.06): this {
+  rect(x: number, y: number, w: number, h: number, fill?: Paint | null, stroke?: string | null, lw = 0.06): this {
     this.g.beginPath();
     this.g.rect(x, y, w, h);
     return this.paint(fill, stroke, lw);
   }
-  rrect(x: number, y: number, w: number, h: number, r: number, fill?: string | null, stroke?: string | null, lw = 0.06): this {
+  rrect(x: number, y: number, w: number, h: number, r: number, fill?: Paint | null, stroke?: string | null, lw = 0.06): this {
     this.g.beginPath();
     this.g.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2));
     return this.paint(fill, stroke, lw);
   }
   /** A closed polygon from flat [x0, y0, x1, y1, ...]. */
-  poly(pts: number[], fill?: string | null, stroke?: string | null, lw = 0.06): this {
+  poly(pts: number[], fill?: Paint | null, stroke?: string | null, lw = 0.06): this {
     this.g.beginPath();
     this.g.poly(pts, true);
     return this.paint(fill, stroke, lw);
@@ -104,7 +128,7 @@ export class Pen {
     return this.stroke(color, width);
   }
   /** A pointy-top hex outline path, then painted. */
-  hex(x: number, y: number, r: number, fill?: string | null, stroke?: string | null, lw = 0.06): this {
+  hex(x: number, y: number, r: number, fill?: Paint | null, stroke?: string | null, lw = 0.06): this {
     return this.poly(hexPts(x, y, r), fill, stroke, lw);
   }
 }

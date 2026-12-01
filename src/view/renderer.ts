@@ -5,8 +5,8 @@
 // (the red side sees it flipped top to bottom, sprites upright).
 //
 // The world container carries the camera (zoom and offset, plus the screen shake); under it the
-// layers go ground, its litter (decor.ts), offer cards, tap marker, y-sorted sprites, projectiles
-// and effects. Over it,
+// layers go ground, its litter (decor.ts), offer cards, tap marker, y-sorted sprites, the clouds'
+// shadows (ambient.ts), projectiles and effects, and the birds and motes over all of it. Over it,
 // in screen pixels: the overview button, the HUD and the overlays.
 
 import { Container, type Application } from 'pixi.js';
@@ -16,6 +16,7 @@ import { FP } from '../sim/fixed';
 import type { Tile } from '../sim/map';
 import { PROJ, TEAM_BLUE } from '../sim/rules';
 import type { BurstKind, SimEvent } from '../sim/types';
+import { AmbientLayer } from './ambient';
 import { Camera } from './camera';
 import { DebugLayer } from './debugLayer';
 import { EffectLayer } from './effects';
@@ -67,6 +68,7 @@ export class Renderer {
   private offers = new OfferLayer();
   private effects = new EffectLayer();
   private sprites = new SpriteLayer();
+  private ambient = new AmbientLayer();
   private ovBtn = new OverviewBtn();
   private hud = new Hud(this.juice);
   private light = LOOK_B ? new LightLayer() : null;
@@ -83,7 +85,7 @@ export class Renderer {
 
   constructor(private readonly app: Application) {
     if (this.table) this.world.addChild(this.table.root);
-    this.world.addChild(this.ground.root, this.decor.root, this.offers.root, this.effects.under, this.sprites.birth.under, this.sprites.root, this.offers.tags, this.sprites.birth.root, this.effects.root, this.debug.root);
+    this.world.addChild(this.ground.root, this.decor.root, this.offers.root, this.effects.under, this.sprites.birth.under, this.sprites.root, this.ambient.low, this.offers.tags, this.sprites.birth.root, this.effects.root, this.ambient.high, this.debug.root);
     // a troop landing out of its birth light spends the same ring and sparks as any other impact
     this.sprites.birth.land = (x, y, team) => {
       this.effects.ring(x, y, 0.35, teamLight(team));
@@ -359,6 +361,7 @@ export class Renderer {
     this.offers.draw(f);
     this.sprites.draw(f);
     this.effects.draw(f);
+    this.ambient.update(f);
     this.debug.draw(f);
     this.ovBtn.draw(f, ui.look ?? false);
     // Behind the menu the match is a backdrop: no bars, no hand (the menu has its own buttons).
@@ -376,6 +379,7 @@ export class Renderer {
     this.hud.destroy();
     this.ovBtn.destroy();
     this.effects.destroy();
+    this.ambient.destroy();
     this.sprites.destroy();
     this.ground.destroy();
     this.decor.destroy();

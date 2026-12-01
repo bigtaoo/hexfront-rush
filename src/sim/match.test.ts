@@ -7,8 +7,7 @@ import { Engine } from './engine';
 import { NTILES } from './hex';
 import { baseTile } from './map';
 import {
-  MAX_PLAY_TICKS, OF_BAR1, OF_MINE, OF_MYST, OF_TOWER, OFFER_LIST, PHASE_END, PHASE_PLAY, SIEGE, siegeLevel, siegePct, TEAM_BLUE, UNIT_CAP, unitCap,
-  WAVE_TICKS,
+  OF_BAR1, OF_MINE, OF_MYST, OF_TOWER, OFFER_LIST, PHASE_END, PHASE_PLAY, SIEGE, siegeLevel, siegePct, TEAM_BLUE, UNIT_CAP, unitCap,
 } from './rules';
 
 const playing = (seed = 31) => {
@@ -67,22 +66,16 @@ describe('troops', () => {
     expect(fresh[0]!.type).toBe('colossus');
   });
 
-  it('barracks troops wait for the wave; both teams set off on it', () => {
+  it('barracks troops set off the moment they are trained', () => {
     const e = playing();
     const [a] = freeTiles(e, 1);
     const bar = e.addBuilding(TEAM_BLUE, 'barracks', a!, { unit: 'militia', rarity: 0 });
     bar.spawnT = 1;
-    while (e.elapsed() % WAVE_TICKS !== 2) e.step([]);
+    e.step([]);
     const u = e.units.find((x) => x.bar === bar.id)!;
-    expect(u.hold).toBe(1);
-    while (e.elapsed() % WAVE_TICKS !== 0) e.step([]);
-    expect(u.hold).toBe(0);
-  });
-
-  it("a mystery's troops set off at once", () => {
-    const e = playing();
-    const home = e.tiles[baseTile(TEAM_BLUE)]!;
-    expect(e.spawnUnit(TEAM_BLUE, 'ogre', home.x, home.y, 0).hold).toBe(0);
+    const x0 = u.x, y0 = u.y;
+    for (let i = 0; i < 20; i++) e.step([]);
+    expect(Math.abs(u.x - x0) + Math.abs(u.y - y0)).toBeGreaterThan(0);
   });
 });
 
@@ -96,13 +89,13 @@ describe('no clock', () => {
     expect(unitCap(SIEGE.after + SIEGE.every)).toBe(UNIT_CAP + 2 * SIEGE.capStep);
   });
 
-  it('a match runs on with no castle down, until the stalemate valve', () => {
+  it('a match runs on with no castle down until its time limit, then the tiles decide', () => {
     const e = playing();
     e.playT = SIEGE.after - 5;
     for (let i = 0; i < 10; i++) e.step([]);
     expect(e.phase).toBe(PHASE_PLAY);
     expect(e.events.some((v) => v.type === 'end')).toBe(false);
-    e.playT = MAX_PLAY_TICKS - 2;
+    e.playT = e.limitAt - 2;
     e.step([]);
     expect(e.phase).toBe(PHASE_PLAY);
     e.step([]);

@@ -5,8 +5,8 @@ import { claimTile, damage, fire, moveToward, nearestEnemyBuilding, nearestEnemy
 import { bfsStep } from './path';
 import type { Engine } from './engine';
 import { dist, dist2, isqrt, muldiv } from './fixed';
-import { hexDist, WORLD_H, WORLD_W } from './hex';
-import { BASE_POS, baseTile } from './map';
+import { WORLD_H, WORLD_W } from './hex';
+import { baseTile } from './map';
 import { ALLY_BUBBLE, enemyOf, PROJ, UNITS } from './rules';
 import type { Entity, Unit } from './types';
 
@@ -47,8 +47,7 @@ export function updateUnits(e: Engine): void {
         }
         if (Math.abs(tg.x - u.x) > 50) u.face = tg.x > u.x ? 1 : -1;
       } else unitStepToward(e, u, tg, def.speed);
-    } else if (u.hold) unitMuster(e, u, def.speed);
-    else unitMarch(e, u, def.speed);
+    } else unitMarch(e, u, def.speed);
   }
   separate(e);
   // tile capture, and the dead swept out in the same pass
@@ -273,50 +272,6 @@ function unitStepToward(e: Engine, u: Unit, tg: Entity, speed: number): void {
     const s = e.tiles[u.step];
     if (walk(e, u, s.x, s.y, speed)) u.step = -1;
   } else walk(e, u, tg.x, tg.y, speed);
-}
-
-/** Where a troop waits for the wave. It marches off down the same flow field as everyone else and
- *  stops when it has made enough ground; the squad arrives as a line standing across the board
- *  instead of a knot at the door.
- *
- *  Two earlier tries both failed the same way, and the reason is worth keeping: a waiting troop has
- *  to have somewhere to walk TO, and that somewhere has to be far enough that the walk is a walk.
- *  First it waited on the spot it was trained -- a squad standing inside the barracks' own picture,
- *  the one place on the board where nothing ever happened. Then it waited on a rank a few hundred
- *  units out from the door (MUSTER_OUT 700, two fifths of a tile): at militia speed that is half a
- *  second of walking out of each 15 s wave, which from a player's seat is still standing still.
- *
- *  So the distance is measured in hexes now, not in fractions of one. HOLD_MARCH is how far from
- *  its own door a troop gets before it stands: four hexes is five to nine seconds of walking
- *  depending on the unit, a third to a half of the wave, and it leaves the squad spread across four
- *  rows of hexes rather than stacked on one tile. HOLD_LINE is the brake: measured from the ENEMY
- *  castle, because what must not happen is a waiting troop drifting into something that shoots
- *  back. The bases sit 16 hexes apart, so two lines at 11 from each other's castle stand 6 hexes
- *  apart -- clear of the widest aggro (the adept's 3.5 tiles) and of `seek` (4), so the lines face
- *  each other and wait instead of trickling into a fight a few at a time.
- *
- *  The brake lifts when the door itself is already inside the line: a barracks built that far
- *  forward is the player's own doing, and a troop that cannot step out of its own building is the
- *  bug this replaces. A troop whose barracks has been destroyed keeps the brake and nothing else,
- *  so it walks up to the same line the rest of its wave is holding rather than stopping where the
- *  building used to be. */
-export const HOLD_MARCH = 4, HOLD_LINE = 11;
-
-function unitMuster(e: Engine, u: Unit, speed: number): void {
-  const here = e.tileAt(u.x, u.y);
-  // Off the grid, the hold line means nothing — there is no tile to measure it from. Let the march
-  // walk it back onto the map first.
-  if (!here) {
-    unitMarch(e, u, speed);
-    return;
-  }
-  const foe = BASE_POS[enemyOf(u.team)]!;
-  const bar = e.live(u.bar);
-  const bt = bar ? e.tileAt(bar.x, bar.y) : null;
-  if (bt && hexDist(here.c, here.r, bt.c, bt.r) >= HOLD_MARCH) return;
-  if (hexDist(here.c, here.r, foe.c, foe.r) <= HOLD_LINE &&
-    (!bt || hexDist(bt.c, bt.r, foe.c, foe.r) > HOLD_LINE)) return;
-  unitMarch(e, u, speed);
 }
 
 /** Down the enemy castle's flow field; ties between equally good tiles split by the unit's lane. */

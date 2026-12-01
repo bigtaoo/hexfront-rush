@@ -8,7 +8,7 @@ import { Engine } from '../src/sim/engine';
 import type { ConfigInput } from '../src/sim/setup';
 import { MID_ROW, NTILES } from '../src/sim/hex';
 import { TICK_RATE } from '../src/sim/fixed';
-import { EVENT_LIST, MAX_PLAY_TICKS, MYSTERY, OF_MINE, OFFER_LIST, PHASE_END, PHASE_PLAY, TEAM_BLUE, TEAM_RED, unitCap, UNITS, type UnitKey } from '../src/sim/rules';
+import { EVENT_LIST, INTRO_TICKS, MYSTERY, OF_MINE, OFFER_LIST, PHASE_END, PHASE_PLAY, TEAM_BLUE, TEAM_RED, unitCap, UNITS, type UnitKey } from '../src/sim/rules';
 
 export interface SideStats {
   /** Flips per card key (mine, tower, bar1, bar2, bar3, myst). */
@@ -84,7 +84,7 @@ export function playBalanceMatch(seed: number, setup: Omit<ConfigInput, 'seed'> 
   /** 1: a mine spot, 2: an epic or legendary barracks spot (in the team's own layout). */
   const spot = (team: number, i: number) => (L.card[team]![i] === OF_MINE ? 1 : L.rarity[team]![i]! >= 2 ? 2 : 0);
   const saw: Record<number, Uint8Array> = { [TEAM_BLUE]: new Uint8Array(NTILES), [TEAM_RED]: new Uint8Array(NTILES) };
-  while (e.phase !== PHASE_END && e.tick < MAX_PLAY_TICKS + 400) {
+  while (e.phase !== PHASE_END && e.tick < INTRO_TICKS + e.limitAt + 400) {
     offers[TEAM_BLUE] = e.team[TEAM_BLUE]!.offers.slice();
     offers[TEAM_RED] = e.team[TEAM_RED]!.offers.slice();
     e.step(null);
