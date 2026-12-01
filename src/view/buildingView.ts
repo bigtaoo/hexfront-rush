@@ -14,6 +14,7 @@ import { BIRTH } from './birth';
 import { CART, cartTip } from './bldCart';
 import { DOOR, doorHeld, doorOpen, partFrame } from './bldDoor';
 import { FlagPicture, flagsOf, heldCrouch, PAY_SPOT, payHop, PUSH_S, shotHop, trainHop } from './bldIdle';
+import { SMOKE, smokeGap, smokeLevel } from './bldSmoke';
 import { artH, artSprite, artW, buildingTex, castSprite, setCast, PPU, tex, TILE_FOOT, unitTex } from './art';
 import { coin, hpBar, shadowCtx } from './bodies';
 import type { Camera } from './camera';
@@ -274,6 +275,10 @@ export class BuildingView {
   private hpOwn = false;
   /** Picture top, view units from the tile centre (negative: above). */
   private top: number;
+  /** The picture's drawn size (view units), and seconds to its next puff of smoke (bldSmoke.ts). */
+  private wide: number;
+  private tall: number;
+  private smokeT = 0;
   seen = 0;
 
   constructor(b: Building) {
@@ -296,6 +301,8 @@ export class BuildingView {
     this.flash.blendMode = 'add';
     this.flash.alpha = 0.6;
     this.top = TILE_FOOT - artH(t) * k;
+    this.wide = artW(t) * k;
+    this.tall = artH(t) * k;
     this.shadow?.position.set(0, TILE_FOOT - 0.1);
     this.pop.pivot.set(0, TILE_FOOT);
     this.pop.position.set(0, TILE_FOOT);
@@ -365,6 +372,28 @@ export class BuildingView {
     const k = b.hp / b.maxhp;
     const own = b.team === f.local;
     this.hpBar(b, k, own);
+    this.smoke(f, k);
+  }
+
+  /** A hurt building smokes (bldSmoke.ts, D149): a puff now and then off the upper body of the
+   *  picture, more often and darker as it burns low. It counts time, so a paused game (dt 0) adds
+   *  none, and its rate follows the quality level's decoration, so the battery saver shows none. */
+  private smoke(f: Frame, k: number): void {
+    const lv = smokeLevel(k);
+    const amb = fxAmbient();
+    const dt = Math.min(f.dt, 0.1);
+    if (!lv || amb <= 0) {
+      this.smokeT = 0;
+      return;
+    }
+    if (dt <= 0) return;
+    this.smokeT -= dt * amb;
+    if (this.smokeT > 0) return;
+    this.smokeT = smokeGap(lv);
+    const [y0, y1] = SMOKE.fromY;
+    const x = (Math.random() * 2 - 1) * SMOKE.spanX * this.wide;
+    const y = TILE_FOOT - this.tall * (y0 + Math.random() * (y1 - y0));
+    emitFx(lv === 2 ? 'bldSmokeHeavy' : 'bldSmoke', this.root.position.x + x, this.root.position.y + y);
   }
 
   /** The building's idle life (bldIdle.ts, D143): its flags, and the hop of a payout, a troop or

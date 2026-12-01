@@ -74,6 +74,11 @@ const LAMP = ['#fef3c7', '#fde68a'];
 const WOODC = ['#b07a43', '#8a5a2b', '#c99a5b'];
 const SMOKE = ['#a8a29e', '#d6d3d1', '#c7bfb3'];
 const EMBER = ['#fdba74', '#fb923c', '#fde047'];
+/** A hurt building's smoke: darker than a camp's, because it has to read on the palest board (the
+ *  snow map's ice-blue tiles under a light grey vanish), and darker again as it burns low. Warm
+ *  grey, never black. */
+const ASH = ['#7d766f', '#8a837c', '#736c66'];
+const SOOT = ['#57534e', '#625d58', '#4a4542'];
 /** Sparks drawn with normal blend: additive gold on snow sums to white, so the fight's sparks are
  *  painted amber in the air layer and read the same on every ground (D138). */
 const SPARK = ['#fbbf24', '#f59e0b', '#fcd34d'];
@@ -187,6 +192,23 @@ export const FX = {
   coinHop: [
     { tex: ['dot'], layer: 'glow', n: 3, life: [0.42, 0.55], speed: [0.15, 0.4], dir: -Math.PI / 2, spread: 1.4,
       up: [1.3, 1.8], gravity: 6.5, size: [0.07, 0.1], alpha: 0.9, fadeIn: 0.05, fade: 0.35, colors: GOLD, twinkle: 14 },
+  ],
+  /** A hurt building smokes (bldSmoke.ts, D149): one small soft puff off the roof that rises,
+   *  swells and thins out, so the puffs of one building string into a broken column. Not the camp's
+   *  `wisp`: a thread two pixels wide does not read at board size. Under a quarter hp it is darker,
+   *  and now and then an ember goes up with it. One puff per emit: a dozen hurt buildings in a siege
+   *  must not bury the board. */
+  bldSmoke: [
+    { tex: ['puff0', 'puff1', 'puff2'], layer: 'air', n: 1, life: [1.8, 2.4], speed: [0, 0.05], up: [0.3, 0.42],
+      drag: 0.4, size: [0.26, 0.32], grow: 2.2, alpha: 0.62, fadeIn: 0.2, fade: 0.65, colors: ASH, flutter: 0.06,
+      spin: [0.2, 0.5] },
+  ],
+  bldSmokeHeavy: [
+    { tex: ['puff0', 'puff1', 'puff2'], layer: 'air', n: 1, life: [1.8, 2.4], speed: [0, 0.05], up: [0.34, 0.46],
+      drag: 0.4, size: [0.3, 0.36], grow: 2.3, alpha: 0.72, fadeIn: 0.18, fade: 0.65, colors: SOOT, flutter: 0.07,
+      spin: [0.2, 0.5] },
+    { tex: ['dot'], chance: 0.25, layer: 'glow', n: 1, life: [0.7, 1], speed: [0, 0.08], up: [0.4, 0.6],
+      gravity: -0.1, size: [0.06, 0.09], colors: EMBER, flutter: 0.05, twinkle: 14, fade: 0.6 },
   ],
   /** A warband's spear heads catch the lamp now and then (it has no fire: spears and a shield). */
   steel: [
