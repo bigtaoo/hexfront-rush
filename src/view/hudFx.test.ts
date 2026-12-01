@@ -1,0 +1,187 @@
+import { describe, expect, it } from 'vitest';
+import { Container, type Application } from 'pixi.js';
+import { Engine } from '../sim/engine';
+import { TICK_RATE } from '../sim/fixed';
+import { TEAM_BLUE, WAVE_TICKS } from '../sim/rules';
+import { installCanvas } from '../test/canvasFakes';
+import { badgeR, BAR_RIM, beat, FLASH_S, glide, PLAQUE_BEZEL, POP_S, popScale, SPARK_CAP, Sparks, topLayout, TUG_MAX, waveClock, waveFlash } from './hudFx';
+import { Renderer } from './renderer';
+
+// The top bar's layout and motion (D144), headless: where its parts sit on every screen the game is
+// given, and that every effect runs on time, not on frames, so a pause holds it and a fast screen
+// does not double it.
+
+installCanvas();
+
+/** The rail heights camera.ts hands out (48..68), and the squeezed one of a portal's 320x180
+ *  preview panel (32.2) with a little to spare below it. */
+const TOPS = [30, 32.2, 48, 51.8, 60.8, 68];
+const WIDTHS = [240, 320, 390, 844, 1280, 1920, 2560];
+
+describe('top bar layout', () => {
+  it('keeps the badges, the plaque and the bar inside the rail and on screen', () => {
+    for (const W of WIDTHS)
+      for (const top of TOPS) {
+        const L = topLayout(W, top), where = `${W}x${top}`;
+        // the badges with their wooden ring
+        expect(L.la - L.r - 3, where).toBeGreaterThanOrEqual(0);
+        expect(L.ra + L.r + 3, where).toBeLessThanOrEqual(W);
+        expect(L.by - L.r - 3, where).toBeGreaterThanOrEqual(0);
+        // the plaque's frame below the screen's top, the bar's groove above the rail's lit edge
+        expect(L.plaque.y - PLAQUE_BEZEL, where).toBeGreaterThanOrEqual(0);
+        expect(L.bar.y + L.bar.h + BAR_RIM, where).toBeLessThanOrEqual(top - 4);
+        // the plaque's frame stops above the bar's groove: two rows, never one on the other
+        expect(L.plaque.y + L.plaque.h + PLAQUE_BEZEL, where).toBeLessThanOrEqual(L.bar.y - BAR_RIM);
+        // the bar between the badges, centred, never a metre-long strip
+        expect(L.bar.x, where).toBeGreaterThan(L.la + L.r);
+        expect(L.bar.x + L.bar.w, where).toBeLessThan(L.ra - L.r);
+        expect(L.bar.w, where).toBeLessThanOrEqual(TUG_MAX);
+        expect(L.bar.x + L.bar.w / 2, where).toBeCloseTo(W / 2, 6);
+      }
+  });
+
+  it('gives the countdown and the tile counts room to read on a phone', () => {
+    // the phone upright and sideways (camera.ts: a 60.8 and a 48 px rail)
+    for (const [W, top] of [[390, 60.8], [844, 48]] as const) {
+      const L = topLayout(W, top);
+      expect(L.plaque.h, `${W} plaque`).toBeGreaterThanOrEqual(18);
+      expect(L.bar.h, `${W} bar`).toBeGreaterThanOrEqual(12);
+    }
+  });
+
+  it('keeps the badge inside a rail however slim', () => {
+    for (const top of TOPS) expect(top * 0.45 - badgeR(top) - 3 - 2 - 1).toBeGreaterThanOrEqual(-0.5);
+  });
+});
+
+describe('the wave clock', () => {
+  const S = TICK_RATE;
+  it('counts down from the full wave to 1, and a wave goes out on the tick the sim sends it', () => {
+    expect(waveClock(0, WAVE_TICKS).n).toBe(WAVE_TICKS / S);
+    expect(waveClock(0, WAVE_TICKS).sinceWave).toBe(Infinity);
+    expect(waveClock(WAVE_TICKS - 1, WAVE_TICKS).n).toBe(1);
+    const at = waveClock(WAVE_TICKS, WAVE_TICKS);
+    expect(at.n).toBe(WAVE_TICKS / S);
+    expect(at.sinceWave).toBe(0);
+    // between two ticks (the renderer's alpha) it moves on smoothly
+    expect(waveClock(WAVE_TICKS + S / 2, WAVE_TICKS).sinceWave).toBeCloseTo(0.5, 9);
+  });
+
+  it('strikes once at the start of each of the last three seconds, and only then', () => {
+    expect(beat(waveClock(WAVE_TICKS - 4 * S, WAVE_TICKS))).toBe(0);
+    for (const n of [3, 2, 1]) {
+      expect(beat(waveClock(WAVE_TICKS - n * S, WAVE_TICKS)), `${n}`).toBeCloseTo(1, 6);
+      // gone well before the next one
+      expect(beat(waveClock(WAVE_TICKS - n * S + S * 0.6, WAVE_TICKS)), `${n}`).toBeLessThan(0.01);
+    }
+  });
+
+  it('lights once when a wave goes out and is dark again inside FLASH_S', () => {
+    expect(waveFlash(waveClock(WAVE_TICKS, WAVE_TICKS))).toBe(1);
+    expect(waveFlash(waveClock(WAVE_TICKS + FLASH_S * S * 0.5, WAVE_TICKS))).toBeCloseTo(0.25, 6);
+    expect(waveFlash(waveClock(WAVE_TICKS + FLASH_S * S, WAVE_TICKS))).toBe(0);
+    // the match does not open with a wave
+    expect(waveFlash(waveClock(0, WAVE_TICKS))).toBe(0);
+  });
+});
+
+describe('pops and glides', () => {
+  it('pops up and back to exactly 1, and dips for a negative one', () => {
+    expect(popScale(0, 0.12)).toBe(1);
+    const peak = Math.max(...Array.from({ length: 34 }, (_, i) => popScale((i / 34) * POP_S, 0.12)));
+    expect(peak).toBeGreaterThan(1.08);
+    expect(peak).toBeLessThan(1.15);
+    expect(popScale(POP_S, 0.12)).toBe(1);
+    expect(popScale(Infinity, 0.12)).toBe(1);
+    expect(popScale(NaN, 0.12)).toBe(1);
+    expect(popScale(POP_S * 0.3, -0.05)).toBeLessThan(1);
+  });
+
+  it('glides the same on a 30, 60 or 144 Hz screen, and not at all while paused', () => {
+    const run = (hz: number) => {
+      let v = 0;
+      for (let i = 0; i < hz * 0.5; i++) v = glide(v, 1, 1 / hz, 7);
+      return v;
+    };
+    expect(run(60)).toBeCloseTo(run(30), 6);
+    expect(run(144)).toBeCloseTo(run(30), 6);
+    expect(glide(0.3, 1, 0, 7)).toBe(0.3);
+    // and lands
+    let v = 0;
+    for (let i = 0; i < 300; i++) v = glide(v, 0.6, 1 / 60, 7);
+    expect(v).toBe(0.6);
+  });
+});
+
+describe('sparks off the split', () => {
+  const seq = () => {
+    let i = 0;
+    return () => ((i++ * 0.37) % 1);
+  };
+
+  it('throws none while paused, however hard the split is pushed', () => {
+    const s = new Sparks(seq());
+    for (let i = 0; i < 200; i++) s.update(0, 100, 10, 12, 1, 1);
+    expect(s.list.length).toBe(0);
+  });
+
+  it('throws toward the side giving ground, never more than the cap', () => {
+    const s = new Sparks(seq());
+    for (let i = 0; i < 120; i++) s.update(1 / 60, 100, 10, 12, 0.5, 1);
+    expect(s.list.length).toBeGreaterThan(0);
+    expect(s.list.length).toBeLessThanOrEqual(SPARK_CAP);
+    expect(s.list.every((p) => p.vx > 0)).toBe(true);
+    const l = new Sparks(seq());
+    for (let i = 0; i < 30; i++) l.update(1 / 60, 100, 10, 12, -0.5, 1);
+    expect(l.list.every((p) => p.vx < 0)).toBe(true);
+  });
+
+  it('throws as many a second on a 144 Hz screen as on a 60 Hz one', () => {
+    const count = (hz: number) => {
+      const s = new Sparks(seq());
+      let made = 0, before = 0;
+      for (let i = 0; i < hz * 0.25; i++) {
+        s.update(1 / hz, 100, 10, 12, 0.5, 1);
+        made += Math.max(0, s.list.length - before);
+        before = s.list.length;
+      }
+      return made;
+    };
+    expect(Math.abs(count(144) - count(60))).toBeLessThanOrEqual(1);
+  });
+
+  it('throws none on the battery saver (mul 0) or with the split at rest, and dies out', () => {
+    const s = new Sparks(seq());
+    for (let i = 0; i < 60; i++) s.update(1 / 60, 100, 10, 12, 0.5, 0);
+    expect(s.list.length).toBe(0);
+    for (let i = 0; i < 30; i++) s.update(1 / 60, 100, 10, 12, 0.5, 1);
+    expect(s.list.length).toBeGreaterThan(0);
+    for (let i = 0; i < 60; i++) s.update(1 / 60, 100, 10, 12, 0, 1);
+    expect(s.list.length).toBe(0);
+  });
+});
+
+describe('the top bar in a match', () => {
+  it('holds its glide and its sparks still while paused', () => {
+    const app = { stage: new Container(), screen: { width: 390, height: 844 }, renderer: { background: { color: 0 }, resolution: 2 } };
+    const r = new Renderer(app as unknown as Application);
+    const eng = new Engine({ seed: 5, aiBlue: false, aiRed: false });
+    r.setView(eng, TEAM_BLUE);
+    r.draw(eng, 0, 1 / 30);
+    const top = (r as unknown as { hud: { top: { k: number; sparks: Sparks } } }).hud.top;
+    // the split shown far from the true one, as after a big swing of tiles
+    top.k = 0.05;
+    for (let i = 0; i < 60; i++) r.draw(eng, 0, 0);
+    expect(top.k).toBe(0.05);
+    expect(top.sparks.list.length).toBe(0);
+    for (let i = 0; i < 6; i++) r.draw(eng, 0, 1 / 60);
+    expect(top.k).toBeGreaterThan(0.05);
+    expect(top.sparks.list.length).toBeGreaterThan(0);
+    // and a new match starts with the split where it is, nothing gliding
+    const next = new Engine({ seed: 6, aiBlue: false, aiRed: false });
+    r.setView(next, TEAM_BLUE);
+    r.draw(next, 0, 1 / 60);
+    expect(top.sparks.list.length).toBe(0);
+    r.destroy();
+  });
+});
