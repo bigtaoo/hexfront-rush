@@ -991,6 +991,27 @@ CYCLES = {'w': (walk_rock, WALK), 'a': (strike, STRIKE), 't': (swivel, TURN),
 if os.environ.get('HF_WALK') == 'scissor':
     CYCLES['w'] = (walk, WALK)
 
+# ------------------------------------------------- a barracks' door swinging open (D145)
+# Not a pose of the body: builds._door hangs its leaf on a hinge and reads the angle off FRAME,
+# the way the shooters read act(). Frame i of `barracks1@o` is the door DOOR_DEG[i] degrees out;
+# the closed door is the still itself, so the cycle carries only the open steps. The board draws
+# them as patches over the still (src/view/bldDoor.ts), so a frame costs only the door's own box.
+DOOR_DEG = (32, 64, 96)
+
+
+def door_deg() -> float:
+    """How far out the barracks door being built swings, degrees: 0 but in a door frame."""
+    kind, i = FRAME
+    return float(DOOR_DEG[i]) if kind == 'o' else 0.0
+
+
+def ajar(i: int, name: str):
+    """A door frame moves nothing but the door, which the model builds already swung."""
+    return [], 0.0
+
+
+CYCLES['o'] = (ajar, len(DOOR_DEG))
+
 
 def turn_now(name: str, gname: str) -> float:
     """The angle group `gname` is turned by (about x) in the frame being built, 0 in the still.

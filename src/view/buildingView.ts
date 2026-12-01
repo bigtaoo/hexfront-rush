@@ -5,14 +5,15 @@
 //
 // Only WallLayer and BuildingView leave this file; the badge is private to it.
 
-import { Container, Graphics, type Mesh, Sprite } from 'pixi.js';
+import { Container, Graphics, type Mesh, Sprite, Texture } from 'pixi.js';
 import type { Engine } from '../sim/engine';
 import { TICK_RATE, ticks } from '../sim/fixed';
 import { BUILD, HIT_FLASH, UNITS } from '../sim/rules';
 import type { Building } from '../sim/types';
 import { BIRTH } from './birth';
+import { DOOR, doorFrame, doorHeld, doorOpen } from './bldDoor';
 import { FlagPicture, flagsOf, heldCrouch, PAY_SPOT, payHop, PUSH_S, shotHop, trainHop } from './bldIdle';
-import { artH, artSprite, artW, buildingTex, castSprite, setCast, PPU, TILE_FOOT, unitTex } from './art';
+import { artH, artSprite, artW, buildingTex, castSprite, setCast, PPU, tex, TILE_FOOT, unitTex } from './art';
 import { coin, hpBar, shadowCtx } from './bodies';
 import type { Camera } from './camera';
 import type { Frame } from './frame';
@@ -243,6 +244,13 @@ export class BuildingView {
    *  its crouch it held as the last troop left. */
   private fullT = NO_TICK;
   private pushFrom = 1;
+  /** A barracks' door (bldDoor.ts, D145): its open frames (patches laid over the picture, none if
+   *  the atlas has none), the sprite that shows them, how open it stood as the last troop left, and
+   *  which frame it is showing (0: shut, the picture itself). */
+  private doorTex: Texture[] = [];
+  private door: Sprite | null = null;
+  private doorFrom = 1;
+  doorAt = 0;
   /** Where the coins jump from, view units from the tile centre. */
   private paySpot: { x: number; y: number };
   private dyn: Live = liveGraphics();
@@ -280,7 +288,18 @@ export class BuildingView {
     if (this.shadow) this.pop.addChild(this.shadow);
     this.bob.pivot.set(0, TILE_FOOT);
     this.bob.position.set(0, TILE_FOOT);
-    this.bob.addChild(this.body, this.flash);
+    this.bob.addChild(this.body);
+    if (b.type === 'barracks') {
+      this.doorTex = Array.from({ length: DOOR.frames }, (_, i) => tex(`${t.label}_o${i}`));
+      if (this.doorTex.every((d) => d !== Texture.EMPTY)) {
+        // under the hit flash, which flashes the shut door: a ghost of it for a tenth of a second
+        this.door = artSprite(this.doorTex[0]!, TILE_FOOT);
+        this.door.scale.set(k / PPU);
+        this.door.visible = false;
+        this.bob.addChild(this.door);
+      }
+    }
+    this.bob.addChild(this.flash);
     this.pop.addChild(this.bob);
     if (LOOK_B) {
       const c = castSprite(t, TILE_FOOT);
@@ -366,17 +385,22 @@ export class BuildingView {
           if (b.spawnT <= 0) {
             if (this.fullT === NO_TICK) this.fullT = eng.tick - this.seenT <= 3 ? eng.tick : -1e9;
           } else if (this.fullT !== NO_TICK) {
-            this.pushFrom = heldCrouch((eng.tick - (spawn - b.spawnT) - this.fullT) / TICK_RATE);
+            const waited = (eng.tick - (spawn - b.spawnT) - this.fullT) / TICK_RATE;
+            this.pushFrom = heldCrouch(waited);
+            this.doorFrom = doorHeld(waited);
             this.fullT = NO_TICK;
           }
           this.seenT = eng.tick;
         }
         if (b.spawnT <= 0) {
           hop = trainHop(0, null) * heldCrouch(at(eng.tick - this.fullT));
+          this.showDoor(doorHeld(at(eng.tick - this.fullT)));
         } else {
           const since = at(spawn - b.spawnT);
-          if (since >= PUSH_S) this.pushFrom = 1;
-          hop = trainHop((b.spawnT - f.alpha) / TICK_RATE, since < PUSH_S ? since : null, this.pushFrom);
+          if (since >= PUSH_S) this.pushFrom = this.doorFrom = 1;
+          const left = (b.spawnT - f.alpha) / TICK_RATE, after = since < PUSH_S ? since : null;
+          hop = trainHop(left, after, this.pushFrom);
+          this.showDoor(doorOpen(left, after, this.doorFrom));
         }
         break;
       }
@@ -387,6 +411,16 @@ export class BuildingView {
       }
     }
     this.bob.scale.set(1 - hop * 0.5, 1 + hop);
+  }
+
+  /** Show the door this open: the nearest of its frames, or the picture's own shut door. */
+  private showDoor(open: number): void {
+    const i = doorFrame(open);
+    if (i === this.doorAt) return;
+    this.doorAt = i;
+    if (!this.door) return;
+    this.door.visible = i > 0;
+    if (i > 0) this.door.texture = this.doorTex[i - 1]!;
   }
 
   private hpBar(b: Building, k: number, own: boolean): void {

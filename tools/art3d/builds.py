@@ -22,8 +22,11 @@ import math
 import sys
 from pathlib import Path
 
+import bpy
+
 sys.path.insert(0, str(Path(__file__).parent))
 from prim import ball, block, flag, lathe, prism, rod  # noqa: E402
+import pose  # noqa: E402  the door's swing in a door frame
 
 # A piece whose interest is on its vertical front face - a gate, a door, a row of merlons - is
 # ruined by a steep camera: at 42 degrees the front face foreshortens to a third of its height and
@@ -83,15 +86,41 @@ def _gable(w, d, h, loc, mat='team', eave=0.035):
 
 
 def _door(x, y, z, w, h, panels=3):
-    """A plank door standing clear in front of its own dark hole, with a lintel over it."""
+    """A plank door standing clear in front of its own dark hole, with a lintel over it.
+
+    The leaf hangs on its left edge (the knob is on the right) and swings OUT, towards the camera,
+    by pose.door_deg() - 0 in the still, so the still is built exactly as it always was. The
+    barracks' door cycle (`barracks1@o`) opens it a step a frame, and the board lays the frames
+    over the still as patches while a troop leaves (D145). Out, not in: swung inwards the leaf
+    goes into the wall and the door just vanishes, where swung out it reads as a door opening.
+    """
     block((w, 0.06, h), 'opening', (x, y + 0.03, z), bevel=0.0, name='hole')
-    block((w - 0.02, 0.035, h), 'brown', (x, y - 0.018, z), bevel=0.008, name='door')
+    leaf = [block((w - 0.02, 0.035, h), 'brown', (x, y - 0.018, z), bevel=0.008, name='door')]
     for k in range(panels):
         px = x + (k - (panels - 1) / 2) * (w - 0.05) / panels
-        block((0.013, 0.04, h - 0.04), 'darkwood', (px, y - 0.024, z), bevel=0.0, name='plank')
+        leaf.append(block((0.013, 0.04, h - 0.04), 'darkwood', (px, y - 0.024, z), bevel=0.0,
+                          name='plank'))
     block((w + 0.07, 0.05, 0.035), 'darkwood', (x, y - 0.014, z + h / 2 + 0.018), bevel=0.006,
           name='lintel')
-    ball(0.016, 'gold', (x + w * 0.3, y - 0.038, z))
+    leaf.append(ball(0.016, 'gold', (x + w * 0.3, y - 0.038, z)))
+    deg = pose.door_deg()
+    if deg:
+        # the hole's front face is flush with the wall, and a stone house's courses stand a few
+        # mm proud of it: shut, the leaf hid that, open, the courses ran across the doorway as
+        # wall. A thin dark liner just in front of them, in the door frames only (the still keeps
+        # its exact pixels, which the patches are cut against).
+        block((w, 0.01, h), 'opening', (x, y - 0.0045, z), bevel=0.0, name='hole')
+        # the hinge: the leaf's left edge on its FRONT face, as an outward door's hinge is - hung
+        # off the back face, the leaf's front corner swung out to the left of the frame and into
+        # the timber brace beside it. Turning about +z swings +x towards +y (into the wall), so
+        # out is negative.
+        bpy.ops.object.empty_add(location=(x - (w - 0.02) / 2, y - 0.036, z))
+        hinge = bpy.context.active_object
+        for o in leaf:
+            o.parent = hinge
+            o.matrix_parent_inverse = hinge.matrix_world.inverted()
+        hinge.rotation_euler = (0, 0, -math.radians(deg))
+        bpy.context.view_layer.update()
 
 
 def _timber(x0, x1, y, z0, z1, braces=True):
