@@ -63,7 +63,7 @@ An original 1v1 real-time territory battle on a portrait hex map. It is derived 
 | Barracks III (third grade) | 200 | 20 % rare, 40 % epic, 40 % legendary |
 | Mystery "?" | 25 | 60 % nothing. A squad that sets off at once: 10 % three common units, 12 % two epic, 4 % two legendary. A barracks on the tile that trains for good: 9 % rare, 4 % epic, 1 % legendary |
 
-- **Barracks:** a barracks trains one unit type on a fixed timer for the rest of the match (each unit its own: 5–9 s common and rare, 13–14 s epic, 24–25 s legendary). Its troops gather by it and set off together on the **wave**: every 15 s both teams' troops march at once (the HUD counts down to it), so armies meet armies, not a trickle. A team can have at most 65 troops alive; at the cap a barracks waits with its timer full (grey), and a freed slot goes to the rarest troop waiting. Mystery troops come on top of the cap and set off at once. A barracks from a mystery is a barracks like any other: it claims the ground around it and counts toward the barracks quest. A card shows what you rolled (the unit, its rarity, and whether it is a squad marching now or a barracks); a legendary roll gets a full banner.
+- **Barracks:** a barracks trains one unit type on a fixed timer for the rest of the match (each unit its own: 5–9 s common and rare, 13–14 s epic, 24–25 s legendary). Each troop sets off the moment it comes out of the door; there is no gathering or wave any more (D148). A team can have at most 65 troops alive; at the cap a barracks waits with its timer full (grey), and a freed slot goes to the rarest troop waiting. Mystery troops come on top of the cap and set off at once. A barracks from a mystery is a barracks like any other: it claims the ground around it and counts toward the barracks quest. A card shows what you rolled (the unit, its rarity, and whether it is a squad marching now or a barracks); a legendary roll gets a full banner.
 
 ## Card layout (cardLayout.ts)
 Every card on the map is laid out when the match starts, from the match seed: the same seed is the same map, card for card (the tutorial always plays seed 2). The layout is made for blue and mirrored for red, so both find the same cards at the same distance from their own castle. Cards stay face-down until they are next to a tile you have flipped, so finding the good ones is luck and the way you spread is the plan.
@@ -124,7 +124,7 @@ Events stand on the map from the start, face up for both players: the one thing 
 ## HUD
 - **Top:**
   - Tile tug-of-war bar, blue vs red, with counts.
-  - Clock (counting up), the next wave's countdown in seconds ("wave in 12s"; larger and yellow in its last 3 s) and, in a siege, the siege tag.
+  - The time left on this map, counting down to the limit (gold in its last minute, red and beating each second in its last 10 s, with a soft beep at 1:00 and on each of the last 5 s; D148/D150) and, in a siege, the siege tag.
   - Units alive for each side.
 - **Bottom:**
   - Gold.
@@ -165,7 +165,7 @@ Until the tutorial is done, Play starts it (stage 1-1) straight away, with no ru
 3. Map events: "Chests and camps go to whoever flips their card first" (8 s).
 4. Win condition.
 
-**First-time hints** (`src/app/hints.ts`), after the tutorial, on the same hint pill, each said once ever (Save.hints), one at a time for 6 s with 3 s between, only in solo matches: the waves (the first barracks: troops gather and march out together every 15 s), the mystery card (the first one offered: 25 gold, it may hold nothing, a squad or even a barracks, and it opens the tiles around it), the siege (20 s before it: when it starts; troops then hit buildings harder and more are allowed), the troop cap (the first time the army reaches it: barracks wait for room; the siege raises the cap). They explain rules, never what a face-down card holds. A hint too long for one line wraps onto two or three (Chinese and Japanese break between characters); the quest's text in the bottom panel shrinks to its box.
+**First-time hints** (`src/app/hints.ts`), after the tutorial, on the same hint pill, each said once ever (Save.hints), one at a time for 6 s with 3 s between, only in solo matches: the gold mine (one on offer with none standing), the map's time limit (15 s in, and only in the first half: how long the map lasts, that more tiles wins at the bell and a tie counts as a win), the mystery card (the first one offered: 25 gold, it may hold nothing, a squad or even a barracks, and it opens the tiles around it), the siege (20 s before it: when it starts; troops then hit buildings harder and more are allowed), the troop cap (the first time the army reaches it: barracks wait for room; the siege raises the cap). They explain rules, never what a face-down card holds. A hint too long for one line wraps onto two or three (Chinese and Japanese break between characters); the quest's text in the bottom panel shrinks to its box.
 
 A pointing hand taps where the current step wants the player, and only ever a card the player can flip right now:
 the nearest affordable card to the castle (build), then an affordable barracks card (barracks), then -- in the events

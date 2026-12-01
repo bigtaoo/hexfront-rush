@@ -1,6 +1,6 @@
 # Hexfront Rush
 
-Hexfront Rush is a real-time hex-territory strategy game for the browser. Your only move is flipping cards: each one builds a mine, tower or barracks, and the barracks send waves at the rival castle on their own.
+Hexfront Rush is a real-time hex-territory strategy game for the browser. Your only move is flipping cards: each one builds a mine, tower or barracks, and the barracks send troops at the rival castle on their own; at the time limit the side holding more ground wins.
 
 - **Single player:** play against an AI, with a guided tutorial.
 - **Online 1v1:** deterministic lockstep through a small WebSocket relay.
