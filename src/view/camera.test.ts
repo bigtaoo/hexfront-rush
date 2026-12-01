@@ -9,7 +9,7 @@ import type { Engine } from '../sim/engine';
 import { FP } from '../sim/fixed';
 import { NTILES } from '../sim/hex';
 import { PHASE_PLAY, TEAM_BLUE, TEAM_RED } from '../sim/rules';
-import { Camera } from './camera';
+import { Camera, MAX_CELL_PX } from './camera';
 import { LOOK_B, LOOKB_VIEW } from './lookB';
 import { MAP_X0, MAP_X1, MAP_Y0, MAP_Y1, SQRT3, SQUASH, VIEW_FLIP_Y, VIEW_HEXES, VIEW_ROWS } from './viewConst';
 
@@ -60,14 +60,34 @@ describe('the screen layout', () => {
     }
   });
 
+  /** The play zoom VIEW alone asks for (the small-screen rule, before the cell cap). */
+  const asked = (c: Camera): number =>
+    Math.min((c.W - 12) / (SQRT3 * VIEW.hexes), c.availH / ((1.5 * VIEW.rows + 1.5) * SQUASH));
+
   it('shows about the intended stretch of board at play zoom', () => {
     // the zoom takes whichever axis runs out first, so one of the two is tight and neither is
-    // ever looser than asked for
+    // ever looser than asked for -- unless the cell cap took over, and then it is looser on purpose
     for (const [W, H] of [[390, 844], [1920, 1080], [844, 390]] as [number, number][]) {
       const c = fresh(W, H);
-      const across = (c.W - 12) / c.playScale, down = c.availH / c.playScale;
+      const across = (c.W - 12) / c.playScale, down = c.availH / (c.playScale * SQUASH);
       const tight = across <= SQRT3 * VIEW.hexes + 1e-9 || down <= 1.5 * VIEW.rows + 1.5 + 1e-9;
-      expect([W, H, tight]).toEqual([W, H, true]);
+      const capped = Math.abs(c.playScale * SQRT3 - MAX_CELL_PX) < 1e-9;
+      expect([W, H, tight || capped]).toEqual([W, H, true]);
+    }
+  });
+
+  it('leaves a phone exactly as it was and gives a big screen more board, not bigger cells (D151)', () => {
+    // a phone's zoom is the small-screen rule to the last digit: the cap is for screens with room
+    for (const [W, H] of [[844, 390], [390, 844], [667, 375], [375, 667], [320, 480], [932, 430]] as [number, number][]) {
+      const c = fresh(W, H);
+      expect([W, H, c.playScale]).toEqual([W, H, Math.max(c.fitScale, asked(c))]);
+    }
+    // a desktop: no cell wider than the cap, and more rows down than the small-screen rule's
+    for (const [W, H] of [[1280, 720], [1366, 768], [1920, 1080]] as [number, number][]) {
+      const c = fresh(W, H);
+      const rows = c.availH / (c.playScale * 1.5 * SQUASH);
+      expect([W, H, c.playScale * SQRT3 <= MAX_CELL_PX + 1e-9, rows > VIEW.rows + 3]).toEqual([W, H, true, true]);
+      expect(c.playScale).toBeLessThan(asked(c));
     }
   });
 

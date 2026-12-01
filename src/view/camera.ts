@@ -25,6 +25,14 @@ const COVER_MAX = 1.8;
  *  most of that work; this is set so the shortest screen a player holds (272 px) still gets them
  *  whole, and only a frame shorter than that gives anything up. */
 const BAR_SHARE = 0.38;
+/** The play zoom never draws a cell wider than this many screen px (D151). VIEW_HEXES/VIEW_ROWS
+ *  say how much board a SMALL screen shows -- they were set so a troop stays readable on a phone
+ *  held sideways (a cell 39 px wide at 844x390) -- but taken alone they show the same ~9.5 rows on
+ *  every screen, and a bigger screen only drew them bigger: 83 px cells at 1280x720, 129 px at
+ *  1920x1080, the enemy's half of the board never on screen. Past this width the extra screen goes
+ *  to more board instead: about 13 rows at 1280x720 and 20 of the 25 at 1920x1080, a troop still
+ *  ~45 px tall. No phone reaches it (390x844 upright draws 53 px), so a phone is untouched. */
+export const MAX_CELL_PX = 60;
 
 /** Something that moves in the sim: its position now and a tick ago (FP). */
 export interface Mobile {
@@ -138,10 +146,12 @@ export class Camera {
     const vh = LOOK_B ? LOOKB_VIEW.hexes : VIEW_HEXES, vr = LOOK_B ? LOOKB_VIEW.rows : VIEW_ROWS;
     const zoom = Math.min(availW / (SQRT3 * vh), availH / ((1.5 * vr + 1.5) * SQUASH));
     this.fitScale = fit;
-    this.playScale = Math.max(fit, zoom);
+    this.playScale = Math.max(fit, Math.min(zoom, MAX_CELL_PX / SQRT3));
     this.availH = availH;
     this.viewCY = this.hudTop + 4 + availH / 2;
-    this.coverScale = Math.max((W * COVER_W) / (MAP_X1 - MAP_X0), (H * COVER_H) / (MAP_Y1 - MAP_Y0));
+    // the backdrop's own cap stays on the uncapped zoom: a big screen's menu still fills with board
+    const cover = Math.max((W * COVER_W) / (MAP_X1 - MAP_X0), (H * COVER_H) / (MAP_Y1 - MAP_Y0));
+    this.coverScale = Math.min(cover, Math.max(fit, zoom) * COVER_MAX);
     this.setScale(this.zoomScale());
   }
   /** The scale for the current zoomK (eased, geometric between the two zooms). The menu's backdrop
@@ -150,7 +160,7 @@ export class Camera {
   private zoomScale(): number {
     const k = this.zoomK, e = k * k * (3 - 2 * k);
     const s = this.playScale * Math.pow(this.fitScale / this.playScale, e);
-    return this.demo ? Math.max(s, Math.min(this.coverScale, this.playScale * COVER_MAX)) : s;
+    return this.demo ? Math.max(s, this.coverScale) : s;
   }
   private setScale(sc: number): void {
     this.scale = sc;
