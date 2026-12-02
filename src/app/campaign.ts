@@ -208,7 +208,7 @@ export const SKIRMISH: readonly (Partial<SideSetup> & { skill: number })[] = [
   R(3, { style: 1, income: 125, barracks: 1 }),
 ];
 export const SKIRMISH_STD = 1;
-/** The quick match's difficulties by index, as the telemetry names them (telemetry.ts levelTag). */
+/** The quick match's difficulties by index, as the telemetry names them (telemetry.ts matchFacts). */
 export const SKIRMISH_LEVELS = ['easy', 'normal', 'hard', 'brutal'] as const;
 
 // ---------------- daily challenge ----------------

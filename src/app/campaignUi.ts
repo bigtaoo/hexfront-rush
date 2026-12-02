@@ -36,10 +36,14 @@ export function stageOf(m: MatchKind): Stage | null {
 export function matchConfig(m: MatchKind, save: Save, seed: number): ConfigInput {
   const st = stageOf(m);
   if (!st) return { seed, aiBlue: false, aiRed: true, red: SKIRMISH[save.skirmish] };
-  const config = stageConfig(st);
-  const steps = reliefSteps(save, m);
-  if (steps) config.red = { ...config.red, income: Math.round((config.red?.income ?? 100) * (1 - RELIEF_STEP * steps)) };
-  return config;
+  return stageConfig(easedStage(st, reliefSteps(save, m)));
+}
+
+/** The stage as it is played after `steps` relief steps: its rival earns that much less (the
+ *  brief's income line and the engine read the same number). */
+export function easedStage(st: Stage, steps: number): Stage {
+  if (!steps) return st;
+  return { ...st, rival: { ...st.rival, income: Math.round(sideSetup(st.rival).income * (1 - RELIEF_STEP * steps)) } };
 }
 
 /** Loss-streak relief: a normal campaign stage lost twice in a row gives its rival RELIEF_STEP
@@ -304,8 +308,10 @@ export function showBrief(save: Save, m: Exclude<MatchKind, { kind: 'quick' }>):
   $('briefTwists').dataset.h = T('briefTwists');
   $('briefGoals').dataset.h = T('briefGoals');
   // a rival eased by the relief says so first (a light line: it is a kindness, not a label)
-  const eased = reliefSteps(save, m) ? [T('hint_relief')] : [];
-  $('briefTwists').innerHTML = [...eased, ...twists(st)].map((t) => `<li>${t}</li>`).join('');
+  // (its income line then gives the eased number, the one the match will run on)
+  const steps = reliefSteps(save, m);
+  const relief = steps ? [T('hint_relief')] : [];
+  $('briefTwists').innerHTML = [...relief, ...twists(easedStage(st, steps))].map((t) => `<li>${t}</li>`).join('');
   $('briefGoals').innerHTML = GOALS.map((b) => `<li class="${had & b ? '' : 'off'}">${goalText(b, st)}</li>`).join('');
   $('briefTip').textContent = m.kind === 'stage' ? T(`chtip_${CHAPTERS[Math.floor(m.id / STAGES_PER_CHAPTER)]!.key}`) : '';
   const best = m.kind === 'stage' ? (bestOf(save, m.hard)[m.id] ?? 0) : 0;

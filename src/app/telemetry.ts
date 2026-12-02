@@ -7,7 +7,8 @@
 //   match_end           every solo or online match, also one left before its end (outcome quit);
 //                       a solo one also says the stars this match earned, whether the head start
 //                       was on, the rival's skill and income as played, the relief steps
-//                       (campaignUi.ts), and the player's session number and days since their first
+//                       (campaignUi.ts), the player's session number and days since their first,
+//                       and a quick match's difficulty
 //   brief_open          a stage's or the daily challenge's brief was opened
 //   brief_back          that brief was left by its back button, without playing (seconds on it)
 //   first_tap           the first touch or click of the page's life, and on which screen
@@ -20,7 +21,7 @@
 import type { LevelTag, TrackData } from '../platform/types';
 import type { Engine } from '../sim/engine';
 import { TICK_RATE } from '../sim/fixed';
-import { SKIRMISH_LEVELS, SKIRMISH_STD, dayNumber, goalsMet, stageLabel, starCount } from './campaign';
+import { SKIRMISH_LEVELS, dayNumber, goalsMet, stageLabel, starCount } from './campaign';
 import { reliefSteps, stageOf, type MatchKind } from './campaignUi';
 import type { Save } from './save';
 import type { ConfigInput } from '../sim/setup';
@@ -39,19 +40,21 @@ export const MAX_HIDDEN = 12;
 export const ONLINE_TAG: LevelTag = { world: 'online', level: '0' };
 
 /** A solo match's world and level: the tutorial (the first stage, first time) on its own, then
- *  the campaign or the hard campaign by stage ('1-3'), the daily challenge, and the quick match by
- *  its difficulty ('easy' .. 'brutal': it used to be '0', which said nothing a quick match has). */
-export function levelTag(m: MatchKind, tutorial = false, skirmish = SKIRMISH_STD): LevelTag {
+ *  the campaign or the hard campaign by stage ('1-3'), the daily challenge and the quick match
+ *  (level '0': the tag also goes to the platform's level messages, so it keeps D155's values; a
+ *  quick match's difficulty is in its match_end, matchFacts). */
+export function levelTag(m: MatchKind, tutorial = false): LevelTag {
   if (m.kind === 'stage') return { world: tutorial ? 'tutorial' : m.hard ? 'hard' : 'campaign', level: stageLabel(m.id) };
-  if (m.kind === 'quick') return { world: 'quick', level: SKIRMISH_LEVELS[skirmish] ?? 'other' };
   return { world: m.kind, level: '0' };
 }
 
 /** What a solo match_end says besides its outcome, fixed when the match starts: the head start
  *  (`headStart`: it was on), the rival as played (`config` after the relief), the relief steps, the
- *  player's session and the days since their first one (0 on the first day). */
+ *  player's session and the days since their first one (0 on the first day); a quick match also
+ *  its difficulty ('easy' .. 'brutal'). */
 export function matchFacts(m: MatchKind, save: Save, config: ConfigInput, headStart: boolean, now = Date.now()): TrackData {
   return {
+    ...(m.kind === 'quick' ? { difficulty: SKIRMISH_LEVELS[save.skirmish] ?? 'other' } : {}),
     head_start: headStart,
     rival_skill: config.red?.skill ?? -1,
     rival_income: config.red?.income ?? 100,

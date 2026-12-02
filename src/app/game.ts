@@ -293,7 +293,7 @@ export class Game {
     if (isBoss(m)) bossIntro(this.renderer, stageOf(m)!);
     const secs = matchSecs(this.eng);
     const facts = matchFacts(m, this.save, config, headStart);
-    this.platform.level('level_started', this.tele.start(levelTag(m, tutorial, this.save.skirmish), secs, facts, matchStars(m, this.stats, TEAM_BLUE, secs)));
+    this.platform.level('level_started', this.tele.start(levelTag(m, tutorial), secs, facts, matchStars(m, this.stats, TEAM_BLUE, secs)));
     this.platform.gameplayStart();
   }
 

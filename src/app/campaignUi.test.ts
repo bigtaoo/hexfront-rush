@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EVENTS_ON_MAP, GOAL_EVENTS, GOAL_PAR, GOAL_WIN, SKIRMISH, STAGE_COUNT, STAGES_PER_CHAPTER, dailyStage, stageAt } from './campaign';
 import {
-  allStars, bestOf, chapterOfNext, fmtTime, goalText, goalTrack, goalsOf, matchConfig, menuHidden, nextOpen, recordGoals, RELIEF_MAX, RELIEF_STEP, reliefSteps, stageOf, twists,
+  allStars, bestOf, chapterOfNext, fmtTime, goalText, goalTrack, goalsOf, matchConfig, menuHidden, nextOpen, recordGoals, RELIEF_MAX, RELIEF_STEP, reliefSteps, easedStage, stageOf, twists,
   type MatchKind,
 } from './campaignUi';
 import { freshSave, type Save } from './save';
@@ -70,6 +70,19 @@ describe('campaign ui', () => {
     expect(reliefSteps(s, stage(id))).toBe(0);
     expect(income()).toBe(base);
     expect(stageAt(id).rival.income ?? 100).toBe(base);
+  });
+
+  it('tells the eased income in the brief, the number the match runs on', () => {
+    const s = save();
+    const id = 4;
+    for (let n = 0; n < 3; n++) recordGoals(stage(id), s, false, 0, EVENTS_ON_MAP, 999);
+    const steps = reliefSteps(s, stage(id));
+    expect(steps).toBe(2);
+    const income = matchConfig(stage(id), s, 1).red!.income!;
+    const line = twists(easedStage(stageAt(id), steps)).find((t) => t.startsWith("Rival's income"));
+    expect(line).toBe(`Rival's income ${income - 100}%`);
+    // no relief: the stage as it is
+    expect(easedStage(stageAt(id), 0)).toBe(stageAt(id));
   });
 
   it('counts the losses on one stage only, and a Hard loss not at all', () => {

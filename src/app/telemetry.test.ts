@@ -17,10 +17,8 @@ describe('levelTag', () => {
     expect(levelTag({ kind: 'stage', id: 9 })).toEqual({ world: 'campaign', level: '2-3' });
     expect(levelTag({ kind: 'stage', id: 9, hard: true })).toEqual({ world: 'hard', level: '2-3' });
     expect(levelTag({ kind: 'daily', day: 20400 })).toEqual({ world: 'daily', level: '0' });
-    // a quick match by its difficulty (it used to be '0')
-    expect(levelTag({ kind: 'quick' })).toEqual({ world: 'quick', level: 'normal' });
-    expect(levelTag({ kind: 'quick' }, false, 0)).toEqual({ world: 'quick', level: 'easy' });
-    expect(levelTag({ kind: 'quick' }, false, 3)).toEqual({ world: 'quick', level: 'brutal' });
+    // the platform's level messages keep D155's '0' for a quick match; its difficulty is a fact
+    expect(levelTag({ kind: 'quick' })).toEqual({ world: 'quick', level: '0' });
   });
 });
 
@@ -70,7 +68,10 @@ describe('Telemetry', () => {
     countSession(save, 20402 * 86400000);
     expect([save.sessions, save.firstDay]).toEqual([2, 20400]);
     // nothing about the player before the first session
-    expect(matchFacts({ kind: 'quick' }, freshSave(), { seed: 1 }, false)).toMatchObject({ session: 0, days: 0, relief: 0 });
+    expect(matchFacts({ kind: 'quick' }, freshSave(), { seed: 1 }, false)).toMatchObject({ session: 0, days: 0, relief: 0, difficulty: 'normal' });
+    expect(matchFacts({ kind: 'quick' }, { ...freshSave(), skirmish: 3 }, { seed: 1 }, false)).toMatchObject({ difficulty: 'brutal' });
+    // a stage has no difficulty field (its stage says it)
+    expect(matchFacts({ kind: 'stage', id: 1 }, freshSave(), { seed: 1 }, false)).not.toHaveProperty('difficulty');
   });
 
   it('says when a brief was opened and left without playing, and for how long', () => {
