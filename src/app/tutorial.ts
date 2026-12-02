@@ -1,7 +1,10 @@
-// The first match's tutorial: a hint line and a pointing hand. Step 0 asks for any card, step 1
-// for a barracks (or moves on after a while), step 2 marks the nearest map event (a chest or a
-// camp: first to flip it takes it) and points at the card that starts the way there, step 3 says
-// how to win and then it is done for good.
+// The first match's tutorial: a hint line and a pointing hand, in the order the first chapter's
+// tip gives (chtip_greenfield: mines first, then barracks). Step 0 asks for the gold mine, step 1
+// for a barracks, step 2 marks the nearest map event (a chest or a camp: first to flip it takes it)
+// and points at the card that starts the way there, step 3 says how to win and then it is done for
+// good. Each step moves on when the player has done what it asks (stepDone), never on a clock
+// alone; a step the player does not take up still gives way after STEP_GIVE_UP, so a player who
+// plays their own way is not held by a line they have chosen to ignore.
 // It is always played on TUTORIAL_SEED: the same map and the same cards (cardLayout.ts), with a
 // mine, a barracks and a mystery among the six cards around the castle, as on every map.
 
@@ -11,20 +14,28 @@ import { NTILES } from '../sim/hex';
 import { baseTile, type Tile } from '../sim/map';
 import { OFFER_LIST, PHASE_PLAY } from '../sim/rules';
 import type { Game } from './game';
+import { HINT_MINE } from './hints';
 import { T } from './i18n';
 
 /** The tutorial's map: a meadow. */
 export const TUTORIAL_SEED = 2;
 /** A step's lesson stays up at least this long, even when the player has already done what the
- *  next step asks. Without it the barracks lesson could not be read: the hand in step 0 points at
- *  the nearest card the player can pay for, which on the tutorial's own map is the barracks, so
- *  building it met step 1 on the frame it opened and its line showed for one frame (16 ms). */
-const MIN_READ = 3;
+ *  step asks. Without it a lesson the player had run ahead of could not be read: a barracks built
+ *  before step 1 opened met it on that frame and its line showed for one frame (16 ms). */
+export const MIN_READ = 3;
+/** Seconds after which a step gives way although its own action was not taken, as long as the
+ *  player has flipped some card in it (step 0, 1: they are playing, just not as told) -- or, for
+ *  the last two, which ask for no particular card, at all. The first step waits for a card: a
+ *  player who has not flipped one has not started, and the line is all they have to go on. */
+export const STEP_GIVE_UP = [25, 25, 20, 12] as const;
 
 export interface Tutorial {
   step: number;
   /** Seconds in this step. */
   t: number;
+  /** Cards the player had flipped when this step opened (built.* summed): step 2 and 3 move on
+   *  with the next one. Absent: none counted yet (a step that opens counts them). */
+  base?: number;
 }
 
 /** The map event step 2 is about: the one nearest the own castle, or null when none is left. */
@@ -44,14 +55,20 @@ export function guideGoal(eng: Engine, me: number, step: number): Tile | null {
   return best;
 }
 
+/** Each step's line. */
+const STEP_KEYS = ['tip_mine', 'tip_barracks', 'tip_event', 'tip_win'] as const;
+
+/** The kind of card a step asks for (its hand looks for one), or null: any card. */
+const STEP_KIND: readonly (string | null)[] = ['mine', 'barracks', null, null];
+
 /** Where the hand points: a card the player can flip right now, or nowhere.
  *
  *  The hand TAPS, so it may only ever tap something a tap would do: a card on the player's own
  *  frontier that their gold pays for. It used to point at the nearest card even when the player
  *  could not pay for any (a tap on it does nothing), and in step 2 at the map event itself, which
  *  sits out in the open, several tiles from anything the player can flip -- the player was shown a
- *  tap that could not work. Now step 0 takes any card and step 1 a barracks, nearest the own castle
- *  (where the camera opens); step 2 takes the card nearest the event, the first paving stone of the
+ *  tap that could not work. Now step 0 takes a gold mine and step 1 a barracks, nearest the own
+ *  castle (where the camera opens); step 2 takes the card nearest the event, the first paving stone of the
  *  way there, and the event itself is marked by `guideGoal` without a hand on it. With no gold for
  *  any of them the hand goes, and the hint line goes on teaching. */
 export function guideTarget(eng: Engine, me: number, step: number): Tile | null {
@@ -64,7 +81,8 @@ export function guideTarget(eng: Engine, me: number, step: number): Tile | null 
     const oi = tm.offers[i]!;
     if (oi < 0 || cardCost(oi) > tm.gold) continue;
     const t = eng.tiles[i]!;
-    if (t.bld || (step === 1 && OFFER_LIST[oi]!.kind !== 'barracks')) continue;
+    const kind = STEP_KIND[step];
+    if (t.bld || (kind && OFFER_LIST[oi]!.kind !== kind)) continue;
     const d = (t.x - to.x) ** 2 + (t.y - to.y) ** 2;
     if (d < bd) {
       bd = d;
@@ -74,41 +92,46 @@ export function guideTarget(eng: Engine, me: number, step: number): Tile | null 
   return best;
 }
 
+/** Whether the player has done what `step` asks: the mine, the barracks, a card flipped since the
+ *  step opened (the way to the event, and after it the next move of their own). */
+export function stepDone(step: number, built: { mine: number; barracks: number }, flipped: number, base: number): boolean {
+  if (step === 0) return built.mine >= 1;
+  if (step === 1) return built.barracks >= 1;
+  return flipped > base;
+}
+
 export function updateTutorial(g: Game, dt: number): void {
   const tut = g.tut;
   const eng = g.eng;
   if (!tut || eng.phase !== PHASE_PLAY) return;
   g.tele.tutorial(tut.step);
-  tut.t += dt;
   const b = eng.team[g.localTeam]!.built;
   const total = b.mine + b.tower + b.barracks + b.mystery;
+  tut.base ??= total;
+  tut.t += dt;
   const R = g.renderer;
   R.guide = guideTarget(eng, g.localTeam, tut.step);
   R.goal = guideGoal(eng, g.localTeam, tut.step);
-  switch (tut.step) {
-    case 0:
-      R.hint = T('tip_build');
-      if (total >= 1) Object.assign(tut, { step: 1, t: 0 });
-      break;
-    case 1:
-      R.hint = T('tip_barracks');
-      if (tut.t > MIN_READ && (b.barracks >= 1 || tut.t > 18)) Object.assign(tut, { step: 2, t: 0 });
-      break;
-    case 2:
-      R.hint = T('tip_event');
-      if (tut.t > 8) Object.assign(tut, { step: 3, t: 0 });
-      break;
-    case 3:
-      R.hint = T('tip_win');
-      if (tut.t > 6) {
-        R.hint = null;
-        R.guide = null;
-        R.goal = null;
-        g.save.tutorialDone = true;
-        g.persist();
-        g.tut = null;
-        g.tele.tutorialDone('steps');
-      }
-      break;
+  // step 2 with no event left on the map has nothing to show: it is done
+  const nothing = tut.step === 2 && !R.goal;
+  R.hint = nothing ? null : T(STEP_KEYS[tut.step]!);
+  const done = nothing || stepDone(tut.step, b, total, tut.base);
+  // steps 0 and 1 give way only to a player who is flipping cards of their own; 2 and 3 to anyone
+  const gaveUp = tut.t > STEP_GIVE_UP[tut.step]! && (tut.step >= 2 || total > 0);
+  if (!(tut.t > MIN_READ && done) && !gaveUp && !nothing) return;
+  if (tut.step === 0 && b.mine > 0) {
+    // the mine has been taught: the first-time hint that would say it again is not needed
+    g.save.hints |= HINT_MINE;
   }
+  if (tut.step < STEP_KEYS.length - 1) {
+    Object.assign(tut, { step: tut.step + 1, t: 0, base: total });
+    return;
+  }
+  R.hint = null;
+  R.guide = null;
+  R.goal = null;
+  g.save.tutorialDone = true;
+  g.persist();
+  g.tut = null;
+  g.tele.tutorialDone('steps');
 }

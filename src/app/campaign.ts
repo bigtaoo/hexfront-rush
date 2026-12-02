@@ -45,7 +45,13 @@ export const CHAPTERS: readonly Chapter[] = [
   {
     // first steps: a beginner rival on a short purse, then a novice one
     key: 'greenfield', theme: 'meadow', stages: [
-      { seed: 2, rival: R(0, { castle: 60, income: 85 }), par: 165 },
+      // 1-1 is the tutorial's match, and it starts the player on 110 gold, not 60: enough for the
+      // gold mine and the barracks the tutorial asks for one after the other (50 + 50), where 60
+      // bought the mine and left the barracks lesson waiting on income. Measured with the stand-in
+      // on the stage's map and 127 others (n = 128 each): the weakest one (skill 0) won 76% -> 95%,
+      // its median win 160 s -> 117 s; skill 1 84% -> 94%, 154 s -> 124 s; skill 3 98% -> 98%,
+      // 104 s -> 95 s. More gold (130, 160) won no more often for skill 0 and 1.
+      { seed: 2, you: { gold: 110 }, rival: R(0, { castle: 60, income: 85 }), par: 165 },
       { seed: 101, rival: R(0, { income: 100 }), par: 150 },
       { seed: 150, rival: R(0, { style: 4, income: 95 }), par: 150 },
       { seed: 185, rival: R(1, { income: 100 }), par: 210 },
@@ -202,6 +208,8 @@ export const SKIRMISH: readonly (Partial<SideSetup> & { skill: number })[] = [
   R(3, { style: 1, income: 125, barracks: 1 }),
 ];
 export const SKIRMISH_STD = 1;
+/** The quick match's difficulties by index, as the telemetry names them (telemetry.ts levelTag). */
+export const SKIRMISH_LEVELS = ['easy', 'normal', 'hard', 'brutal'] as const;
 
 // ---------------- daily challenge ----------------
 

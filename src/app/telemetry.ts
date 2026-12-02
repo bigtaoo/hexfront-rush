@@ -4,7 +4,12 @@
 //
 //   tutorial_step       each step of the first match's tutorial as it comes up (tutorial.ts)
 //   tutorial_completed  the tutorial is over: its steps ran out, or the match ended first
-//   match_end           every solo or online match, also one left before its end (outcome quit)
+//   match_end           every solo or online match, also one left before its end (outcome quit);
+//                       a solo one also says the stars this match earned, whether the head start
+//                       was on, the rival's skill and income as played, the relief steps
+//                       (campaignUi.ts), and the player's session number and days since their first
+//   brief_open          a stage's or the daily challenge's brief was opened
+//   brief_back          that brief was left by its back button, without playing (seconds on it)
 //   first_tap           the first touch or click of the page's life, and on which screen
 //   page_hidden         the page went to the background: the exit event, with where it was
 //
@@ -15,8 +20,10 @@
 import type { LevelTag, TrackData } from '../platform/types';
 import type { Engine } from '../sim/engine';
 import { TICK_RATE } from '../sim/fixed';
-import { stageLabel } from './campaign';
-import type { MatchKind } from './campaignUi';
+import { SKIRMISH_LEVELS, SKIRMISH_STD, dayNumber, goalsMet, stageLabel, starCount } from './campaign';
+import { reliefSteps, stageOf, type MatchKind } from './campaignUi';
+import type { Save } from './save';
+import type { ConfigInput } from '../sim/setup';
 import type { Game } from './game';
 import { PerfSampler } from './perfSample';
 
@@ -24,7 +31,7 @@ import { PerfSampler } from './perfSample';
 export const GAME_VERSION = (typeof __HF_BUILD__ === 'string' ? __HF_BUILD__ : 'test').split('+')[0]!;
 
 /** What each tutorial step asks for, by its index (tutorial.ts). */
-export const TUTORIAL_STEPS = ['build', 'barracks', 'event', 'win'] as const;
+export const TUTORIAL_STEPS = ['mine', 'barracks', 'event', 'win'] as const;
 /** At most this many page_hidden a page's life: a tab flipped back and forth does not flood. */
 export const MAX_HIDDEN = 12;
 
@@ -32,10 +39,38 @@ export const MAX_HIDDEN = 12;
 export const ONLINE_TAG: LevelTag = { world: 'online', level: '0' };
 
 /** A solo match's world and level: the tutorial (the first stage, first time) on its own, then
- *  the campaign or the hard campaign by stage ('1-3'), the daily challenge and the quick match. */
-export function levelTag(m: MatchKind, tutorial = false): LevelTag {
+ *  the campaign or the hard campaign by stage ('1-3'), the daily challenge, and the quick match by
+ *  its difficulty ('easy' .. 'brutal': it used to be '0', which said nothing a quick match has). */
+export function levelTag(m: MatchKind, tutorial = false, skirmish = SKIRMISH_STD): LevelTag {
   if (m.kind === 'stage') return { world: tutorial ? 'tutorial' : m.hard ? 'hard' : 'campaign', level: stageLabel(m.id) };
+  if (m.kind === 'quick') return { world: 'quick', level: SKIRMISH_LEVELS[skirmish] ?? 'other' };
   return { world: m.kind, level: '0' };
+}
+
+/** What a solo match_end says besides its outcome, fixed when the match starts: the head start
+ *  (`headStart`: it was on), the rival as played (`config` after the relief), the relief steps, the
+ *  player's session and the days since their first one (0 on the first day). */
+export function matchFacts(m: MatchKind, save: Save, config: ConfigInput, headStart: boolean, now = Date.now()): TrackData {
+  return {
+    head_start: headStart,
+    rival_skill: config.red?.skill ?? -1,
+    rival_income: config.red?.income ?? 100,
+    relief: reliefSteps(save, m),
+    session: save.sessions,
+    days: save.firstDay < 0 ? 0 : Math.max(0, dayNumber(now) - save.firstDay),
+  };
+}
+
+/** The stars a match earns as it ends (won or not): its stage's goals met, none for a quick one. */
+export function matchStars(m: MatchKind, stats: { taken(team: number): number; eventsTotal: number }, me: number, secs: () => number): (won: boolean) => number {
+  const st = stageOf(m);
+  return (won) => (st ? starCount(goalsMet(won, stats.taken(me), stats.eventsTotal, secs(), st.par)) : 0);
+}
+
+/** Counts this page's life as a session of the player's, and their first day if it is one. */
+export function countSession(save: Save, now = Date.now()): void {
+  save.sessions = Math.min(save.sessions + 1, 0x3fffffff);
+  if (save.firstDay < 0) save.firstDay = dayNumber(now);
 }
 
 /** The match clock as the HUD shows it, in whole seconds (pauses do not count). */
@@ -46,6 +81,8 @@ export type Outcome = 'won' | 'lost' | 'draw';
 interface Open {
   tag: LevelTag;
   secs: () => number;
+  facts: TrackData;
+  stars: (won: boolean) => number;
 }
 
 export class Telemetry {
@@ -54,6 +91,8 @@ export class Telemetry {
   private tutDone = false;
   private tapped = false;
   private hides = 0;
+  /** The brief on screen and when it opened (ms), or null. */
+  private brief: { tag: LevelTag; at: number } | null = null;
 
   constructor(
     private readonly send: (name: string, data: TrackData) => void,
@@ -62,10 +101,12 @@ export class Telemetry {
   ) {}
 
   /** A match begins (its tag goes with level_started). One still open was left unfinished: a
-   *  restart from the pause menu. */
-  start(tag: LevelTag, secs: () => number): LevelTag {
+   *  restart from the pause menu. `facts` and `stars` go with its match_end (matchFacts,
+   *  matchStars); an online match has neither. */
+  start(tag: LevelTag, secs: () => number, facts: TrackData = {}, stars: (won: boolean) => number = () => 0): LevelTag {
     this.quit();
-    this.open = { tag, secs };
+    this.brief = null;
+    this.open = { tag, secs, facts, stars };
     this.step = -1;
     this.tutDone = false;
     return tag;
@@ -87,6 +128,20 @@ export class Telemetry {
     if (!o) return;
     this.open = null;
     this.matchEnd(o, 'quit', 'quit');
+  }
+
+  /** A brief opened (a stage's or the daily challenge's). */
+  briefOpen(tag: LevelTag): void {
+    this.brief = { tag, at: this.clock() };
+    this.send('brief_open', { world: tag.world, level: tag.level });
+  }
+
+  /** The brief was left by its back button: the player looked and did not play. */
+  briefBack(): void {
+    const b = this.brief;
+    if (!b) return;
+    this.brief = null;
+    this.send('brief_back', { world: b.tag.world, level: b.tag.level, sec_on_brief: Math.round((this.clock() - b.at) / 1000) });
   }
 
   /** The tutorial's step now; each step goes out once, when it first shows. */
@@ -135,7 +190,8 @@ export class Telemetry {
   }
 
   private matchEnd(o: Open, outcome: Outcome | 'quit', reason: string): void {
-    this.send('match_end', { world: o.tag.world, level: o.tag.level, outcome, reason, duration_sec: o.secs(), game_version: GAME_VERSION });
+    const stars = outcome === 'quit' ? 0 : o.stars(outcome === 'won');
+    this.send('match_end', { world: o.tag.world, level: o.tag.level, outcome, reason, duration_sec: o.secs(), game_version: GAME_VERSION, stars, ...o.facts });
   }
 }
 
@@ -159,6 +215,9 @@ export function wireTelemetry(g: Game, fps: () => number, doc: Document = docume
   win.addEventListener('error', () => perf.fault('js_error'));
   win.addEventListener('unhandledrejection', () => perf.fault('unhandled_rejection'));
   g.app.canvas.addEventListener('webglcontextlost', () => perf.fault('webgl_context_loss'));
+  countSession(g.save);
+  g.persist();
+  doc.getElementById('briefBack')?.addEventListener('click', () => g.tele.briefBack());
   doc.addEventListener('pointerdown', () => g.tele.tap(screenOf(g)), { capture: true, passive: true });
   doc.addEventListener('visibilitychange', () => {
     if (!doc.hidden) return;

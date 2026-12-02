@@ -32,6 +32,7 @@ import { chapterOfNext, goalTrack, matchConfig, showBoard, showBrief, showChapte
 import { Controls } from './controls';
 import type { DevSwitches } from './dev';
 import { $, show, updateRecord, type Panel } from './dom';
+import { wireMenuBoard } from './menuBoard';
 import { Ads } from './ads';
 import { handleEvents, type Fx } from './events';
 import { FaultGuard, markRestart, restartedLately } from './faultGuard';
@@ -45,7 +46,7 @@ import { showResult } from './result';
 import { bossIntro, isBoss } from './rival';
 import { persist, type Save } from './save';
 import { StepLoop } from './stepLoop';
-import { levelTag, matchSecs, Telemetry } from './telemetry';
+import { levelTag, matchFacts, matchSecs, matchStars, Telemetry } from './telemetry';
 import { updateTutorial, type Tutorial } from './tutorial';
 
 export type AppState = 'boot' | 'menu' | 'howto' | 'online' | 'campaign' | 'brief' | 'match' | 'result';
@@ -108,6 +109,8 @@ export class Game {
   readonly hints = new Hints();
   /** The leaderboard the board panel shows. */
   board: Board = 'stars';
+  /** The leaderboard was opened from the menu (its back button goes there, menuBoard.ts). */
+  boardFromMenu = false;
   /** The funnel events (telemetry.ts). */
   readonly tele = new Telemetry((name, data) => this.platform.track(name, data));
 
@@ -146,6 +149,7 @@ export class Game {
     };
     this.online = new Online(this);
     this.controls = new Controls(this);
+    wireMenuBoard(this);
     const guard = new FaultGuard(Date.now, () => !restartedLately());
     this.fault = (err) => {
       const { report, act } = guard.fault();
@@ -216,7 +220,7 @@ export class Game {
     this.newDemo();
     this.show('menu');
     updateRecord(this.save);
-    updateMenu(this.save, this.online.available());
+    updateMenu(this.save, this.online.available(), this.platform.leaderboardReady());
     this.sound.music('lobby');
   }
 
@@ -237,6 +241,7 @@ export class Game {
 
   openCampaign(ch: number): void {
     this.state = 'campaign';
+    this.boardFromMenu = false;
     this.chapter = ch;
     showChapter(this.save, ch, this.hardMode, (id) => this.openBrief(this.hardMode ? { kind: 'stage', id, hard: true } : { kind: 'stage', id }));
     $('boardBtn').classList.toggle('hidden', !this.platform.leaderboardReady());
@@ -260,6 +265,7 @@ export class Game {
     this.state = 'brief';
     this.match = m;
     showBrief(this.save, m);
+    this.tele.briefOpen(levelTag(m));
     this.ads.headStart.show(m, this.platform.rewardedReady());
     this.show('brief');
   }
@@ -273,6 +279,8 @@ export class Game {
     const tutorial = !this.save.tutorialDone && !this.dev.autoplay && m.kind === 'stage' && m.id === 0;
     const config = matchConfig(m, this.save, randomSeed());
     if (this.dev.seed !== null) config.seed = this.dev.seed;
+    // whether the head start goes into this match, for its match_end (asked before it is used up)
+    const headStart = this.ads.headStart.readyFor(m);
     this.ads.headStart.apply(m, config);
     const input = new LocalInput();
     this.setupEngine({ ...config, aiBlue: this.dev.autoplay }, TEAM_BLUE, input);
@@ -283,7 +291,9 @@ export class Game {
     // a boss opens with its banner and its own music (rival.ts)
     this.sound.music(isBoss(m) ? 'boss' : 'battle');
     if (isBoss(m)) bossIntro(this.renderer, stageOf(m)!);
-    this.platform.level('level_started', this.tele.start(levelTag(m, tutorial), matchSecs(this.eng)));
+    const secs = matchSecs(this.eng);
+    const facts = matchFacts(m, this.save, config, headStart);
+    this.platform.level('level_started', this.tele.start(levelTag(m, tutorial, this.save.skirmish), secs, facts, matchStars(m, this.stats, TEAM_BLUE, secs)));
     this.platform.gameplayStart();
   }
 

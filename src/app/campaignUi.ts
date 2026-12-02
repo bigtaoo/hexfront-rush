@@ -35,7 +35,39 @@ export function stageOf(m: MatchKind): Stage | null {
 /** The engine config for a match (the seed is only drawn for a quick match). */
 export function matchConfig(m: MatchKind, save: Save, seed: number): ConfigInput {
   const st = stageOf(m);
-  return st ? stageConfig(st) : { seed, aiBlue: false, aiRed: true, red: SKIRMISH[save.skirmish] };
+  if (!st) return { seed, aiBlue: false, aiRed: true, red: SKIRMISH[save.skirmish] };
+  const config = stageConfig(st);
+  const steps = reliefSteps(save, m);
+  if (steps) config.red = { ...config.red, income: Math.round((config.red?.income ?? 100) * (1 - RELIEF_STEP * steps)) };
+  return config;
+}
+
+/** Loss-streak relief: a normal campaign stage lost twice in a row gives its rival RELIEF_STEP
+ *  less income, one step more for each further loss there, RELIEF_MAX steps at most; a win there
+ *  ends it, and so does a loss on another stage (that one starts its own count). A player stuck
+ *  on a stage meets a slightly weaker rival rather than the same wall again; the Hard campaign, the
+ *  daily challenge and the quick match are chosen for their difficulty and keep it. Measured with
+ *  the weakest stand-in (scripts/balanceMatch.ts, skill 0) on stages 1-4, 1-7, 2-4, 3-2, 3-7 and
+ *  4-5, 48 maps each (288 matches a column): it won 35% against the rival as it is, 45% one step
+ *  down, 59% two, 66% three. Each step is felt; the floor (76% of the stage's income) still leaves
+ *  a match to win, so a stuck player gets a way through and not a walkover. */
+export const RELIEF_STEP = 0.08;
+export const RELIEF_MAX = 3;
+
+/** How many relief steps `m`'s rival is down (0: none). */
+export function reliefSteps(save: Save, m: MatchKind): number {
+  if (m.kind !== 'stage' || m.hard || save.lossStage !== m.id) return 0;
+  return Math.min(Math.max(save.lossRun - 1, 0), RELIEF_MAX);
+}
+
+/** Counts a normal stage's result towards the relief. */
+function noteRun(save: Save, id: number, won: boolean): void {
+  if (won) {
+    if (save.lossStage === id) Object.assign(save, { lossStage: -1, lossRun: 0 });
+    return;
+  }
+  save.lossRun = save.lossStage === id ? save.lossRun + 1 : 1;
+  save.lossStage = id;
 }
 
 /** What a finished match earns: the goals met this time and those met before it (the stars),
@@ -45,6 +77,7 @@ export function recordGoals(m: MatchKind, save: Save, won: boolean, taken: numbe
   if (!st || m.kind === 'quick') return null;
   const now = goalsMet(won, taken, total, secs, st.par);
   if (m.kind === 'stage') {
+    if (!m.hard) noteRun(save, m.id, won);
     const goals = goalsOf(save, m.hard);
     while (goals.length < m.id) goals.push(0);
     const before = goals[m.id] ?? 0;
@@ -125,11 +158,11 @@ export function goalTrack(m: MatchKind, taken: number): { text: string; color?: 
  *  and How to play: a quick match, achievements, the daily challenge and online all mean nothing
  *  to someone who has not played a match, and seven controls on the first screen is the loudest
  *  the game ever is. They come with the tutorial being done, in one go. (Online also needs a
- *  relay to talk to.) The difficulty is not on this list any more: it lives in the quick match's
- *  own tray, which only the quick match button opens. */
-export function menuHidden(save: Save, onlineOk: boolean): Record<string, boolean> {
+ *  relay to talk to, and the leaderboard a platform that has one.) The difficulty is not on this
+ *  list any more: it lives in the quick match's own tray, which only the quick match button opens. */
+export function menuHidden(save: Save, onlineOk: boolean, boardOk = false): Record<string, boolean> {
   const first = !save.tutorialDone;
-  return { quickBtn: first, achBtn: first, dailyBtn: first, onlineBtn: first || !onlineOk };
+  return { quickBtn: first, achBtn: first, dailyBtn: first, onlineBtn: first || !onlineOk, menuBoardBtn: first || !boardOk };
 }
 
 /** A flame for the daily button's run of days, drawn rather than written: the lobby's font has no
@@ -142,8 +175,12 @@ const FLAME = '<svg class="fl" viewBox="0 0 24 24" aria-hidden="true"><path d="M
  *  Play, with nothing under it to explain. The daily button wears the day's stars and, while the
  *  run is still alive (won today or yesterday), the days won in a row -- which is the whole
  *  reason to come back tomorrow. */
-export function updateMenu(save: Save, onlineOk: boolean): void {
-  for (const [id, hide] of Object.entries(menuHidden(save, onlineOk))) $(id).classList.toggle('hidden', hide);
+export function updateMenu(save: Save, onlineOk: boolean, boardOk?: boolean): void {
+  // whether the platform has a leaderboard does not change in a page's life: Game.toMenu says it
+  // (the first menu is one), and the other ways back to the menu keep what it said
+  const board = $('menuBoardBtn');
+  if (boardOk !== undefined) board.dataset.ok = boardOk ? '1' : '';
+  for (const [id, hide] of Object.entries(menuHidden(save, onlineOk, board.dataset.ok === '1'))) $(id).classList.toggle('hidden', hide);
   const id = nextStage(save.stages);
   const ch = Math.floor(id / STAGES_PER_CHAPTER);
   const chapter = T('chapterN', { n: ch + 1, name: T(`ch_${CHAPTERS[ch]?.key ?? ''}`) });
@@ -221,7 +258,9 @@ export function showBoard(rows: ScoreRow[] | null, board: Board): void {
     const b = document.createElement('button');
     b.className = 'btn small';
     b.textContent = T(board === 'stars' ? 'campaign' : 'daily');
-    b.addEventListener('click', () => $(board === 'stars' ? 'boardBack' : 'dailyBtn').click());
+    // the campaign by the menu's own button (its chapter map, or the tutorial): the board may have
+    // been opened from the menu, where its back button goes back to the menu
+    b.addEventListener('click', () => $(board === 'stars' ? 'playBtn' : 'dailyBtn').click());
     li.appendChild(b);
     list.appendChild(li);
     return;
@@ -264,7 +303,9 @@ export function showBrief(save: Save, m: Exclude<MatchKind, { kind: 'quick' }>):
   // each list under a small heading (CSS draws data-h), so the twists and the goals read as two things
   $('briefTwists').dataset.h = T('briefTwists');
   $('briefGoals').dataset.h = T('briefGoals');
-  $('briefTwists').innerHTML = twists(st).map((t) => `<li>${t}</li>`).join('');
+  // a rival eased by the relief says so first (a light line: it is a kindness, not a label)
+  const eased = reliefSteps(save, m) ? [T('hint_relief')] : [];
+  $('briefTwists').innerHTML = [...eased, ...twists(st)].map((t) => `<li>${t}</li>`).join('');
   $('briefGoals').innerHTML = GOALS.map((b) => `<li class="${had & b ? '' : 'off'}">${goalText(b, st)}</li>`).join('');
   $('briefTip').textContent = m.kind === 'stage' ? T(`chtip_${CHAPTERS[Math.floor(m.id / STAGES_PER_CHAPTER)]!.key}`) : '';
   const best = m.kind === 'stage' ? (bestOf(save, m.hard)[m.id] ?? 0) : 0;

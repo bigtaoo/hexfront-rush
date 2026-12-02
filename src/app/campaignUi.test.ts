@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EVENTS_ON_MAP, GOAL_EVENTS, GOAL_PAR, GOAL_WIN, SKIRMISH, STAGE_COUNT, STAGES_PER_CHAPTER, dailyStage, stageAt } from './campaign';
 import {
-  allStars, bestOf, chapterOfNext, fmtTime, goalText, goalTrack, goalsOf, matchConfig, menuHidden, nextOpen, recordGoals, stageOf, twists,
+  allStars, bestOf, chapterOfNext, fmtTime, goalText, goalTrack, goalsOf, matchConfig, menuHidden, nextOpen, recordGoals, RELIEF_MAX, RELIEF_STEP, reliefSteps, stageOf, twists,
   type MatchKind,
 } from './campaignUi';
 import { freshSave, type Save } from './save';
@@ -43,6 +43,49 @@ describe('campaign ui', () => {
     expect(cfg.red).toBe(SKIRMISH[2]);
     // a stage plays its own map, whatever seed was drawn
     expect(matchConfig(stage(5), s, 1234).seed).toBe(stageAt(5).seed);
+  });
+
+  it("eases a normal stage's rival after two losses in a row there, a step a loss, and no further", () => {
+    const s = save();
+    const id = 4;
+    const income = (): number => matchConfig(stage(id), s, 1).red!.income ?? 100;
+    const base = income();
+    expect(base).toBe(stageAt(id).rival.income ?? 100);
+    const lose = (at = id): void => void recordGoals(stage(at), s, false, 0, EVENTS_ON_MAP, 999);
+    lose();
+    expect(reliefSteps(s, stage(id))).toBe(0);
+    expect(income()).toBe(base);
+    for (let n = 1; n <= RELIEF_MAX + 2; n++) {
+      lose();
+      const steps = Math.min(n, RELIEF_MAX);
+      expect(reliefSteps(s, stage(id))).toBe(steps);
+      expect(income()).toBe(Math.round(base * (1 - RELIEF_STEP * steps)));
+    }
+    // only that stage: its neighbours, its Hard version, the day and a quick match keep their rival
+    expect(matchConfig(stage(id + 1), s, 1).red!.income ?? 100).toBe(stageAt(id + 1).rival.income ?? 100);
+    expect(matchConfig(stage(id, true), s, 1).red).toEqual(stageOf(stage(id, true))!.rival);
+    expect(reliefSteps(s, { kind: 'quick' })).toBe(0);
+    // a win there ends it; the stage's own rival object is never touched
+    recordGoals(stage(id), s, true, 0, EVENTS_ON_MAP, 999);
+    expect(reliefSteps(s, stage(id))).toBe(0);
+    expect(income()).toBe(base);
+    expect(stageAt(id).rival.income ?? 100).toBe(base);
+  });
+
+  it('counts the losses on one stage only, and a Hard loss not at all', () => {
+    const s = save();
+    const lose = (m: MatchKind): void => void recordGoals(m, s, false, 0, EVENTS_ON_MAP, 999);
+    lose(stage(2));
+    lose(stage(3));
+    lose(stage(2));
+    // 2, 3, 2: never twice in a row on one stage
+    expect(reliefSteps(s, stage(2))).toBe(0);
+    lose(stage(2, true));
+    lose(stage(2));
+    expect(reliefSteps(s, stage(2))).toBe(1);
+    // a win elsewhere leaves the count where it was
+    recordGoals(stage(1), s, true, 0, EVENTS_ON_MAP, 999);
+    expect(reliefSteps(s, stage(2))).toBe(1);
   });
 
   it('earns nothing for a quick match', () => {
@@ -123,12 +166,13 @@ describe('campaign ui', () => {
   });
 
   it('shows the first screen bare until the tutorial is done', () => {
-    const first = menuHidden(save(), true);
+    const first = menuHidden(save(), true, true);
     expect(Object.values(first).every((v) => v)).toBe(true);
-    const on = menuHidden(save({ tutorialDone: true }), true);
+    const on = menuHidden(save({ tutorialDone: true }), true, true);
     expect(Object.values(on).some((v) => v)).toBe(false);
-    // online also needs a relay to talk to
-    expect(menuHidden(save({ tutorialDone: true }), false).onlineBtn).toBe(true);
+    // online also needs a relay to talk to, and the leaderboard a platform with one
+    expect(menuHidden(save({ tutorialDone: true }), false, true).onlineBtn).toBe(true);
+    expect(menuHidden(save({ tutorialDone: true }), true, false).menuBoardBtn).toBe(true);
   });
 
   it('asks for half the chests, and says so the same way in the match and on the card', () => {

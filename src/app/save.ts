@@ -6,7 +6,9 @@ import { GOAL_ALL, SKIRMISH, SKIRMISH_STD, STAGE_COUNT } from './campaign';
 // the player shares their solo matches' replays (replayUpload.ts), the campaign's stars and best
 // times (Normal and Hard), the quick match's difficulty, the daily challenge's day, streak and wins, the first-time
 // hints already shown (hints.ts), the achievements (achievements.ts) and the settings (graphics
-// quality, vibration, the volumes: settings.ts). Kept as JSON
+// quality, vibration, the volumes: settings.ts), the losses in a row on one stage (the rival's
+// relief: campaignUi.ts reliefSteps), and how many times the game was opened and since which day
+// (telemetry.ts). Kept as JSON
 // under one key in the platform's storage (localStorage on the web, Bridge on Playgama).
 
 export const SAVE_KEY = 'hexfront_save';
@@ -49,6 +51,14 @@ export interface Save {
   /** The effects' and the music's volume sliders, in percent (settings.ts). */
   sfxVol: number;
   musicVol: number;
+  /** The normal campaign stage last lost (-1: none, or it was won since), and the losses in a row
+   *  there: from the second on, its rival earns less (campaignUi.ts reliefSteps). */
+  lossStage: number;
+  lossRun: number;
+  /** Times the game was opened, this one included (telemetry.ts session). */
+  sessions: number;
+  /** The day (campaign.ts dayNumber) the game was first opened; -1: not yet. */
+  firstDay: number;
 }
 
 
@@ -56,6 +66,7 @@ export const freshSave = (): Save => ({
   tutorialDone: false, wins: 0, losses: 0, draws: 0, muted: false, musicOff: false, shareReplays: true,
   stages: [], best: [], hard: [], hardBest: [], skirmish: SKIRMISH_STD, dailyDay: -1, dailyGoals: 0, streak: 0, streakDay: -1,
   dailyWins: 0, hints: 0, ach: 0, quality: 0, vibrate: true, sfxVol: 100, musicVol: 100,
+  lossStage: -1, lossRun: 0, sessions: 0, firstDay: -1,
 });
 
 const count = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
@@ -86,6 +97,8 @@ export function loadSave(store: KeyValueStore): Save {
     dailyWins: Math.max(count(r.dailyWins), streak), hints: bits(r.hints), ach: bits(r.ach),
     quality: intIn(r.quality, 0, QUALITY_MODES.length - 1, 0), vibrate: r.vibrate !== false,
     sfxVol: intIn(r.sfxVol, 0, 100, 100), musicVol: intIn(r.musicVol, 0, 100, 100),
+    lossStage: intIn(r.lossStage, -1, STAGE_COUNT - 1, -1), lossRun: intIn(r.lossRun, 0, 1e6, 0),
+    sessions: count(r.sessions), firstDay: intIn(r.firstDay, -1, 1e7, -1),
   };
 }
 
