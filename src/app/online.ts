@@ -15,6 +15,7 @@ import { COL } from '../view/viewConst';
 import { $ } from './dom';
 import type { Game } from './game';
 import { T } from './i18n';
+import { matchSecs, ONLINE_TAG } from './telemetry';
 
 /** sessionStorage: { code, seat, token } of the live online match. */
 export const ROOM_KEY = 'hexfront_room';
@@ -283,7 +284,7 @@ export class Online {
     const blue = seat === TEAM_BLUE;
     g.renderer.banner(blue ? T('sideBlue') : T('sideRed'), { size: 40, life: 2.2, color: blue ? '#93c5fd' : '#fca5a5', y: 0.62 });
     g.sound.music('battle');
-    g.platform.level('level_started');
+    g.platform.level('level_started', g.tele.start(ONLINE_TAG, matchSecs(g.eng)));
     g.platform.gameplayStart();
   }
 

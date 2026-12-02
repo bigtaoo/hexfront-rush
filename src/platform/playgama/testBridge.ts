@@ -6,6 +6,10 @@ import type { BridgeGlobal, BridgeShape } from './bridge';
 export interface FakeBridge {
   global: BridgeGlobal;
   messages: string[];
+  /** The options a message went with, by its index in `messages` (only those that had any). */
+  options: Record<number, Record<string, string>>;
+  /** The custom analytics events, as [name, data]. */
+  events: [string, Record<string, string | number | boolean> | undefined][];
   saved: [string[], string[]][];
   /** How many interstitials were asked for. */
   shown: number;
@@ -22,6 +26,8 @@ export function fakeBridge(opts: { id?: string; stored?: Record<string, unknown>
   const fake: FakeBridge = {
     global: {},
     messages: [],
+    options: {},
+    events: [],
     saved: [],
     shown: 0,
     rewards: 0,
@@ -31,7 +37,12 @@ export function fakeBridge(opts: { id?: string; stored?: Record<string, unknown>
   const bridge: BridgeShape = {
     initialize: async () => {},
     version: '2.9.0',
-    platform: { id: opts.id ?? 'playgama', language: opts.language, isAudioEnabled: opts.audio ?? true, on, sendMessage: (m) => void fake.messages.push(m) },
+    platform: { id: opts.id ?? 'playgama', language: opts.language, isAudioEnabled: opts.audio ?? true, on, sendMessage: (m, o) => {
+        if (o) fake.options[fake.messages.length] = o;
+        fake.messages.push(m);
+      },
+    },
+    analytics: { send: (name, data) => void fake.events.push([name, data]) },
     storage: {
       get: async (keys) => keys.map((k) => opts.stored?.[k] ?? null),
       set: async (keys, values) => void fake.saved.push([keys, values]),

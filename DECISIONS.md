@@ -5809,3 +5809,44 @@ GL ES 3.0 手机只保证 4096 px 的纹理边长，超了是整屏空白，所�
 **验证。** `audit.py colossus@all` / `drake@all` 都是 AUDIT OK；八角度看图：攻城车从后面看是车厢
 背板和撞锤架，飞龙尾巴朝镜头、头朝右上。实机：蓝方视角蓝方两兵往上走依次用 `_u0..5`；切到红方
 视角，红方两兵往（屏幕）上走也用 `_u0..5`，画面上都是背影。749 tests 全过。
+
+## D155 漏斗埋点和帧时采样（2026-12-02，只加上报，玩法和引擎不动，版本 0.5.2）
+
+**为什么。** 下一步是拿 Playgama 的推荐流量看真人怎么玩（不先做外围系统）。每版只有一二十个
+新玩家，靠平均时长什么也读不出，要能逐人看"停在哪一步、在哪个界面离开"。Bridge 自己已经报加载、
+`game_ready`、关卡消息、广告、会话、30 s / 60 s 和心跳，这些不重复发；缺的是第一局里的步骤和
+每局怎么结束。
+
+**关卡消息带上世界和关卡。** `level_started` / `level_completed` / `level_failed` 现在随
+`{world, level}` 发（Bridge 的 `sendMessage` 第二个参数）：`tutorial`（第一次进 1-1）、
+`campaign` / `hard` 按关卡号（'2-3'）、`daily` / `quick` / `online` 关卡记 '0'。平台面板就能
+按关卡拆开胜负。
+
+**自定义事件**（`telemetry.ts`，经 `platform.track` → `bridge.analytics.send`；网页版是空操作）：
+
+| 事件 | 何时 | 数据 |
+| --- | --- | --- |
+| `tutorial_step` | 教学每一步第一次出现 | step_index、step_id（build/barracks/event/win）、match_sec |
+| `tutorial_completed` | 步骤走完，或对局先结束 | how（steps/match_end）、last_step、match_sec |
+| `match_end` | 每局单机或联机对局结束，包括中途退出 | world、level、outcome（won/lost/draw/quit）、reason、duration_sec、game_version |
+| `first_tap` | 页面生命里第一次点按 | screen、sec |
+| `page_hidden` | 页面转入后台（离开事件），每页最多 12 次 | screen、world、level、match_sec、tutorial_step、tapped、sec |
+
+`match_end` 不等结算界面关掉才发（swarm-orbit 的教训：结算界面上直接关页的人会漏），出结果当
+下就发；回菜单、重开、看回放时还开着的局记为 quit。`page_hidden` 补上"直接关页"的那一刻在哪。
+事件名固定，变化的值只放数据里；不发任何 id、URL、堆栈或自由文本。
+
+**performance_sample**（`perfSample.ts`，按 Playgama 遥测指南的契约）：只计"玩家正在打的一局、
+页面可见、没暂停"的帧（菜单、结算、回放、广告、后台都不算），每累计 30 s 发一次：target_fps、
+window_ms、active_ms、frame_count、fps_avg、fps_p10、帧时 p50/p95/p99/max、超过 50/100/250/500/
+1000 ms 的帧数、game_version，以及这个窗口里的 JS 错误、未处理 rejection、WebGL 上下文丢失次数。
+帧时用 `performance.now()`（Pixi 的 deltaMS 被截断过）。页面转后台时清掉上一帧的时间点，后台的
+空档不会变成一帧"冻住"；不满 30 s 的窗口满 10 s 才在转后台时补发。帧循环里被 faultGuard 接住的
+异常不会冒到 window 的 error 事件，所以经 `quality.onFault` 另外计数。
+
+**验证。** 新增 `telemetry.test.ts`（6 条）、`perfSample.test.ts`（4 条），PlaygamaPlatform 加一条
+（关卡消息带标签、自定义事件走 analytics），tutorial.test 断言教学结束发了 step 和 completed。
+实机（预览里替换 `platform.track/level` 记录）：点 Play → `first_tap{screen: menu}`、
+`level_started{tutorial, 1-1}`、`tutorial_step{0, build}`；回菜单 → `match_end{quit}`；进 2-3 →
+`level_started{campaign, 2-3}`；转后台 → 补发 `performance_sample`（字段齐全）和
+`page_hidden{match, campaign, 2-3}`；快速对局认输 → `match_end{lost, forfeit}` + `level_failed{quick}`。

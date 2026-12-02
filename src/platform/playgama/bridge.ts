@@ -21,7 +21,10 @@ export interface BridgeShape {
     id?: string;
     language?: string;
     isAudioEnabled?: boolean;
-    sendMessage?: (message: string) => unknown;
+    sendMessage?: (message: string, options?: Record<string, string>) => unknown;
+  };
+  analytics?: {
+    send?: (name: string, data?: Record<string, string | number | boolean>) => unknown;
   };
   storage?: {
     get?: (keys: string[], tryParseJson?: boolean) => unknown;
@@ -145,9 +148,15 @@ export class PlaygamaBridge {
     return typeof v === 'string' && v !== '' ? v : null;
   }
 
-  /** game_ready, gameplay_started, gameplay_stopped, level_started, ... */
-  send(message: string): void {
-    void settle(() => this.sdk?.platform?.sendMessage?.(message));
+  /** game_ready, gameplay_started, gameplay_stopped, level_started, ...; a level message may
+   *  carry its `{ world, level }`. */
+  send(message: string, options?: Record<string, string>): void {
+    void settle(() => (options ? this.sdk?.platform?.sendMessage?.(message, options) : this.sdk?.platform?.sendMessage?.(message)));
+  }
+
+  /** One custom analytics event (the console's telemetry). */
+  track(name: string, data?: Record<string, string | number | boolean>): void {
+    void settle(() => this.sdk?.analytics?.send?.(name, data));
   }
 
   /** The platform's pause: true when it asks the game to stop (an overlay, the tab hidden). */

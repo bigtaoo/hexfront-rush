@@ -1,5 +1,5 @@
 import { AdPacing } from './adPacing';
-import { SafeStore, type Board, type KeyValueStore, type LevelMessage, type Platform, type ScoreRow } from './types';
+import { SafeStore, type Board, type KeyValueStore, type LevelMessage, type LevelTag, type Platform, type ScoreRow, type TrackData } from './types';
 
 export function browserStorage(): KeyValueStore | null {
   try {
@@ -40,7 +40,8 @@ export class WebPlatform implements Platform {
   }
 
   loaded(): void {}
-  level(_msg: LevelMessage): void {}
+  level(_msg: LevelMessage, _tag?: LevelTag): void {}
+  track(_name: string, _data?: TrackData): void {}
 
   gameplayStart(): void {
     if (this.playing) return;

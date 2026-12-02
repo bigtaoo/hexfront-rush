@@ -45,6 +45,17 @@ describe('PlaygamaPlatform', () => {
     expect(f.messages).toEqual(['game_ready', 'gameplay_started', 'gameplay_stopped', 'level_completed']);
   });
 
+  it('sends a level message with its world and level, and a custom event through analytics', async () => {
+    const { f, pg } = await platform();
+    pg.level('level_started', { world: 'campaign', level: '3' });
+    pg.level('level_failed');
+    pg.track('match_end', { outcome: 'lost', duration_sec: 95 });
+    await Promise.resolve();
+    expect(f.messages).toEqual(['level_started', 'level_failed']);
+    expect(f.options).toEqual({ 0: { world: 'campaign', level: '3' } });
+    expect(f.events).toEqual([['match_end', { outcome: 'lost', duration_sec: 95 }]]);
+  });
+
   it('reads the save through Bridge and flushes it when the page hides', async () => {
     const { f, p, pg } = await platform({ stored: { save: '{"wins":3}' } });
     expect(pg.storage.getItem('save')).toBe('{"wins":3}');

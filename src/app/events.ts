@@ -178,6 +178,7 @@ function onMatchEnd(g: Game, eng: Engine, e: SimEvent, loud: boolean): void {
   g.renderer.goal = null;
   if (g.tut) {
     // the tutorial match is over, however it went: it is not played a second time
+    g.tele.tutorialDone('match_end');
     g.tut = null;
     g.save.tutorialDone = true;
     g.persist();

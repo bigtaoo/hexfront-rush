@@ -103,6 +103,11 @@ export class QualityRuntime {
     this.governor = new FrameGovernor(range);
   }
 
+  /** The frame rate aimed at now (quality.ts targetFps): the battle's, or the calm one. */
+  get fps(): number {
+    return this.gate.fps;
+  }
+
   get settings(): LevelSettings {
     return LEVELS[this.governor.level];
   }

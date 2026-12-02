@@ -13,6 +13,7 @@ import { OFFER_LIST, PHASE_PLAY, TEAM_BLUE } from '../sim/rules';
 import type { Game } from './game';
 import en from './lang/en';
 import { freshSave, type Save } from './save';
+import { Telemetry } from './telemetry';
 import { guideGoal, guideTarget, TUTORIAL_SEED, updateTutorial, type Tutorial } from './tutorial';
 
 /** The tutorial's own match, played to the moment the player may tap. */
@@ -34,6 +35,9 @@ function fake(e: Engine, tut: Tutorial | null, save: Save = freshSave()) {
     persist(): void {
       g.saves++;
     },
+    /** The telemetry events it sent, by name. */
+    sent: [] as string[],
+    tele: new Telemetry((name) => void g.sent.push(name)),
   };
   return g as typeof g & Game;
 }
@@ -126,6 +130,7 @@ describe('the steps', () => {
     expect(g.tut).toBeNull();
     expect(g.save.tutorialDone).toBe(true);
     expect(g.saves).toBe(1);
+    expect(g.sent).toEqual(['tutorial_step', 'tutorial_completed']);
     expect(g.renderer.hint).toBeNull();
     expect(g.renderer.guide).toBeNull();
     expect(g.renderer.goal).toBeNull();

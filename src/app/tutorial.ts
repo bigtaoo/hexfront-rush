@@ -78,6 +78,7 @@ export function updateTutorial(g: Game, dt: number): void {
   const tut = g.tut;
   const eng = g.eng;
   if (!tut || eng.phase !== PHASE_PLAY) return;
+  g.tele.tutorial(tut.step);
   tut.t += dt;
   const b = eng.team[g.localTeam]!.built;
   const total = b.mine + b.tower + b.barracks + b.mystery;
@@ -106,6 +107,7 @@ export function updateTutorial(g: Game, dt: number): void {
         g.save.tutorialDone = true;
         g.persist();
         g.tut = null;
+        g.tele.tutorialDone('steps');
       }
       break;
   }

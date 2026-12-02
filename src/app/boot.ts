@@ -24,6 +24,7 @@ import { privacyUrl, ReplayUpload, replayUrl } from './replayUpload';
 import { downloadRecord } from './replayStore';
 import { loadSave } from './save';
 import { wireSettings } from './settings';
+import { wireTelemetry } from './telemetry';
 
 const BACKGROUND = 0x0b1220;
 /** The HUD font; the canvas texts wait this long for it at most. */
@@ -103,8 +104,15 @@ export async function boot(platform: Platform): Promise<void> {
     () => game.state !== 'match',
     cap,
   );
-  quality.onFault = game.fault;
-  app.ticker.add((t) => game.frame(t));
+  const perf = wireTelemetry(game, () => quality.fps);
+  quality.onFault = (err) => {
+    perf.fault();
+    game.fault(err);
+  };
+  app.ticker.add((t) => {
+    game.frame(t);
+    perf.frame(performance.now());
+  });
 
   wire(game, platform, (tap) => wireSettings(game, quality, devInfo, tap));
   game.toMenu();

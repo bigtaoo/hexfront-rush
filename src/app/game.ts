@@ -45,6 +45,7 @@ import { showResult } from './result';
 import { bossIntro, isBoss } from './rival';
 import { persist, type Save } from './save';
 import { StepLoop } from './stepLoop';
+import { levelTag, matchSecs, Telemetry } from './telemetry';
 import { updateTutorial, type Tutorial } from './tutorial';
 
 export type AppState = 'boot' | 'menu' | 'howto' | 'online' | 'campaign' | 'brief' | 'match' | 'result';
@@ -107,6 +108,8 @@ export class Game {
   readonly hints = new Hints();
   /** The leaderboard the board panel shows. */
   board: Board = 'stars';
+  /** The funnel events (telemetry.ts). */
+  readonly tele = new Telemetry((name, data) => this.platform.track(name, data));
 
   // the pause: any of these stops a solo match; all but the player's own silence the game
   paused = false;
@@ -200,6 +203,7 @@ export class Game {
   // ---------------- flow ----------------
   toMenu(): void {
     // a solo match left before its end goes as quit
+    this.tele.quit();
     this.uploads?.end();
     this.recorder.end();
     this.platform.gameplayStop();
@@ -279,7 +283,7 @@ export class Game {
     // a boss opens with its banner and its own music (rival.ts)
     this.sound.music(isBoss(m) ? 'boss' : 'battle');
     if (isBoss(m)) bossIntro(this.renderer, stageOf(m)!);
-    this.platform.level('level_started');
+    this.platform.level('level_started', this.tele.start(levelTag(m, tutorial), matchSecs(this.eng)));
     this.platform.gameplayStart();
   }
 
@@ -291,6 +295,7 @@ export class Game {
       console.warn(`[hexfront] that replay is from engine v${rep.v}, this is v${ENGINE_VERSION}`);
       return false;
     }
+    this.tele.quit();
     this.uploads?.end();
     this.recorder.end();
     this.platform.gameplayStop();

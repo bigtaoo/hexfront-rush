@@ -22,6 +22,16 @@ export type Board = 'stars' | 'daily';
 /** Bridge's level messages (the game reports each match's start and end). */
 export type LevelMessage = 'level_started' | 'level_completed' | 'level_failed';
 
+/** Where a match is, sent with its level messages (Bridge's `{ world, level }` options): the
+ *  mode or campaign as the world ('campaign', 'hard', 'daily', 'quick', 'online'), the stage. */
+export interface LevelTag {
+  world: string;
+  level: string;
+}
+
+/** A custom event's data: flat, short values, never anything that names or traces a player. */
+export type TrackData = Record<string, string | number | boolean>;
+
 export interface Platform {
   /** Short id for the console line, e.g. 'web' or 'playgama'. */
   readonly name: string;
@@ -30,7 +40,10 @@ export interface Platform {
   languages(): string[];
   /** The game finished loading and can be played (Bridge's game_ready). */
   loaded(): void;
-  level(msg: LevelMessage): void;
+  level(msg: LevelMessage, tag?: LevelTag): void;
+  /** One custom analytics event (Bridge's analytics.send): a bounded snake_case name, the
+   *  variable part in `data` (app/telemetry.ts). */
+  track(name: string, data?: TrackData): void;
   /** Gameplay brackets; repeats are dropped, so only real changes reach the host. */
   gameplayStart(): void;
   gameplayStop(): void;

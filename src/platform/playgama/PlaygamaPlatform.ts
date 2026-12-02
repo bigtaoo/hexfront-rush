@@ -3,7 +3,7 @@
 // `create()`, which waits (bounded) for Bridge and reads the save through it first. Without Bridge
 // (local preview, adblocker) everything falls back to WebPlatform.
 
-import type { Board, LevelMessage, Platform, ScoreRow } from '../types';
+import type { Board, LevelMessage, LevelTag, Platform, ScoreRow, TrackData } from '../types';
 import { SafeStore } from '../types';
 import { WebPlatform } from '../web';
 import { LEADERBOARDS, PlaygamaBridge } from './bridge';
@@ -81,8 +81,12 @@ export class PlaygamaPlatform extends WebPlatform implements Platform {
     }
   }
 
-  override level(msg: LevelMessage): void {
-    this.bridge.send(msg);
+  override level(msg: LevelMessage, tag?: LevelTag): void {
+    this.bridge.send(msg, tag ? { world: tag.world, level: tag.level } : undefined);
+  }
+
+  override track(name: string, data?: TrackData): void {
+    this.bridge.track(name, data);
   }
 
   // only real changes reach the platform, and a start never goes out before game_ready
