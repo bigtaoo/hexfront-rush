@@ -56,16 +56,35 @@ describe('the how-to names the device controls (rule 1.4.7)', () => {
     expect(en.how3).toMatch(/arrow keys/);
   });
 
-  it('has the touch line in every language, shorter than the desktop one (it drops the keys)', () => {
+  it('has the touch line in every language, right after how3, naming no key, wheel or mouse', () => {
+    // each language's words for Space, the wheel / scrolling and the keys, as its how3 uses them
+    const KEYS: Record<string, RegExp> = {
+      de: /leertaste|scroll|taste|maus/i,
+      en: /space|scroll|wheel|key|mouse|click|press/i,
+      es: /espacio|rueda|teclado|ratón/i,
+      fr: /espace|molette|clavier|souris/i,
+      id: /spasi|gulir|tombol|mouse/i,
+      it: /spazio|rotellina|tasti|mouse/i,
+      ja: /スペース|スクロール|キー|マウス/,
+      ko: /space|스페이스|스크롤|방향키|마우스/i,
+      pl: /spacj|przewij|strzałek|klawisz|mysz/i,
+      pt: /espaço|\brole\b|teclado|mouse/i,
+      ru: /пробел|колес|клавиш|мыш/i,
+      tr: /boşluk|kaydır|tuş|fare/i,
+      zh: /空格|滚轮|方向键|键盘|鼠标/,
+    };
     const dir = fileURLToPath(new URL('./lang/', import.meta.url));
-    for (const f of readdirSync(dir).filter((n) => n.endsWith('.ts'))) {
-      const s = readFileSync(dir + f, 'utf8');
-      const line = (k: string) => s.split('\n').find((l) => l.startsWith(`  ${k}:`)) ?? '';
-      expect(line('how3Touch'), f).not.toBe('');
-      expect(line('how3Touch').length, f).toBeLessThan(line('how3').length);
+    const files = readdirSync(dir).filter((n) => n.endsWith('.ts'));
+    expect(files.map((f) => f.slice(0, -3)).sort()).toEqual(Object.keys(KEYS).sort());
+    for (const f of files) {
+      const lines = readFileSync(dir + f, 'utf8').split('\n');
+      const at = lines.findIndex((l) => l.startsWith('  how3:'));
+      const touch = lines[at + 1] ?? '';
       // right after how3, where its group is
-      const lines = s.split('\n');
-      expect(lines[lines.findIndex((l) => l.startsWith('  how3:')) + 1], f).toMatch(/^ {2}how3Touch:/);
+      expect(touch, f).toMatch(/^ {2}how3Touch: /);
+      const keys = KEYS[f.slice(0, -3)];
+      expect(lines[at], f).toMatch(keys); // the list does catch the desktop line
+      expect(touch, f).not.toMatch(keys);
     }
   });
 });

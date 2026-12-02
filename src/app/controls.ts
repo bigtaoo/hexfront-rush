@@ -2,7 +2,7 @@
 // button it zooms out to the whole map (or back), and in the overview it zooms back in where it
 // landed. A drag, the wheel and WASD / the arrows pan; a
 // pinch, Ctrl + the wheel (a trackpad pinch) and Space zoom out and in. On Playgama no key binds
-// Esc (rule 1.5.2, host.ts): P alone pauses and Backspace goes back on the panels.
+// Esc (rule 1.5.2, host.ts): P alone pauses, and Backspace goes back on the panels and resumes.
 // How far each of those moves the camera is gesture.ts, which is the part that can be tested.
 
 import { idx, inMap, worldToHex } from '../sim/hex';
@@ -213,10 +213,12 @@ export class Controls {
       return;
     }
     // a control reached with Tab keeps its own Enter / Space (and a slider its arrows)
-    // the pause menu (a solo match): Esc / P toggle it (P alone on Playgama), Enter / Space close it too
+    // the pause menu (a solo match): Esc / P toggle it (P alone on Playgama), Enter / Space and the
+    // panels' back key (Backspace on Playgama) close it too
     const pauseKey = (ev.code === 'Escape' && this.esc) || ev.code === 'KeyP';
     const ownKey = keyboardFocused(t) && (ev.code === 'Enter' || ev.code === 'NumpadEnter' || ev.code === 'Space');
-    if (g.userPause && !ownKey && (pauseKey || ev.code === 'Enter' || ev.code === 'Space')) {
+    const closes = pauseKey || ev.code === 'Enter' || ev.code === 'Space' || ev.code === backKey(this.esc);
+    if (g.userPause && !ownKey && closes) {
       ev.preventDefault();
       if (!ev.repeat) $('pResume').click();
       return;
