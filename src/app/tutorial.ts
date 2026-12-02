@@ -119,6 +119,7 @@ export function updateTutorial(g: Game, dt: number): void {
   // steps 0 and 1 give way only to a player who is flipping cards of their own; 2 and 3 to anyone
   const gaveUp = tut.t > STEP_GIVE_UP[tut.step]! && (tut.step >= 2 || total > 0);
   if (!(tut.t > MIN_READ && done) && !gaveUp && !nothing) return;
+  g.tele.stepEnd(done);
   if (tut.step === 0 && b.mine > 0) {
     // the mine has been taught: the first-time hint that would say it again is not needed
     g.save.hints |= HINT_MINE;

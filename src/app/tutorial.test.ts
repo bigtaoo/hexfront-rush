@@ -37,9 +37,13 @@ function fake(e: Engine, tut: Tutorial | null, save: Save = freshSave()) {
     persist(): void {
       g.saves++;
     },
-    /** The telemetry events it sent, by name. */
+    /** The telemetry events it sent, by name, and their data. */
     sent: [] as string[],
-    tele: new Telemetry((name) => void g.sent.push(name)),
+    data: [] as Record<string, unknown>[],
+    tele: new Telemetry((name, d) => {
+      g.sent.push(name);
+      g.data.push(d);
+    }),
   };
   return g as typeof g & Game;
 }
@@ -120,6 +124,9 @@ describe('the steps', () => {
     b.barracks = 1;
     run(g, MIN_READ + 0.1);
     expect(tut.step).toBe(2);
+    run(g, 1 / 60);
+    // both done as asked: the next steps' events say so
+    expect(g.data.map((d) => d.prev_done)).toEqual([undefined, true, true]);
   });
 
   it('leaves the barracks lesson up long enough to read, even when it is already built', () => {
@@ -173,6 +180,9 @@ describe('the steps', () => {
     expect(g.tut!.step).toBe(3);
     run(g, STEP_GIVE_UP[3] + 0.1);
     expect(g.tut).toBeNull();
+    // the telemetry tells a step that gave way from one that was done
+    expect(g.data[1]).toMatchObject({ step_index: 3, prev_done: false });
+    expect(g.data[2]).toMatchObject({ how: 'steps', last_done: false });
   });
 
   it('is done for good after the last step, and says so in the save', () => {
@@ -186,6 +196,7 @@ describe('the steps', () => {
     expect(g.save.tutorialDone).toBe(true);
     expect(g.saves).toBe(1);
     expect(g.sent).toEqual(['tutorial_step', 'tutorial_completed']);
+    expect(g.data[1]).toMatchObject({ how: 'steps', last_done: true });
     expect(g.renderer.hint).toBeNull();
     expect(g.renderer.guide).toBeNull();
     expect(g.renderer.goal).toBeNull();

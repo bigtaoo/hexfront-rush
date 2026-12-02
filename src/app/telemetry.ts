@@ -2,8 +2,10 @@
 // loads, game_ready, the level messages, the ads, the sessions and the 30 s / 60 s marks; this adds
 // where in the first match a player stops and how each match ends:
 //
-//   tutorial_step       each step of the first match's tutorial as it comes up (tutorial.ts)
-//   tutorial_completed  the tutorial is over: its steps ran out, or the match ended first
+//   tutorial_step       each step of the first match's tutorial as it comes up (tutorial.ts); from
+//                       the second on, whether the one before ended with its action done or gave way
+//   tutorial_completed  the tutorial is over: its steps ran out (and how the last one ended), or the
+//                       match ended first
 //   match_end           every solo or online match, also one left before its end (outcome quit);
 //                       a solo one also says the stars this match earned, whether the head start
 //                       was on, the rival's skill and income as played, the relief steps
@@ -92,6 +94,8 @@ export class Telemetry {
   private open: Open | null = null;
   private step = -1;
   private tutDone = false;
+  /** How the last tutorial step ended (stepEnd): its action done, or it gave way; null: not yet. */
+  private ended: boolean | null = null;
   private tapped = false;
   private hides = 0;
   /** The brief on screen and when it opened (ms), or null. */
@@ -112,6 +116,7 @@ export class Telemetry {
     this.open = { tag, secs, facts, stars };
     this.step = -1;
     this.tutDone = false;
+    this.ended = null;
     return tag;
   }
 
@@ -151,14 +156,27 @@ export class Telemetry {
   tutorial(step: number): void {
     if (step <= this.step) return;
     this.step = step;
-    this.send('tutorial_step', { step_index: step, step_id: TUTORIAL_STEPS[step] ?? 'other', match_sec: this.secs() });
+    this.send('tutorial_step', { step_index: step, step_id: TUTORIAL_STEPS[step] ?? 'other', match_sec: this.secs(), ...this.how('prev_done') });
+  }
+
+  /** The tutorial step on screen ends: `done` its action was taken, or (false) it gave way to a
+   *  player playing their own way. Said with the next tutorial_step, or the tutorial_completed. */
+  stepEnd(done: boolean): void {
+    this.ended = done;
+  }
+
+  /** The last step's end as a field, once. */
+  private how(key: string): TrackData {
+    const e = this.ended;
+    this.ended = null;
+    return e === null ? {} : { [key]: e };
   }
 
   /** The tutorial is over: 'steps' ran out, or the 'match_end' came first. */
   tutorialDone(how: 'steps' | 'match_end'): void {
     if (this.tutDone) return;
     this.tutDone = true;
-    this.send('tutorial_completed', { how, last_step: this.step, match_sec: this.secs() });
+    this.send('tutorial_completed', { how, last_step: this.step, match_sec: this.secs(), ...this.how('last_done') });
   }
 
   /** A touch or click anywhere; only the page's first goes out. */

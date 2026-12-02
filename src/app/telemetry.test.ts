@@ -111,12 +111,13 @@ describe('Telemetry', () => {
     t.tutorial(0);
     t.tutorial(0);
     secs = 7;
+    t.stepEnd(true);
     t.tutorial(1);
     t.tutorialDone('match_end');
     t.tutorialDone('steps');
     expect(sent).toEqual([
       ['tutorial_step', { step_index: 0, step_id: 'mine', match_sec: 0 }],
-      ['tutorial_step', { step_index: 1, step_id: 'barracks', match_sec: 7 }],
+      ['tutorial_step', { step_index: 1, step_id: 'barracks', match_sec: 7, prev_done: true }],
       ['tutorial_completed', { how: 'match_end', last_step: 1, match_sec: 7 }],
     ]);
     // the tutorial played again (left before its end): its steps go out again
