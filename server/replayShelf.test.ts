@@ -56,12 +56,12 @@ describe('cleanUpload', () => {
 });
 
 describe('ReplayShelf', () => {
-  it('keeps a replay per id, a later one replacing the earlier, and reads them back', () => {
+  it('keeps a replay per id, a later one replacing the earlier, and reads them back', async () => {
     const dir = tmp();
     const shelf = new ReplayShelf(dir, undefined, quiet);
-    expect(shelf.put(doc('s-one', NOW - 2000))).toBe(true);
-    expect(shelf.put(doc('s-two', NOW - 1000))).toBe(true);
-    expect(shelf.put({ ...doc('s-one', NOW), end: 'quit' })).toBe(true);
+    expect(await shelf.put(doc('s-one', NOW - 2000))).toBe(true);
+    expect(await shelf.put(doc('s-two', NOW - 1000))).toBe(true);
+    expect(await shelf.put({ ...doc('s-one', NOW), end: 'quit' })).toBe(true);
     expect(shelf.count).toBe(2);
     expect(readdirSync(dir).sort()).toEqual(['s-one.json.gz', 's-two.json.gz']);
     const back = readShelf(dir, quiet);
@@ -78,33 +78,71 @@ describe('ReplayShelf', () => {
     expect(readdirSync(dir)).toEqual(['s-one.json.gz']);
   });
 
-  it('drops the replays older than KEEP_DAYS', () => {
+  it('drops the replays older than KEEP_DAYS', async () => {
     const shelf = new ReplayShelf(tmp(), undefined, quiet);
-    shelf.put(doc('s-old', NOW - (KEEP_DAYS + 1) * DAY));
-    shelf.put(doc('s-new', NOW - DAY));
+    await shelf.put(doc('s-old', NOW - (KEEP_DAYS + 1) * DAY));
+    await shelf.put(doc('s-new', NOW - DAY));
     expect(shelf.prune(NOW)).toBe(1);
     expect(shelf.count).toBe(1);
     expect(shelf.prune(NOW)).toBe(0);
   });
 
-  it('makes room by dropping the oldest, and refuses one that alone is too big', () => {
+  it('makes room by dropping the oldest, and refuses one that alone is too big', async () => {
     const dir = tmp();
     const probe = new ReplayShelf(tmp(), undefined, quiet);
-    probe.put(doc('s-x', NOW));
+    await probe.put(doc('s-x', NOW));
     const one = probe.bytes;
     const logged: unknown[][] = [];
     const shelf = new ReplayShelf(dir, one * 2 + one / 2, (...a) => logged.push(a));
-    shelf.put(doc('s-a', NOW - 3000));
-    shelf.put(doc('s-b', NOW - 2000));
-    shelf.put(doc('s-c', NOW - 1000));
+    await shelf.put(doc('s-a', NOW - 3000));
+    await shelf.put(doc('s-b', NOW - 2000));
+    await shelf.put(doc('s-c', NOW - 1000));
     expect(readdirSync(dir).sort()).toEqual(['s-b.json.gz', 's-c.json.gz']);
-    expect(logged.flat().join(' ')).toMatch(/dropped the 1 oldest/);
+    expect(logged.flat().join(' ')).toMatch(/dropped 1/);
     // replacing one in place needs no room
-    shelf.put({ ...doc('s-b', NOW), end: 'quit' });
+    await shelf.put({ ...doc('s-b', NOW), end: 'quit' });
     expect(shelf.count).toBe(2);
     const tiny = new ReplayShelf(tmp(), 100, quiet);
-    expect(tiny.put(doc('s-big', NOW))).toBe(false);
+    expect(await tiny.put(doc('s-big', NOW))).toBe(false);
     expect(tiny.count).toBe(0);
+  });
+
+  it('holds one sender to its share of a full shelf, and drops its own oldest first', async () => {
+    const probe = new ReplayShelf(tmp(), undefined, quiet);
+    await probe.put(doc('s-x', NOW));
+    const one = probe.bytes;
+    // room for 8; one sender may fill 2 before its own go first
+    const dir = tmp();
+    const shelf = new ReplayShelf(dir, Math.floor(one * 8.5), quiet);
+    for (let i = 0; i < 6; i++) await shelf.put(doc(`s-other${i}`, NOW - 10000 + i), `10.0.0.${i}`);
+    for (let i = 0; i < 12; i++) await shelf.put(doc(`s-spam${String(i).padStart(2, '0')}`, NOW - 5000 + i), '6.6.6.6');
+    const left = readdirSync(dir).map((f) => f.slice(0, -8)).sort();
+    // every other sender's replay is still there, older as they are; the spammer keeps its newest
+    expect(left.filter((n) => n.startsWith('s-other'))).toHaveLength(6);
+    expect(left.filter((n) => n.startsWith('s-spam'))).toEqual(['s-spam10', 's-spam11']);
+  });
+
+  it('makes a sender already past its share give way before anyone else', async () => {
+    const probe = new ReplayShelf(tmp(), undefined, quiet);
+    await probe.put(doc('s-x', NOW));
+    const one = probe.bytes;
+    const dir = tmp();
+    const shelf = new ReplayShelf(dir, Math.floor(one * 4.5), quiet);
+    // a shelf with room for 4: the oldest is a quiet sender's, then three from one address
+    await shelf.put(doc('s-quiet', NOW - 9000), 'q');
+    for (let i = 0; i < 3; i++) await shelf.put(doc(`s-loud${i}`, NOW - 8000 + i), 'l');
+    await shelf.put(doc('s-new', NOW), 'n');
+    expect(readdirSync(dir).sort()).toEqual(['s-loud1.json.gz', 's-loud2.json.gz', 's-new.json.gz', 's-quiet.json.gz']);
+  });
+
+  it('lets the later of two puts of one match win, whichever zips first', async () => {
+    const dir = tmp();
+    const shelf = new ReplayShelf(dir, undefined, quiet);
+    const big = { ...doc('s-race', NOW - 1), replay: { ...rep, cmds: Array.from({ length: 5000 }, (_, i) => [i, 1, i % 40, 0, 0, 0]) } };
+    const first = shelf.put(big);
+    const second = shelf.put({ ...doc('s-race', NOW), end: 'quit' });
+    expect(await Promise.all([first, second])).toEqual([true, true]);
+    expect(readShelf(dir, quiet).map((d) => d.end)).toEqual(['quit']);
   });
 
   it('reads plain .json files too, and skips what does not read', () => {

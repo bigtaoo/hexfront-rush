@@ -7,11 +7,11 @@
 // updateUnits decides it. Written for D135; keep it, because a jam reads as "the AI is passive"
 // and shows up nowhere else — not in the balance report, not in a golden hash.
 
-import { dist, TICK_RATE } from '../src/sim/fixed';
-import { Engine } from '../src/sim/engine';
-import { hexDist } from '../src/sim/hex';
-import { BASE_POS } from '../src/sim/map';
-import { enemyOf, INTRO_TICKS, PHASE_END, PHASE_PLAY, UNITS } from '../src/sim/rules';
+import { dist, TICK_RATE } from '../../src/sim/fixed';
+import { Engine } from '../../src/sim/engine';
+import { hexDist } from '../../src/sim/hex';
+import { BASE_POS } from '../../src/sim/map';
+import { enemyOf, INTRO_TICKS, PHASE_END, PHASE_PLAY, UNITS } from '../../src/sim/rules';
 
 const WIN = 8 * TICK_RATE; // how long it has to stand still to count
 const MOVED = 300;         // world units it must cover in that window (a tile is 1732 across)

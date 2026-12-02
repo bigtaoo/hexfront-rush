@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { ENGINE_VERSION } from '../src/sim/rules.ts';
 import type { ShelfDoc } from './replayShelf.ts';
-import { FORFEIT_MS, IDLE_ROOM_MS, OVER_MS, PROTOCOL, Room, type Client, type Msg, type RoomHost } from './room.ts';
+import { CMD_AHEAD, FORFEIT_MS, IDLE_ROOM_MS, OVER_MS, PROTOCOL, Room, SEAT_CMDS, WAIT_ROOM_MS, type Client, type Msg, type RoomHost } from './room.ts';
 
 /** A socket that keeps what was sent to it, and remembers being closed. */
 function fakeWs() {
@@ -44,6 +44,11 @@ function started() {
   t.room.join(a.ws);
   t.room.join(b.ws);
   return { ...t, a, b };
+}
+
+/** Beats the room until its clock has closed frame `to`. */
+function runTo(room: Room, to: number) {
+  while (room.fb!.curFrame < to) room.pulse();
 }
 
 describe('taking seats', () => {
@@ -105,6 +110,37 @@ describe('the commands it stamps', () => {
     expect(t.room.fb!.log).toEqual([]);
   });
 
+  it('spreads a burst over one frame each, and drops what would queue too far ahead', () => {
+    // a script cannot put a hundred builds on one tick, nor book the next minute of frames
+    const t = started();
+    for (let i = 0; i < CMD_AHEAD + 5; i++) t.room.onCmd(1, { t: 'cmd', c: [i, 0, 0, 0] });
+    t.room.onCmd(2, { t: 'cmd', c: [99, 0, 0, 0] });
+    runTo(t.room, CMD_AHEAD + 3);
+    const mine = t.room.fb!.log.filter((c) => c[1] === 1);
+    expect(mine.map((c) => c[0])).toEqual([...Array(CMD_AHEAD).keys()]); // frames 0, 1, 2, ...
+    expect(mine.map((c) => c[2])).toEqual([...Array(CMD_AHEAD).keys()]); // the first ones, in order
+    expect(t.room.fb!.log.filter((c) => c[1] === 2)).toEqual([[0, 2, 99, 0, 0, 0]]); // the other seat is not held up
+    // once the clock has caught up, the seat sends again
+    const next = t.room.fb!.curFrame + 1;
+    t.room.onCmd(1, { t: 'cmd', c: [50, 0, 0, 0] });
+    t.room.pulse();
+    expect(t.room.fb!.log.at(-1)).toEqual([next, 1, 50, 0, 0, 0]);
+  });
+
+  it('holds each seat to half of what a replay keeps, and still takes its forfeit', () => {
+    const t = started();
+    t.room.seats[1]!.cmds = SEAT_CMDS - 1; // as if it had sent all but one already
+    t.room.onCmd(1, { t: 'cmd', c: [1, 0, 0, 0] });
+    t.room.onCmd(1, { t: 'cmd', c: [2, 0, 0, 0] });
+    t.room.onCmd(1, { t: 'cmd', c: [-1, 0, 0, 1] });
+    t.room.onCmd(1, { t: 'cmd', c: [-1, 0, 0, 1] });
+    runTo(t.room, 5);
+    expect(t.room.fb!.log).toEqual([
+      [0, 1, 1, 0, 0, 0],
+      [1, 1, -1, 0, 0, 1], // the forfeit goes, once
+    ]);
+  });
+
   it('takes nothing more once the match is over', () => {
     const t = started();
     t.room.onOver(1, { t: 'over', winner: 1, h: 5, tick: 90 });
@@ -119,6 +155,7 @@ describe('the hashes the seats report', () => {
 
   it('keeps a checkpoint the two of them agree on', () => {
     const t = started();
+    runTo(t.room, 60);
     hash(t.room, 1, 30, 0xabc);
     expect(t.room.checks).toEqual([]); // one seat alone says nothing
     hash(t.room, 2, 30, 0xabc);
@@ -131,6 +168,7 @@ describe('the hashes the seats report', () => {
 
   it('tells both seats the moment they differ, and remembers the first time', () => {
     const t = started();
+    runTo(t.room, 120);
     hash(t.room, 1, 30, 0xabc);
     hash(t.room, 2, 30, 0xabc);
     hash(t.room, 1, 60, 1);
@@ -148,15 +186,48 @@ describe('the hashes the seats report', () => {
     expect(t.room.desync).toEqual({ tick: 60, h: [1, 2] });
   });
 
-  it('ignores a tick or a hash that is not a whole number, and forgets the oldest unanswered', () => {
+  it('ignores a tick or a hash that is not a whole number', () => {
     const t = started();
+    runTo(t.room, 60);
     t.room.onHash(1, { t: 'hash', tick: 1.5, h: 1 });
     t.room.onHash(1, { t: 'hash', tick: 30, h: 'x' });
     expect(t.room.hashes.size).toBe(0);
-    // a seat that falls behind and never answers must not grow the room without end
-    for (let k = 1; k <= 200; k++) hash(t.room, 1, k * 30, k);
-    expect(t.room.hashes.size).toBeLessThanOrEqual(64);
-    expect(t.room.checks).toEqual([]);
+  });
+
+  it('takes only checkpoint ticks the clock has reached, each once and in order', () => {
+    const t = started();
+    runTo(t.room, 59); // frames 0..59 closed: a seat may have stepped to tick 60
+    hash(t.room, 1, 31, 5); // not a checkpoint
+    hash(t.room, 1, 90, 5); // a tick no seat can have reached yet
+    expect(t.room.hashes.size).toBe(0);
+    hash(t.room, 1, 60, 6);
+    hash(t.room, 1, 30, 7); // behind its own last one (a reload hashing the match over again)
+    hash(t.room, 1, 60, 8); // the same tick twice
+    expect([...t.room.hashes]).toEqual([[60, [null, 6, null]]]);
+  });
+
+  it('cannot crowd out the other seat\'s hashes with made-up ticks', () => {
+    // before, a seat could send 64 future ticks and push out the one its opponent was about to
+    // answer, so a real desync was never seen; now its made-up ticks are never taken
+    const t = started();
+    runTo(t.room, 30);
+    hash(t.room, 2, 30, 0xbad);
+    for (let k = 2; k <= 500; k++) hash(t.room, 1, k * 30, k);
+    expect([...t.room.hashes.keys()]).toEqual([30]); // none of them counted
+    hash(t.room, 1, 30, 0xabc);
+    expect(t.room.desync).toEqual({ tick: 30, h: [0xabc, 0xbad] });
+    expect(t.b.last('desync')).toMatchObject({ tick: 30 });
+  });
+
+  it('lets go of what one seat said once the other has gone past it without saying', () => {
+    // a seat that never answers must not grow the room without end
+    const t = started();
+    runTo(t.room, 3000);
+    for (let k = 1; k <= 100; k++) hash(t.room, 1, k * 30, k);
+    expect(t.room.hashes.size).toBe(100);
+    hash(t.room, 2, 3000, 100);
+    expect(t.room.hashes.size).toBe(0);
+    expect(t.room.checks).toEqual([[3000, 100]]);
   });
 });
 
@@ -259,6 +330,26 @@ describe('the ways it ends', () => {
     t.pass(1);
     expect(t.room.pulse()).toBe(false);
     expect(t.gone).toEqual(['ABCD']);
+  });
+
+  it('closes a room nobody joins after a while, and keeps nothing', () => {
+    const t = table();
+    const a = fakeWs();
+    t.room.join(a.ws);
+    t.pass(WAIT_ROOM_MS);
+    expect(t.room.sweep()).toBe(true);
+    t.pass(1);
+    expect(t.room.sweep()).toBe(false);
+    expect(t.gone).toEqual(['ABCD']);
+    expect(a.last('room_closed')).toMatchObject({ why: 'wait' });
+    expect(t.kept).toEqual([]);
+  });
+
+  it('never sweeps a room whose match has started', () => {
+    const t = started();
+    t.pass(WAIT_ROOM_MS * 2);
+    expect(t.room.sweep()).toBe(true);
+    expect(t.gone).toEqual([]);
   });
 
   it('keeps nothing from a match that never started', () => {

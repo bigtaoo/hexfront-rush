@@ -15,12 +15,12 @@
     "typecheck": "tsc --noEmit && tsc -p tsconfig.node.json",
     "test": "vitest run",
     "balance": "node --import ./scripts/tsResolve.mjs scripts/balance.ts",
-    "stuck": "node --import ./scripts/tsResolve.mjs scripts/stuck.ts",
-    "ailab": "node --import ./scripts/tsResolve.mjs scripts/aiLab.ts",
-    "hclab": "node --import ./scripts/tsResolve.mjs scripts/hcLab.ts",
-    "arena": "node --import ./scripts/tsResolve.mjs scripts/arena.ts",
-    "levers": "node --import ./scripts/tsResolve.mjs scripts/levers.ts",
-    "ladder": "node --import ./scripts/tsResolve.mjs scripts/ladder.ts",
+    "stuck": "node --import ./scripts/tsResolve.mjs scripts/lab/stuck.ts",
+    "ailab": "node --import ./scripts/tsResolve.mjs scripts/lab/aiLab.ts",
+    "hclab": "node --import ./scripts/tsResolve.mjs scripts/lab/hcLab.ts",
+    "arena": "node --import ./scripts/tsResolve.mjs scripts/lab/arena.ts",
+    "levers": "node --import ./scripts/tsResolve.mjs scripts/lab/levers.ts",
+    "ladder": "node --import ./scripts/tsResolve.mjs scripts/lab/ladder.ts",
     "replays": "node --import ./scripts/tsResolve.mjs scripts/replays.ts",
     "replay": "node --import ./scripts/tsResolve.mjs scripts/replay.ts",
     "collect": "node server/collect.ts",
@@ -29,7 +29,7 @@
     "check": "npm run typecheck && npm test && npm run check:filelength",
     "campaign": "node --import ./scripts/tsResolve.mjs scripts/campaign.ts",
     "campaigntune": "node --import ./scripts/tsResolve.mjs scripts/campaignTune.ts",
-    "axes": "node --import ./scripts/tsResolve.mjs scripts/axes.ts"
+    "axes": "node --import ./scripts/tsResolve.mjs scripts/lab/axes.ts"
   },
   "dependencies": {
     "pixi.js": "^8.6.6",

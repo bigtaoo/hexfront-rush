@@ -1,0 +1,91 @@
+# Hexfront Rush — where things stand
+
+The page to read first: what is current, the rules every change keeps, how a version goes out, and which document says what. As of 2026-12-02.
+
+## Now
+
+| | |
+|---|---|
+| Version | **0.5.2** (`package.json`); a build names itself `0.5.2+<commit>` (`scripts/buildId.mjs`). |
+| Engine | **`ENGINE_VERSION` 24** (`src/sim/rules.ts`), since D148: a time limit per map, no rally. |
+| Latest decision | **D155** (funnel telemetry and frame-time samples), in `DECISIONS.md`. |
+| Web | `hexfront.gamestao.com`, published by CI from every push to `main` that passes (`.github/workflows/ci.yml`). |
+| Playgama | Sandbox page `playgama.ai/play/qlkukwuoqdopnt`, 0.5.2 / engine 24 since 2026-12-02. Recommended traffic is not on. Moderation needs a person to pass the console's QA tool first. |
+| Online | The relay (`server/relay.ts`) runs where the web build is served. The Playgama build has no relay (online is hidden there unless the page is opened with `?server=`). |
+| Replay collector | Built and tested (`server/collect.ts`, `server/deploy/`), **not deployed**; the Playgama build sends no replays. |
+
+## Rules every change keeps
+
+- **`npm run check` passes before every commit.** It runs both typechecks (the browser code, and the erasable TypeScript that Node runs: relay, collector, scripts), every test, and the file-length check. CI runs the same.
+- **No file under `src/`, `scripts/` or `server/` is over 500 lines**, test files included. Split a file by what it does instead of raising the limit.
+- **The sim is deterministic.** `src/sim/` uses integers only, with no DOM, clock or `Math.random`; `determinismLint.test.ts` enforces it. `hashState` (`src/sim/hash.ts`) throws on a float and on `undefined`, so either one fails loudly instead of desyncing two phones.
+- **A change that alters a replay's outcome bumps `ENGINE_VERSION`.** Then regenerate `src/sim/golden.json` (`UPDATE_GOLDEN=1 npx vitest run src/sim/golden.test.ts` prints the new values). Campaign calibration (`npm run campaigntune`) and balance runs from an older engine no longer count, so rerun them. A replay from another engine version is skipped by `npm run replays`, not played wrong.
+- **Face-down cards stay hidden.** Nothing hints at what is under a card, and the AI sees only its own face-up cards. Planning comes from what is visible on the map (events). See `GAMEPLAY.md`.
+- **The relay is untrusted ground.** It stamps one command per seat per frame and caps each seat's commands. It takes only checkpoint hashes the clock has reached. It limits each address's sockets and rooms and each socket's message rate. Rooms nobody joins close after 10 minutes. See `ENGINE.md`, **Lockstep netcode**.
+- **On Playgama, keep data in the Bridge's storage only.** No `localStorage` or `sessionStorage` on the portal. The Bridge's mock and the QA tool report the platform as `web`, so a check must look for the Bridge itself (`onBridge()` in `src/app/online.ts`).
+- **The 13 language files (`src/app/lang/*.ts`) move together.** A new key goes into every file, right after the keys of its own group.
+- **Art is built by script in Blender** (`tools/art3d`), by the rules in `art/STYLE.md`. After a model changes, run `audit.py <name>@all` on every frame before packing the atlas.
+- **Every design decision gets a numbered entry in `DECISIONS.md`**, with what was changed, where, and why.
+
+## Releasing a version
+
+The web build ships itself:
+1. Push to `main`.
+2. CI runs `npm run check` and the web build.
+3. If both pass, CI publishes the build to Cloudflare.
+
+The Playgama build is done by hand:
+1. Raise `version` in `package.json`.
+2. Run `npm run check`.
+3. Run `npm run build:playgama`. It writes `dist-playgama/` and zips it into `../dist/hexfront-playgama.zip`, with `index.html` at the archive's root and the Bridge SDK added.
+4. Try the zip locally first (`npm run dev:playgama` serves the Playgama page on 5208).
+5. Upload in the Playgama developer console:
+   - `start_archive_upload`, with the version in the name and the zip's exact size in bytes.
+   - PUT the zip to the URL it returns (`Content-Type: application/zip`).
+   - `confirm_archive_upload`.
+   - Poll `get_archive_status` until the state is `PASSED`. That takes about 60–90 s; processing finishes first, then the Bridge SDK is found.
+6. Publish the sandbox: `get_sandbox_state` with the archive id, then `publish_sandbox`.
+   - **Publishing is public and cannot be undone. It needs the owner's explicit yes each time.**
+   - The update note is 80–500 characters, Latin letters only, with no links.
+7. Leave these to the owner in the console:
+   - moderation, after a person has passed the QA tool;
+   - catalog updates;
+   - recommended traffic.
+
+The hosted replay collector, if it is ever turned on:
+1. Run `npm run pack:collector`.
+2. Deploy as `server/deploy/README.md` says.
+3. Build Playgama with `VITE_REPLAY_URL=https://hf.gamestao.com/r`.
+
+## Documents
+
+| Document | What it is | State |
+|---|---|---|
+| [README.md](README.md) | Running, building, checking; the commands and the layout of the code. | current |
+| [STATUS.md](STATUS.md) | This page. | current |
+| [GAMEPLAY.md](GAMEPLAY.md) | The rules as they are: match flow, map, cards, units, economy, AI, controls, platform, audio. | current |
+| [ENGINE.md](ENGINE.md) | Fixed-point sim, PRNG streams, hashing, replays, lockstep netcode, the relay protocol, the frame loop. | current |
+| [DECISIONS.md](DECISIONS.md) | Every design decision, D1 on, numbered, with the change and its reason. | current, append-only |
+| [ANIMATION.md](ANIMATION.md) | How the map characters came to be Blender-rendered frame sequences: the routes weighed, the measurements, the follow-ups. | current for the method; its numbers carry their dates |
+| [art/STYLE.md](art/STYLE.md) | The art style and the render-and-look rules every model passes. | current |
+| [art/UNITS.md](art/UNITS.md) | Who the nine units are, which the poses and motions follow. | current |
+| [server/deploy/README.md](server/deploy/README.md) | Deploying the hosted replay collector and fetching its replays. | current (not deployed) |
+| [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) | Font, sound and music licences, Playgama Bridge. | current |
+| [COUNTERPLAY.md](COUNTERPLAY.md) | The fairness and counterplay proposal (v3.2–v4.2, 2026-11-12 to 11-14). | **archived**: numbers from engine 14 |
+| [UI-AUDIT.md](UI-AUDIT.md) | The UI audit of 2026-11-15, with notes to 2026-11-24. | **archived**: the screens have changed since |
+
+## Lab scripts
+
+`scripts/lab/` holds the experiment benches. They are run by hand while tuning, never by CI. Each one's head comment says how to read its output.
+
+| Command | What it answers |
+|---|---|
+| `npm run ladder [-- a b n \| all n \| styles n]` | How the AI levels and styles stand against each other. |
+| `npm run levers` | What one advantage (gold, income, siege time…) is worth in win rate. |
+| `npm run arena [-- squad \| mix]` | Does unit A beat unit B: squads of equal production cost on open ground. |
+| `npm run axes` | What one design axis (speed, size, splash, aggro) is worth in production cost. |
+| `npm run ailab -- '[w,w,w,w]' n` | A level-3 AI with these building weights against the standard one. |
+| `npm run hclab -- '{…}' n` | A level-3 side with this setup against a standard one (`VS='{…}'` for the other side). |
+| `npm run stuck [-- n]` | Troops standing still with somewhere to go, over n headless matches. |
+
+Kept in `scripts/` itself, because they are part of the routine: `balance`, `campaign`, `campaigntune`, `replays`, `replay`, and the build helpers.

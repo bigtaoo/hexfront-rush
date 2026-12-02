@@ -7,12 +7,20 @@
 // frames; the seats agree on state hashes at checkpoints, and with only two of them any mismatch
 // is a desync for both. A seat that stays offline for FORFEIT_MS gives up on its own behalf.
 //
+// Nothing a seat sends is trusted to be fair. Its commands go out one per frame at most (a burst
+// is spread over the next frames, CMD_AHEAD at most, the rest dropped), and each seat has half of
+// what a replay may hold (SEAT_CMDS), so the log a room keeps always makes a replay. Its hashes
+// count only on checkpoint ticks (every CHECK_EVERY), in order, and never past the frames the
+// room has closed, so a seat cannot crowd out the other's hashes with made-up ticks. A room
+// nobody joins closes after WAIT_ROOM_MS.
+//
 // Node runs the relay as is (built-in type stripping), so this file uses erasable TypeScript only.
 
 import crypto from 'node:crypto';
 import type { WebSocket } from 'ws';
 import { FrameBroadcast } from '../src/net/frameBroadcast.ts';
-import { MAX_REPLAY_CHECKS } from '../src/sim/replayShape.ts';
+import { TICK_RATE } from '../src/sim/fixed.ts';
+import { MAX_REPLAY_CHECKS, MAX_REPLAY_CMDS } from '../src/sim/replayShape.ts';
 import { onlineDoc } from './collector.ts';
 import type { ShelfDoc } from './replayShelf.ts';
 
@@ -24,8 +32,17 @@ export const FORFEIT_MS = 30000;
 export const IDLE_ROOM_MS = 120000;
 /** The room closes this long after the first seat reported the result. */
 export const OVER_MS = 5000;
-/** Hashes still waiting for the other seat's answer, at most. */
-const HASH_KEEP = 64;
+/** A room made and never joined closes this long after it was made. */
+export const WAIT_ROOM_MS = 10 * 60_000;
+/** The seats hash their state on every tick that is a multiple of this (game.ts HASH_EVERY). */
+export const CHECK_EVERY = TICK_RATE;
+/** A seat's commands go one per frame; a burst may queue this many frames ahead, no further. */
+export const CMD_AHEAD = 15;
+/** Commands one seat may send in a match (its forfeit aside): half of what a replay holds, less
+ *  one for each seat's forfeit, so the room's log always makes a replay. */
+export const SEAT_CMDS = MAX_REPLAY_CMDS / 2 - 1;
+/** Hashes still waiting for the other seat's answer, at most (a seat that never answers). */
+const HASH_KEEP = 1024;
 
 export interface Seat {
   token: string;
@@ -33,6 +50,12 @@ export interface Seat {
   online: boolean;
   offSince: number;
   forfeited?: boolean;
+  /** The frame its last command was stamped on (-1: none yet). */
+  lastFrame: number;
+  /** Commands it has sent, its forfeit aside. */
+  cmds: number;
+  /** The last checkpoint tick it reported a hash for (0: none yet). */
+  lastCheck: number;
 }
 export interface Report {
   winner: number;
@@ -43,12 +66,13 @@ export type Client = WebSocket & { room?: Room | null; seat?: number; isAlive?: 
 export type Msg = Record<string, unknown> & { t: string };
 
 /** What a room needs from the world: the time, somewhere to log, the lobby to tell when it is
- *  gone, and the shelf its replay goes on (null keeps none). */
+ *  gone, and the shelf its replay goes on (null keeps none; it may answer with a promise of
+ *  whether it was kept, and `src` is whose share of the shelf it counts against). */
 export interface RoomHost {
   now: () => number;
   log: (...a: unknown[]) => void;
   closed: (code: string) => void;
-  keep: ((doc: ShelfDoc) => void) | null;
+  keep: ((doc: ShelfDoc, src: string) => unknown) | null;
   /** The match has begun: beat the room (pulse) every FB_BATCH_MS until it says it is done. */
   armed: (room: Room) => void;
 }
@@ -71,6 +95,10 @@ export class Room {
   hashes = new Map<number, (number | null)[]>();
   over: { at: number; reports: (Report | null)[] } | null = null;
   touched: number;
+  /** When it was made. */
+  readonly created: number;
+  /** Whose share of the replay shelf its record counts against (the creator's address). */
+  src = '';
   /** Set when the room closes, so it closes, and keeps its replay, exactly once. */
   gone = false;
 
@@ -81,6 +109,7 @@ export class Room {
     this.code = code;
     this.host = host;
     this.touched = host.now();
+    this.created = this.touched;
   }
   started(): boolean {
     return !!this.fb;
@@ -94,7 +123,7 @@ export class Room {
   join(ws: Client): number {
     const seat = !this.seats[1] ? 1 : !this.seats[2] ? 2 : 0;
     if (!seat) return 0;
-    const st: Seat = { token: crypto.randomBytes(12).toString('hex'), ws, online: true, offSince: 0 };
+    const st: Seat = { token: crypto.randomBytes(12).toString('hex'), ws, online: true, offSince: 0, lastFrame: -1, cmds: 0, lastCheck: 0 };
     this.seats[seat] = st;
     ws.room = this;
     ws.seat = seat;
@@ -117,8 +146,7 @@ export class Room {
     for (let s = 1; s <= 2; s++) {
       const st = this.seats[s];
       if (st && !st.online && !this.over && now - st.offSince > FORFEIT_MS && !st.forfeited) {
-        st.forfeited = true;
-        fb.submit(s, -1, 0, 0, 1, 0);
+        this.forfeit(s);
         this.host.log('room', this.code, 'seat', s, 'forfeits (offline)');
       }
     }
@@ -128,15 +156,49 @@ export class Room {
     else if (!this.seats.some((s) => s && s.online) && now - this.touched > IDLE_ROOM_MS) this.close('idle');
     return !this.gone;
   }
+  /** A room nobody joined closes WAIT_ROOM_MS after it was made (the lobby sweeps it, as it has
+   *  no frame clock yet). False once it has closed. */
+  sweep(): boolean {
+    if (!this.gone && !this.started() && this.host.now() - this.created > WAIT_ROOM_MS) this.close('wait');
+    return !this.gone;
+  }
+  /** Stamps one of `seat`'s commands on the frame after its last one (one per frame), at most
+   *  CMD_AHEAD frames ahead of the clock; false when it is dropped. A forfeit always goes. */
+  private stamp(seat: number, flip: number, r1: number, r2: number, ff: number): boolean {
+    const fb = this.fb!;
+    const st = this.seats[seat]!;
+    const into = Math.max(0, st.lastFrame - fb.curFrame);
+    if (!ff && into >= CMD_AHEAD) return false;
+    st.lastFrame = fb.submit(seat, flip, r1, r2, ff, into);
+    return true;
+  }
+  /** `seat` gives up, once (its forfeit command, its leave, or FORFEIT_MS offline). */
+  forfeit(seat: number): void {
+    const st = this.seats[seat];
+    if (!st || st.forfeited || !this.fb || this.over) return;
+    st.forfeited = true;
+    this.stamp(seat, -1, 0, 0, 1);
+  }
   onCmd(seat: number, m: Msg): void {
     if (this.over || !this.fb) return;
     const c = m.c;
     if (!Array.isArray(c) || c.length !== 4 || !c.every((v) => Number.isSafeInteger(v))) return;
-    this.fb.submit(seat, c[0], c[1], c[2], c[3], 0);
+    if (c[3]) return this.forfeit(seat);
+    const st = this.seats[seat]!;
+    if (st.cmds >= SEAT_CMDS) return;
+    if (this.stamp(seat, c[0], c[1], c[2], 0)) st.cmds++;
   }
   onHash(seat: number, m: Msg): void {
-    if (!Number.isSafeInteger(m.tick) || !Number.isSafeInteger(m.h)) return;
+    if (!this.fb || !Number.isSafeInteger(m.tick) || !Number.isSafeInteger(m.h)) return;
     const tick = m.tick as number;
+    const st = this.seats[seat]!;
+    // a checkpoint tick, after this seat's last one (a reload plays the match again from the
+    // start and hashes the old checkpoints twice), and one the clock has reached: a seat steps
+    // a tick only once its frame has closed, so it hashes curFrame + 1 at the latest
+    if (tick <= st.lastCheck || tick % CHECK_EVERY !== 0 || tick > this.fb.curFrame + 1) return;
+    st.lastCheck = tick;
+    // the other seat's hashes this one has gone past will never be answered
+    for (const [t, h] of this.hashes) if (t < tick && h[seat] === null) this.hashes.delete(t);
     let e = this.hashes.get(tick);
     if (!e) {
       e = [null, null, null];
@@ -220,11 +282,14 @@ export class Room {
     const reports = this.over ? this.over.reports : [null, null, null];
     const doc = onlineDoc({ code: this.code, seed: this.seed, ev: this.ev, log: this.fb!.log, checks: this.checks, reports, desync: this.desync }, this.host.now());
     if (!doc) return;
+    const fail = (e: unknown) => this.host.log('room', this.code, 'replay not kept:', e instanceof Error ? e.message : e);
     try {
-      this.host.keep!(doc);
-      this.host.log('room', this.code, 'replay kept', doc.end, 'to tick', doc.replay.endTick);
+      void Promise.resolve(this.host.keep!(doc, this.src)).then((ok) => {
+        if (ok === false) fail('too big');
+        else this.host.log('room', this.code, 'replay kept', doc.end, 'to tick', doc.replay.endTick);
+      }, fail);
     } catch (e) {
-      this.host.log('room', this.code, 'replay not kept:', e instanceof Error ? e.message : e);
+      fail(e);
     }
   }
 }

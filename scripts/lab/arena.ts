@@ -17,11 +17,11 @@
 // stat axis is monotone. A cycle needs compositions and a conditional mechanic (targeting
 // preference) that is a strength against one composition and a weakness against another.
 
-import { Engine } from '../src/sim/engine';
-import { updateProjectiles, updateUnits } from '../src/sim/troops';
-import { TICK_RATE } from '../src/sim/fixed';
-import { hexX, hexY, idx, MID_ROW } from '../src/sim/hex';
-import { TEAM_BLUE, TEAM_RED, UNIT_KEYS, UNITS, type UnitKey } from '../src/sim/rules';
+import { Engine } from '../../src/sim/engine';
+import { updateProjectiles, updateUnits } from '../../src/sim/troops';
+import { TICK_RATE } from '../../src/sim/fixed';
+import { hexX, hexY, idx, MID_ROW } from '../../src/sim/hex';
+import { TEAM_BLUE, TEAM_RED, UNIT_KEYS, UNITS, type UnitKey } from '../../src/sim/rules';
 
 const BUDGET = 126;
 const MAX_SECS = 90;

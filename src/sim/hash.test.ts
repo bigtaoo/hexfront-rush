@@ -47,10 +47,25 @@ describe('hashState', () => {
     expect(hashState({ owner })).not.toBe(hashState({ owner: new Uint8Array([1, 2, 0]) }));
   });
 
-  it('tells null and undefined from a missing key, and from 0', () => {
-    expect(hashState({ r: null })).toBe(hashState({ r: undefined }));
+  it('tells null from a missing key, and from 0', () => {
     expect(hashState({ r: null })).not.toBe(hashState({ r: 0 }));
     expect(hashState({ r: null })).not.toBe(hashState({}));
+    expect(hashState([null])).not.toBe(hashState([]));
+  });
+
+  it('throws, with the path, on undefined, which a snapshot would drop', () => {
+    // it used to hash like null; JSON leaves the key out, so the state read back hashed otherwise
+    const s = { r: undefined };
+    expect(hashState(JSON.parse(JSON.stringify(s)))).toBe(hashState({}));
+    expect(() => hashState(s)).toThrow(/undefined at \$\.r/);
+    expect(() => hashState({ units: [{ hp: 3 }, { hp: 3, target: undefined }] })).toThrow(/\$\.units\[1\]\.target/);
+    expect(() => hashState([1, , 3])).toThrow(/\$\[1\]/); // a hole in a list
+    expect(() => hashState(undefined)).toThrow(/undefined at \$ /);
+  });
+
+  it('hashes as it always has: these values are pinned', () => {
+    // the walk changed how it tracks its path, never what it hashes; golden replays depend on it
+    expect(hashState({ tick: 12, team: [{ gold: 50, tiles: 3 }], phase: 1, owner: new Uint8Array([1, 2]), r: null, s: 'x', b: true, n: -(2 ** 40) })).toBe(3360734995);
   });
 
   it('follows a stream by its state, so a different draw cannot hide', () => {

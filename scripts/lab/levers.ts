@@ -18,7 +18,7 @@
 //   N=20 npm run levers       quicker, noisier
 
 import { duel } from './ladder';
-import type { SideSetup } from '../src/sim/setup';
+import type { SideSetup } from '../../src/sim/setup';
 
 const median = (xs: number[]) => [...xs].sort((x, y) => x - y)[xs.length >> 1] ?? 0;
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);

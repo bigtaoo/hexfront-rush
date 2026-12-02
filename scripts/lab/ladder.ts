@@ -5,10 +5,10 @@
 //   npm run ladder -- all 20       the whole table, 20 seeds a pair
 //   npm run ladder -- styles 30    each AI style against the balanced one (all level 3)
 
-import { AI_STYLES } from '../src/sim/ai';
-import { AI_SKILL_MAX, AI_SKILL_STD, type SideSetup } from '../src/sim/setup';
-import { TEAM_BLUE, TEAM_RED } from '../src/sim/rules';
-import { playBalanceMatch } from './balanceMatch';
+import { AI_STYLES } from '../../src/sim/ai';
+import { AI_SKILL_MAX, AI_SKILL_STD, type SideSetup } from '../../src/sim/setup';
+import { TEAM_BLUE, TEAM_RED } from '../../src/sim/rules';
+import { playBalanceMatch } from '../balanceMatch';
 
 interface Pair {
   wins: number;

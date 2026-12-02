@@ -1,0 +1,51 @@
+// The lobby's counters: codes that give up instead of looping for ever, the per-address tallies
+// that stop one sender from holding every socket and room, and the per-socket message rate.
+
+import { describe, expect, it } from 'vitest';
+import { CODE_CHARS, CODE_TRIES, newCode, Rate, Tally } from './lobby.ts';
+
+describe('newCode', () => {
+  it('draws four letters from the code alphabet, skipping a taken code', () => {
+    let k = 0;
+    const seq = [0, 0, 0, 0, 1, 2, 3, 4];
+    const code = newCode((c) => c === 'AAAA', () => seq[k++]!);
+    expect(code).toBe(CODE_CHARS.slice(1, 5));
+  });
+
+  it('gives up after a bounded number of tries rather than spinning', () => {
+    let draws = 0;
+    const code = newCode(
+      () => true,
+      () => (draws++, 0),
+    );
+    expect(code).toBeNull();
+    expect(draws).toBe(CODE_TRIES * 4);
+  });
+});
+
+describe('Tally', () => {
+  it('holds each key to its cap, and lets go when given back', () => {
+    const t = new Tally(2);
+    expect(t.take('a')).toBe(true);
+    expect(t.take('a')).toBe(true);
+    expect(t.take('a')).toBe(false);
+    expect(t.take('b')).toBe(true); // another address has its own share
+    expect(t.of('a')).toBe(2);
+    t.give('a');
+    expect(t.take('a')).toBe(true);
+    t.give('a');
+    t.give('a');
+    t.give('b');
+    expect(t.size).toBe(0); // forgets an address once it holds nothing
+    t.give('c'); // giving back what was never taken does not go below zero
+    expect(t.of('c')).toBe(0);
+  });
+});
+
+describe('Rate', () => {
+  it('lets a second have its share, then cuts off, and starts again the next second', () => {
+    const r = new Rate(3);
+    expect([r.hit(1000), r.hit(1100), r.hit(1200), r.hit(1300)]).toEqual([true, true, true, false]);
+    expect(r.hit(2000)).toBe(true);
+  });
+});
