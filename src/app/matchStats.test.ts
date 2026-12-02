@@ -83,11 +83,12 @@ describe('match stats', () => {
     expect(st.side(next, TEAM_BLUE)).toEqual({ mines: 0, barracks: 0, events: 0, peak: 0, big: 0 });
   });
 
-  it('counts the epic and legendary barracks each side had: from the start, built and won', () => {
+  it('counts the epic and legendary barracks each side got in the match, built or won', () => {
     const eng = new Engine({ seed: 7, aiBlue: false, aiRed: false, red: { barracks: 2 } }); // the rival starts with an epic one
     const st = new MatchStats();
     st.reset(eng);
-    expect(st.side(eng, TEAM_RED).big).toBe(1);
+    expect(eng.blds.some((b) => b.type === 'barracks' && b.team === TEAM_RED && b.rarity === 2)).toBe(true);
+    expect(st.side(eng, TEAM_RED).big).toBe(0); // the stage's own handicap is not a gap the player left
     tick(st, eng, TEAM_BLUE, [
       { type: 'barracks', team: TEAM_BLUE, rarity: 1 }, // rare: not big
       { type: 'barracks', team: TEAM_BLUE, rarity: 3 },
@@ -95,6 +96,6 @@ describe('match stats', () => {
       { type: 'mysteryWin', team: TEAM_RED, rarity: 3 }, // a squad, not a barracks
     ]);
     expect(st.side(eng, TEAM_BLUE).big).toBe(1);
-    expect(st.side(eng, TEAM_RED).big).toBe(2);
+    expect(st.side(eng, TEAM_RED).big).toBe(1);
   });
 });

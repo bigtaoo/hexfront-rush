@@ -1,6 +1,6 @@
 // What the results' table shows of a match, for both sides: the gold mines and barracks built
 // (the sim counts those itself, TeamState.built), the map events (chests, camps) taken, the
-// biggest army fielded, the epic and legendary barracks each side had (the loss reason weighs
+// biggest army fielded, the epic and legendary barracks each side got (the loss reason weighs
 // those most, lossReason.ts), and whether a legendary troop joined the player. Read from the
 // engine's state and events after every tick; nothing here touches the sim.
 
@@ -15,8 +15,9 @@ export interface SideStats {
   barracks: number;
   events: number;
   peak: number;
-  /** Epic or legendary barracks the side had over the match: at the start, built, or won from a
-   *  mystery. */
+  /** Epic or legendary barracks the side got in the match: built, or won from a mystery. Like
+   *  mines and barracks, not the ones a stage hands out at the start: a rival's free barracks
+   *  is that stage's handicap, the same on every attempt, not something the player let slip. */
   big: number;
 }
 
@@ -35,8 +36,6 @@ export class MatchStats {
     this.events.fill(0);
     this.peak.fill(0);
     this.big.fill(0);
-    // the barracks a side starts with (a stage's setup) come with no event
-    for (const b of eng.blds) if (b.type === 'barracks' && b.rarity >= BIG_RARITY && b.team in this.big) this.big[b.team]!++;
     this.legend = false;
   }
 
