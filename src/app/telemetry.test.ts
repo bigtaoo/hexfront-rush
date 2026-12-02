@@ -126,6 +126,18 @@ describe('Telemetry', () => {
     expect(sent.at(-1)).toEqual(['tutorial_step', { step_index: 0, step_id: 'mine', match_sec: 0 }]);
   });
 
+  it('tells a skipped tutorial step from one done or given way', () => {
+    const { t, sent } = tele();
+    t.start(levelTag({ kind: 'stage', id: 0 }, true), () => 0);
+    t.tutorial(2);
+    t.stepEnd('skipped');
+    t.tutorial(3);
+    t.stepEnd('skipped');
+    t.tutorialDone('steps');
+    expect(sent.at(-2)).toEqual(['tutorial_step', { step_index: 3, step_id: 'win', match_sec: 0, prev_skipped: true }]);
+    expect(sent.at(-1)).toEqual(['tutorial_completed', { how: 'steps', last_step: 3, match_sec: 0, last_skipped: true }]);
+  });
+
   it('sends the first tap alone, with its screen and second', () => {
     const { t, sent, at } = tele();
     at(4600);

@@ -35,7 +35,7 @@ export function showResult(g: Game, res: MatchResult | null): void {
     else if (lost) save.losses++;
     else save.draws++;
     const daily = save.dailyWins;
-    if (solo) got = recordGoals(m, save, won, st.taken(me), st.eventsTotal, secs);
+    if (solo) got = recordGoals(m, save, won, st.taken(me), st.eventsTotal, secs, lost);
     if (solo && m.kind === 'stage') {
       const times = bestOf(save, m.hard);
       while (times.length <= m.id) times.push(0);

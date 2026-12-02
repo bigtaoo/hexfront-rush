@@ -94,8 +94,9 @@ export class Telemetry {
   private open: Open | null = null;
   private step = -1;
   private tutDone = false;
-  /** How the last tutorial step ended (stepEnd): its action done, or it gave way; null: not yet. */
-  private ended: boolean | null = null;
+  /** How the last tutorial step ended (stepEnd): its action done, it gave way, or it was skipped
+   *  (nothing to show); null: not yet. */
+  private ended: boolean | 'skipped' | null = null;
   private tapped = false;
   private hides = 0;
   /** The brief on screen and when it opened (ms), or null. */
@@ -156,27 +157,29 @@ export class Telemetry {
   tutorial(step: number): void {
     if (step <= this.step) return;
     this.step = step;
-    this.send('tutorial_step', { step_index: step, step_id: TUTORIAL_STEPS[step] ?? 'other', match_sec: this.secs(), ...this.how('prev_done') });
+    this.send('tutorial_step', { step_index: step, step_id: TUTORIAL_STEPS[step] ?? 'other', match_sec: this.secs(), ...this.how('prev') });
   }
 
-  /** The tutorial step on screen ends: `done` its action was taken, or (false) it gave way to a
-   *  player playing their own way. Said with the next tutorial_step, or the tutorial_completed. */
-  stepEnd(done: boolean): void {
+  /** The tutorial step on screen ends: `done` its action was taken, (false) it gave way to a
+   *  player playing their own way, or 'skipped': it had nothing to show (step 2 with no map event
+   *  left). Said with the next tutorial_step, or the tutorial_completed. */
+  stepEnd(done: boolean | 'skipped'): void {
     this.ended = done;
   }
 
-  /** The last step's end as a field, once. */
-  private how(key: string): TrackData {
+  /** The last step's end as a field, once: `<what>_done` true/false, or `<what>_skipped` for a
+   *  step the player was never asked anything in (so it counts as neither). */
+  private how(what: 'prev' | 'last'): TrackData {
     const e = this.ended;
     this.ended = null;
-    return e === null ? {} : { [key]: e };
+    return e === null ? {} : e === 'skipped' ? { [`${what}_skipped`]: true } : { [`${what}_done`]: e };
   }
 
   /** The tutorial is over: 'steps' ran out, or the 'match_end' came first. */
   tutorialDone(how: 'steps' | 'match_end'): void {
     if (this.tutDone) return;
     this.tutDone = true;
-    this.send('tutorial_completed', { how, last_step: this.step, match_sec: this.secs(), ...this.how('last_done') });
+    this.send('tutorial_completed', { how, last_step: this.step, match_sec: this.secs(), ...this.how('last') });
   }
 
   /** A touch or click anywhere; only the page's first goes out. */

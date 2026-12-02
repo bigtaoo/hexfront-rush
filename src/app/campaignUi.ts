@@ -64,8 +64,10 @@ export function reliefSteps(save: Save, m: MatchKind): number {
   return Math.min(Math.max(save.lossRun - 1, 0), RELIEF_MAX);
 }
 
-/** Counts a normal stage's result towards the relief. */
-function noteRun(save: Save, id: number, won: boolean): void {
+/** Counts a normal stage's result towards the relief. A draw (neither side won) is not a loss and
+ *  leaves the count as it is. */
+function noteRun(save: Save, id: number, won: boolean, lost: boolean): void {
+  if (!won && !lost) return;
   if (won) {
     if (save.lossStage === id) Object.assign(save, { lossStage: -1, lossRun: 0 });
     return;
@@ -76,12 +78,12 @@ function noteRun(save: Save, id: number, won: boolean): void {
 
 /** What a finished match earns: the goals met this time and those met before it (the stars),
  *  saved. A quick match earns none. */
-export function recordGoals(m: MatchKind, save: Save, won: boolean, taken: number, total: number, secs: number): { now: number; before: number } | null {
+export function recordGoals(m: MatchKind, save: Save, won: boolean, taken: number, total: number, secs: number, lost = !won): { now: number; before: number } | null {
   const st = stageOf(m);
   if (!st || m.kind === 'quick') return null;
   const now = goalsMet(won, taken, total, secs, st.par);
   if (m.kind === 'stage') {
-    if (!m.hard) noteRun(save, m.id, won);
+    if (!m.hard) noteRun(save, m.id, won, lost);
     const goals = goalsOf(save, m.hard);
     while (goals.length < m.id) goals.push(0);
     const before = goals[m.id] ?? 0;
@@ -241,7 +243,7 @@ export function showChapter(save: Save, ch: number, hard: boolean, pick: (id: nu
 
 /** The leaderboard's rows (null: still loading); a row's name is the platform's, shown as text.
  *  The stars board scores in stars, the daily one in challenges won. */
-export function showBoard(rows: ScoreRow[] | null, board: Board): void {
+export function showBoard(rows: ScoreRow[] | null, board: Board, fromMenu = false): void {
   $('boardSub').textContent = T(board === 'stars' ? 'boardSub' : 'boardSubDaily');
   $('boardStars').classList.toggle('on', board === 'stars');
   $('boardDaily').classList.toggle('on', board === 'daily');
@@ -262,9 +264,10 @@ export function showBoard(rows: ScoreRow[] | null, board: Board): void {
     const b = document.createElement('button');
     b.className = 'btn small';
     b.textContent = T(board === 'stars' ? 'campaign' : 'daily');
-    // the campaign by the menu's own button (its chapter map, or the tutorial): the board may have
-    // been opened from the menu, where its back button goes back to the menu
-    b.addEventListener('click', () => $(board === 'stars' ? 'playBtn' : 'dailyBtn').click());
+    // the campaign: opened from the menu, by the menu's own button (the chapter of the next stage);
+    // opened from the chapter map, by the back button, which goes back to that same chapter
+    const campaign = fromMenu ? 'playBtn' : 'boardBack';
+    b.addEventListener('click', () => $(board === 'stars' ? campaign : 'dailyBtn').click());
     li.appendChild(b);
     list.appendChild(li);
     return;

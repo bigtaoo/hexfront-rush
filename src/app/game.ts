@@ -173,6 +173,8 @@ export class Game {
   }
 
   show(panel: Panel | null): void {
+    // the board's way back to the menu holds only while the board is up: any other screen ends it
+    if (panel !== 'board') this.boardFromMenu = false;
     show(panel, this.mode === 'online' || this.mode === 'watch', this.mode === 'watch', this.mode === 'solo' && this.state === 'match' && this.eng?.phase !== PHASE_END);
   }
 
@@ -241,7 +243,6 @@ export class Game {
 
   openCampaign(ch: number): void {
     this.state = 'campaign';
-    this.boardFromMenu = false;
     this.chapter = ch;
     showChapter(this.save, ch, this.hardMode, (id) => this.openBrief(this.hardMode ? { kind: 'stage', id, hard: true } : { kind: 'stage', id }));
     $('boardBtn').classList.toggle('hidden', !this.platform.leaderboardReady());
@@ -253,9 +254,9 @@ export class Game {
     this.state = 'campaign';
     this.board = board;
     this.show('board');
-    showBoard(null, board);
+    showBoard(null, board, this.boardFromMenu);
     void this.platform.topScores(board).then((rows) => {
-      if (!$('board').classList.contains('hidden') && this.board === board) showBoard(rows, board);
+      if (!$('board').classList.contains('hidden') && this.board === board) showBoard(rows, board, this.boardFromMenu);
     });
   }
 

@@ -15,8 +15,9 @@ export function wireMenuBoard(g: Game): void {
   $('menuBoardBtn').addEventListener('click', () => {
     g.sound.unlock();
     g.sound.play('tap');
-    g.openBoard();
+    // set first: the board draws its empty state's buttons by where it was opened from
     g.boardFromMenu = true;
+    g.openBoard();
   });
   $('boardBack').addEventListener('click', (e) => {
     if (!g.boardFromMenu) return;

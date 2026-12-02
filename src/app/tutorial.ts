@@ -24,9 +24,10 @@ export const TUTORIAL_SEED = 2;
  *  before step 1 opened met it on that frame and its line showed for one frame (16 ms). */
 export const MIN_READ = 3;
 /** Seconds after which a step gives way although its own action was not taken, as long as the
- *  player has flipped some card in it (step 0, 1: they are playing, just not as told) -- or, for
- *  the last two, which ask for no particular card, at all. The first step waits for a card: a
- *  player who has not flipped one has not started, and the line is all they have to go on. */
+ *  player has flipped some card since it opened (step 0, 1: they are playing, just not as told) --
+ *  or, for the last two, which ask for no particular card, at all. The first two wait for a card
+ *  of the step's own: a player who has flipped none in it has not taken it up yet (for step 1 the
+ *  mine step 0 asked for does not count), and the line is all they have to go on. */
 export const STEP_GIVE_UP = [25, 25, 20, 12] as const;
 
 export interface Tutorial {
@@ -116,10 +117,11 @@ export function updateTutorial(g: Game, dt: number): void {
   const nothing = tut.step === 2 && !R.goal;
   R.hint = nothing ? null : T(STEP_KEYS[tut.step]!);
   const done = nothing || stepDone(tut.step, b, total, tut.base);
-  // steps 0 and 1 give way only to a player who is flipping cards of their own; 2 and 3 to anyone
-  const gaveUp = tut.t > STEP_GIVE_UP[tut.step]! && (tut.step >= 2 || total > 0);
+  // steps 0 and 1 give way only to a player who has flipped a card in them; 2 and 3 to anyone
+  const gaveUp = tut.t > STEP_GIVE_UP[tut.step]! && (tut.step >= 2 || total > tut.base);
   if (!(tut.t > MIN_READ && done) && !gaveUp && !nothing) return;
-  g.tele.stepEnd(done);
+  // a step with nothing to show was neither done nor given way: the funnel says it was skipped
+  g.tele.stepEnd(nothing ? 'skipped' : done);
   if (tut.step === 0 && b.mine > 0) {
     // the mine has been taught: the first-time hint that would say it again is not needed
     g.save.hints |= HINT_MINE;

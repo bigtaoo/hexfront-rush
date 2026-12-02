@@ -159,6 +159,24 @@ describe('the steps', () => {
     expect(tut.step).toBe(2);
   });
 
+  it('keeps the barracks lesson for a player who built the mine as told and then waits', () => {
+    const e = tutorialEngine();
+    const tut: Tutorial = { step: 0, t: 0 };
+    const g = fake(e, tut);
+    const b = e.team[TEAM_BLUE]!.built;
+    b.mine = 1;
+    run(g, MIN_READ + 0.1);
+    expect(tut.step).toBe(1);
+    // the mine was step 0's card, not one flipped in this step: waiting here is not playing
+    run(g, STEP_GIVE_UP[1] + 5);
+    expect(tut.step).toBe(1);
+    expect(g.renderer.hint).toBe(en.tip_barracks);
+    // a card of their own in this step, though, and the line steps aside
+    b.tower = 1;
+    updateTutorial(g, 1 / 60);
+    expect(tut.step).toBe(2);
+  });
+
   it('moves on from the event step with the next card flipped', () => {
     const e = tutorialEngine();
     const tut: Tutorial = { step: 2, t: 0 };
