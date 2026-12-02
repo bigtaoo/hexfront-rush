@@ -52,7 +52,11 @@ export const CHAPTERS: readonly Chapter[] = [
       // its median win 160 s -> 117 s; skill 1 84% -> 94%, 154 s -> 124 s; skill 3 98% -> 98%,
       // 104 s -> 95 s. More gold (130, 160) won no more often for skill 0 and 1.
       { seed: 2, you: { gold: 110 }, rival: R(0, { castle: 60, income: 85 }), par: 165 },
-      { seed: 101, rival: R(0, { income: 100 }), par: 150 },
+      // 1-2's rival is on 85, not 100: at 100 it was the cliff of the chapter for a new player, the
+      // weakest stand-in winning 54% here after 100% on 1-1 and 69% on 1-3 (skill 1: 94 / 71 / 81).
+      // At 85 (n = 48 per cell): skill 0 54% -> 83%, skill 1 71% -> 79%, skill 3 98% -> 98%, so the
+      // calibration table's figure for 1-2 (the standard stand-in) does not move.
+      { seed: 101, rival: R(0, { income: 85 }), par: 150 },
       { seed: 150, rival: R(0, { style: 4, income: 95 }), par: 150 },
       { seed: 185, rival: R(1, { income: 100 }), par: 210 },
       { seed: 1104, rival: R(1, { style: 1, income: 75 }), par: 330 },
