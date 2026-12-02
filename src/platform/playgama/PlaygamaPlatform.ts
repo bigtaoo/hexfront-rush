@@ -1,7 +1,8 @@
 // Playgama: the browser host plus the Bridge SDK for saves, ads, the platform's pause and sound
 // switches and the lifecycle messages (after Potion Siege's PlaygamaPlatform.ts). Built with
 // `create()`, which waits (bounded) for Bridge and reads the save through it first. Without Bridge
-// (local preview, adblocker) everything falls back to WebPlatform.
+// (local preview, adblocker) everything falls back to WebPlatform but the save: that stays in
+// memory for the session, never in localStorage (Playgama 3.2.1: saves go through Bridge alone).
 
 import type { Board, LevelMessage, LevelTag, Platform, ScoreRow, TrackData } from '../types';
 import { SafeStore } from '../types';
@@ -33,7 +34,7 @@ export class PlaygamaPlatform extends WebPlatform implements Platform {
     super();
     const id = bridge.platformId();
     this.name = id && !TEST_PLATFORMS.has(id) ? 'playgama' : 'web';
-    if (saves) this.storage = new SafeStore(saves);
+    this.storage = new SafeStore(saves);
     // the platform's pause (an overlay, the tab hidden) silences and pauses the game, and the save
     // goes to Bridge at once: a page on its way out may get no next tick
     bridge.onPause((paused) => {
@@ -58,7 +59,7 @@ export class PlaygamaPlatform extends WebPlatform implements Platform {
   static async create(keys: string[], bridge = new PlaygamaBridge(), doc: Document = document, win: Window = window): Promise<PlaygamaPlatform> {
     const ok = await bridge.init();
     const saves = ok ? await BridgeStore.create(bridge, keys) : null;
-    console.info(`[hexfront] Playgama Bridge: ${ok ? `${bridge.platformId()}/${bridge.version() ?? '?'}` : 'unavailable'}, save: ${saves ? 'bridge' : 'localStorage'}`);
+    console.info(`[hexfront] Playgama Bridge: ${ok ? `${bridge.platformId()}/${bridge.version() ?? '?'}` : 'unavailable'}, save: ${saves ? 'bridge' : 'this session only'}`);
     return new PlaygamaPlatform(bridge, saves, doc, win);
   }
 

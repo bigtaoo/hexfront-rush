@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { PlaygamaBridge } from './bridge';
 import { PlaygamaPlatform } from './PlaygamaPlatform';
 import { fakeBridge } from './testBridge';
@@ -78,6 +78,21 @@ describe('PlaygamaPlatform', () => {
     p.fire('visibilitychange');
     await Promise.resolve();
     expect(f.saved.at(-1)).toEqual([['save'], ['{"wins":4}']]);
+  });
+
+  it('keeps the save in memory, never in localStorage, when Bridge does not come up', async () => {
+    const local = new Map<string, string>([['save', '{"wins":1}']]);
+    vi.stubGlobal('window', { localStorage: { getItem: (k: string) => local.get(k) ?? null, setItem: (k: string, v: string) => void local.set(k, v) } });
+    try {
+      const p = page();
+      const pg = await PlaygamaPlatform.create(['save'], new PlaygamaBridge({}, noWait), p.doc, p.win);
+      expect(pg.storage.getItem('save')).toBeNull();
+      pg.storage.setItem('save', '{"wins":5}');
+      expect(pg.storage.getItem('save')).toBe('{"wins":5}');
+      expect(local.get('save')).toBe('{"wins":1}');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('mutes for the host sound switch and its pause, and passes the pause on', async () => {
