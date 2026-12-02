@@ -96,7 +96,10 @@ export function showResult(g: Game, res: MatchResult | null): void {
   const red = res ? res.red : g.eng.team[TEAM_RED]!.tiles;
   countUp($('resMe'), me === TEAM_BLUE ? blue : red, 300, still);
   countUp($('resFoe'), me === TEAM_BLUE ? red : blue, 420, still);
-  if (counted) g.platform.level(won ? 'level_completed' : 'level_failed', g.tele.end(won ? 'won' : lost ? 'lost' : 'draw', res?.reason ?? 'none'));
+  const tag = counted ? g.tele.end(won ? 'won' : lost ? 'lost' : 'draw', res?.reason ?? 'none') : undefined;
+  if (counted) g.platform.level(won ? 'level_completed' : 'level_failed', tag);
+  // the break after this match is tagged as this match was (the tutorial as the tutorial)
+  g.ads.matchOver(tag);
 }
 
 /** A medal (a painted wooden toy, public/ui/icons/; no emoji: Playgama 4.3.2): a ribbon and a gold disc with a star. */

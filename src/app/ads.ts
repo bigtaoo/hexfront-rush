@@ -36,10 +36,6 @@ export function interstitialFits(m: MatchKind): boolean {
   return !(m.kind === 'stage' && !m.hard && m.id < NO_AD_STAGES);
 }
 
-/** The match a break follows, as the level messages tag it (online and replays have no stage). */
-type BreakFrom = { mode: string; match: MatchKind };
-const breakTag = (g: BreakFrom): LevelTag =>
-  g.mode === 'online' ? ONLINE_TAG : g.mode === 'watch' ? { world: 'replay', level: '0' } : levelTag(g.match);
 
 export class Ads {
   /** An ad is on screen: one of the pauses that silence the game. */
@@ -51,6 +47,8 @@ export class Ads {
   /** The head start, earned by a rewarded ad and spent on the next match it was earned for. */
   readonly headStart = new HeadStart();
   readonly tele: AdTelemetry;
+  /** The tag the match just over went out under (level_completed / level_failed); null: none. */
+  private ended: LevelTag | null = null;
 
   constructor(private readonly g: Game) {
     this.tele = new AdTelemetry((name, data) => this.g.platform.track(name, data));
@@ -65,13 +63,27 @@ export class Ads {
     return this.pending;
   }
 
+  /** A match came to its result, reported under `tag` (the results call this every time). */
+  matchOver(tag: LevelTag | undefined): void {
+    this.ended = tag ?? null;
+  }
+
+  /** The match a break follows, as the level messages tagged it: the tutorial is the tutorial
+   *  there, which its stage alone no longer says once it is done. Online and replays have no stage. */
+  private breakTag(): LevelTag {
+    const g = this.g;
+    if (g.mode === 'online') return ONLINE_TAG;
+    if (g.mode === 'watch') return { world: 'replay', level: '0' };
+    return this.ended ?? levelTag(g.match);
+  }
+
   /** From the results: an interstitial first where one fits, then `then`. An ad that fails or is
    *  held back by the host is simply not shown -- `then` runs either way -- and a second tap while
    *  one is in flight replaces what happens after it rather than starting a second ad. */
   afterAd(then: () => void): void {
     this.queued = then;
     if (this.pending) return;
-    const g = this.g, tag = breakTag(g);
+    const g = this.g, tag = this.breakTag();
     if (g.mode !== 'online' && g.mode !== 'watch' && !interstitialFits(g.match)) {
       this.tele.interSkip(tag, 'early');
       return this.run();

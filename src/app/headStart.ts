@@ -52,7 +52,7 @@ export class HeadStart {
   }
 
   /** Shows the brief's offer for `m`: hidden where no rewarded ad can play, "ready" once earned.
-   *  Whether it is on screen. */
+   *  Whether an offer is on screen: one to tap, not the "ready" mark of gold already waiting. */
   show(m: MatchKind, ready: boolean, secs = castleSecs()): boolean {
     const on = this.readyFor(m);
     const btn = $<HTMLButtonElement>('boostBtn');
@@ -60,7 +60,7 @@ export class HeadStart {
     btn.disabled = on || this.busy;
     btn.classList.toggle('on', on);
     btn.querySelector('span')!.textContent = T(on ? 'headStartOn' : 'headStart', { n: HEAD_START_GOLD, s: secs });
-    return ready || on;
+    return ready && !on;
   }
 
   /** Shows the loss screen's retry offer (`offer`: the match was lost and a rewarded ad can play);

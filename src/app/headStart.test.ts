@@ -80,21 +80,22 @@ describe('the brief offer', () => {
   it('reads as ready on the stage that earned it and as an ad on any other', () => {
     const hs = new HeadStart();
     hs.earned(stage(4));
-    hs.show(stage(4), true);
+    // the "ready" mark is not an offer: nothing to tap, so the brief does not count it as one
+    expect(hs.show(stage(4), true)).toBe(false);
     expect(boost.hidden).toBe(false);
     expect(boost.classList.contains('on')).toBe(true);
     expect(boost.disabled).toBe(true); // nothing more to watch for this one
-    hs.show(stage(5), true);
+    expect(hs.show(stage(5), true)).toBe(true);
     expect(boost.classList.contains('on')).toBe(false);
     expect(boost.disabled).toBe(false);
   });
 
   it('is hidden where no rewarded ad can play, unless one was already earned', () => {
     const hs = new HeadStart();
-    hs.show(stage(4), false);
+    expect(hs.show(stage(4), false)).toBe(false);
     expect(boost.hidden).toBe(true);
     hs.earned(stage(4));
-    hs.show(stage(4), false);
+    expect(hs.show(stage(4), false)).toBe(false);
     expect(boost.hidden).toBe(false);
   });
 

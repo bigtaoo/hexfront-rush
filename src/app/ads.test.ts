@@ -138,6 +138,18 @@ describe('which breaks get an interstitial', () => {
     expect(r.sent).toEqual([['ad_inter_skip', { world: 'campaign', level: expect.any(String), why: 'early' }]]);
   });
 
+  it('tags the break as the match was tagged: the tutorial as the tutorial, though 1-1 is now done', () => {
+    const r = rig({ kind: 'stage', id: 0 });
+    r.ads.matchOver({ world: 'tutorial', level: '1-1' });
+    r.ads.afterAd(() => r.log.push('next'));
+    expect(r.sent).toEqual([['ad_inter_skip', { world: 'tutorial', level: '1-1', why: 'early' }]]);
+    // a result with no tag (none was open) falls back to the stage's own
+    r.sent.length = 0;
+    r.ads.matchOver(undefined);
+    r.ads.afterAd(() => r.log.push('next'));
+    expect(r.sent[0]![1]).toMatchObject({ world: 'campaign', why: 'early' });
+  });
+
   it('asks at every later break, with no cooldown of its own: the host decides how often', async () => {
     const r = rig({ kind: 'stage', id: 2 });
     r.ads.afterAd(() => {});
