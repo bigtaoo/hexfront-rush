@@ -1,5 +1,6 @@
 import type { Application, Renderer } from 'pixi.js';
 import { setFxLevel } from './fx';
+import { setLightLevel } from './light';
 import { FrameClock } from './frameClock';
 import { canvasDensity, FrameGate, FrameGovernor, frameResolution, LEVELS, refreshCap, targetFps, type LevelRange, type LevelSettings } from './quality';
 
@@ -13,7 +14,8 @@ import { canvasDensity, FrameGate, FrameGovernor, frameResolution, LEVELS, refre
 // frame's callback ran. Screens with no battle draw at the canvas's full density and battles at
 // their level's resolution: the canvas is resized as the player goes in or out of a battle, never
 // mid-battle (frameResolution). The full density follows the screen's: a window dragged to another
-// monitor, a page zoom, or a page first laid out hidden at 1x (watchDensity). A frame that throws
+// monitor, a page zoom, or a page first laid out hidden at 1x (watchDensity), and the window's size
+// (quality.ts PIXEL_CAP). A frame that throws
 // goes to onFault (Game.fault in app/game.ts, which asks app/faultGuard.ts what to do).
 
 /** The WebGL renderer string, '' when the browser hides it. */
@@ -51,7 +53,8 @@ export class QualityRuntime {
   governor: FrameGovernor;
   private readonly gate: FrameGate;
   private readonly clock = new FrameClock();
-  private maxResolution: number;
+  /** The screen's device pixel ratio (watchDensity). */
+  private dpr: number;
   private last = 0;
   private wasCalm = true;
   /** A frame threw; must not throw itself. */
@@ -65,11 +68,11 @@ export class QualityRuntime {
     /** True while no battle is on screen (home, title, results): drawn at full density. */
     private readonly sharp: () => boolean = () => false,
     /** The most the canvas's density may follow the screen's up to (quality.densityCap). */
-    cap = app.renderer.resolution,
+    private readonly cap = app.renderer.resolution,
   ) {
     this.governor = new FrameGovernor(range);
-    this.maxResolution = app.renderer.resolution;
-    watchDensity((dpr) => (this.maxResolution = canvasDensity(dpr, cap)));
+    this.dpr = globalThis.window?.devicePixelRatio || 1;
+    watchDensity((dpr) => (this.dpr = dpr));
     this.gate = new FrameGate(LEVELS[range.start].fps);
     // a later ticker.add() would otherwise start the ticker's own loop again
     app.ticker.autoStart = false;
@@ -114,10 +117,13 @@ export class QualityRuntime {
 
   /** Sizes the canvas for this frame's screen; a no-op unless a battle came or went or the level moved. */
   private apply(): void {
-    const res = frameResolution(this.sharp(), this.settings, this.maxResolution);
+    const { width, height } = this.app.screen;
+    const res = frameResolution(this.sharp(), this.settings, canvasDensity(this.dpr, this.cap, width * height));
     const r = this.app.renderer;
     if (r.resolution !== res) r.resize(this.app.screen.width, this.app.screen.height, res);
     // the particle budget follows the level: a phone that stepped down sheds its embers first
     setFxLevel(this.settings.name);
+    // and the battery saver goes without the light's two multiply layers (light.ts)
+    setLightLevel(this.settings.name);
   }
 }

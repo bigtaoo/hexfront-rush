@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { PlaygamaBridge } from './bridge';
 import { PlaygamaPlatform } from './PlaygamaPlatform';
 import { fakeBridge } from './testBridge';
@@ -45,6 +45,20 @@ describe('PlaygamaPlatform', () => {
     expect(f.messages).toEqual(['game_ready', 'gameplay_started', 'gameplay_stopped', 'level_completed']);
   });
 
+  it('reports loading progress to Bridge until game_ready, and not after it', async () => {
+    const f = fakeBridge();
+    const seen: number[] = [];
+    f.global.bridge!.setGameLoadingProgress = (n) => void seen.push(n);
+    const p = page();
+    const pg = await PlaygamaPlatform.create(['save'], new PlaygamaBridge(f.global, noWait), p.doc, p.win);
+    pg.loadingProgress(40);
+    pg.loadingProgress(100);
+    pg.loaded();
+    pg.loadingProgress(70); // a later wait for art inside the game: the host's screen is gone
+    await Promise.resolve();
+    expect(seen).toEqual([40, 100]);
+  });
+
   it('sends a level message with its world and level, and a custom event through analytics', async () => {
     const { f, pg } = await platform();
     pg.level('level_started', { world: 'campaign', level: '3' });
@@ -64,6 +78,21 @@ describe('PlaygamaPlatform', () => {
     p.fire('visibilitychange');
     await Promise.resolve();
     expect(f.saved.at(-1)).toEqual([['save'], ['{"wins":4}']]);
+  });
+
+  it('keeps the save in memory, never in localStorage, when Bridge does not come up', async () => {
+    const local = new Map<string, string>([['save', '{"wins":1}']]);
+    vi.stubGlobal('window', { localStorage: { getItem: (k: string) => local.get(k) ?? null, setItem: (k: string, v: string) => void local.set(k, v) } });
+    try {
+      const p = page();
+      const pg = await PlaygamaPlatform.create(['save'], new PlaygamaBridge({}, noWait), p.doc, p.win);
+      expect(pg.storage.getItem('save')).toBeNull();
+      pg.storage.setItem('save', '{"wins":5}');
+      expect(pg.storage.getItem('save')).toBe('{"wins":5}');
+      expect(local.get('save')).toBe('{"wins":1}');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('mutes for the host sound switch and its pause, and passes the pause on', async () => {

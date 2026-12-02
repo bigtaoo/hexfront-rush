@@ -226,7 +226,10 @@ export class Sound {
       return;
     }
     for (const d of this.decks) if (d.playing && d.el.paused) d.el.play().catch(() => {});
-    if (c.state === 'suspended') {
+    // suspended by our pause, or 'interrupted': iOS's state for a context a phone call, Siri or
+    // another app's sound took away, which does not come back by itself on every version and used
+    // to leave the game silent for the rest of the session (the next gesture's unlock lands here)
+    if (c.state !== 'running' && c.state !== 'closed') {
       // it comes back from silence, not from wherever the pause left the gain frozen
       this.master.gain.cancelScheduledValues(now);
       this.master.gain.setValueAtTime(0, now);

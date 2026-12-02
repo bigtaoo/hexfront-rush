@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { AD_PLAY_MS, AD_START_MS, PlaygamaBridge, type Timers } from './bridge';
-import { BridgeStore } from './bridgeStore';
+import { AD_PLAY_MS, AD_START_MS, PlaygamaBridge, STORAGE_WAIT_MS, type Timers } from './bridge';
+import { BridgeStore, REREADS } from './bridgeStore';
 import { fakeBridge } from './testBridge';
 
 /** Timers a test moves by hand. */
@@ -58,7 +58,7 @@ describe('PlaygamaBridge', () => {
     b.onPause((p) => paused.push(p));
     f.emit('pause_state_changed', true);
     expect(paused).toEqual([true]);
-    const got = await b.load(['a', 'b', 'c']);
+    const got = (await b.load(['a', 'b', 'c']))!;
     expect(got.get('a')).toBe('x');
     expect(got.get('b')).toBe('{"n":1}');
     expect(got.has('c')).toBe(false);
@@ -203,7 +203,51 @@ describe('PlaygamaBridge', () => {
     void b.interstitial();
     expect(f.shown).toBe(2);
   });
+
+  it('passes the loading progress on, clamped to whole percent', async () => {
+    const f = fakeBridge();
+    const seen: number[] = [];
+    f.global.bridge!.setGameLoadingProgress = (p) => void seen.push(p);
+    const b = new PlaygamaBridge(f.global, noWait);
+    b.progress(50); // before init: no SDK yet, nothing goes out
+    await b.init();
+    b.progress(12.6);
+    b.progress(140);
+    b.progress(-3);
+    expect(seen).toEqual([13, 100, 0]);
+  });
 });
+
+/** A bridge whose storage.get answers only when the test says so; `wait` fires on `timeout()`. */
+async function slowStore(stored: Record<string, string> = {}) {
+  const f = fakeBridge({ stored });
+  let answer: (v: unknown) => void = () => {};
+  let fail: (e: unknown) => void = () => {};
+  f.global.bridge!.storage!.get = () =>
+    new Promise((res, rej) => {
+      answer = res;
+      fail = rej;
+    });
+  let fire: () => void = () => {};
+  const waits: number[] = [];
+  const wait = (ms: number) => {
+    waits.push(ms);
+    return ms === STORAGE_WAIT_MS ? new Promise<void>((r) => (fire = r)) : new Promise<void>(() => {});
+  };
+  const b = new PlaygamaBridge(f.global, wait);
+  await b.init();
+  return {
+    f,
+    b,
+    waits,
+    timeout: () => fire(),
+    answer: (keys: string[]) => answer(keys.map((k) => stored[k] ?? null)),
+    fail: () => fail(new Error('storage down')),
+  };
+}
+const ticks = async () => {
+  for (let i = 0; i < 5; i++) await Promise.resolve();
+};
 
 describe('BridgeStore', () => {
   it('batches writes into one save, and writes at once while hidden', async () => {
@@ -225,5 +269,134 @@ describe('BridgeStore', () => {
     s.setItem('s', '3');
     await Promise.resolve();
     expect(f.saved.length).toBe(2);
+  });
+
+  it('gives up a read that never answers, and then writes nothing over what the platform may hold', async () => {
+    const t = await slowStore({ s: 'cloud' });
+    const later: (() => void)[] = [];
+    const made = BridgeStore.create(t.b, ['s'], (fn) => later.push(fn), () => false);
+    await ticks();
+    t.timeout();
+    const s = await made;
+    expect(t.waits).toContain(STORAGE_WAIT_MS);
+    expect(s.held).toBe(true);
+    expect(s.getItem('s')).toBeNull();
+    s.setItem('s', 'fresh');
+    expect(s.getItem('s')).toBe('fresh');
+    for (const fn of later) fn();
+    s.flush();
+    // the read comes in after all, with the player's save: it stays theirs
+    t.answer(['s']);
+    await ticks();
+    s.setItem('s', 'fresher');
+    s.flush();
+    expect(t.f.saved).toEqual([]);
+    expect(s.held).toBe(true);
+  });
+
+  it('lets the held writes go once a late read shows the platform holds nothing', async () => {
+    const t = await slowStore();
+    const s0 = BridgeStore.create(t.b, ['s'], (fn) => fn(), () => false);
+    await ticks();
+    t.timeout();
+    const s = await s0;
+    s.setItem('s', 'a');
+    s.setItem('t', 'b');
+    expect(t.f.saved).toEqual([]);
+    t.answer(['s', 't']);
+    await ticks();
+    expect(s.held).toBe(false);
+    expect(t.f.saved).toEqual([[['s', 't'], ['a', 'b']]]);
+    s.setItem('s', 'c');
+    expect(t.f.saved.length).toBe(2);
+  });
+
+  it('holds the writes when the read fails, before or after the wait', async () => {
+    const early = await slowStore();
+    const a0 = BridgeStore.create(early.b, ['s'], (fn) => fn(), () => false, () => {});
+    await ticks();
+    early.fail();
+    const a = await a0;
+    expect(a.held).toBe(true);
+    a.setItem('s', 'x');
+    expect(early.f.saved).toEqual([]);
+
+    const late = await slowStore();
+    const b0 = BridgeStore.create(late.b, ['s'], (fn) => fn(), () => false, () => {});
+    await ticks();
+    late.timeout();
+    const b = await b0;
+    late.fail();
+    await ticks();
+    b.setItem('s', 'y');
+    expect(b.held).toBe(true);
+    expect(late.f.saved).toEqual([]);
+  });
+
+  it('reads an answer that is not the array asked for as unknown', async () => {
+    const f = fakeBridge();
+    f.global.bridge!.storage!.get = async () => ({ s: 'x' });
+    const b = new PlaygamaBridge(f.global, noWait);
+    await b.init();
+    expect(await b.load(['s'])).toBeNull();
+    const s = await BridgeStore.create(b, ['s'], (fn) => fn(), () => false, () => {});
+    s.setItem('s', '1');
+    expect(f.saved).toEqual([]);
+  });
+
+  it('reads again after a failed read, and lets the writes go once that shows nothing is stored', async () => {
+    const t = await slowStore();
+    const retries: (() => void)[] = [];
+    const s0 = BridgeStore.create(t.b, ['s'], (fn) => fn(), () => false, (fn) => retries.push(fn));
+    await ticks();
+    t.fail();
+    const s = await s0;
+    s.setItem('s', 'a');
+    expect(retries.length).toBe(1);
+    // the second read fails past the wait as well
+    retries[0]!();
+    await ticks();
+    t.timeout();
+    await ticks();
+    t.fail();
+    await ticks();
+    expect(retries.length).toBe(2);
+    expect(t.f.saved).toEqual([]);
+    retries[1]!();
+    await ticks();
+    t.answer(['s']);
+    await ticks();
+    expect(s.held).toBe(false);
+    expect(t.f.saved).toEqual([[['s'], ['a']]]);
+  });
+
+  it('stops reading again after REREADS tries, and never reads again after a read found a save', async () => {
+    const t = await slowStore();
+    const retries: (() => void)[] = [];
+    const s0 = BridgeStore.create(t.b, ['s'], (fn) => fn(), () => false, (fn) => retries.push(fn));
+    await ticks();
+    t.fail();
+    const s = await s0;
+    for (let i = 0; i < REREADS; i++) {
+      retries[i]!();
+      await ticks();
+      t.fail();
+      await ticks();
+    }
+    expect(retries.length).toBe(REREADS);
+    expect(s.held).toBe(true);
+
+    const u = await slowStore({ s: 'cloud' });
+    const more: (() => void)[] = [];
+    const v0 = BridgeStore.create(u.b, ['s'], (fn) => fn(), () => false, (fn) => more.push(fn));
+    await ticks();
+    u.timeout();
+    const v = await v0;
+    u.answer(['s']);
+    await ticks();
+    expect(more.length).toBe(0);
+    v.setItem('s', 'fresh');
+    expect(v.held).toBe(true);
+    expect(u.f.saved).toEqual([]);
   });
 });

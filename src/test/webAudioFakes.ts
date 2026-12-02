@@ -74,7 +74,7 @@ export class El {
 
 export class Ctx {
   currentTime = 0;
-  state: 'running' | 'suspended' = 'running';
+  state: 'running' | 'suspended' | 'interrupted' | 'closed' = 'running';
   destination = {};
   sources: Src[] = [];
   createGain(): Gain {

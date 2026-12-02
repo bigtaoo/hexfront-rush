@@ -16,7 +16,7 @@
 // with the camera; its glyphs are still spaced on whole device pixels, so they all share one
 // offset instead of each landing somewhere else inside a pixel.
 
-import { Assets, Container, Sprite, Spritesheet, Texture, type SpritesheetData } from 'pixi.js';
+import { Assets, Container, Rectangle, Sprite, Texture } from 'pixi.js';
 import digitsJson from '../assets/digits.json';
 import digitsUrl from '../assets/digits.webp?url';
 
@@ -39,15 +39,44 @@ for (let d = 0; d <= 9; d++) NAMES[String(d)] = String(d);
 /** What a number may hold; other text stays a Text. */
 export const NUM_TEXT = /^[0-9+\-:/%x]+$/;
 
-let frames: Record<string, Texture> | null = null;
+type SheetFrame = { frame: { x: number; y: number; w: number; h: number } };
+/** Every glyph, there from the start on a stand-in source and switched to the sheet when it is in
+ *  (loadDigits): the sheet comes in behind the menu (boot.ts), and a number made before it is laid
+ *  out at its glyphs' real sizes and shows once the picture arrives (`dynamic`: a sprite follows its
+ *  texture's change of source, as the atlas's late pages do, art.ts). */
+const frames: Record<string, Texture> = {};
+for (const [name, f] of Object.entries((digitsJson as unknown as { frames: Record<string, SheetFrame> }).frames)) {
+  const r = f.frame;
+  frames[name] = new Texture({ source: Texture.EMPTY.source, label: name, frame: new Rectangle(r.x, r.y, r.w, r.h), orig: new Rectangle(0, 0, r.w, r.h), dynamic: true });
+}
+let loading: Promise<void> | null = null;
+let ready = false;
 /** Device pixels per screen pixel (the renderer's resolution), set each frame by the renderer. */
 let density = 1;
 
-export async function loadDigits(): Promise<void> {
-  if (frames) return;
-  const tex = await Assets.load<Texture>({ src: digitsUrl, data: { autoGenerateMipmaps: false } });
-  frames = await new Spritesheet(tex, digitsJson as unknown as SpritesheetData).parse();
+const fetchSheet = (): Promise<Texture> => Assets.load<Texture>({ src: digitsUrl, data: { autoGenerateMipmaps: false } });
+
+/** The glyph sheet, once (a second call gets the same wait). It gets a second try (like an atlas
+ *  page, art.ts); a sheet that fails both leaves the numbers blank rather than hold a match back for good. */
+export function loadDigits(): Promise<void> {
+  // Assets forgets a failed load, so the second try is a fresh request
+  loading ??= fetchSheet()
+    .catch(fetchSheet)
+    .then((tex) => {
+      for (const t of Object.values(frames)) {
+        t.source = tex.source;
+        t.update();
+      }
+    })
+    .catch((err: unknown) => console.error('[hexfront] digits', err))
+    .finally(() => {
+      ready = true;
+    });
+  return loading;
 }
+
+/** Whether the glyph sheet is in (or given up). */
+export const digitsReady = (): boolean => ready;
 
 export function setDigitDensity(d: number): void {
   density = d;
@@ -72,7 +101,7 @@ export function snapPx(v: number): number {
 }
 
 function glyph(size: number, ch: string): Texture {
-  return frames?.[`d${size}_${NAMES[ch]}`] ?? Texture.EMPTY;
+  return frames[`d${size}_${NAMES[ch]}`] ?? Texture.EMPTY;
 }
 
 export interface NumOpts {

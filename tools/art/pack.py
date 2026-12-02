@@ -2,7 +2,12 @@
 src/assets/atlas-<n>.webp and atlas-<n>.json, n = 0, 1, ... (Pixi spritesheet format each; frame
 names are the file stems: militia_blue, base_red, oak, ... and are unique across the pages). The
 game (src/view/atlasPages.ts) picks up every page by its name, so a new page needs no code (D153).
-usage: python tools/art/pack.py [--quality 90] [--max-h 4096]
+usage: python tools/art/pack.py [--quality 90] [--max-h 4096] [--soon adept,...] [--late colossus,drake,ogre]
+Three tiers, each starting pages of its own: the first pages hold what the menu draws (buildings,
+props, the castle guards, the tutorial hand); the SOON troops (the five small ones) and the LATE
+ones (the three big ones) come after, and the game loads them behind the menu (meta.first is false
+on them, src/view/art.ts), the soon pages first. Each page also gets atlas-<n>-half.webp, the same page at half size,
+for a phone short of memory (same json: the game reads it at resolution 0.5).
 Shelf packing, tallest first, PAD transparent pixels around each frame so linear filtering and
 mipmaps at the overview zoom do not bleed a neighbour in. Every frame goes in trimmed to its
 opaque pixels and carries the canvas it was cut from (`trimmed` / `spriteSourceSize` /
@@ -33,23 +38,31 @@ GROUPS = ("units", "buildings", "props", "ui")
 # try the multi-page path without any new art.
 WIDTH = 4096
 MAX_H = 4096
+# even, and every slot rounded to even, so each frame starts on an even pixel and its edges fall on
+# whole pixels of the half-size page too
 PAD = 4
+# The troops whose frames wait for pages of their own (by the name before the first "_"). The menu
+# draws a demo match's board - buildings, props, the castle guards - and the troops were 85% of the
+# pixels on the page it waited for: 1.5 MB before the menu, of which it drew a sixth. So the five
+# small troops (SOON) and the three big ones (LATE: the colossus, the drake and the ogre, half the
+# atlas's pixels) come in behind the menu, the small ones first; a match waits for all (boot.ts
+# artGate), a demo troop that walks out earlier shows nothing until its page is in.
+SOON = ("adept", "bowman", "militia", "shield", "slinger")
+LATE = ("colossus", "drake", "ogre")
+# The one troop the menu draws (the castle guards), so it rides the first page. Every other troop
+# in art/units must be in SOON or LATE: one left out would land on the first page unnoticed and
+# hold the menu back for its frames, so the pack stops instead.
+FIRST = ("guard",)
 
 
-def pack(quality: int, max_h: int) -> None:
-    items = []
-    for g in GROUPS:
-        for p in sorted((ROOT / "art" / g / "out").glob("*.png")):
-            im = Image.open(p).convert("RGBA")
-            box = im.getchannel("A").getbbox() or (0, 0, im.width, im.height)
-            items.append((p.stem, im.crop(box), box, im.size))
-    items.sort(key=lambda t: (-t[1].height, t[0]))
-    # shelf packing, tallest first: a shelf's first frame is its tallest, so whether the shelf fits
-    # on this page is known the moment it is opened
+def shelves(items: list, max_h: int) -> list[list[tuple]]:
+    """Shelf packing, tallest first: a shelf's first frame is its tallest, so whether the shelf fits
+    on this page is known the moment it is opened."""
     pages: list[list[tuple]] = [[]]
     x = y = shelf = 0
     for name, im, box, src in items:
         w, h = im.width + PAD * 2, im.height + PAD * 2
+        w, h = w + w % 2, h + h % 2
         if h > max_h or w > WIDTH:
             raise SystemExit(f"{name} is {im.width}x{im.height}, more than a page holds")
         if x + w > WIDTH:
@@ -60,6 +73,26 @@ def pack(quality: int, max_h: int) -> None:
         pages[-1].append((name, im, box, src, x + PAD, y + PAD))
         x += w
         shelf = max(shelf, h)
+    return [p for p in pages if p]
+
+
+def pack(quality: int, max_h: int, soon: tuple[str, ...] = SOON, late: tuple[str, ...] = LATE) -> None:
+    items = []
+    unplaced = set()
+    for g in GROUPS:
+        for p in sorted((ROOT / "art" / g / "out").glob("*.png")):
+            if g == "units" and p.stem.split("_")[0] not in (*FIRST, *soon, *late):
+                unplaced.add(p.stem.split("_")[0])
+                continue
+            im = Image.open(p).convert("RGBA")
+            box = im.getchannel("A").getbbox() or (0, 0, im.width, im.height)
+            items.append((p.stem, im.crop(box), box, im.size))
+    if unplaced:
+        raise SystemExit(f"troops in no tier: {', '.join(sorted(unplaced))} - add them to SOON or LATE (or --soon / --late)")
+    items.sort(key=lambda t: (-t[1].height, t[0]))
+    tier = lambda t: 2 if t[0].split("_")[0] in late else 1 if t[0].split("_")[0] in soon else 0
+    first = shelves([t for t in items if tier(t) == 0], max_h)
+    pages = first + shelves([t for t in items if tier(t) == 1], max_h) + shelves([t for t in items if tier(t) == 2], max_h)
     out = ROOT / "src" / "assets"
     out.mkdir(exist_ok=True)
     # last pack's pages (and the single sheet from before D153) go: a stale page left behind would
@@ -85,12 +118,18 @@ def pack(quality: int, max_h: int) -> None:
                 "sourceSize": {"w": src[0], "h": src[1]},
             }
         sheet.save(out / f"atlas-{n}.webp", "WEBP", quality=quality, method=6, alpha_quality=100)
+        # the half page is filtered premultiplied, as the GPU would: straight colour under a clear
+        # pixel would bleed a dark rim into every edge
+        half = sheet.convert("RGBa").resize((WIDTH // 2, ph // 2), Image.BOX).convert("RGBA")
+        half.save(out / f"atlas-{n}-half.webp", "WEBP", quality=quality, method=6, alpha_quality=100)
         meta = {"frames": frames, "meta": {"image": f"atlas-{n}.webp", "format": "RGBA8888",
-                                           "size": {"w": WIDTH, "h": ph}, "scale": "1"}}
+                                           "size": {"w": WIDTH, "h": ph}, "scale": "1", "first": n < len(first)}}
         (out / f"atlas-{n}.json").write_text(json.dumps(meta, separators=(",", ":")), encoding="utf-8")
         kb = (out / f"atlas-{n}.webp").stat().st_size // 1024
+        hkb = (out / f"atlas-{n}-half.webp").stat().st_size // 1024
         total += kb
-        print(f"page {n}: {len(page)} frames, {WIDTH}x{ph} (used {height}), {max_h - height} px left, atlas-{n}.webp {kb} KB")
+        when = "first" if n < len(first) else "late"
+        print(f"page {n} ({when}): {len(page)} frames, {WIDTH}x{ph} (used {height}), {max_h - height} px left, atlas-{n}.webp {kb} KB, half {hkb} KB")
     print(f"{len(items)} frames on {len(pages)} page(s), {total} KB")
 
 
@@ -102,5 +141,8 @@ if __name__ == "__main__":
     # atlas weighed before them. Alpha stays lossless (alpha_quality 100).
     ap.add_argument("--quality", type=int, default=90)
     ap.add_argument("--max-h", type=int, default=MAX_H)
+    ap.add_argument("--soon", default=",".join(SOON), help="troops on the pages loaded right after the menu ('' for none)")
+    ap.add_argument("--late", default=",".join(LATE), help="troops on the pages loaded after those ('' for none)")
     a = ap.parse_args()
-    pack(a.quality, a.max_h)
+    names = lambda v: tuple(n for n in v.split(",") if n)
+    pack(a.quality, a.max_h, names(a.soon), names(a.late))

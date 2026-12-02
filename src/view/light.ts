@@ -88,6 +88,20 @@ function falloffTex(): Texture {
   });
 }
 
+// The battery saver (quality.ts LEVELS 'saver', picked or stepped down to) goes without both
+// layers: each is a multiply pass over the whole board or the whole screen, the two biggest fills
+// of a frame after the ground itself, for a shading most players never see is there.
+const layers = new Set<LightLayer>();
+let lit = true;
+
+/** The quality level's name (qualityRuntime.ts, each frame): the layers are drawn above 'saver'. */
+export function setLightLevel(name: string): void {
+  const on = name !== 'saver';
+  if (on === lit) return;
+  lit = on;
+  for (const l of layers) l.setLit(on);
+}
+
 export class LightLayer {
   /** Over the ground, under the cards and sprites (world space). */
   readonly grain: TilingSprite;
@@ -103,6 +117,13 @@ export class LightLayer {
     this.grain.blendMode = 'multiply';
     this.falloff.blendMode = 'multiply';
     this.screen.addChild(this.falloff);
+    layers.add(this);
+    this.setLit(lit);
+  }
+
+  setLit(on: boolean): void {
+    this.grain.visible = on;
+    this.screen.visible = on;
   }
 
   resize(W: number, top: number, H: number): void {

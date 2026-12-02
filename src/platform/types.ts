@@ -40,6 +40,9 @@ export interface Platform {
   languages(): string[];
   /** The game finished loading and can be played (Bridge's game_ready). */
   loaded(): void;
+  /** How far loading got, 0 to 100, for the host's own loading screen (Bridge's
+   *  setGameLoadingProgress); hosts without one leave it out. */
+  loadingProgress?(percent: number): void;
   level(msg: LevelMessage, tag?: LevelTag): void;
   /** One custom analytics event (Bridge's analytics.send): a bounded snake_case name, the
    *  variable part in `data` (app/telemetry.ts). */
