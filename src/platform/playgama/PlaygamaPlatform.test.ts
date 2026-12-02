@@ -45,6 +45,20 @@ describe('PlaygamaPlatform', () => {
     expect(f.messages).toEqual(['game_ready', 'gameplay_started', 'gameplay_stopped', 'level_completed']);
   });
 
+  it('reports loading progress to Bridge until game_ready, and not after it', async () => {
+    const f = fakeBridge();
+    const seen: number[] = [];
+    f.global.bridge!.setGameLoadingProgress = (n) => void seen.push(n);
+    const p = page();
+    const pg = await PlaygamaPlatform.create(['save'], new PlaygamaBridge(f.global, noWait), p.doc, p.win);
+    pg.loadingProgress(40);
+    pg.loadingProgress(100);
+    pg.loaded();
+    pg.loadingProgress(70); // a later wait for art inside the game: the host's screen is gone
+    await Promise.resolve();
+    expect(seen).toEqual([40, 100]);
+  });
+
   it('sends a level message with its world and level, and a custom event through analytics', async () => {
     const { f, pg } = await platform();
     pg.level('level_started', { world: 'campaign', level: '3' });

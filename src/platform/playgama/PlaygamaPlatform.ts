@@ -81,6 +81,10 @@ export class PlaygamaPlatform extends WebPlatform implements Platform {
     }
   }
 
+  loadingProgress(percent: number): void {
+    if (!this.ready) this.bridge.progress(percent);
+  }
+
   override level(msg: LevelMessage, tag?: LevelTag): void {
     this.bridge.send(msg, tag ? { world: tag.world, level: tag.level } : undefined);
   }

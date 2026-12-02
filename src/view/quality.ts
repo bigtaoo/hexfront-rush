@@ -7,9 +7,10 @@
 //
 // Levels only change looks, never the battle: it runs at its own fixed rate (StepLoop, app/stepLoop.ts).
 // Screens with no battle on them (home, results) draw at the display's full density instead
-// (frameResolution); a battle at its level's. A screen under 2x (a desktop monitor) is drawn at 2
-// and shrunk by the browser (canvasDensity): drawn at 1, the board's sprites and small numbers
-// came from their textures' smaller mip levels and looked soft. A 30 Hz display (an iPhone in Low
+// (frameResolution); a battle at its level's. A screen under 2x (a desktop monitor) is drawn at up
+// to 2 and shrunk by the browser (canvasDensity): drawn at 1, the board's sprites and small numbers
+// came from their textures' smaller mip levels and looked soft. Up to: the canvas never holds more
+// than PIXEL_CAP pixels, so a big monitor is drawn at less (a 4K one at 1x had been 33 M pixels). A 30 Hz display (an iPhone in Low
 // Power Mode) is held on its level, not stepped down for frames it could never show (refreshCap).
 
 export type QualityMode = 'auto' | 'high' | 'saver';
@@ -39,13 +40,30 @@ export const MAX_RESOLUTION = 3;
 /** The iOS app's canvas cap: 2x, as standing's after its 3x bundle never booted on an iPhone 15. */
 export const IOS_RESOLUTION = 2;
 
-/** The least pixels per logical pixel the canvas gets: a 1x screen is supersampled to 2. */
-export const MIN_DENSITY = 2;
+/** The density a screen under it is supersampled to, room allowing (PIXEL_CAP). */
+export const SUPERSAMPLE = 2;
+/** The most pixels the canvas holds: a 1080p screen's, supersampled to 2. A 1080p window and every
+ *  phone keep what they had; a 1440p monitor at 1x is drawn at 1.5, a 4K one at 1, a 5K iMac at 1.5. */
+export const PIXEL_CAP = 1920 * 1080 * SUPERSAMPLE * SUPERSAMPLE;
 
-/** The canvas's full density on a screen of device pixel ratio `dpr`: its own, at least
- *  MIN_DENSITY, at most the host's cap. */
-export function canvasDensity(dpr: number, cap: number): number {
-  return Math.min(cap, Math.max(dpr || 1, MIN_DENSITY));
+/** The canvas's full density on a screen of device pixel ratio `dpr` showing `cssPixels` logical
+ *  pixels (0: not known yet): its own or SUPERSAMPLE whichever is more, at most the host's cap,
+ *  and no more than keeps the canvas inside PIXEL_CAP - but never under 1. In eighths, so a window
+ *  being dragged to size does not resize the canvas at every pixel. */
+export function canvasDensity(dpr: number, cap: number, cssPixels = 0): number {
+  const want = Math.min(cap, Math.max(dpr || 1, SUPERSAMPLE));
+  const room = cssPixels > 0 ? Math.sqrt(PIXEL_CAP / cssPixels) : Infinity;
+  return Math.max(1, Math.floor(Math.min(want, room) * 8) / 8);
+}
+
+/** At or under this much memory (navigator.deviceMemory, GB) the atlas loads at half size (art.ts). */
+export const HALF_ATLAS_GB = 4;
+
+/** Whether the atlas pages load at half size, a quarter of their texture memory (art.ts setHalfArt):
+ *  on a device that says it has HALF_ATLAS_GB or less, and in the battery saver. The sprites keep
+ *  their size on screen. Read once at the start: switching the saver later takes a reload. */
+export function halfAtlas(memoryGB: number, mode: QualityMode): boolean {
+  return mode === 'saver' || (memoryGB > 0 && memoryGB <= HALF_ATLAS_GB);
 }
 
 /** The most pixels per logical pixel the canvas gets on host `host`. */

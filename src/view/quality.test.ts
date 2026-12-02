@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CALM_FPS, canvasDensity, densityCap, FrameGate, FrameGovernor, frameResolution, GOVERNOR,
-  IOS_RESOLUTION, LEVELS, levelRange, MAX_RESOLUTION, MIN_DENSITY, refreshCap, startLevel,
+  halfAtlas, IOS_RESOLUTION, LEVELS, levelRange, MAX_RESOLUTION, PIXEL_CAP, refreshCap, startLevel, SUPERSAMPLE,
   targetFps, type DeviceInfo, type GovernorOptions,
 } from './quality';
 
@@ -55,14 +55,40 @@ describe('how many pixels a screen gets', () => {
   it('supersamples a 1x monitor and follows a phone up to the host cap', () => {
     // a 1x desktop screen drawn at 1 took the board's sprites and small numbers from their
     // textures' smaller mip levels and looked soft, so it is drawn at 2 and shrunk by the browser
-    expect(canvasDensity(1, MAX_RESOLUTION)).toBe(MIN_DENSITY);
+    expect(canvasDensity(1, MAX_RESOLUTION)).toBe(SUPERSAMPLE);
     expect(canvasDensity(2, MAX_RESOLUTION)).toBe(2);
     expect(canvasDensity(3, MAX_RESOLUTION)).toBe(3);
     expect(canvasDensity(4, MAX_RESOLUTION)).toBe(MAX_RESOLUTION); // a 4x phone is still drawn at 3
     expect(canvasDensity(3, IOS_RESOLUTION)).toBe(IOS_RESOLUTION);
     // a browser that reports nothing (0, NaN) is read as 1x, not as no pixels at all
-    expect(canvasDensity(0, MAX_RESOLUTION)).toBe(MIN_DENSITY);
-    expect(canvasDensity(NaN, MAX_RESOLUTION)).toBe(MIN_DENSITY);
+    expect(canvasDensity(0, MAX_RESOLUTION)).toBe(SUPERSAMPLE);
+    expect(canvasDensity(NaN, MAX_RESOLUTION)).toBe(SUPERSAMPLE);
+  });
+
+  it('keeps the canvas inside PIXEL_CAP, never under 1x', () => {
+    const px = (d: number, w: number, h: number) => Math.round(w * h * d * d);
+    // a 1080p window and the phones keep what they had
+    expect(canvasDensity(1, MAX_RESOLUTION, 1920 * 1080)).toBe(2);
+    expect(canvasDensity(3, MAX_RESOLUTION, 430 * 932)).toBe(3);
+    expect(canvasDensity(2, MAX_RESOLUTION, 1440 * 900)).toBe(2);
+    // big monitors give some up
+    expect(canvasDensity(1, MAX_RESOLUTION, 2560 * 1440)).toBe(1.5);
+    expect(canvasDensity(1, MAX_RESOLUTION, 3840 * 2160)).toBe(1);
+    expect(canvasDensity(2, MAX_RESOLUTION, 2560 * 1440)).toBe(1.5);
+    for (const [dpr, w, h] of [[1, 2560, 1080], [1.25, 2048, 1152], [2, 1728, 1117], [1, 3440, 1440]] as const) {
+      const d = canvasDensity(dpr, MAX_RESOLUTION, w * h);
+      expect(px(d, w, h)).toBeLessThanOrEqual(PIXEL_CAP);
+      expect(d * 8).toBe(Math.round(d * 8));
+    }
+    expect(canvasDensity(1, MAX_RESOLUTION, 7680 * 4320)).toBe(1);
+  });
+
+  it('loads the atlas at half size on a device short of memory and in the battery saver', () => {
+    expect(halfAtlas(4, 'auto')).toBe(true);
+    expect(halfAtlas(2, 'high')).toBe(true);
+    expect(halfAtlas(8, 'auto')).toBe(false);
+    expect(halfAtlas(0, 'auto')).toBe(false); // not said: the full pages
+    expect(halfAtlas(8, 'saver')).toBe(true);
   });
 
   it('caps the iOS app lower than the web, because its 3x bundle never booted', () => {

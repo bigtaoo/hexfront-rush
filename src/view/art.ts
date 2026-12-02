@@ -6,7 +6,7 @@
 // Every picture stands on its foot: anchor (0.5, 1), the bottom of the frame on the ground point
 // the caller places it at. Units are drawn facing right; a negative x scale turns them.
 
-import { Assets, Rectangle, Sprite, Spritesheet, Texture } from 'pixi.js';
+import { ImageSource, Rectangle, Sprite, Texture, type TextureSource } from 'pixi.js';
 import type { Obstacle } from '../sim/map';
 import { PAGES } from './atlasPages';
 import { TEAM_BLUE, type BuildingType, type UnitKey } from '../sim/rules';
@@ -25,20 +25,149 @@ export const TILE_FOOT = 0.42 * SQUASH;
 
 let frames: Record<string, Texture> | null = null;
 
-/** Loads every atlas page once, side by side (boot awaits it before the first frame). */
-export async function loadArt(): Promise<void> {
+// Loading. The first pages (atlasPages.ts `first`) come in before the menu; the late ones, the big
+// troops, behind it - but their frames are in `frames` from the start, on a stand-in source, so
+// every unit* check below answers the same before and after, and a sprite made early simply shows
+// nothing until its page is in, then the picture (the frames are `dynamic`: a sprite follows its
+// texture's change of source). A match never starts before every page is in (boot.ts whenArt).
+//
+// On a phone short of memory (setHalfArt) each page is its half-size picture read at resolution
+// 0.5: the frames keep their full-size rectangles and so every sprite its size on screen, at a
+// quarter of the texture memory.
+
+interface PageLoad {
+  got: number;
+  size: number;
+  done: Promise<void> | null;
+  ready: boolean;
+}
+const loads: PageLoad[] = PAGES.map(() => ({ got: 0, size: 0, done: null, ready: false }));
+const pageFrames: Record<string, Texture>[] = PAGES.map(() => ({}));
+let half = false;
+const progressListeners = new Set<() => void>();
+
+/** Half-size pages from now on (before loadArt; boot.ts decides). */
+export function setHalfArt(on: boolean): void {
+  half = on && PAGES.every((p) => p.half);
+}
+export const halfArt = (): boolean => half;
+
+/** One frame as Spritesheet.parse makes it (scale "1", never rotated: pack.py). */
+function frameTex(name: string, f: (typeof PAGES)[number]['data']['frames'][string], source: TextureSource, dynamic: boolean): Texture {
+  const r = f.frame;
+  const sized = f.trimmed !== false && f.sourceSize ? f.sourceSize : r;
+  const trim = f.trimmed !== false && f.spriteSourceSize ? new Rectangle(f.spriteSourceSize.x, f.spriteSourceSize.y, r.w, r.h) : undefined;
+  return new Texture({ source, label: name, frame: new Rectangle(r.x, r.y, r.w, r.h), orig: new Rectangle(0, 0, sized.w, sized.h), trim, dynamic });
+}
+
+/** A page's picture, with its bytes counted as they come (a response without a length counts at the end). */
+async function fetchPage(url: string, load: PageLoad): Promise<ImageBitmap> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`atlas ${url}: ${res.status}`);
+  load.size = Number(res.headers.get('content-length')) || 0;
+  let blob: Blob;
+  if (res.body && load.size > 0) {
+    const reader = res.body.getReader();
+    const parts: BlobPart[] = [];
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      parts.push(value);
+      load.got += value.byteLength;
+      progressListeners.forEach((fn) => fn());
+    }
+    blob = new Blob(parts, { type: 'image/webp' });
+  } else blob = await res.blob();
+  return createImageBitmap(blob);
+}
+
+async function loadPage(n: number): Promise<void> {
+  const p = PAGES[n]!;
+  const load = loads[n]!;
+  let bitmap: ImageBitmap | null = null;
+  for (let attempt = 0; !bitmap; attempt++) {
+    try {
+      load.got = 0;
+      bitmap = await fetchPage(half ? p.half! : p.url, load);
+    } catch (err) {
+      if (attempt >= 1) throw err;
+    }
+  }
+  const source = new ImageSource({ resource: bitmap, alphaMode: 'premultiply-alpha-on-upload', autoGenerateMipmaps: true, resolution: half ? 0.5 : 1, label: `atlas-${n}` });
+  // the nearest mip level, not a blend of two: drawn a little under its size (a 2x desktop shows a
+  // 114 px hex at about 80 device px), trilinear filtering mixed in half of the half-size level and
+  // the sprites went soft; the nearest level keeps them on the full-size one until under 0.7x
+  source.style.mipmapFilter = 'nearest';
+  const own = pageFrames[n]!;
+  for (const [name, f] of Object.entries(p.data.frames)) {
+    const t = own[name];
+    if (t) {
+      t.source = source;
+      t.update();
+    } else own[name] = frameTex(name, f, source, false);
+  }
+  load.got = load.size = Math.max(load.size, load.got, 1);
+  load.ready = true;
+  progressListeners.forEach((fn) => fn());
+}
+
+const startPage = (n: number): Promise<void> => (loads[n]!.done ??= loadPage(n));
+
+/** Fraction of `pages`' bytes in (a page not yet answered weighs as the mean of the others). */
+function fraction(pages: number[]): number {
+  if (pages.length === 0) return 1;
+  let sum = 0;
+  for (const n of pages) {
+    const l = loads[n]!;
+    sum += l.ready ? 1 : l.size > 0 ? Math.min(1, l.got / l.size) : 0;
+  }
+  return sum / pages.length;
+}
+
+const FIRST = PAGES.map((p, n) => (p.first ? n : -1)).filter((n) => n >= 0);
+const LATE = PAGES.map((p, n) => (p.first ? -1 : n)).filter((n) => n >= 0);
+
+/** Loads the first atlas pages (boot awaits it before the first frame); `progress` gets 0..1 of
+ *  their bytes. The late pages' frames are in place from here on, empty until whenArt has them. */
+export async function loadArt(progress?: (f: number) => void): Promise<void> {
   if (frames) return;
-  const parsed = await Promise.all(
-    PAGES.map(async (p) => {
-      const tex = await Assets.load<Texture>({ src: p.url, data: { autoGenerateMipmaps: true } });
-      // the nearest mip level, not a blend of two: drawn a little under its size (a 2x desktop shows a
-      // 114 px hex at about 80 device px), trilinear filtering mixed in half of the half-size level and
-      // the sprites went soft; the nearest level keeps them on the full-size one until under 0.7x
-      tex.source.style.mipmapFilter = 'nearest';
-      return new Spritesheet(tex, p.data).parse();
-    }),
-  );
-  frames = Object.assign({}, ...parsed) as Record<string, Texture>;
+  const tell = progress && (() => progress(fraction(FIRST)));
+  if (tell) progressListeners.add(tell);
+  try {
+    await Promise.all(FIRST.map(startPage));
+  } finally {
+    if (tell) progressListeners.delete(tell);
+  }
+  for (const n of LATE) {
+    for (const [name, f] of Object.entries(PAGES[n]!.data.frames)) pageFrames[n]![name] = frameTex(name, f, Texture.EMPTY.source, true);
+  }
+  frames = Object.assign({}, ...pageFrames) as Record<string, Texture>;
+}
+
+/** Whether every page is in. */
+export const artReady = (): boolean => loads.every((l) => l.ready);
+
+/** Every page, the late ones loaded now if they were not on their way; `progress` gets 0..1 of
+ *  the late pages' bytes. A late page that fails twice is given up (its troops draw as nothing)
+ *  rather than hold every match back for good. */
+export async function whenArt(progress?: (f: number) => void): Promise<void> {
+  const tell = progress && (() => progress(fraction(LATE)));
+  if (tell) {
+    progressListeners.add(tell);
+    tell();
+  }
+  try {
+    await Promise.all(
+      LATE.map((n) =>
+        startPage(n).catch((err: unknown) => {
+          console.error('[hexfront] atlas page', n, err);
+          loads[n]!.ready = true;
+        }),
+      ),
+    );
+  } finally {
+    if (tell) progressListeners.delete(tell);
+  }
 }
 
 /** A frame by name; an empty texture if the atlas lacks it (or is not loaded, as in tests). */

@@ -17,6 +17,8 @@ interface Emitter {
 export interface BridgeShape {
   initialize?: () => unknown;
   version?: string;
+  /** The loading screen's progress, 0 to 100, between initialize() and game_ready. */
+  setGameLoadingProgress?: (percent: number) => unknown;
   platform?: Emitter & {
     id?: string;
     language?: string;
@@ -56,6 +58,9 @@ export const AD_START_MS = 15_000;
 export const AD_PLAY_MS = 300_000;
 /** How long boot waits for the adblock probe; no answer counts as no adblocker. */
 export const ADBLOCK_WAIT_MS = 1500;
+/** How long boot waits for the save. A storage.get that never answered held the loading screen
+ *  for good; past this the game starts without it (BridgeStore then keeps its writes back). */
+export const STORAGE_WAIT_MS = 5000;
 
 type AdKind = 'interstitial' | 'rewarded';
 /** The placements, as playgama-bridge-config.json names them (vite.playgama.config.js). */
@@ -78,6 +83,18 @@ async function settle(fn: () => unknown): Promise<unknown> {
   } catch {
     return undefined;
   }
+}
+
+/** storage.get's answer by key; null when it is not the array asked for. */
+function toValues(keys: string[], got: unknown): Map<string, string> | null {
+  if (!Array.isArray(got)) return null;
+  const out = new Map<string, string>();
+  keys.forEach((key, i) => {
+    const v: unknown = got[i];
+    if (typeof v === 'string') out.set(key, v);
+    else if (v !== null && v !== undefined) out.set(key, JSON.stringify(v));
+  });
+  return out;
 }
 
 function guard(fn: () => void): void {
@@ -171,17 +188,30 @@ export class PlaygamaBridge {
     void settle(() => this.sdk?.platform?.on?.('audio_state_changed', (on) => guard(() => cb(on === false))));
   }
 
-  /** Reads `keys` in one call; values come back as strings (objects are stringified again). */
-  async load(keys: string[]): Promise<Map<string, string>> {
-    const out = new Map<string, string>();
-    const got = await settle(() => this.sdk?.storage?.get?.(keys, false));
-    if (!Array.isArray(got)) return out;
-    keys.forEach((key, i) => {
-      const v: unknown = got[i];
-      if (typeof v === 'string') out.set(key, v);
-      else if (v !== null && v !== undefined) out.set(key, JSON.stringify(v));
-    });
-    return out;
+  /** The loading screen's progress (0 to 100), for the platform's own loading bar. */
+  progress(percent: number): void {
+    const p = Math.round(Math.min(100, Math.max(0, percent)));
+    void settle(() => this.sdk?.setGameLoadingProgress?.(p));
+  }
+
+  /** Reads `keys` in one call; values come back as strings (objects are stringified again). Null
+   *  when what the platform holds is unknown: the read failed, or gave no answer within
+   *  STORAGE_WAIT_MS. Such a read may still answer: `late` then gets it (null if it failed). An
+   *  SDK with no storage at all reads as empty. */
+  async load(keys: string[], late?: (got: Map<string, string> | null) => void): Promise<Map<string, string> | null> {
+    const get = this.sdk?.storage?.get;
+    if (typeof get !== 'function') return new Map();
+    const read = (async () => {
+      try {
+        return toValues(keys, await get.call(this.sdk!.storage, keys, false));
+      } catch {
+        return null;
+      }
+    })();
+    const got = await Promise.race([read, this.wait(STORAGE_WAIT_MS).then(() => 'timeout' as const)]);
+    if (got !== 'timeout') return got;
+    if (late) void read.then((v) => guard(() => late(v)));
+    return null;
   }
 
   save(entries: Map<string, string>): void {

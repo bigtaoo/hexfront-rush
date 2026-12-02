@@ -1,15 +1,17 @@
 import { defineConfig } from 'vite';
 import { buildDefine } from './scripts/buildId.mjs';
 import { WATCH_IGNORED } from './scripts/devWatch.mjs';
-import { CHUNK_WARN_KB, preloadPixi } from './scripts/pixiPreload.mjs';
+import { CHUNK_WARN_KB, startChunks } from './scripts/pixiPreload.mjs';
 
 // The Playgama build: `npm run build:playgama` writes dist-playgama/ and zips it into
 // ../dist/hexfront-playgama.zip (scripts/pack_playgama.py), index.html at the archive's root.
 // After Potion Siege's vite.playgama.config.js:
 //  1. base './': the portal serves the upload from a path of its choosing;
 //  2. the entry is src/main.playgama.ts instead of src/main.ts;
-//  3. the Bridge SDK <script> (Playgama's CDN, its current stable v2) goes right ahead of the
-//     entry, so the page paints while the tag downloads;
+//  3. the Bridge SDK <script> (Playgama's CDN, its current stable v2) is the first script in <head>,
+//     a plain blocking one, as Playgama asks; nothing of the game is fetched before Bridge is up:
+//     the page's pictures wait in data-src and Pixi's start chunks in a <meta> (main.playgama.ts
+//     sets both going once initialize() answered), and the game itself is a dynamic import there;
 //  4. playgama-bridge-config.json sits next to index.html, where Bridge reads it from;
 //  5. solo replays go nowhere unless the build names a collector (REPLAY_URL): then the menu's share
 //     switch and privacy link appear, and finished solo matches go there for players who share them.
@@ -40,9 +42,27 @@ export const BRIDGE_CONFIG = {
 export function rewritePlaygamaHtml(html) {
   let out = html;
   if (out.includes(DEFAULT_ENTRY)) out = out.replace(DEFAULT_ENTRY, PORTAL_ENTRY);
-  if (!out.includes('bridge.playgama.com')) out = out.replace('<script type="module"', `${SDK_TAG}\n    <script type="module"`);
+  if (!out.includes('bridge.playgama.com')) out = out.replace(/<meta charset="utf-8">/i, (m) => `${m}\n${SDK_TAG}`);
+  // a picture's src is fetched even inside a hidden panel: they wait for Bridge (main.playgama.ts)
+  out = out.replace(/(<img\b[^>]*?\s)src="/g, '$1data-src="');
   return out;
 }
+
+/** The start chunks Pixi would import on its way to the first frame (scripts/pixiPreload.mjs), named
+ *  in a <meta> rather than linked: main.playgama.ts asks for them once Bridge is up. */
+export const preloadMeta = () => ({
+  name: 'preload-pixi-later',
+  apply: 'build',
+  transformIndexHtml: {
+    order: 'post',
+    handler(html, ctx) {
+      if (!ctx.bundle) return html;
+      const files = startChunks(ctx.bundle);
+      if (!files.length) return html;
+      return html.replace('</head>', `  <meta name="hf-preload" content="${files.join(',')}">\n  </head>`);
+    },
+  },
+});
 
 const playgama = () => {
   let applied = false;
@@ -77,7 +97,7 @@ const playgama = () => {
 export default defineConfig({
   base: './',
   define: { ...buildDefine(), 'import.meta.env.VITE_REPLAY_URL': JSON.stringify(REPLAY_URL) },
-  plugins: [playgama(), preloadPixi()],
+  plugins: [playgama(), preloadMeta()],
   server: { port: 5208, strictPort: true, host: true, watch: { ignored: WATCH_IGNORED } },
   build: { target: 'es2020', outDir: 'dist-playgama', emptyOutDir: true, chunkSizeWarningLimit: CHUNK_WARN_KB },
 });

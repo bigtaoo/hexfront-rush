@@ -141,9 +141,10 @@ function makeBadge(b: Building): Container {
   return c;
 }
 
-/** The badge's ring, filled to k (0..1), around that building's badge. */
+/** Steps a badge ring fills in (under 1.5 px of arc each on a 3x phone): redrawn only on a new one. */
+const RING_STEPS = 96;
+/** The badge's ring, filled to k (0..1, clamped by the caller), around that building's badge. */
 function badgeRing(p: Pen, type: string, k: number, color: string): void {
-  k = Math.max(0, Math.min(1, k));
   const at = badgeSpot(type);
   if (k > 0.001) p.arc(at.x, at.y, BADGE_R + 0.025, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2, color, 0.055);
 }
@@ -269,6 +270,8 @@ export class BuildingView {
   /** Where the coins jump from, view units from the tile centre. */
   private paySpot: { x: number; y: number };
   private dyn: Live = liveGraphics();
+  /** The ring as last drawn: its RING_STEPS step and colour. */
+  private ring = { step: -1, color: '' };
   private hp: Live = liveGraphics();
   /** The hp bar's last reading: hp quantised to 1/1000, -1 while it is whole. */
   private hpQ = -1;
@@ -349,14 +352,15 @@ export class BuildingView {
     this.pop.scale.set(pop < 1 ? k0 * 1.08 : 1, k0);
     this.flash.visible = eng.tick - b.hitT < HIT_FLASH;
     this.idle(b, f);
-    // the moving parts: the badge's ring, the castle's coin timer
-    const p = this.dyn.p.clear();
+    // the moving parts: the badge's ring, the castle's coin timer, redrawn only when they move (a
+    // Graphics rebuilt every frame was a geometry upload per building per frame)
+    let ring = 0, color: string = COL.coin;
     switch (b.type) {
       case 'base':
-        badgeRing(p, 'base', b.timer / BUILD.base.incomeEvery!, COL.coin);
+        ring = b.timer / BUILD.base.incomeEvery!;
         break;
       case 'mine':
-        badgeRing(p, 'mine', b.timer / BUILD.mine.incomeEvery!, COL.coin);
+        ring = b.timer / BUILD.mine.incomeEvery!;
         break;
       case 'barracks': {
         // training; grey while the team is at the troop cap and the next troop waits
@@ -366,9 +370,16 @@ export class BuildingView {
         // (birth.ts), so "nearly out" is said in the same colour in both places
         const near = full ? 0 : Math.max(0, 1 - b.spawnT / ticks(BIRTH.glow));
         const cold = full ? '#9ca3af' : RARITY_COLOR[b.rarity] ?? '#9aa5b1';
-        badgeRing(p, 'barracks', k, mix(cold, COL.coin, near));
+        ring = k;
+        color = mix(cold, COL.coin, near);
         break;
       }
+    }
+    const step = Math.round(Math.max(0, Math.min(1, ring)) * RING_STEPS);
+    if (step !== this.ring.step || color !== this.ring.color) {
+      this.ring = { step, color };
+      const p = this.dyn.p.clear();
+      if (step > 0) badgeRing(p, b.type, step / RING_STEPS, color);
     }
     const k = b.hp / b.maxhp;
     const own = b.team === f.local;

@@ -173,6 +173,15 @@ describe('a pause', () => {
     expect(r.decks()[0]!.el.paused).toBe(true);
   });
 
+  it('and an iOS interruption (a call) come back at the next gesture', async () => {
+    const r = await playing();
+    r.ctx().state = 'interrupted';
+    r.sound.unlock();
+    expect(r.ctx().state).toBe('running');
+    expect(r.master().value).toBe(0);
+    expect(r.master().aim).toBe(1);
+  });
+
   it('comes back from silence, not from where it froze', async () => {
     const r = await playing();
     r.st.paused = true;

@@ -6,10 +6,11 @@ import { Application } from 'pixi.js';
 import { relayUrl } from '../net/netClient';
 import type { Platform } from '../platform/types';
 import { checkReplay, runReplay, type Replay } from '../sim/replay';
-import { loadArt } from '../view/art';
+import { ENGINE_VERSION } from '../sim/rules';
+import { artReady, loadArt, setHalfArt, whenArt } from '../view/art';
 import { loadDigits } from '../view/digits';
 import { patchGraphicsDestroy } from '../view/graphicsDestroy';
-import { canvasDensity, densityCap, levelRange, QUALITY_MODES, type DeviceInfo } from '../view/quality';
+import { canvasDensity, densityCap, halfAtlas, levelRange, QUALITY_MODES, type DeviceInfo } from '../view/quality';
 import { QualityRuntime, gpuName } from '../view/qualityRuntime';
 import { CHAPTERS, dayNumber, SKIRMISH, STAGES_PER_CHAPTER } from './campaign';
 import { allStars, updateMenu } from './campaignUi';
@@ -18,6 +19,7 @@ import { $, applyTexts, fitTools, openPanel, refit, updateMuteIcon, updateShare 
 import { wirePause } from './pauseMenu';
 import { Game, WATCH_SPEEDS } from './game';
 import { LANG, loadLang, setLang } from './i18n';
+import { Loading, STAGES } from './loading';
 import { wireRecordings } from './replayBar';
 import { replayFromJson } from './replayFile';
 import { privacyUrl, ReplayUpload, replayUrl } from './replayUpload';
@@ -65,8 +67,11 @@ async function fontReady(): Promise<void> {
   }
 }
 
-export async function boot(platform: Platform): Promise<void> {
+/** The start. `loading` is the loading screen's bar, already moved along by a host that did work
+ *  of its own first (main.playgama.ts). */
+export async function boot(platform: Platform, loading = new Loading(platform)): Promise<void> {
   console.info(`[hexfront] build ${__HF_BUILD__} on ${platform.name}`);
+  loading.set(STAGES.code);
   setLang((platform.languages()[0] ?? 'en').slice(0, 2).toLowerCase());
   document.documentElement.lang = LANG;
   const save = loadSave(platform.storage);
@@ -74,11 +79,12 @@ export async function boot(platform: Platform): Promise<void> {
   patchGraphicsDestroy();
   const app = new Application();
   const cap = densityCap(platform.name);
-  const resolution = canvasDensity(window.devicePixelRatio, cap);
+  const resolution = canvasDensity(window.devicePixelRatio, cap, window.innerWidth * window.innerHeight);
+  setHalfArt(halfAtlas((navigator as Navigator & { deviceMemory?: number }).deviceMemory || 0, QUALITY_MODES[save.quality] ?? 'auto'));
   await Promise.all([
     app.init({ background: BACKGROUND, resizeTo: window, resolution, autoDensity: true, antialias: resolution < 2, preference: 'webgl' }),
     fontReady(),
-    loadArt(),
+    loadArt(loading.stretch(STAGES.art)),
     loadDigits(),
     loadLang(),
   ]);
@@ -115,9 +121,11 @@ export async function boot(platform: Platform): Promise<void> {
   });
 
   wire(game, platform, (tap) => wireSettings(game, quality, devInfo, tap));
+  artGate(game, loading);
   game.toMenu();
-  game.online.resume();
-  $('loading').classList.add('hidden');
+  loading.done();
+  // the big troops' page, behind the menu; a saved online match rejoins once it is in (artGate)
+  void whenArt().then(() => game.online.resume());
   // every match is recorded; on a local host the replay bar, the list and ?replay= (replayBar.ts)
   const rec = wireRecordings(game, LOCAL_HOST.test(location.hostname), import.meta.env.DEV);
   const parse = (x: unknown): Replay => {
@@ -147,6 +155,42 @@ export async function boot(platform: Platform): Promise<void> {
     pause: (p = true) => rec.ctl.setPaused(p),
     ctl: rec.ctl,
   };
+}
+
+/** No match before every atlas page is in (art.ts: the big troops' page comes in behind the menu).
+ *  The ways into one - a solo match (every button and the results' "again" end in beginMatch), a
+ *  replay, the online lobby - wait for it under the loading screen, its bar on that page's bytes;
+ *  almost always it is in long before a player gets that far, and nothing waits. */
+function artGate(g: Game, loading: Loading): void {
+  let waiting: (() => void) | null = null;
+  const gate =
+    <A extends unknown[]>(fn: (...a: A) => unknown) =>
+    (...a: A): void => {
+      if (artReady()) return void fn(...a);
+      const first = !waiting;
+      // the last way asked for is the one taken
+      waiting = () => fn(...a);
+      if (!first) return;
+      loading.cover();
+      void whenArt((f) => loading.set(f)).then(() => {
+        loading.uncover();
+        const go = waiting;
+        waiting = null;
+        go?.();
+      });
+    };
+  const begin = g.beginMatch.bind(g);
+  g.beginMatch = gate(begin);
+  // a replay from another engine version still answers false at once
+  const watch = g.watch.bind(g);
+  const watchLater = gate(watch);
+  g.watch = (rep) => {
+    if (artReady() || rep.v !== ENGINE_VERSION) return watch(rep);
+    watchLater(rep);
+    return true;
+  };
+  const online = g.online.open.bind(g.online);
+  g.online.open = gate(online);
 }
 
 /** Page listeners and the HTML buttons. */

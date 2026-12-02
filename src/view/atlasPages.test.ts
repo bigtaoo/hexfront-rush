@@ -30,4 +30,20 @@ describe('the atlas pages', () => {
     expect(Object.keys(FRAMES).length).toBe(counted);
     for (const [name, f] of Object.entries(FRAMES)) expect(PAGES[f.page]!.data.frames[name]).toBeDefined();
   });
+
+  it('start with the pages the menu waits for, the big troops behind them, each with a half-size picture', () => {
+    expect(PAGES[0]!.first).toBe(true);
+    const firstCount = PAGES.filter((p) => p.first).length;
+    PAGES.forEach((p, n) => {
+      expect(p.first).toBe(n < firstCount);
+      expect(p.half).toBeTruthy();
+      expect(p.data.meta.size.h % 4).toBe(0);
+    });
+    for (const [name, f] of Object.entries(FRAMES)) {
+      expect(PAGES[f.page]!.first, name).toBe(!/^(colossus|drake|ogre)_/.test(name));
+      // on whole pixels of the half-size page too
+      expect(f.frame.x % 2, name).toBe(0);
+      expect(f.frame.y % 2, name).toBe(0);
+    }
+  });
 });
