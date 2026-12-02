@@ -1,10 +1,11 @@
-// The first match's tutorial (tutorial.ts): where the hand points on the tutorial's own map, and
-// that every step's lesson is up long enough to be read. The regression this file was written for:
-// the hand in step 0 points at the nearest card the player can pay for, and when that card is a
-// barracks, building it used to meet step 1 on the frame step 1 opened, so the game's central
-// lesson showed for one frame. MIN_READ answers it, and 'leaves the barracks lesson up long enough
-// to read' pins it by setting built.barracks itself -- not through the map, which is why that test
-// held when the generator's groves changed under seed 2 (D102) and the step-0 one did not.
+// The first match's tutorial (tutorial.ts): where the hand points on the tutorial's own map, that
+// the steps go in the first chapter's order (mine, then barracks), that each moves on when the
+// player does what it asks and not on a clock, and that every step's lesson is up long enough to be
+// read. The regression this file was first written for: a barracks built before its step opened met
+// that step on its first frame, so the game's central lesson showed for one frame. MIN_READ answers
+// it, and 'leaves the barracks lesson up long enough to read' pins it by setting built.barracks
+// itself -- not through the map, which is why that test held when the generator's groves changed
+// under seed 2 (D102).
 
 import { describe, expect, it } from 'vitest';
 import { cardCost } from '../sim/economy';
@@ -14,7 +15,8 @@ import type { Game } from './game';
 import en from './lang/en';
 import { freshSave, type Save } from './save';
 import { Telemetry } from './telemetry';
-import { guideGoal, guideTarget, TUTORIAL_SEED, updateTutorial, type Tutorial } from './tutorial';
+import { HINT_MINE } from './hints';
+import { guideGoal, guideTarget, MIN_READ, STEP_GIVE_UP, TUTORIAL_SEED, updateTutorial, type Tutorial } from './tutorial';
 
 /** The tutorial's own match, played to the moment the player may tap. */
 function tutorialEngine(): Engine {
@@ -35,25 +37,25 @@ function fake(e: Engine, tut: Tutorial | null, save: Save = freshSave()) {
     persist(): void {
       g.saves++;
     },
-    /** The telemetry events it sent, by name. */
+    /** The telemetry events it sent, by name, and their data. */
     sent: [] as string[],
-    tele: new Telemetry((name) => void g.sent.push(name)),
+    data: [] as Record<string, unknown>[],
+    tele: new Telemetry((name, d) => {
+      g.sent.push(name);
+      g.data.push(d);
+    }),
   };
   return g as typeof g & Game;
 }
 
 describe('where the hand points', () => {
-  it('picks a card the player can pay for, around the castle', () => {
+  it('points at the gold mine first, one the player can pay for', () => {
+    // the order chtip_greenfield gives: mines first, then barracks
     const e = tutorialEngine();
     const t = guideTarget(e, TEAM_BLUE, 0);
     expect(t).not.toBeNull();
     const oi = e.team[TEAM_BLUE]!.offers[e.tiles.indexOf(t!)]!;
-    expect(oi).toBeGreaterThanOrEqual(0);
-    // Step 0 asks for ANY card (tutorial.ts), so what there is to pin here is the "affordable
-    // first, then by distance" rule -- not which kind seed 2's map happens to put nearest the
-    // castle. That was a barracks until D102 moved the groves and made it a mystery, and nothing
-    // about the tutorial changed: the barracks it then asks for is pinned by the step-1 test
-    // below, which is the one that has to hold.
+    expect(OFFER_LIST[oi]!.kind).toBe('mine');
     expect(cardCost(oi)).toBeLessThanOrEqual(e.team[TEAM_BLUE]!.gold);
   });
 
@@ -95,42 +97,124 @@ describe('where the hand points', () => {
   });
 });
 
+/** `secs` of frames. */
+const run = (g: Game, secs: number): void => {
+  for (let i = 0; i < Math.round(secs * 60) && g.tut; i++) updateTutorial(g, 1 / 60);
+};
+
 describe('the steps', () => {
+  it('asks for the mine, then the barracks, each moving on when it is built', () => {
+    const e = tutorialEngine();
+    const tut: Tutorial = { step: 0, t: 0 };
+    const g = fake(e, tut);
+    const b = e.team[TEAM_BLUE]!.built;
+    run(g, 1);
+    expect(g.renderer.hint).toBe(en.tip_mine);
+    // waiting is not doing: the mine step stays as long as no card is flipped
+    run(g, 60);
+    expect(tut.step).toBe(0);
+    b.mine = 1;
+    run(g, MIN_READ + 0.1);
+    expect(tut.step).toBe(1);
+    // the mine has been taught: its first-time hint is not said again after the tutorial
+    expect(g.save.hints & HINT_MINE).toBe(HINT_MINE);
+    expect(g.renderer.hint).toBe(en.tip_barracks);
+    run(g, 10);
+    expect(tut.step).toBe(1);
+    b.barracks = 1;
+    run(g, MIN_READ + 0.1);
+    expect(tut.step).toBe(2);
+    run(g, 1 / 60);
+    // both done as asked: the next steps' events say so
+    expect(g.data.map((d) => d.prev_done)).toEqual([undefined, true, true]);
+  });
+
   it('leaves the barracks lesson up long enough to read, even when it is already built', () => {
     const e = tutorialEngine();
     const tut: Tutorial = { step: 0, t: 0 };
     const g = fake(e, tut);
-    // the card the hand points at is a barracks: building it meets step 0 and step 1 at once
+    // the player built the barracks before the mine: building the mine meets step 0 and step 1 at once
     e.team[TEAM_BLUE]!.built.barracks = 1;
-    updateTutorial(g, 1 / 60);
-    expect(tut.step).toBe(1);
+    run(g, 1);
+    e.team[TEAM_BLUE]!.built.mine = 1;
+    while (tut.step === 0) updateTutorial(g, 1 / 60);
     let secs = 0;
     while (tut.step === 1 && secs < 30) {
       updateTutorial(g, 1 / 60);
       secs += 1 / 60;
       expect(g.renderer.hint).toBe(en.tip_barracks);
     }
-    expect(secs).toBeGreaterThan(3);
+    expect(secs).toBeGreaterThan(MIN_READ);
   });
 
-  it('moves on from the barracks step on its own when nothing is built', () => {
+  it('gives way to a player who builds other things, not to a clock alone', () => {
     const e = tutorialEngine();
     const tut: Tutorial = { step: 1, t: 0 };
     const g = fake(e, tut);
-    for (let i = 0; i < 17 * 60; i++) updateTutorial(g, 1 / 60);
+    run(g, STEP_GIVE_UP[1] + 5);
     expect(tut.step).toBe(1);
-    for (let i = 0; i < 2 * 60; i++) updateTutorial(g, 1 / 60);
+    // flipping a mystery is playing, just not as told: the line steps aside after its time
+    e.team[TEAM_BLUE]!.built.mystery = 1;
+    updateTutorial(g, 1 / 60);
     expect(tut.step).toBe(2);
+  });
+
+  it('keeps the barracks lesson for a player who built the mine as told and then waits', () => {
+    const e = tutorialEngine();
+    const tut: Tutorial = { step: 0, t: 0 };
+    const g = fake(e, tut);
+    const b = e.team[TEAM_BLUE]!.built;
+    b.mine = 1;
+    run(g, MIN_READ + 0.1);
+    expect(tut.step).toBe(1);
+    // the mine was step 0's card, not one flipped in this step: waiting here is not playing
+    run(g, STEP_GIVE_UP[1] + 5);
+    expect(tut.step).toBe(1);
+    expect(g.renderer.hint).toBe(en.tip_barracks);
+    // a card of their own in this step, though, and the line steps aside
+    b.tower = 1;
+    updateTutorial(g, 1 / 60);
+    expect(tut.step).toBe(2);
+  });
+
+  it('moves on from the event step with the next card flipped', () => {
+    const e = tutorialEngine();
+    const tut: Tutorial = { step: 2, t: 0 };
+    const g = fake(e, tut);
+    run(g, 1);
+    expect(g.renderer.hint).toBe(en.tip_event);
+    expect(g.renderer.goal).not.toBeNull();
+    run(g, 5);
+    expect(tut.step).toBe(2);
+    e.team[TEAM_BLUE]!.built.mine = 1;
+    updateTutorial(g, 1 / 60);
+    expect(tut.step).toBe(3);
+  });
+
+  it('does not hold the last steps for ever', () => {
+    const e = tutorialEngine();
+    const g = fake(e, { step: 2, t: 0 });
+    run(g, STEP_GIVE_UP[2] + 0.1);
+    expect(g.tut!.step).toBe(3);
+    run(g, STEP_GIVE_UP[3] + 0.1);
+    expect(g.tut).toBeNull();
+    // the telemetry tells a step that gave way from one that was done
+    expect(g.data[1]).toMatchObject({ step_index: 3, prev_done: false });
+    expect(g.data[2]).toMatchObject({ how: 'steps', last_done: false });
   });
 
   it('is done for good after the last step, and says so in the save', () => {
     const e = tutorialEngine();
     const g = fake(e, { step: 3, t: 0 });
-    for (let i = 0; i < 7 * 60 && g.tut; i++) updateTutorial(g, 1 / 60);
+    run(g, 1);
+    expect(g.tut).not.toBeNull();
+    e.team[TEAM_BLUE]!.built.mine = 1;
+    run(g, MIN_READ);
     expect(g.tut).toBeNull();
     expect(g.save.tutorialDone).toBe(true);
     expect(g.saves).toBe(1);
     expect(g.sent).toEqual(['tutorial_step', 'tutorial_completed']);
+    expect(g.data[1]).toMatchObject({ how: 'steps', last_done: true });
     expect(g.renderer.hint).toBeNull();
     expect(g.renderer.guide).toBeNull();
     expect(g.renderer.goal).toBeNull();

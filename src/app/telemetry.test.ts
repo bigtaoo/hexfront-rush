@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { TrackData } from '../platform/types';
-import { GAME_VERSION, levelTag, MAX_HIDDEN, ONLINE_TAG, Telemetry } from './telemetry';
+import { stageAt } from './campaign';
+import { freshSave } from './save';
+import { countSession, GAME_VERSION, levelTag, matchFacts, matchStars, MAX_HIDDEN, ONLINE_TAG, Telemetry } from './telemetry';
 
 function tele() {
   const sent: [string, TrackData][] = [];
@@ -15,6 +17,7 @@ describe('levelTag', () => {
     expect(levelTag({ kind: 'stage', id: 9 })).toEqual({ world: 'campaign', level: '2-3' });
     expect(levelTag({ kind: 'stage', id: 9, hard: true })).toEqual({ world: 'hard', level: '2-3' });
     expect(levelTag({ kind: 'daily', day: 20400 })).toEqual({ world: 'daily', level: '0' });
+    // the platform's level messages keep D155's '0' for a quick match; its difficulty is a fact
     expect(levelTag({ kind: 'quick' })).toEqual({ world: 'quick', level: '0' });
   });
 });
@@ -29,7 +32,64 @@ describe('Telemetry', () => {
     expect(t.end('won', 'base')).toBe(tag);
     expect(t.end('lost', 'time')).toBeUndefined();
     t.quit();
-    expect(sent).toEqual([['match_end', { world: 'campaign', level: '1-3', outcome: 'won', reason: 'base', duration_sec: 95, game_version: GAME_VERSION }]]);
+    expect(sent).toEqual([['match_end', { world: 'campaign', level: '1-3', outcome: 'won', reason: 'base', duration_sec: 95, game_version: GAME_VERSION, stars: 0 }]]);
+  });
+
+  it('says what a solo match was: its stars, the head start, the rival as played, the player', () => {
+    const { t, sent } = tele();
+    const m = { kind: 'stage', id: 4 } as const;
+    const save = { ...freshSave(), lossStage: 4, lossRun: 3, sessions: 6, firstDay: 20400 };
+    const config = { seed: 1, red: { skill: 2, income: 70 } };
+    const facts = matchFacts(m, save, config, true, 20403.5 * 86400000);
+    expect(facts).toEqual({ head_start: true, rival_skill: 2, rival_income: 70, relief: 2, session: 6, days: 3 });
+    let secs = 0;
+    const stats = { taken: () => 99, eventsTotal: 1 };
+    t.start(levelTag(m), () => secs, facts, matchStars(m, stats, 0, () => secs));
+    secs = 60;
+    t.end('won', 'base');
+    // won, every event taken, under par: all three
+    expect(sent[0]![1]).toMatchObject({ outcome: 'won', stars: 3, head_start: true, relief: 2, session: 6, days: 3 });
+    // lost, or left before the end: none (a goal only counts with the win)
+    t.start(levelTag(m), () => secs, facts, matchStars(m, stats, 0, () => secs));
+    t.end('lost', 'base');
+    t.start(levelTag(m), () => secs, facts, matchStars(m, stats, 0, () => secs));
+    t.quit();
+    expect(sent.map(([, d]) => d.stars)).toEqual([3, 0, 0]);
+    // a quick match has no stars to earn
+    t.start(levelTag({ kind: 'quick' }), () => secs, facts, matchStars({ kind: 'quick' }, stats, 0, () => secs));
+    t.end('won', 'base');
+    expect(sent.at(-1)![1].stars).toBe(0);
+    expect(stageAt(4).par).toBeGreaterThan(60);
+  });
+
+  it('counts the sessions and keeps the first day', () => {
+    const save = freshSave();
+    countSession(save, 20400 * 86400000);
+    countSession(save, 20402 * 86400000);
+    expect([save.sessions, save.firstDay]).toEqual([2, 20400]);
+    // nothing about the player before the first session
+    expect(matchFacts({ kind: 'quick' }, freshSave(), { seed: 1 }, false)).toMatchObject({ session: 0, days: 0, relief: 0, difficulty: 'normal' });
+    expect(matchFacts({ kind: 'quick' }, { ...freshSave(), skirmish: 3 }, { seed: 1 }, false)).toMatchObject({ difficulty: 'brutal' });
+    // a stage has no difficulty field (its stage says it)
+    expect(matchFacts({ kind: 'stage', id: 1 }, freshSave(), { seed: 1 }, false)).not.toHaveProperty('difficulty');
+  });
+
+  it('says when a brief was opened and left without playing, and for how long', () => {
+    const { t, sent, at } = tele();
+    const tag = levelTag({ kind: 'stage', id: 3 });
+    t.briefOpen(tag);
+    at(7400);
+    t.briefBack();
+    t.briefBack();
+    // a brief that led to a match was not left
+    t.briefOpen(tag);
+    t.start(tag, () => 0);
+    t.briefBack();
+    expect(sent.map(([n, d]) => [n, d.level, d.sec_on_brief])).toEqual([
+      ['brief_open', '1-4', undefined],
+      ['brief_back', '1-4', 7],
+      ['brief_open', '1-4', undefined],
+    ]);
   });
 
   it('counts a match left before its end as quit: to the menu, or a restart', () => {
@@ -51,18 +111,31 @@ describe('Telemetry', () => {
     t.tutorial(0);
     t.tutorial(0);
     secs = 7;
+    t.stepEnd(true);
     t.tutorial(1);
     t.tutorialDone('match_end');
     t.tutorialDone('steps');
     expect(sent).toEqual([
-      ['tutorial_step', { step_index: 0, step_id: 'build', match_sec: 0 }],
-      ['tutorial_step', { step_index: 1, step_id: 'barracks', match_sec: 7 }],
+      ['tutorial_step', { step_index: 0, step_id: 'mine', match_sec: 0 }],
+      ['tutorial_step', { step_index: 1, step_id: 'barracks', match_sec: 7, prev_done: true }],
       ['tutorial_completed', { how: 'match_end', last_step: 1, match_sec: 7 }],
     ]);
     // the tutorial played again (left before its end): its steps go out again
     t.start(levelTag({ kind: 'stage', id: 0 }, true), () => 0);
     t.tutorial(0);
-    expect(sent.at(-1)).toEqual(['tutorial_step', { step_index: 0, step_id: 'build', match_sec: 0 }]);
+    expect(sent.at(-1)).toEqual(['tutorial_step', { step_index: 0, step_id: 'mine', match_sec: 0 }]);
+  });
+
+  it('tells a skipped tutorial step from one done or given way', () => {
+    const { t, sent } = tele();
+    t.start(levelTag({ kind: 'stage', id: 0 }, true), () => 0);
+    t.tutorial(2);
+    t.stepEnd('skipped');
+    t.tutorial(3);
+    t.stepEnd('skipped');
+    t.tutorialDone('steps');
+    expect(sent.at(-2)).toEqual(['tutorial_step', { step_index: 3, step_id: 'win', match_sec: 0, prev_skipped: true }]);
+    expect(sent.at(-1)).toEqual(['tutorial_completed', { how: 'steps', last_step: 3, match_sec: 0, last_skipped: true }]);
   });
 
   it('sends the first tap alone, with its screen and second', () => {
