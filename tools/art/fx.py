@@ -6,8 +6,8 @@ pictures thrown, grown, spun and faded by a particle layer. The pictures are dra
 not rendered in Blender, for two reasons:
 - what they are is gradients and noise: a soft light, a puff of dust, a glint. A render of a 3D
   object adds nothing to a 30 px blob, and a formula can be re-tuned and re-drawn in a second;
-- they live on their own small sheet, not the art atlas: atlas.webp has 68 px of height left under
-  the 4096 px a GL ES 3.0 phone is promised (tools/art/pack.py), and these need none of it.
+- they live on their own small sheet, not the art atlas: the atlas pages (atlas-<n>.webp, D153) are
+  filled up to the 4096 px a GL ES 3.0 phone is promised (tools/art/pack.py), and these need none of it.
 
 They are all drawn in GREY: the particle layer tints each one (a warm gold light, the ground's own
 dust colour, a team's spark), and a tint multiplies, so the white of a light becomes any colour and
