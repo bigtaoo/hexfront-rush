@@ -108,20 +108,21 @@ describe('PlaygamaPlatform', () => {
     expect(paused).toEqual([true, false]);
   });
 
-  it('asks for an interstitial only once one is due', async () => {
+  it('asks Bridge for an interstitial at every break, with no cooldown of its own (Required steps 7)', async () => {
     const { f, pg } = await platform();
-    await pg.midgame(() => {});
-    expect(f.shown).toBe(0);
-    pg.played(10 * 60_000);
     let on = 0;
-    const done = pg.midgame(() => on++);
+    const first = pg.midgame(() => on++);
     expect(f.shown).toBe(1);
     f.emit('interstitial_state_changed', 'opened');
     f.emit('interstitial_state_changed', 'closed');
-    await done;
+    expect(await first).toBe(true);
     expect(on).toBe(1);
-    await pg.midgame(() => {});
-    expect(f.shown).toBe(1);
+    // straight after one: still asked for; Bridge's own interval refuses it, and the game goes on
+    const second = pg.midgame(() => on++);
+    expect(f.shown).toBe(2);
+    f.emit('interstitial_state_changed', 'failed');
+    expect(await second).toBe(false);
+    expect(on).toBe(1);
   });
 
   it('sends each board to its own tag, and no empty score', async () => {

@@ -360,6 +360,8 @@ function wire(g: Game, platform: Platform, settings: (tap: () => void) => void):
     tap();
     g.ads.afterAd(() => g.again());
   });
+  // the loss screen's "watch an ad, retry with the head start" (no interstitial on top of it)
+  $('retryBoost').addEventListener('click', () => g.ads.watchForRetry());
   $('menuBtn').addEventListener('click', () => {
     tap();
     g.ads.afterAd(() => g.toMenu());

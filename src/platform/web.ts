@@ -1,4 +1,3 @@
-import { AdPacing } from './adPacing';
 import { SafeStore, type Board, type KeyValueStore, type LevelMessage, type LevelTag, type Platform, type ScoreRow, type TrackData } from './types';
 
 export function browserStorage(): KeyValueStore | null {
@@ -10,13 +9,12 @@ export function browserStorage(): KeyValueStore | null {
 }
 
 /** Plain web: local storage and no portal. With `?ads=fake` on a local host a pretend ad that
- *  lasts a second plays between matches (paced like a real one), to try the pause and mute, and
+ *  lasts a second plays at every break the game asks for one, to try the pause and mute, and
  *  the rewarded offer shows, its pretend ad always watched through; with `?lb=fake` a pretend
  *  leaderboard shows, the player's own best among made-up rows. */
 export class WebPlatform implements Platform {
   readonly name: string = 'web';
   storage: KeyValueStore = new SafeStore(browserStorage());
-  protected readonly pacing = new AdPacing();
   private readonly fakeAds: boolean;
   private readonly fakeBoard: boolean;
   private readonly mine: Record<Board, number> = { stars: 0, daily: 0 };
@@ -56,15 +54,11 @@ export class WebPlatform implements Platform {
   /** A real change of the gameplay bracket (the portal tells its host). */
   protected gameplay(_on: boolean): void {}
 
-  played(ms: number): void {
-    this.pacing.played(ms);
-  }
-
-  async midgame(onStart: () => void): Promise<void> {
-    if (!this.fakeAds || !this.pacing.due()) return;
-    this.pacing.shown();
+  async midgame(onStart: () => void): Promise<boolean> {
+    if (!this.fakeAds) return false;
     onStart();
     await new Promise((r) => setTimeout(r, 1000));
+    return true;
   }
 
   rewardedReady(): boolean {

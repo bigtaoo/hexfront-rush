@@ -40,6 +40,7 @@
   #result.reveal .stars .new b { animation: pop .5s cubic-bezier(.2,.9,.3,1.3) 1s both; }
   #result.reveal .card .stats { animation-delay: .75s; }
   #result.reveal .card .tip { animation-delay: .85s; }
+  #result.reveal .card #retryBoost { animation-delay: .88s; }
   #result.reveal .card .row { animation-delay: .9s; }
   #result.reveal .card #watchBtn { animation-delay: 1.05s; }
   #result.reveal .card .achNew { animation-delay: 1.1s; }
@@ -242,6 +243,7 @@
   .card.res > div { display: flex; flex-direction: column; align-items: center; gap: inherit; min-width: 0; }
   .card.res .sub { margin: 0; }
   .card.res .row .btn { min-width: 0; padding: 9px 22px; font-size: clamp(17px, 4vmin, 24px); }
+  .card.res .boost { margin: 0 auto; }
   .card.res #watchBtn { min-width: 0; padding: 7px 20px; font-size: clamp(15px, 3.4vmin, 20px); }
   #resTime { font-size: clamp(13px, 3vmin, 17px); color: #6b4a2e; }
   .stats { border-collapse: collapse; font-size: clamp(13px, 3vmin, 16px); min-width: 74%; }
@@ -664,6 +666,7 @@
     <div class="resR">
     <table class="stats" id="resStats"></table>
     <div class="tip hidden" id="resTip"></div>
+    <button class="btn small boost hidden" id="retryBoost"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M10 9v6l5-3z" fill="currentColor"/></svg><span></span></button>
     <div class="row">
       <button class="btn hidden" id="nextBtn" data-t="nextStage"></button>
       <button class="btn" id="againBtn" data-t="playAgain"></button>

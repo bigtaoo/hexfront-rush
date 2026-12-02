@@ -3,21 +3,19 @@ import { SafeStore } from './types';
 import { WebPlatform } from './web';
 
 describe('WebPlatform', () => {
-  it('plays a pretend ad only with ?ads=fake on a local host, and only once one is due', async () => {
+  it('plays a pretend ad only with ?ads=fake on a local host, at every break asked for', async () => {
     vi.useFakeTimers();
     const web = new WebPlatform('?ads=fake', 'localhost');
     const start = vi.fn();
-    await web.midgame(start);
-    expect(start).not.toHaveBeenCalled();
-    web.played(10 * 60_000);
-    const done = web.midgame(start);
-    expect(start).toHaveBeenCalledOnce();
-    await vi.advanceTimersByTimeAsync(1000);
-    await done;
+    for (let i = 0; i < 2; i++) {
+      const done = web.midgame(start);
+      expect(start).toHaveBeenCalledTimes(i + 1);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(await done).toBe(true);
+    }
     const remote = new WebPlatform('?ads=fake', 'example.com');
-    remote.played(10 * 60_000);
     const start2 = vi.fn();
-    await remote.midgame(start2);
+    expect(await remote.midgame(start2)).toBe(false);
     expect(start2).not.toHaveBeenCalled();
     vi.useRealTimers();
   });

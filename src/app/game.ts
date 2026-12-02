@@ -260,7 +260,7 @@ export class Game {
     this.state = 'brief';
     this.match = m;
     showBrief(this.save, m);
-    this.ads.headStart.show(m, this.platform.rewardedReady());
+    this.ads.showBrief(true);
     this.show('brief');
   }
 
@@ -449,7 +449,6 @@ export class Game {
         if (this.demoEnd >= DEMO_HOLD) this.newDemo();
       }
       alpha = this.advance(online ? realDt : dt);
-      if (this.state === 'match' && this.eng.phase === PHASE_PLAY) this.platform.played(dt * 1000);
       updateTutorial(this, dt);
       this.hints.update(this, dt);
       if (this.needGoldT > 0) this.needGoldT -= dt;
