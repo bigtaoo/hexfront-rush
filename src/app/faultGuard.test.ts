@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FaultGuard, markRestart, RECOVER_GAP_MS, REPORT_GAP_MS, RESTART_GAP_MS, restartedLately, STRIKE_MS, STRIKES } from './faultGuard';
+import { FaultGuard, historyStore, markRestart, RECOVER_GAP_MS, REPORT_GAP_MS, RESTART_GAP_MS, RESTART_KEY, restartedLately, STRIKE_MS, STRIKES } from './faultGuard';
 
 function guard(canRestart = true): { g: FaultGuard; at(ms: number): void } {
   let t = 0;
@@ -74,5 +74,34 @@ describe('restartedLately', () => {
     expect(restartedLately(undefined)).toBe(false);
     expect(() => markRestart({ getItem: fail, setItem: fail })).not.toThrow();
     expect(restartedLately({ getItem: fail, setItem: fail })).toBe(false);
+  });
+
+  it('counts as restarted where no restart can be marked (Playgama, null), so the guard never reloads there', () => {
+    expect(restartedLately(null)).toBe(true);
+    expect(() => markRestart(null)).not.toThrow();
+    let t = 0;
+    const g = new FaultGuard(() => t, () => !restartedLately(null));
+    const acts = new Set<string>();
+    for (let i = 0; i < 50; i++) {
+      t = i * RECOVER_GAP_MS;
+      acts.add(g.fault().act);
+    }
+    expect(acts.has('restart')).toBe(false);
+    expect(acts.has('recover')).toBe(true);
+  });
+
+  it('on Playgama keeps the mark in the history entry, next to the state already there', () => {
+    let state: unknown = { replay: 'x' };
+    const h = { get state() { return state; }, replaceState: (s: unknown) => void (state = s) };
+    const store = historyStore(h as unknown as History)!;
+    expect(restartedLately(store, 1000)).toBe(false);
+    markRestart(store, 1000);
+    expect(state).toEqual({ replay: 'x', [RESTART_KEY]: '1000' });
+    expect(restartedLately(store, 1000 + RESTART_GAP_MS - 1)).toBe(true);
+    expect(restartedLately(store, 1000 + RESTART_GAP_MS)).toBe(false);
+    state = null; // a page without state of its own
+    markRestart(store, 5);
+    expect(state).toEqual({ [RESTART_KEY]: '5' });
+    expect(historyStore(undefined)).toBeNull();
   });
 });

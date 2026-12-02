@@ -45,6 +45,7 @@ export default {
   how1: 'Sua única jogada é virar cartas: cartas com preço ficam nas casas livres ao lado das que você já virou. Cada carta virada, dê o que der, abre as casas ao redor.',
   how2: 'Toque numa carta para construí-la: uma mina de ouro, torre de vigia, quartel ou um sorteio de mistério. Cada construção toma o terreno ao redor.',
   how3: 'Arraste o mapa, role ou use as setas do teclado para olhar em volta. A lupa (ou Espaço, ou um movimento de pinça) mostra o mapa inteiro; toque no mapa para voltar a ampliar ali. Setas na borda da tela apontam para o que está fora dela.',
+  how3Touch: 'Arraste o mapa para olhar em volta. A lupa (ou um movimento de pinça) mostra o mapa inteiro; toque no mapa para voltar a ampliar ali. Setas na borda da tela apontam para o que está fora dela.',
   how4: 'Seu castelo cunha ouro e um guarda ronda à frente dele, tomando as casas por onde passa. Quartéis treinam uma tropa a cada poucos segundos; as tropas marcham sozinhas até o castelo inimigo, capturando casas pelo caminho.',
   how5: 'Baús e acampamentos ficam no mapa à vista de todos: quem virar primeiro a carta embaixo deles leva. Destrua o castelo rival para vencer; se o tempo do mapa acabar antes, vence o lado com mais casas, e empate conta como vitória. Uma virada de sorte (uma mina, um quartel raro, um mistério que dá um esquadrão ou até um quartel) pode mudar qualquer partida.',
   tip_build: 'Toque numa carta para construir',

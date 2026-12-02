@@ -45,6 +45,7 @@ export default {
   how1: 'Tek hamlen kart çevirmek: fiyatlı kartlar, çevirdiğin karelerin yanındaki boş karelerde durur. Her çevirme, ne verirse versin, çevresindeki kareleri açar.',
   how2: 'İnşa etmek için bir karta dokun: altın madeni, gözcü kulesi, kışla ya da gizem zarı. Her bina çevresindeki toprağı sahiplenir.',
   how3: 'Etrafa bakmak için haritayı sürükle, kaydır ya da ok tuşlarını kullan. Büyüteç (ya da Boşluk, ya da iki parmakla kıstırma) tüm haritayı gösterir; oraya yeniden yakınlaşmak için haritaya dokun. Ekran kenarındaki oklar ekran dışındakileri gösterir.',
+  how3Touch: 'Etrafa bakmak için haritayı sürükle. Büyüteç (ya da iki parmakla kıstırma) tüm haritayı gösterir; oraya yeniden yakınlaşmak için haritaya dokun. Ekran kenarındaki oklar ekran dışındakileri gösterir.',
   how4: 'Kalen altın basar ve önünde bir muhafız dolaşarak yürüdüğü kareleri sahiplenir. Kışlalar birkaç saniyede bir asker yetiştirir; birlikler kendi başlarına düşman kalesine yürür ve yol boyunca kare ele geçirir.',
   how5: 'Sandıklar ve kamplar haritada herkesin gözü önünde durur: altındaki kartı ilk çeviren kapar. Kazanmak için rakip kaleyi yık; önce haritanın süresi dolarsa daha çok kareyi tutan taraf kazanır, beraberlik de galibiyet sayılır. Şanslı bir çevirme (bir maden, nadir bir kışla, bölük ya da kışla veren bir gizem) her maçı tersine çevirebilir.',
   tip_build: 'İnşa etmek için bir karta dokun',

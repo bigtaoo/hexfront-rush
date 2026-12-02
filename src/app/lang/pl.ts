@@ -45,6 +45,7 @@ export default {
   how1: 'Twój jedyny ruch to odkrywanie kart: karty z ceną leżą na wolnych polach obok pól już odkrytych. Każde odkrycie, cokolwiek da, otwiera pola wokół siebie.',
   how2: 'Dotknij karty, by ją zbudować: kopalnię złota, wieżę strażniczą, koszary lub losowanie niespodzianki. Każdy budynek zajmuje teren wokół siebie.',
   how3: 'Przeciągaj mapę, przewijaj lub używaj strzałek, by się rozejrzeć. Lupa (albo Spacja, albo gest szczypania) pokazuje całą mapę; dotknij mapy, by przybliżyć w tym miejscu. Strzałki na krawędzi ekranu wskazują to, co jest poza nim.',
+  how3Touch: 'Przeciągaj mapę, by się rozejrzeć. Lupa (albo gest szczypania) pokazuje całą mapę; dotknij mapy, by przybliżyć w tym miejscu. Strzałki na krawędzi ekranu wskazują to, co jest poza nim.',
   how4: 'Twój zamek wytwarza złoto, a przed nim krąży strażnik, zajmując pola, po których chodzi. Koszary co kilka sekund szkolą żołnierza; wojska same maszerują na zamek wroga, zajmując po drodze pola.',
   how5: 'Skrzynie i obozy stoją na mapie na widoku wszystkich: zdobywa je ten, kto pierwszy odkryje kartę pod nimi. Zniszcz zamek rywala, by wygrać; jeśli wcześniej skończy się czas mapy, wygrywa strona z większą liczbą pól, a remis liczy się jako wygrana. Szczęśliwe odkrycie (kopalnia, rzadkie koszary, niespodzianka dająca oddział, a nawet koszary) może odwrócić losy każdego meczu.',
   tip_build: 'Dotknij karty, by ją zbudować',

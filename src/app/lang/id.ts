@@ -45,6 +45,7 @@ export default {
   how1: 'Satu-satunya langkahmu adalah membuka kartu: kartu bertanda harga ada di petak kosong di sebelah kartu yang sudah kamu buka. Setiap kartu yang dibuka, apa pun isinya, membuka petak di sekitarnya.',
   how2: 'Ketuk kartu untuk membangunnya: tambang emas, menara pengawas, barak, atau undian misteri. Setiap bangunan menguasai tanah di sekitarnya.',
   how3: 'Seret peta, gulir, atau pakai tombol panah untuk melihat sekeliling. Kaca pembesar (atau Spasi, atau cubit layar) menampilkan seluruh peta; ketuk peta untuk memperbesar lagi di situ. Panah di tepi layar menunjuk hal yang ada di luar layar.',
+  how3Touch: 'Seret peta untuk melihat sekeliling. Kaca pembesar (atau cubit layar) menampilkan seluruh peta; ketuk peta untuk memperbesar lagi di situ. Panah di tepi layar menunjuk hal yang ada di luar layar.',
   how4: 'Kastelmu mencetak emas dan seorang penjaga berpatroli di depannya, menguasai petak yang dilewatinya. Barak melatih satu pasukan tiap beberapa detik; pasukan berbaris sendiri ke kastel musuh sambil merebut petak di jalan.',
   how5: 'Peti dan kemah ada di peta, terlihat oleh semua: siapa pun yang pertama membuka kartu di bawahnya akan mendapatkannya. Hancurkan kastel rival untuk menang; jika waktu peta habis lebih dulu, pihak dengan petak terbanyak menang, dan seri dihitung menang. Satu buka kartu yang mujur (tambang, barak langka, misteri yang memberi regu atau bahkan barak) bisa membalikkan pertandingan apa pun.',
   tip_build: 'Ketuk kartu untuk membangunnya',

@@ -4,7 +4,12 @@
 // screen a moment), or, once recoveries stop helping (STRIKES of them inside STRIKE_MS), restart
 // the page. Where it cannot restart (it restarted a moment ago and the fault came back), it rests
 // for STRIKE_MS and then recovers again, so a fault on every frame never turns into a reload loop.
-// Pure.
+// The last restart's time is kept in the tab's sessionStorage on the web. Playgama allows no browser
+// storage but the Bridge's (rule 3.2.1, host.ts), so there it goes in the page's own history entry
+// (history.state, which a reload keeps and which is no store); where even that is missing the page
+// never restarts itself: it recovers, rests and recovers again. Pure but for session().
+
+import { playgamaBuild } from './host';
 
 export const REPORT_GAP_MS = 30_000;
 export const RECOVER_GAP_MS = 1_000;
@@ -44,16 +49,39 @@ export class FaultGuard {
 
 type SessionStore = Pick<Storage, 'getItem' | 'setItem'>;
 
-function session(): SessionStore | undefined {
+type HistoryLike = Pick<History, 'state' | 'replaceState'>;
+
+/** The restart mark in this page's history entry (merged into whatever state it has): a reload
+ *  keeps it, the tab's back / forward and other pages never see it; null without a history. */
+export function historyStore(h: HistoryLike | undefined): SessionStore | null {
+  if (!h || typeof h.replaceState !== 'function') return null;
+  const state = (): Record<string, unknown> => {
+    const s: unknown = h.state;
+    return s && typeof s === 'object' ? (s as Record<string, unknown>) : {};
+  };
+  return {
+    getItem: (k) => {
+      const v = state()[k];
+      return typeof v === 'string' ? v : null;
+    },
+    setItem: (k, v) => h.replaceState({ ...state(), [k]: v }, ''),
+  };
+}
+
+/** Where the restart mark is kept: sessionStorage on the web (undefined where the browser denies
+ *  it), the history entry on Playgama (null where there is none, and so no restart is made). */
+function session(portal = playgamaBuild()): SessionStore | undefined | null {
   try {
-    return globalThis.sessionStorage;
+    return portal ? historyStore(globalThis.history) : globalThis.sessionStorage;
   } catch {
-    return undefined;
+    return portal ? null : undefined;
   }
 }
 
-/** True when this tab restarted for a fault less than RESTART_GAP_MS ago. */
-export function restartedLately(store: SessionStore | undefined = session(), now = Date.now()): boolean {
+/** True when this tab restarted for a fault less than RESTART_GAP_MS ago; always true where no
+ *  restart can be marked (`null`: Playgama without a history), so the guard rests there instead. */
+export function restartedLately(store: SessionStore | undefined | null = session(), now = Date.now()): boolean {
+  if (store === null) return true;
   try {
     const at = Number(store?.getItem(RESTART_KEY));
     return at > 0 && now - at < RESTART_GAP_MS;
@@ -63,7 +91,7 @@ export function restartedLately(store: SessionStore | undefined = session(), now
 }
 
 /** Notes a restart now, for restartedLately after the reload. */
-export function markRestart(store: SessionStore | undefined = session(), now = Date.now()): void {
+export function markRestart(store: SessionStore | undefined | null = session(), now = Date.now()): void {
   try {
     store?.setItem(RESTART_KEY, String(now));
   } catch {

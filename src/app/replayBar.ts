@@ -3,7 +3,9 @@
 // where it is.
 //
 //   - every match goes to this browser's store (replayStore.ts) and, on the dev server, to its disk
-//     (data/local-replays, server/replayDisk.ts); a build on a portal keeps the browser's store only
+//     (data/local-replays, server/replayDisk.ts); the web build on a portal keeps the browser's store
+//     only, and the Playgama build none (rule 3.2.1: no IndexedDB, only the Bridge's storage, host.ts):
+//     there the match being played is still recorded, for Hexfront.replay() and the replay upload
 //   - a replay file dropped on the page plays
 //   - the menu's "REC" button lists them (the browser's and the disk's): watch one, export it
 //   - ?replay=last | <id> | <url>  watches one on load; &tick=N seeks there paused, &unit=ID
@@ -23,6 +25,7 @@ import type { Replay } from '../sim/replay';
 import { ENGINE_VERSION, UNITS } from '../sim/rules';
 import { unitPlan } from '../sim/unitDebug';
 import type { Game } from './game';
+import { playgamaBuild } from './host';
 import { readJsonFile, recordOf, replayFromJson, versionNote } from './replayFile';
 import { downloadRecord, idbStore, type RecordMeta, type RecordStore, type ReplayRecord } from './replayStore';
 import { BAR_SPEEDS, type Overlay, WatchCtl } from './watchCtl';
@@ -53,9 +56,10 @@ export interface Recordings {
   notice(text: string, ms?: number): void;
 }
 
-/** Recording sinks for every host; the replay bar, the list and `?replay=` on local hosts. */
-export function wireRecordings(g: Game, local: boolean, dev: boolean): Recordings {
-  const store = idbStore();
+/** Recording sinks for every host; the replay bar, the list and `?replay=` on local hosts. The
+ *  browser's store is left out where `portal` (the Playgama build) forbids writing IndexedDB. */
+export function wireRecordings(g: Game, local: boolean, dev: boolean, portal = playgamaBuild()): Recordings {
+  const store = portal ? null : idbStore();
   if (store) g.recorder.sinks.push((r) => store.put(r));
   if (local && dev) {
     g.recorder.sinks.push((r) =>
