@@ -110,6 +110,30 @@ describe('sending hashes', () => {
     on.sendInput();
     expect(sent).toEqual([{ t: 'hash', tick: 9000, h: 300 }]);
   });
+
+  it('does not even hash a checkpoint that a later one of the same catch-up will replace', () => {
+    const on = new Online(fakeGame() as unknown as Game, 'ws://relay');
+    const { sent, client } = fakeLink();
+    on.client = client;
+    const clock = 9000; // where the relay's frames have got to
+    (on as unknown as { net: { backlog: (t: number) => number } }).net = { backlog: (t) => clock - t };
+    let hashed = 0;
+    for (let k = 1; k < 300; k++) on.sendHash({ tick: k * 30, hash: () => (hashed++, k) } as unknown as Engine);
+    expect(hashed).toBe(5); // the last 150 ticks before the clock: 8850 .. 8970
+    on.sendInput();
+    expect(sent).toEqual([{ t: 'hash', tick: 8970, h: 299 }]);
+  });
+
+  it('forgets a held hash when the link is dropped', () => {
+    const on = new Online(fakeGame() as unknown as Game, 'ws://relay');
+    on.client = fakeLink().client;
+    on.sendHash({ tick: 30, hash: () => 1 } as unknown as Engine);
+    on.stop();
+    const { sent, client } = fakeLink();
+    on.client = client;
+    on.sendInput();
+    expect(sent).toEqual([]);
+  });
 });
 
 describe('resuming at boot', () => {
@@ -136,6 +160,26 @@ describe('resuming at boot', () => {
     // and a room_closed still on its way does not send the solo match to the menu
     (on as unknown as { onMessage: (m: NetMsg) => void }).onMessage({ t: 'room_closed', why: 'left' });
     expect(g.toMenu).not.toHaveBeenCalled();
+  });
+
+  it('gives the seat up when the player opens the lobby before it answers', () => {
+    // before, the answer came on the lobby's own link and took the player back into the old match
+    const { store, m } = fakeStorage({ [ROOM_KEY]: room });
+    vi.stubGlobal('sessionStorage', store);
+    const g = Object.assign(fakeGame(), { sound: { unlock: () => {}, play: () => {} }, show: vi.fn() });
+    const on = new Online(g as unknown as Game, 'ws://relay');
+    const { link, sent, client } = fakeLink();
+    on.client = client;
+    on.resume();
+    expect(on.phase).toBe('match');
+    // the lobby panel
+    vi.stubGlobal('document', { querySelector: () => null, getElementById: () => ({ classList: { toggle: () => {}, add: () => {} }, textContent: '' }) });
+    on.open();
+    expect(sent).toEqual([{ t: 'leave' }]);
+    expect(link.closed).toBe(true);
+    expect(on.client).toBeNull();
+    expect(on.phase).toBe('lobby');
+    expect(m.has(ROOM_KEY)).toBe(false);
   });
 
   it('keeps no room on Playgama, whose rules allow the Bridge storage only', () => {

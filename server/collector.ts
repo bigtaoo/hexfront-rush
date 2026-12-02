@@ -138,16 +138,24 @@ export class Collector {
       end(429);
       return true;
     }
+    // the slot is held until the replay is on the shelf, not only while the body comes in: the
+    // zip runs off the main thread, and maxBodies is what bounds how many wait for it
     this.reading++;
     let open = true;
+    let slot = true;
+    const release = () => {
+      if (!slot) return;
+      slot = false;
+      this.reading--;
+    };
     const done = () => {
       if (!open) return;
       open = false;
-      this.reading--;
       clearTimeout(timer);
     };
     const timer = setTimeout(() => {
       done();
+      release();
       end(408);
       req.destroy();
     }, this.bodyMs);
@@ -158,13 +166,17 @@ export class Collector {
       size += b.length;
       if (size > MAX_BODY) {
         done();
+        release();
         end(413);
         req.destroy();
         return;
       }
       parts.push(b);
     });
-    req.on('error', done);
+    req.on('error', () => {
+      done();
+      release();
+    });
     req.on('end', () => {
       if (!open) return;
       done();
@@ -174,11 +186,18 @@ export class Collector {
       } catch {
         doc = null;
       }
-      if (!doc) return end(400);
+      if (!doc) {
+        release();
+        return end(400);
+      }
       const id = doc.id;
       this.shelf.put(doc, addr).then(
-        (kept) => end(kept ? 204 : 413),
+        (kept) => {
+          release();
+          end(kept ? 204 : 413);
+        },
         (e: unknown) => {
+          release();
           this.log('replays: could not keep', id, e instanceof Error ? e.message : e);
           end(500);
         },
@@ -186,7 +205,10 @@ export class Collector {
     });
     // a sender gone mid-body frees its place
     req.on('close', () => {
-      if (open && !req.complete) done();
+      if (open && !req.complete) {
+        done();
+        release();
+      }
     });
     return true;
   }

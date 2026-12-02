@@ -135,6 +135,28 @@ describe('ReplayShelf', () => {
     expect(readdirSync(dir).sort()).toEqual(['s-loud1.json.gz', 's-loud2.json.gz', 's-new.json.gz', 's-quiet.json.gz']);
   });
 
+  it('stops dropping a sender first once it is back within its share', async () => {
+    // before, who was past their share was decided once, so a big upload took a sender's replays
+    // down to well under its share while older ones of everyone else stayed
+    const probe = new ReplayShelf(tmp(), undefined, quiet);
+    await probe.put(doc('s-x', NOW));
+    const one = probe.bytes;
+    const big = { ...doc('s-big', NOW), replay: { ...rep, cmds: Array.from({ length: 3000 }, (_, i) => [i, 1, i % 40, 0, 0, 0]) } };
+    await probe.put(big);
+    const bigBytes = probe.bytes - one;
+    expect(bigBytes / one).toBeGreaterThan(1.5);
+    expect(bigBytes / one).toBeLessThan(5.5);
+    // full with eight; the big one needs two of them gone; a share is between two and three
+    const dir = tmp();
+    const shelf = new ReplayShelf(dir, Math.floor(one * 6.5 + bigBytes), quiet);
+    for (let i = 0; i < 5; i++) await shelf.put(doc(`s-other${i}`, NOW - 10000 + i), `10.0.0.${i}`);
+    for (let i = 0; i < 3; i++) await shelf.put(doc(`s-loud${i}`, NOW - 5000 + i), 'l');
+    expect(shelf.count).toBe(8);
+    await shelf.put(big, 'n');
+    const left = readdirSync(dir).map((f) => f.slice(0, -8)).sort();
+    expect(left).toEqual(['s-big', 's-loud1', 's-loud2', 's-other1', 's-other2', 's-other3', 's-other4']);
+  });
+
   it('lets the later of two puts of one match win, whichever zips first', async () => {
     const dir = tmp();
     const shelf = new ReplayShelf(dir, undefined, quiet);

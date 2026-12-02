@@ -144,18 +144,29 @@ export class ReplayShelf {
     if (used + bytes <= this.maxBytes) return;
     const cap = this.maxBytes * SHARE;
     const by = this.shares(name);
-    const over = (s: string) => !!s && (by.get(s) ?? 0) > cap;
     const ownFirst = !!src && (by.get(src) ?? 0) + bytes > cap;
-    const rank = (f: { src: string }) => (ownFirst && f.src === src ? 0 : over(f.src) ? 1 : 2);
-    const order = [...this.files].filter(([n]) => n !== name).sort((a, b) => rank(a[1]) - rank(b[1]) || a[1].at - b[1].at);
+    // the ranks are read again after every drop: a source that has fallen to its share stops
+    // going first, so no more of its replays go than its share calls for
+    const rank = (f: { src: string }) => {
+      const held = f.src ? (by.get(f.src) ?? 0) : 0;
+      if (f.src && f.src === src && held + bytes > cap) return 0;
+      return f.src && held > cap ? 1 : 2;
+    };
+    const oldest = [...this.files].filter(([n]) => n !== name).sort((a, b) => a[1].at - b[1].at);
     let dropped = 0;
-    for (const [n, f] of order) {
-      if (used + bytes <= this.maxBytes) break;
+    while (used + bytes > this.maxBytes && oldest.length) {
+      let pick = 0;
+      for (let i = 0, best = 3; i < oldest.length && best > 0; i++) {
+        const r = rank(oldest[i]![1]);
+        if (r < best) [best, pick] = [r, i];
+      }
+      const [n, f] = oldest.splice(pick, 1)[0]!;
       this.drop(n);
       used -= f.bytes;
+      if (f.src) by.set(f.src, (by.get(f.src) ?? 0) - f.bytes);
       dropped++;
     }
-    this.log(`replays: shelf full, dropped ${dropped}${ownFirst ? ' (the sender\'s own first)' : ''}`);
+    this.log(`replays: shelf full, dropped ${dropped}${ownFirst ? " (the sender's own first)" : ''}`);
   }
 
   private drop(name: string): void {

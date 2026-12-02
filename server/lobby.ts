@@ -68,23 +68,22 @@ export class Tally {
   }
 }
 
-/** One socket's messages in the current second. */
+/** One socket's message rate, as a leaky bucket: every message pours one in, and it drains at
+ *  perSec a second. A fixed one-second window would let nearly twice perSec through across the
+ *  turn of a second; the bucket holds the rate over any second. */
 export class Rate {
-  private from = 0;
-  private n = 0;
+  private at = 0;
+  private level = 0;
   readonly perSec: number;
 
   constructor(perSec = MSG_PER_SEC) {
     this.perSec = perSec;
   }
-  /** Counts a message at `now` (ms): 'ok'; 'drop' once the second has had more than perSec (the
-   *  message is ignored); 'cut' past CUT_TIMES that (the socket is closed). */
+  /** Counts a message at `now` (ms): 'ok'; 'drop' past perSec in the bucket (the message is
+   *  ignored); 'cut' past CUT_TIMES that (the socket is closed). */
   hit(now: number): 'ok' | 'drop' | 'cut' {
-    if (now - this.from >= 1000) {
-      this.from = now;
-      this.n = 0;
-    }
-    const n = ++this.n;
-    return n <= this.perSec ? 'ok' : n <= this.perSec * CUT_TIMES ? 'drop' : 'cut';
+    this.level = Math.max(0, this.level - ((now - this.at) * this.perSec) / 1000) + 1;
+    this.at = now;
+    return this.level <= this.perSec ? 'ok' : this.level <= this.perSec * CUT_TIMES ? 'drop' : 'cut';
   }
 }

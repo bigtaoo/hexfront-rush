@@ -26,6 +26,9 @@ import { matchSecs, ONLINE_TAG } from './telemetry';
 export const ROOM_KEY = 'hexfront_room';
 /** Two taps on the leave flag inside this window forfeit. */
 const LEAVE_ARM_MS = 2500;
+/** game.ts JUMP_BACKLOG: past this many ticks behind, the loop plays up to the clock in one frame,
+ *  so a checkpoint that far back is sure to be overtaken by a later one before the frame ends. */
+const HASH_SKIP_BACKLOG = 150;
 
 export type OnlinePhase = 'off' | 'lobby' | 'waiting' | 'match' | 'over';
 
@@ -102,6 +105,7 @@ export class Online {
     this.phase = 'off';
     this.pending = null;
     this.held = null;
+    this.outHash = null;
     this.resuming = false;
     this.forget();
   }
@@ -154,6 +158,14 @@ export class Online {
     const g = this.g;
     g.sound.unlock();
     g.sound.play('tap');
+    if (this.resuming) {
+      // the boot's resume has not answered and the player went on to the lobby: the seat is
+      // given up, as when they start anything else (the lobby would otherwise share a link
+      // whose answer takes them back into the old match). Unsent, the relay never had the resume.
+      this.client?.send({ t: 'leave' });
+      this.drop();
+      this.resuming = false;
+    }
     g.state = 'online';
     this.phase = 'lobby';
     this.lobbyMsg = '';
@@ -303,6 +315,7 @@ export class Online {
 
   /** Close the link and forget the room, keeping the phase for the caller to decide. */
   private drop(): void {
+    this.outHash = null;
     this.forget();
     this.client?.close();
     this.client = null;
@@ -352,6 +365,8 @@ export class Online {
    *  for each of those checkpoints would be hundreds of messages at once, past what the relay
    *  takes from one socket (and checkpoints it has already been sent, which it ignores). */
   sendHash(eng: Engine): void {
+    // and in that one-frame catch-up, the checkpoints a later one will replace are not hashed
+    if (this.net && this.net.backlog(eng.tick) > HASH_SKIP_BACKLOG) return;
     this.outHash = { tick: eng.tick, h: eng.hash() };
   }
   private flushHash(): void {
@@ -362,6 +377,8 @@ export class Online {
   }
 
   matchOver(eng: Engine, e: SimEvent): void {
+    // the last checkpoint first: held for the next frame, it would reach a room already closed
+    this.flushHash();
     this.client?.send({ t: 'over', tick: eng.tick, winner: e.winner ?? 0, h: eng.hash() });
     this.phase = 'over';
     this.forget();

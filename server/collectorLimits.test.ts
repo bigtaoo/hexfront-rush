@@ -98,6 +98,17 @@ describe('POST /r guards', () => {
     expect(c.shelf.count).toBe(1);
   });
 
+  it('holds the place until the replay is on the shelf, not only while the body comes in', async () => {
+    // before, the place was freed at the body's end, so any number could wait for the zip
+    const c = collector({ maxBodies: 1 });
+    const o = start(c, 'POST');
+    const answered = finish(o, body);
+    expect(c.reading).toBe(1); // zipping
+    expect((await start(c, 'POST').answer).code).toBe(503);
+    expect((await answered).code).toBe(204);
+    expect(c.reading).toBe(0);
+  });
+
   it('drops a body that takes too long', async () => {
     const c = collector({ bodyMs: 20 });
     const o = start(c, 'POST');

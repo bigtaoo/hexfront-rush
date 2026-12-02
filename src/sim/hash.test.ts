@@ -4,8 +4,8 @@
 // quietly goes different ways on two phones. So the guard needs a guard: if hashState ever stopped
 // noticing, every test that relies on it would keep passing and say nothing.
 
-import { describe, expect, it } from 'vitest';
-import { hashState } from './hash';
+import { describe, expect, it, vi } from 'vitest';
+import { hashOptions, hashState } from './hash';
 import { Prng } from './prng';
 
 describe('hashState', () => {
@@ -61,6 +61,20 @@ describe('hashState', () => {
     expect(() => hashState({ units: [{ hp: 3 }, { hp: 3, target: undefined }] })).toThrow(/\$\.units\[1\]\.target/);
     expect(() => hashState([1, , 3])).toThrow(/\$\[1\]/); // a hole in a list
     expect(() => hashState(undefined)).toThrow(/undefined at \$ /);
+  });
+
+  it('in a shipped build, hashes undefined like null and warns once, so a match never stops dead', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    hashOptions.strict = false;
+    try {
+      expect(hashState({ units: [{ target: undefined }] })).toBe(hashState({ units: [{ target: null }] }));
+      expect(hashState([1, , 3])).toBe(hashState([1, null, 3]));
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(String(warn.mock.calls[0]![0])).toMatch(/\$\.units\[0\]\.target/);
+    } finally {
+      hashOptions.strict = true;
+      warn.mockRestore();
+    }
   });
 
   it('hashes as it always has: these values are pinned', () => {

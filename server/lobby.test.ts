@@ -49,6 +49,19 @@ describe('Rate', () => {
     expect(r.hit(2000)).toBe('ok');
   });
 
+  it('holds the rate over any second, not just from one turn of the clock to the next', () => {
+    // before, a fixed window let a full share through at its end and another at the next's start
+    const r = new Rate(60);
+    const late = Array.from({ length: 60 }, () => r.hit(999));
+    const early = Array.from({ length: 60 }, () => r.hit(1000));
+    expect(late.every((v) => v === 'ok')).toBe(true);
+    expect(early.filter((v) => v === 'ok')).toHaveLength(0);
+    // and a steady share a second goes through forever
+    const steady = new Rate(60);
+    const all = Array.from({ length: 600 }, (_, i) => steady.hit(5000 + Math.round((i * 1000) / 60)));
+    expect(all.every((v) => v === 'ok')).toBe(true);
+  });
+
   it('cuts off only past CUT_TIMES the share in one second', () => {
     const r = new Rate(3);
     const got = Array.from({ length: 3 * CUT_TIMES + 1 }, () => r.hit(1000));

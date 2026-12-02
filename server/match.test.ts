@@ -1,6 +1,6 @@
 // A whole online match through the relay's Room, on a virtual clock and a jittery network: two
 // clients step their engines off the room's frame batches the way game.ts does, play to the end,
-// report it, and the room keeps the replay. One of them reloads late in the match and plays it all
+// report it, and the room keeps the replay. One of them reloads 1:30 into the match and plays it all
 // again from the seed in one frame, as a reload or a tab back from the background does. Every
 // message a client sends goes through the relay's per-socket rate limit on its way in.
 //
@@ -54,7 +54,7 @@ interface Side {
   agree: boolean | null;
 }
 
-function playOnline(o: { bots: 'scripted' | 'idle'; reloadAt?: number; jitter?: number }) {
+function playOnline(o: { bots: 'scripted' | 'idle'; reloadAt?: number; jitter?: number; seed?: number }) {
   let now = 100000;
   const t0 = now;
   const rng = new Prng(91);
@@ -62,6 +62,9 @@ function playOnline(o: { bots: 'scripted' | 'idle'; reloadAt?: number; jitter?: 
   const kept: ShelfDoc[] = [];
   const room = new Room('MTCH', { now: () => now, log: () => {}, closed: () => {}, keep: (doc) => kept.push(doc), armed: () => {} });
   room.ev = ENGINE_VERSION;
+  // the room draws its seed at random; pinned, so the match is the same every run (some seeds
+  // end before the reload)
+  room.seed = o.seed ?? 7;
 
   const queue = (q: Flight[], msg: Msg) => q.push({ at: Math.max(q.length ? q[q.length - 1]!.at : 0, now + lat()), msg });
   const socket = (s: () => Side) => ({ readyState: 1, send: (j: string) => queue(s().down, JSON.parse(j) as Msg), close: () => {} }) as unknown as Client;
@@ -93,10 +96,13 @@ function playOnline(o: { bots: 'scripted' | 'idle'; reloadAt?: number; jitter?: 
 
   const step = (s: Side, cmds: Cmd[]) => {
     s.eng.step(cmds);
-    if (s.eng.tick % HASH_EVERY === 0) s.outHash = { tick: s.eng.tick, h: s.eng.hash() };
+    // online.sendHash: in a jump, a checkpoint a later one of the same frame replaces is skipped
+    if (s.eng.tick % HASH_EVERY === 0 && s.net.backlog(s.eng.tick) <= JUMP_BACKLOG) s.outHash = { tick: s.eng.tick, h: s.eng.hash() };
     const r = s.eng.result;
     if (r && !s.reported) {
-      s.reported = true; // events.ts -> online.matchOver
+      s.reported = true; // events.ts -> online.matchOver: the held checkpoint, then the result
+      if (s.outHash) queue(s.up, { t: 'hash', tick: s.outHash.tick, h: s.outHash.h });
+      s.outHash = null;
       queue(s.up, { t: 'over', tick: s.eng.tick, winner: r.winner, h: s.eng.hash() });
     }
   };
@@ -186,17 +192,17 @@ function playOnline(o: { bots: 'scripted' | 'idle'; reloadAt?: number; jitter?: 
 
 describe('an online match through the relay, start to end', () => {
   it('plays to a result both seats agree on, and the replay the room keeps plays back to it', () => {
-    const r = playOnline({ bots: 'scripted', reloadAt: 150_000 });
+    const r = playOnline({ bots: 'scripted', reloadAt: 90_000 });
     const [a, b] = r.sides as [Side, Side];
     expect(r.room.gone).toBe(true);
     expect(a.eng.result).not.toBeNull();
     expect(b.eng.result).toEqual(a.eng.result);
     expect([a.agree, b.agree]).toEqual([true, true]);
     expect(r.room.desync).toBeNull();
-    // a checkpoint agreed nearly every second, the reload's minutes included
+    // a checkpoint agreed nearly every second, the reload's catch-up included
     expect(r.room.checks.length).toBeGreaterThan(a.eng.result!.tick / HASH_EVERY - 10);
-    // the reload played minutes of match in one frame, and the relay took every message
-    expect(r.reloadCaughtUp).toBeGreaterThan(140 * TICK_RATE);
+    // the reload played a minute and a half of match in one frame, and the relay took every message
+    expect(r.reloadCaughtUp).toBeGreaterThan(80 * TICK_RATE);
     for (const s of r.sides) {
       expect(s.refused).toBe(0);
       expect(s.burst).toBeLessThanOrEqual(2); // a hash and a tap

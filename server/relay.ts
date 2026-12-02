@@ -182,10 +182,9 @@ wss.on('connection', (sock, req) => {
   });
   ws.on('message', (data) => {
     const rate = ws.rate.hit(Date.now());
-    if (rate !== 'ok') {
-      // past what a hand sends: ignored; far past it, a script, cut off (its seat goes offline
-      // and can resume)
-      if (rate === 'cut') ws.terminate();
+    // far past what a hand sends, a script: cut off (its seat goes offline and can resume)
+    if (rate === 'cut') {
+      ws.terminate();
       return;
     }
     let m: Msg;
@@ -195,6 +194,9 @@ wss.on('connection', (sock, req) => {
       return;
     }
     if (!m || typeof m.t !== 'string') return;
+    // past it: ignored, except a tap, which the client counts as sent and never sends again
+    // (the room already takes one command per seat per frame, and none past CMD_AHEAD)
+    if (rate === 'drop' && m.t !== 'cmd') return;
     onMessage(ws, m);
   });
   ws.on('close', () => {
