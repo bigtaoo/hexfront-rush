@@ -10,20 +10,14 @@ import { awayNext, BACK_FRAMES, screenVy, WALK_FRAMES } from './gait';
 const NAMES = Object.keys(FRAMES);
 /** Every troop picture the atlas carries a walk cycle for, `<troop>_<side>`. */
 const WALKERS = NAMES.filter((n) => n.endsWith('_w0')).map((n) => n.slice(0, -3));
-/** The two pieces that deliberately carry NO back set. Seven frames per troop per team is 126
- *  more pictures, and the colossus and the drake are the two widest in the cast - with theirs in
- *  the sheet the atlas measures past 4096 px on both sides, which is the hard texture limit. They
- *  are also the two that can least afford to be mirrored wrongly and the least noticed for it:
- *  the drake is read by its wings and the colossus by its cart. art.ts's unitBack() asks the
- *  ATLAS whether a troop has the frames, so leaving them out needs no code - those two simply
- *  never turn round. This test exists so that stays a decision and not a silent gap. */
-const NO_BACK = ['colossus', 'drake'];
 const typeOf = (base: string) => base.slice(0, base.lastIndexOf('_'));
 
 describe('the back set in the atlas', () => {
   it('covers every troop that walks, both teams', () => {
     expect(WALKERS.length).toBeGreaterThan(10);
-    for (const base of WALKERS.filter((b) => !NO_BACK.includes(typeOf(b)))) {
+    // all nine, the colossus and the drake included: they were left out while the one atlas sheet
+    // had no room for them, and came in once it went to pages (D154)
+    for (const base of WALKERS) {
       expect(NAMES, `${base} still, seen from behind`).toContain(`${base}_b0`);
       for (let i = 0; i < BACK_FRAMES; i++) {
         expect(NAMES, `${base} walking away, frame ${i}`).toContain(`${base}_u${i}`);
@@ -31,12 +25,9 @@ describe('the back set in the atlas', () => {
     }
   });
 
-  it('leaves the two widest pieces out of it, wholly', () => {
-    const left = WALKERS.filter((b) => NO_BACK.includes(typeOf(b)));
-    expect(left.length).toBe(NO_BACK.length * 2);
-    for (const base of left) {
-      expect(NAMES, `${base} seen from behind`).not.toContain(`${base}_b0`);
-      expect(NAMES, `${base} walking away`).not.toContain(`${base}_u0`);
+  it('includes the colossus and the drake', () => {
+    for (const t of ['colossus', 'drake']) {
+      expect(WALKERS.filter((b) => typeOf(b) === t).length, `${t}, both teams`).toBe(2);
     }
   });
 

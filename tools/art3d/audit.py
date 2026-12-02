@@ -80,7 +80,6 @@ AIRBORNE = {
 
 HANDS = ('hand', 'thumb', 'fist')
 BEAD_FOLD = 12.0     # degrees of shading fold at each joint of a ball chain before it reads ribbed
-NOBACK = {'colossus', 'drake'}
 RAYS = [Vector(d).normalized() for d in ((0.27, 0.53, 0.80), (-0.71, 0.31, -0.63), (0.42, -0.85, 0.31))]
 
 
@@ -388,10 +387,8 @@ def frames(spec):
     if not k:
         return [(name, None, 0)]
     if k == 'all':
-        # the beasts are never drawn from behind (the atlas has no room for their back sets)
-        kinds = [c for c in pose.CYCLES if c not in pose.BACK]
-        if name not in NOBACK:
-            kinds += sorted(pose.BACK)
+        # every walker has its back set since the atlas went to pages (D153/D154)
+        kinds = [c for c in pose.CYCLES if c not in pose.BACK] + sorted(pose.BACK)
         if name not in toys.UNITS:
             return [(name, None, 0)]
         return [(name, None, 0)] + [(name, c, j) for c in kinds for j in range(pose.CYCLES[c][1])]
