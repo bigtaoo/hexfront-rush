@@ -124,7 +124,7 @@ export async function boot(platform: Platform, loading = new Loading(platform)):
   artGate(game, loading);
   game.toMenu();
   loading.done();
-  // the big troops' page, behind the menu; a saved online match rejoins once it is in (artGate)
+  // the troops' pages, behind the menu; a saved online match rejoins once they are in (artGate)
   void whenArt().then(() => game.online.resume());
   // every match is recorded; on a local host the replay bar, the list and ?replay= (replayBar.ts)
   const rec = wireRecordings(game, LOCAL_HOST.test(location.hostname), import.meta.env.DEV);
@@ -157,7 +157,7 @@ export async function boot(platform: Platform, loading = new Loading(platform)):
   };
 }
 
-/** No match before every atlas page is in (art.ts: the big troops' page comes in behind the menu).
+/** No match before every atlas page is in (art.ts: the troops' pages come in behind the menu).
  *  The ways into one - a solo match (every button and the results' "again" end in beginMatch), a
  *  replay, the online lobby - wait for it under the loading screen, its bar on that page's bytes;
  *  almost always it is in long before a player gets that far, and nothing waits. */

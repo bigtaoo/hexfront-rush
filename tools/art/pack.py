@@ -2,10 +2,11 @@
 src/assets/atlas-<n>.webp and atlas-<n>.json, n = 0, 1, ... (Pixi spritesheet format each; frame
 names are the file stems: militia_blue, base_red, oak, ... and are unique across the pages). The
 game (src/view/atlasPages.ts) picks up every page by its name, so a new page needs no code (D153).
-usage: python tools/art/pack.py [--quality 90] [--max-h 4096] [--late colossus,drake,ogre]
-The first pages hold what the menu and most matches draw; the LATE troops (the three big ones, half
-the atlas's pixels) start a page of their own, which the game loads behind the menu (meta.first is
-false on it, src/view/art.ts). Each page also gets atlas-<n>-half.webp, the same page at half size,
+usage: python tools/art/pack.py [--quality 90] [--max-h 4096] [--soon adept,...] [--late colossus,drake,ogre]
+Three tiers, each starting pages of its own: the first pages hold what the menu draws (buildings,
+props, the castle guards, the tutorial hand); the SOON troops (the five small ones) and the LATE
+ones (the three big ones) come after, and the game loads them behind the menu (meta.first is false
+on them, src/view/art.ts), the soon pages first. Each page also gets atlas-<n>-half.webp, the same page at half size,
 for a phone short of memory (same json: the game reads it at resolution 0.5).
 Shelf packing, tallest first, PAD transparent pixels around each frame so linear filtering and
 mipmaps at the overview zoom do not bleed a neighbour in. Every frame goes in trimmed to its
@@ -40,9 +41,13 @@ MAX_H = 4096
 # even, and every slot rounded to even, so each frame starts on an even pixel and its edges fall on
 # whole pixels of the half-size page too
 PAD = 4
-# The troops whose frames wait for a page of their own (by the name before the first "_"): the
-# colossus, the drake and the ogre are half the atlas's pixels between them, and only a match that
-# fields one draws them. The first pages come in before the menu; these behind it.
+# The troops whose frames wait for pages of their own (by the name before the first "_"). The menu
+# draws a demo match's board - buildings, props, the castle guards - and the troops were 85% of the
+# pixels on the page it waited for: 1.5 MB before the menu, of which it drew a sixth. So the five
+# small troops (SOON) and the three big ones (LATE: the colossus, the drake and the ogre, half the
+# atlas's pixels) come in behind the menu, the small ones first; a match waits for all (boot.ts
+# artGate), a demo troop that walks out earlier shows nothing until its page is in.
+SOON = ("adept", "bowman", "militia", "shield", "slinger")
 LATE = ("colossus", "drake", "ogre")
 
 
@@ -67,7 +72,7 @@ def shelves(items: list, max_h: int) -> list[list[tuple]]:
     return [p for p in pages if p]
 
 
-def pack(quality: int, max_h: int, late: tuple[str, ...] = LATE) -> None:
+def pack(quality: int, max_h: int, soon: tuple[str, ...] = SOON, late: tuple[str, ...] = LATE) -> None:
     items = []
     for g in GROUPS:
         for p in sorted((ROOT / "art" / g / "out").glob("*.png")):
@@ -75,9 +80,9 @@ def pack(quality: int, max_h: int, late: tuple[str, ...] = LATE) -> None:
             box = im.getchannel("A").getbbox() or (0, 0, im.width, im.height)
             items.append((p.stem, im.crop(box), box, im.size))
     items.sort(key=lambda t: (-t[1].height, t[0]))
-    is_late = lambda t: t[0].split("_")[0] in late
-    first = shelves([t for t in items if not is_late(t)], max_h)
-    pages = first + shelves([t for t in items if is_late(t)], max_h)
+    tier = lambda t: 2 if t[0].split("_")[0] in late else 1 if t[0].split("_")[0] in soon else 0
+    first = shelves([t for t in items if tier(t) == 0], max_h)
+    pages = first + shelves([t for t in items if tier(t) == 1], max_h) + shelves([t for t in items if tier(t) == 2], max_h)
     out = ROOT / "src" / "assets"
     out.mkdir(exist_ok=True)
     # last pack's pages (and the single sheet from before D153) go: a stale page left behind would
@@ -126,6 +131,8 @@ if __name__ == "__main__":
     # atlas weighed before them. Alpha stays lossless (alpha_quality 100).
     ap.add_argument("--quality", type=int, default=90)
     ap.add_argument("--max-h", type=int, default=MAX_H)
-    ap.add_argument("--late", default=",".join(LATE), help="troops packed after the first pages ('' for none)")
+    ap.add_argument("--soon", default=",".join(SOON), help="troops on the pages loaded right after the menu ('' for none)")
+    ap.add_argument("--late", default=",".join(LATE), help="troops on the pages loaded after those ('' for none)")
     a = ap.parse_args()
-    pack(a.quality, a.max_h, tuple(n for n in a.late.split(",") if n))
+    names = lambda v: tuple(n for n in v.split(",") if n)
+    pack(a.quality, a.max_h, names(a.soon), names(a.late))

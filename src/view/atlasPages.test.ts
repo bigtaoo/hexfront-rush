@@ -31,7 +31,7 @@ describe('the atlas pages', () => {
     for (const [name, f] of Object.entries(FRAMES)) expect(PAGES[f.page]!.data.frames[name]).toBeDefined();
   });
 
-  it('start with the pages the menu waits for, the big troops behind them, each with a half-size picture', () => {
+  it('start with the pages the menu waits for, the troops behind them (small before big), each with a half-size picture', () => {
     expect(PAGES[0]!.first).toBe(true);
     const firstCount = PAGES.filter((p) => p.first).length;
     PAGES.forEach((p, n) => {
@@ -39,8 +39,13 @@ describe('the atlas pages', () => {
       expect(p.half).toBeTruthy();
       expect(p.data.meta.size.h % 4).toBe(0);
     });
+    const SMALL = /^(adept|bowman|militia|shield|slinger)_/;
+    const BIG = /^(colossus|drake|ogre)_/;
+    const lastSmall = Math.max(...Object.entries(FRAMES).filter(([n]) => SMALL.test(n)).map(([, f]) => f.page));
     for (const [name, f] of Object.entries(FRAMES)) {
-      expect(PAGES[f.page]!.first, name).toBe(!/^(colossus|drake|ogre)_/.test(name));
+      // the menu draws the board (buildings, props, the castle guards), never a troop
+      expect(PAGES[f.page]!.first, name).toBe(!SMALL.test(name) && !BIG.test(name));
+      if (BIG.test(name)) expect(f.page, name).toBeGreaterThan(lastSmall);
       // on whole pixels of the half-size page too
       expect(f.frame.x % 2, name).toBe(0);
       expect(f.frame.y % 2, name).toBe(0);

@@ -25,8 +25,8 @@ export const TILE_FOOT = 0.42 * SQUASH;
 
 let frames: Record<string, Texture> | null = null;
 
-// Loading. The first pages (atlasPages.ts `first`) come in before the menu; the late ones, the big
-// troops, behind it - but their frames are in `frames` from the start, on a stand-in source, so
+// Loading. The first pages (atlasPages.ts `first`: buildings, props, the castle guards) come in
+// before the menu; the late ones, the troops (the small ones' pages first), behind it - but their frames are in `frames` from the start, on a stand-in source, so
 // every unit* check below answers the same before and after, and a sprite made early simply shows
 // nothing until its page is in, then the picture (the frames are `dynamic`: a sprite follows its
 // texture's change of source). A match never starts before every page is in (boot.ts whenArt).
@@ -146,10 +146,13 @@ export async function loadArt(progress?: (f: number) => void): Promise<void> {
 
 /** Whether every page is in. */
 export const artReady = (): boolean => loads.every((l) => l.ready);
+/** Whether page `n` is in (or given up). */
+export const pageReady = (n: number): boolean => loads[n]?.ready ?? false;
 
-/** Every page, the late ones loaded now if they were not on their way; `progress` gets 0..1 of
- *  the late pages' bytes. A late page that fails twice is given up (its troops draw as nothing)
- *  rather than hold every match back for good. */
+/** Every page, the late ones loaded now if they were not on their way, one after another in page
+ *  order (the small troops' page has the line to itself and is in first, not halfway with the big
+ *  ones'); `progress` gets 0..1 of the late pages' bytes. A late page that fails twice is given up
+ *  (its troops draw as nothing) rather than hold every match back for good. */
 export async function whenArt(progress?: (f: number) => void): Promise<void> {
   const tell = progress && (() => progress(fraction(LATE)));
   if (tell) {
@@ -157,14 +160,12 @@ export async function whenArt(progress?: (f: number) => void): Promise<void> {
     tell();
   }
   try {
-    await Promise.all(
-      LATE.map((n) =>
-        startPage(n).catch((err: unknown) => {
-          console.error('[hexfront] atlas page', n, err);
-          loads[n]!.ready = true;
-        }),
-      ),
-    );
+    for (const n of LATE) {
+      await startPage(n).catch((err: unknown) => {
+        console.error('[hexfront] atlas page', n, err);
+        loads[n]!.ready = true;
+      });
+    }
   } finally {
     if (tell) progressListeners.delete(tell);
   }

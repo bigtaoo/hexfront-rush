@@ -22,6 +22,13 @@ describe('rival portrait', () => {
     }
   });
 
+  it('can draw the disc alone, with no page to fetch (the card waits for a page still on its way)', () => {
+    for (let s = 0; s < 5; s++) {
+      expect(portrait(s, false)).not.toContain('<image');
+      expect(portrait(s, false)).toContain('<circle');
+    }
+  });
+
   it("gives the figure a box of its frame's shape, so no neighbouring frame shows beside it", () => {
     for (let s = 0; s < 5; s++) {
       const m = /<svg x="[^"]+" y="[^"]+" width="([^"]+)" height="([^"]+)" viewBox="\S+ \S+ (\d+) (\d+)"/.exec(portrait(s));

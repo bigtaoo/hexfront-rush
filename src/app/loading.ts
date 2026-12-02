@@ -3,7 +3,7 @@
 // bytes (most of the wait), the menu on screen. The same numbers go to the platform while it is
 // still loading (Playgama's setGameLoadingProgress, platform/types.ts loadingProgress).
 //
-// The same screen covers the short wait before a match whose big troops' page is not in yet
+// The same screen covers the short wait before a match whose troops' pages are not in yet
 // (boot.ts, art.ts whenArt): then the bar is that page's bytes, and the platform hears nothing (the
 // game told it long ago it was ready).
 

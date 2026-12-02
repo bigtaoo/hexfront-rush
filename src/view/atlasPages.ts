@@ -1,8 +1,8 @@
 // The atlas pages (D153): tools/art/pack.py packs the drawn art into src/assets/atlas-<n>.webp +
 // atlas-<n>.json, as many pages as it takes to keep each inside 4096 px a side. Every page is picked
 // up here by its name, so a new page needs no code; frame names are unique across the pages.
-// A page marked `first` is one the menu waits for; the rest (the big troops) come in behind it
-// (art.ts). Each page has a half-size picture too, atlas-<n>-half.webp, read against the same json
+// A page marked `first` is one the menu waits for (buildings, props, the castle guards); the rest
+// (the troops, the five small ones' pages before the three big ones') come in behind it (art.ts). Each page has a half-size picture too, atlas-<n>-half.webp, read against the same json
 // at resolution 0.5 on a phone short of memory.
 
 import type { SpritesheetData } from 'pixi.js';
