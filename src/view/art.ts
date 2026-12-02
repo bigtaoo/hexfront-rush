@@ -1,15 +1,14 @@
-// The drawn art (art/STYLE.md): one atlas, src/assets/atlas.webp + atlas.json, packed by
-// tools/art/pack.py from the processed sprites. Units and buildings come in a blue and a red
+// The drawn art (art/STYLE.md): the atlas pages, src/assets/atlas-<n>.webp + .json (atlasPages.ts),
+// packed by tools/art/pack.py from the processed sprites. Units and buildings come in a blue and a red
 // picture (`<name>_blue`, `<name>_red`); props have one. A texture pixel is 1 / PPU view units
 // (one hex radius = 1), so a sprite's size is its frame's size: nothing here lists heights.
 //
 // Every picture stands on its foot: anchor (0.5, 1), the bottom of the frame on the ground point
 // the caller places it at. Units are drawn facing right; a negative x scale turns them.
 
-import { Assets, Rectangle, Sprite, Spritesheet, Texture, type SpritesheetData } from 'pixi.js';
-import atlasJson from '../assets/atlas.json';
-import atlasUrl from '../assets/atlas.webp?url';
+import { Assets, Rectangle, Sprite, Spritesheet, Texture } from 'pixi.js';
 import type { Obstacle } from '../sim/map';
+import { PAGES } from './atlasPages';
 import { TEAM_BLUE, type BuildingType, type UnitKey } from '../sim/rules';
 import { CAST, CAST_PROP, ONLY3 } from './lookB';
 import { SQUASH } from './viewConst';
@@ -26,16 +25,20 @@ export const TILE_FOOT = 0.42 * SQUASH;
 
 let frames: Record<string, Texture> | null = null;
 
-/** Loads the atlas once (boot awaits it before the first frame). */
+/** Loads every atlas page once, side by side (boot awaits it before the first frame). */
 export async function loadArt(): Promise<void> {
   if (frames) return;
-  const tex = await Assets.load<Texture>({ src: atlasUrl, data: { autoGenerateMipmaps: true } });
-  // the nearest mip level, not a blend of two: drawn a little under its size (a 2x desktop shows a
-  // 114 px hex at about 80 device px), trilinear filtering mixed in half of the half-size level and
-  // the sprites went soft; the nearest level keeps them on the full-size one until under 0.7x
-  tex.source.style.mipmapFilter = 'nearest';
-  const sheet = new Spritesheet(tex, atlasJson as unknown as SpritesheetData);
-  frames = await sheet.parse();
+  const parsed = await Promise.all(
+    PAGES.map(async (p) => {
+      const tex = await Assets.load<Texture>({ src: p.url, data: { autoGenerateMipmaps: true } });
+      // the nearest mip level, not a blend of two: drawn a little under its size (a 2x desktop shows a
+      // 114 px hex at about 80 device px), trilinear filtering mixed in half of the half-size level and
+      // the sprites went soft; the nearest level keeps them on the full-size one until under 0.7x
+      tex.source.style.mipmapFilter = 'nearest';
+      return new Spritesheet(tex, p.data).parse();
+    }),
+  );
+  frames = Object.assign({}, ...parsed) as Record<string, Texture>;
 }
 
 /** A frame by name; an empty texture if the atlas lacks it (or is not loaded, as in tests). */

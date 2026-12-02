@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { installCanvas } from '../test/canvasFakes';
-import atlasJson from '../assets/atlas.json';
+import { FRAMES } from './atlasPages';
 import { PPU, TILE_FOOT } from './art';
 import { BADGE_R, badgeSpot, bldScale, BLD_BOX } from './buildingView';
 import { CARD_BOX } from './offers';
@@ -42,7 +42,7 @@ function box(f: { frame: { w: number; h: number }; sourceSize?: { w: number; h: 
   return { w: s.w / PPU, h: s.h / PPU };
 }
 /** The buildings in the atlas, by their drawn size in view units (tools/art3d packs them at PPU). */
-const CAST = Object.entries(atlasJson.frames)
+const CAST = Object.entries(FRAMES)
   .filter(([n]) => /^(base|barracks[1-4]|mine|tower)_(blue|red)$/.test(n))
   .map(([n, f]) => {
     const { w, h } = box(f);
@@ -68,7 +68,7 @@ describe("a building's badge", () => {
   /** How far the badge, with its ring, stays from a moving part: the nearest point of each frame's
    *  opaque box, in view units, against the badge's centre, less the badge's outer radius. */
   function clearance(type: string, still: string, parts: string[]) {
-    const frames = atlasJson.frames as Record<string, AtlasFrame>;
+    const frames = FRAMES as Record<string, AtlasFrame>;
     const at = badgeSpot(type);
     const { w, h } = box(frames[still]!);
     const k = bldScale(type, w, h);

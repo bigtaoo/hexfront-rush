@@ -5,12 +5,12 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { Texture, TextureSource } from 'pixi.js';
-import atlasJson from '../assets/atlas.json';
+import { FRAMES } from './atlasPages';
 import { installCanvas } from '../test/canvasFakes';
 import { FLAG, FlagPicture, FLAGS, flagDy, flagsOf, heldCrouch, HOP, kick, payHop, PUSH_S, RELAX_S, shotHop, trainHop } from './bldIdle';
 
 installCanvas();
-const frames = atlasJson.frames as Record<string, { frame: { w: number; h: number } }>;
+const frames = FRAMES as Record<string, { frame: { w: number; h: number } }>;
 const BASE = FLAGS.base!;
 const fl = BASE[0]!;
 const mid = (fl.top + fl.bot) / 2;

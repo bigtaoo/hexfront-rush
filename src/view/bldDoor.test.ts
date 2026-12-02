@@ -3,7 +3,7 @@
 // paused game holds it; and every barracks picture has its door frames in the atlas.
 
 import { describe, expect, it } from 'vitest';
-import atlasJson from '../assets/atlas.json';
+import { FRAMES } from './atlasPages';
 import { Engine } from '../sim/engine';
 import { TICK_RATE } from '../sim/fixed';
 import { TEAM_BLUE, UNITS } from '../sim/rules';
@@ -15,7 +15,7 @@ import { BuildingView } from './buildingView';
 import type { Frame } from './frame';
 
 installCanvas();
-const frames = atlasJson.frames as Record<string, { frame: { w: number; h: number }; sourceSize: { w: number; h: number } }>;
+const frames = FRAMES as Record<string, { frame: { w: number; h: number }; sourceSize: { w: number; h: number } }>;
 
 describe("a barracks' door", () => {
   it('is shut at rest, and opens only over the last moments before a troop', () => {

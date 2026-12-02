@@ -3,7 +3,7 @@
 // both sides' mine pictures have its frames in the atlas.
 
 import { describe, expect, it } from 'vitest';
-import atlasJson from '../assets/atlas.json';
+import { FRAMES } from './atlasPages';
 import { Engine } from '../sim/engine';
 import { TICK_RATE } from '../sim/fixed';
 import { BUILD, TEAM_BLUE } from '../sim/rules';
@@ -14,7 +14,7 @@ import { BuildingView } from './buildingView';
 import type { Frame } from './frame';
 
 installCanvas();
-const frames = atlasJson.frames as Record<string, { frame: { w: number; h: number }; sourceSize: { w: number; h: number } }>;
+const frames = FRAMES as Record<string, { frame: { w: number; h: number }; sourceSize: { w: number; h: number } }>;
 
 describe("a mine's cart", () => {
   it('stands level at rest, and tips only over the last moments before a payout', () => {

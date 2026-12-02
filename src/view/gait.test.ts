@@ -6,11 +6,11 @@
 // And the table's spacing is the point of it: a frame gone in 40 ms is not read at all.
 
 import { describe, expect, it } from 'vitest';
-import atlasJson from '../assets/atlas.json';
+import { FRAMES } from './atlasPages';
 import { UNIT_KEYS } from '../sim/rules';
 import { STRIKE_FRAMES, STRIKE_S, STRIKE_T } from './gait';
 
-const NAMES = new Set(Object.keys(atlasJson.frames));
+const NAMES = new Set(Object.keys(FRAMES));
 /** Every piece that fights on the board, the castle guard too, on both sides. */
 const PIECES = [...UNIT_KEYS, 'guard'].flatMap((k) => [`${k}_blue`, `${k}_red`]);
 /** `<piece>_<side>_a<i>`, the strike frames the atlas carries. */

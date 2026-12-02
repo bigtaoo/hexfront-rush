@@ -30,7 +30,7 @@ one set of lights and one outline, which is what makes the set read as one hand.
    Env overrides: `HF_TEAMS`, `HF_YAW="name=deg"`, `HF_WALK=scissor`, `HF_ELEV`.
 4. `python tools/art3d/sprite.py <renderdir> art` trims each frame, scales it to the same opaque
    area as the sprite it replaces, and lays the dark ink outline on: writes `art/<group>/out/*.png`.
-5. `python tools/art/pack.py` -> `src/assets/atlas.webp` + `atlas.json`.
+5. `python tools/art/pack.py` -> `src/assets/atlas-<n>.webp` + `atlas-<n>.json`: as many pages as it takes to keep each inside 4096 px a side (D153); the game picks up every page by its name.
 
 Before a full render, look at the model from every side at once: `blender -b -P
 tools/art3d/views.py -- <sheet.png> <name>[@<kind><frame>] [--focus armR.gear --solo]` renders

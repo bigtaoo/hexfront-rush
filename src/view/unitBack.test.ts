@@ -4,10 +4,10 @@
 // walk `_u0.._u5`), and unitView picks between the two off the piece's movement in depth.
 
 import { describe, expect, it } from 'vitest';
-import atlasJson from '../assets/atlas.json';
+import { FRAMES } from './atlasPages';
 import { awayNext, BACK_FRAMES, screenVy, WALK_FRAMES } from './gait';
 
-const NAMES = Object.keys(atlasJson.frames);
+const NAMES = Object.keys(FRAMES);
 /** Every troop picture the atlas carries a walk cycle for, `<troop>_<side>`. */
 const WALKERS = NAMES.filter((n) => n.endsWith('_w0')).map((n) => n.slice(0, -3));
 /** The two pieces that deliberately carry NO back set. Seven frames per troop per team is 126
