@@ -2,17 +2,20 @@
 // match can take it away.
 
 import { beforeEach, describe, expect, it } from 'vitest';
-import { HeadStart, HEAD_START_GOLD, keyOf } from './headStart';
-import type { MatchKind } from './campaignUi';
+import { castleSecs, HeadStart, HEAD_START_GOLD, headStartSecs, keyOf } from './headStart';
+import { matchConfig, type MatchKind } from './campaignUi';
+import { freshSave } from './save';
 import { sideSetup, type ConfigInput } from '../sim/setup';
 import { installDom, type FakeEl } from '../test/domFakes';
 
 const stage = (id: number, hard?: boolean): MatchKind => (hard ? { kind: 'stage', id, hard } : { kind: 'stage', id });
 const daily = (day: number): MatchKind => ({ kind: 'daily', day });
 
-let boost: FakeEl;
+let boost: FakeEl, retry: FakeEl;
 beforeEach(() => {
-  boost = installDom('boostBtn').get('boostBtn')!;
+  const dom = installDom('boostBtn', 'retryBoost');
+  boost = dom.get('boostBtn')!;
+  retry = dom.get('retryBoost')!;
 });
 
 describe('which match a bonus belongs to', () => {
@@ -100,5 +103,49 @@ describe('the brief offer', () => {
     hs.busy = true;
     hs.show(stage(4), true);
     expect(boost.disabled).toBe(true);
+  });
+
+  it('says what the gold is worth in seconds of castle income', () => {
+    const hs = new HeadStart();
+    hs.show(stage(4), true, 18);
+    expect(boost.text('span')).toContain('60');
+    expect(boost.text('span')).toContain('18');
+  });
+});
+
+describe("the loss screen's retry offer", () => {
+  it('is shown only when offered, and hidden once the gold for this match is waiting', () => {
+    const hs = new HeadStart();
+    expect(hs.showRetry(stage(4), false)).toBe(false);
+    expect(retry.hidden).toBe(true);
+    expect(hs.showRetry(stage(4), true, 18)).toBe(true);
+    expect(retry.hidden).toBe(false);
+    expect(retry.text('span')).toContain('18');
+    hs.earned(stage(4));
+    expect(hs.showRetry(stage(4), true)).toBe(false);
+    expect(retry.hidden).toBe(true);
+    // gold waiting for another stage does not hide this one's offer
+    expect(hs.showRetry(stage(5), true)).toBe(true);
+  });
+
+  it('is dead while the ad is in flight', () => {
+    const hs = new HeadStart();
+    hs.busy = true;
+    hs.showRetry(stage(4), true);
+    expect(retry.disabled).toBe(true);
+  });
+});
+
+describe('the gold in seconds of castle income', () => {
+  it('is 18 s at the standard income and shorter where the income is higher', () => {
+    expect(castleSecs()).toBe(18);
+    expect(castleSecs(100)).toBe(18);
+    expect(castleSecs(150)).toBe(12);
+  });
+
+  it("reads the player's income off the match's own map", () => {
+    const save = freshSave();
+    expect(headStartSecs(stage(4), save)).toBe(castleSecs(sideSetup(matchConfig(stage(4), save, 0).blue).income));
+    expect(headStartSecs({ kind: 'quick' }, save)).toBe(18);
   });
 });

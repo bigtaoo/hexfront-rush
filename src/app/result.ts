@@ -12,6 +12,7 @@ import { allStars, bestOf, fmtTime, recordGoals, showStars } from './campaignUi'
 import { $, countUp, replay, updateRecord } from './dom';
 import type { Game } from './game';
 import { T } from './i18n';
+import { lossReason } from './lossReason';
 import type { SideStats } from './matchStats';
 import { wonMatch } from './outcome';
 
@@ -57,6 +58,10 @@ export function showResult(g: Game, res: MatchResult | null): void {
     if (save.dailyWins > daily) g.platform.submitScore('daily', save.dailyWins);
   }
   showStars(m, got, won && solo, lost && solo, save, st.taken(me));
+  // a loss says what lost it, from this match's numbers; the general tip stays where none stands out
+  const why = lost && solo ? lossReason(st.side(g.eng, me), st.side(g.eng, foe)) : null;
+  if (why) $('resTip').textContent = T(why.key, why.vars);
+  g.ads.showRetry(lost && solo, true);
   $('againBtn').textContent = T(got && !won ? 'retry' : 'playAgain');
   const title = $('resultTitle');
   title.textContent = !res ? T('replayOver') : won ? T('victory') : lost ? T('defeat') : T('draw');

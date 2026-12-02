@@ -104,25 +104,19 @@ export class PlaygamaPlatform extends WebPlatform implements Platform {
     this.bridge.send('gameplay_stopped');
   }
 
-  /** Paced on our side too (AdPacing): the clock starts over only once an ad was on screen. */
-  override async midgame(onStart: () => void): Promise<void> {
-    if (!this.pacing.due()) return;
-    await this.bridge.interstitial(() => {
-      this.pacing.shown();
-      onStart();
-    });
+  /** Asked for at every break the game picked; Bridge alone keeps the interval (its config's
+   *  minimumDelayBetweenInterstitial) and fails a call that comes too early. */
+  override midgame(onStart: () => void): Promise<boolean> {
+    return this.bridge.interstitial(onStart);
   }
 
   override rewardedReady(): boolean {
     return this.bridge.rewardedSupported() && !this.bridge.hasAdblock();
   }
 
-  /** The player's own ask: no pacing, and the interstitial clock starts over after it. */
+  /** The player's own ask. */
   override rewarded(onStart: () => void): Promise<boolean> {
-    return this.bridge.rewarded(() => {
-      this.pacing.shown();
-      onStart();
-    });
+    return this.bridge.rewarded(onStart);
   }
 
   override leaderboardReady(): boolean {

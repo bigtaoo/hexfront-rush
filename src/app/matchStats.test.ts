@@ -75,11 +75,26 @@ describe('match stats', () => {
     tick(st, eng, TEAM_BLUE, [{ type: 'mapEvent', team: TEAM_BLUE, kind: 'chest' }, { type: 'barracks', team: TEAM_BLUE, rarity: 3 }], [5, 0]);
     eng.team[TEAM_BLUE]!.built.mine = 3;
     eng.team[TEAM_BLUE]!.built.barracks = 2;
-    expect(st.side(eng, TEAM_BLUE)).toEqual({ mines: 3, barracks: 2, events: 1, peak: 5 });
+    expect(st.side(eng, TEAM_BLUE)).toEqual({ mines: 3, barracks: 2, events: 1, peak: 5, big: 1 });
 
     const next = engine();
     st.reset(next);
     expect(st.legend).toBe(false);
-    expect(st.side(next, TEAM_BLUE)).toEqual({ mines: 0, barracks: 0, events: 0, peak: 0 });
+    expect(st.side(next, TEAM_BLUE)).toEqual({ mines: 0, barracks: 0, events: 0, peak: 0, big: 0 });
+  });
+
+  it('counts the epic and legendary barracks each side had: from the start, built and won', () => {
+    const eng = new Engine({ seed: 7, aiBlue: false, aiRed: false, red: { barracks: 2 } }); // the rival starts with an epic one
+    const st = new MatchStats();
+    st.reset(eng);
+    expect(st.side(eng, TEAM_RED).big).toBe(1);
+    tick(st, eng, TEAM_BLUE, [
+      { type: 'barracks', team: TEAM_BLUE, rarity: 1 }, // rare: not big
+      { type: 'barracks', team: TEAM_BLUE, rarity: 3 },
+      { type: 'mysteryWin', team: TEAM_RED, kind: 'barracks', rarity: 2 },
+      { type: 'mysteryWin', team: TEAM_RED, rarity: 3 }, // a squad, not a barracks
+    ]);
+    expect(st.side(eng, TEAM_BLUE).big).toBe(1);
+    expect(st.side(eng, TEAM_RED).big).toBe(2);
   });
 });

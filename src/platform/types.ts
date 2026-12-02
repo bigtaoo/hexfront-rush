@@ -1,7 +1,8 @@
 // What the game needs from the page it runs in: plain web (web.ts) or Playgama's portal
 // (playgama/PlaygamaPlatform.ts). After Potion Siege's platform/types.ts, cut to what a
 // one-screen match game uses: storage, the language, the lifecycle messages, the gameplay
-// brackets, one paced interstitial between matches, an opt-in rewarded ad, two leaderboards, and the host's pause and sound switches.
+// brackets, an interstitial at the natural breaks the game picks (how often is the host's call),
+// an opt-in rewarded ad, two leaderboards, and the host's pause and sound switches.
 
 /** A key/value store that behaves like localStorage. */
 export interface KeyValueStore {
@@ -47,11 +48,12 @@ export interface Platform {
   /** Gameplay brackets; repeats are dropped, so only real changes reach the host. */
   gameplayStart(): void;
   gameplayStop(): void;
-  /** `ms` of a match went by (interstitial pacing). */
-  played(ms: number): void;
-  /** One interstitial at a natural break, if one is due: `onStart` runs when it is on screen
-   *  (pause and mute there); resolves when it is over or skipped. */
-  midgame(onStart: () => void): Promise<void>;
+  /** One interstitial at a natural break the game picked: `onStart` runs when it is on screen
+   *  (pause and mute there). How often one is shown is the host's call alone (Playgama's Bridge
+   *  keeps minimumDelayBetweenInterstitial; Required steps 7 forbids a cooldown of our own): a
+   *  call that comes too early is skipped. Resolves true once one was on screen and is over,
+   *  false when none was shown. */
+  midgame(onStart: () => void): Promise<boolean>;
   /** Whether a rewarded ad can be offered (the player asks for it; the game shows its button only then). */
   rewardedReady(): boolean;
   /** One rewarded ad the player asked for: `onStart` runs when it is on screen (pause and mute
