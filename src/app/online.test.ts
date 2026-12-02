@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest';
-import { loadRoom } from './online';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { NetClient, NetMsg } from '../net/netClient';
+import type { Engine } from '../sim/engine';
+import { InputCollector } from '../sim/input';
+import type { Game } from './game';
+import { loadRoom, Online, onBridge, ROOM_KEY } from './online';
 
 describe('loadRoom', () => {
   it('reads a saved room', () => {
@@ -11,5 +15,204 @@ describe('loadRoom', () => {
     expect(loadRoom('{')).toBeNull();
     expect(loadRoom(JSON.stringify({ code: 'AB12', seat: 1 }))).toBeNull();
     expect(loadRoom(JSON.stringify({ code: '', seat: 1, token: 't' }))).toBeNull();
+  });
+});
+
+/** A link that keeps what it sent, and can be cut. */
+function fakeLink() {
+  const sent: NetMsg[] = [];
+  const link = {
+    up: true,
+    closed: false,
+    state: 'open',
+    send: (m: NetMsg) => (link.up ? (sent.push(m), true) : false),
+    close: () => void (link.closed = true),
+    connect: () => {},
+  };
+  return { link, sent, client: link as unknown as NetClient };
+}
+
+/** The little of a Game these tests reach: what Online reads before it would start a match. */
+function fakeGame(o: { platform?: string; mode?: string; state?: string } = {}) {
+  return {
+    platform: { name: o.platform ?? 'web' },
+    mode: o.mode ?? 'demo',
+    state: o.state ?? 'menu',
+    collector: new InputCollector(1),
+    setupEngine: vi.fn(),
+    toMenu: vi.fn(),
+  };
+}
+
+/** A sessionStorage that is just a map. */
+function fakeStorage(init: Record<string, string> = {}) {
+  const m = new Map(Object.entries(init));
+  const touched: string[] = [];
+  const store = {
+    getItem: (k: string) => (touched.push('get'), m.get(k) ?? null),
+    setItem: (k: string, v: string) => (touched.push('set'), void m.set(k, v)),
+    removeItem: (k: string) => (touched.push('remove'), void m.delete(k)),
+  };
+  return { store, m, touched };
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('sending taps', () => {
+  it('holds a tap the link was down for, and sends it first once it is back', () => {
+    // before, the tap was drained and then the send failed: the build was lost without a word
+    const g = fakeGame();
+    const on = new Online(g as unknown as Game, 'ws://relay');
+    const { link, sent, client } = fakeLink();
+    on.client = client;
+    link.up = false;
+    g.collector.flipTile(5);
+    on.sendInput();
+    g.collector.flipTile(9);
+    on.sendInput();
+    expect(sent).toEqual([]);
+    link.up = true;
+    on.sendInput();
+    on.sendInput();
+    on.sendInput();
+    expect(sent).toEqual([
+      { t: 'cmd', c: [5, 0, 0, 0] },
+      { t: 'cmd', c: [9, 0, 0, 0] },
+    ]);
+  });
+
+  it('lets a forfeit go ahead of a held tap', () => {
+    const g = fakeGame();
+    const on = new Online(g as unknown as Game, 'ws://relay');
+    const { link, sent, client } = fakeLink();
+    on.client = client;
+    link.up = false;
+    g.collector.flipTile(5);
+    on.sendInput();
+    g.collector.forfeit();
+    link.up = true;
+    on.sendInput();
+    expect(sent).toEqual([{ t: 'cmd', c: [-1, 0, 0, 1] }]);
+  });
+});
+
+describe('sending hashes', () => {
+  it('sends only the newest checkpoint of a frame, so a catch-up is one message, not hundreds', () => {
+    // before, a reload five minutes in replayed 300 checkpoints in one frame and sent a hash for
+    // each: past what the relay takes from one socket in a second
+    const g = fakeGame();
+    const on = new Online(g as unknown as Game, 'ws://relay');
+    const { sent, client } = fakeLink();
+    on.client = client;
+    for (let k = 1; k <= 300; k++) on.sendHash({ tick: k * 30, hash: () => k } as unknown as Engine);
+    expect(sent).toEqual([]);
+    on.sendInput(); // the next frame
+    on.sendInput();
+    expect(sent).toEqual([{ t: 'hash', tick: 9000, h: 300 }]);
+  });
+
+  it('does not even hash a checkpoint that a later one of the same catch-up will replace', () => {
+    const on = new Online(fakeGame() as unknown as Game, 'ws://relay');
+    const { sent, client } = fakeLink();
+    on.client = client;
+    const clock = 9000; // where the relay's frames have got to
+    (on as unknown as { net: { backlog: (t: number) => number } }).net = { backlog: (t) => clock - t };
+    let hashed = 0;
+    for (let k = 1; k < 300; k++) on.sendHash({ tick: k * 30, hash: () => (hashed++, k) } as unknown as Engine);
+    expect(hashed).toBe(5); // the last 150 ticks before the clock: 8850 .. 8970
+    on.sendInput();
+    expect(sent).toEqual([{ t: 'hash', tick: 8970, h: 299 }]);
+  });
+
+  it('forgets a held hash when the link is dropped', () => {
+    const on = new Online(fakeGame() as unknown as Game, 'ws://relay');
+    on.client = fakeLink().client;
+    on.sendHash({ tick: 30, hash: () => 1 } as unknown as Engine);
+    on.stop();
+    const { sent, client } = fakeLink();
+    on.client = client;
+    on.sendInput();
+    expect(sent).toEqual([]);
+  });
+});
+
+describe('resuming at boot', () => {
+  const room = JSON.stringify({ code: 'AB12', seat: 2, token: 't' });
+  const resync: NetMsg = { t: 'conn_resync', code: 'AB12', seat: 2, seed: 7, startFrame: 0, curFrame: 40, log: [] };
+
+  it('gives the seat up when the player has started something else by the time it answers', () => {
+    // before, the answer took over the solo match: its recording, upload and telemetry never ended
+    const { store, m } = fakeStorage({ [ROOM_KEY]: room });
+    vi.stubGlobal('sessionStorage', store);
+    const g = fakeGame();
+    const on = new Online(g as unknown as Game, 'ws://relay');
+    const { link, sent, client } = fakeLink();
+    on.client = client;
+    on.resume();
+    expect(on.phase).toBe('match');
+    Object.assign(g, { mode: 'solo', state: 'match' }); // the player went on to a solo match
+    (on as unknown as { onMessage: (m: NetMsg) => void }).onMessage(resync);
+    expect(g.setupEngine).not.toHaveBeenCalled();
+    expect(sent).toEqual([{ t: 'leave' }]);
+    expect(link.closed).toBe(true);
+    expect(on.phase).toBe('off');
+    expect(m.has(ROOM_KEY)).toBe(false);
+    // and a room_closed still on its way does not send the solo match to the menu
+    (on as unknown as { onMessage: (m: NetMsg) => void }).onMessage({ t: 'room_closed', why: 'left' });
+    expect(g.toMenu).not.toHaveBeenCalled();
+  });
+
+  it('gives the seat up when the player opens the lobby before it answers', () => {
+    // before, the answer came on the lobby's own link and took the player back into the old match
+    const { store, m } = fakeStorage({ [ROOM_KEY]: room });
+    vi.stubGlobal('sessionStorage', store);
+    const g = Object.assign(fakeGame(), { sound: { unlock: () => {}, play: () => {} }, show: vi.fn() });
+    const on = new Online(g as unknown as Game, 'ws://relay');
+    const { link, sent, client } = fakeLink();
+    on.client = client;
+    on.resume();
+    expect(on.phase).toBe('match');
+    // the lobby panel
+    vi.stubGlobal('document', { querySelector: () => null, getElementById: () => ({ classList: { toggle: () => {}, add: () => {} }, textContent: '' }) });
+    on.open();
+    expect(sent).toEqual([{ t: 'leave' }]);
+    expect(link.closed).toBe(true);
+    expect(on.client).toBeNull();
+    expect(on.phase).toBe('lobby');
+    expect(m.has(ROOM_KEY)).toBe(false);
+  });
+
+  it('keeps no room on Playgama, whose rules allow the Bridge storage only', () => {
+    const { store, touched } = fakeStorage({ [ROOM_KEY]: room });
+    vi.stubGlobal('sessionStorage', store);
+    const g = fakeGame({ platform: 'playgama' });
+    const on = new Online(g as unknown as Game, 'ws://relay');
+    on.client = fakeLink().client;
+    on.resume();
+    expect(on.phase).toBe('off'); // nothing read, so nothing to resume
+    (on as unknown as { remember: () => void }).remember();
+    on.stop();
+    expect(touched).toEqual([]);
+  });
+
+  it("keeps none either on the Bridge's mock or in the QA tool, where the platform says web", () => {
+    const { store, touched } = fakeStorage({ [ROOM_KEY]: room });
+    vi.stubGlobal('sessionStorage', store);
+    vi.stubGlobal('bridge', {});
+    const on = new Online(fakeGame() as unknown as Game, 'ws://relay');
+    on.client = fakeLink().client;
+    on.resume();
+    expect(on.phase).toBe('off');
+    (on as unknown as { remember: () => void }).remember();
+    expect(touched).toEqual([]);
+  });
+});
+
+describe('onBridge', () => {
+  it('sees the Bridge by its script when its global is not set up yet', () => {
+    const doc = (src: string | null) => ({ querySelector: (q: string) => (src && q.includes('bridge.playgama.com') && src.includes('bridge.playgama.com') ? ({} as Element) : null) });
+    expect(onBridge(doc('https://bridge.playgama.com/v1/stable/playgama-bridge.js'))).toBe(true);
+    expect(onBridge(doc(null))).toBe(false);
+    expect(onBridge(undefined)).toBe(false);
   });
 });

@@ -60,6 +60,25 @@ describe('POST /r', () => {
     expect(shelf.count).toBe(1);
   });
 
+  it('says what became of the upload: too big for the shelf, or not written', async () => {
+    // before, every upload that parsed was answered 204, kept or not
+    const tiny = new Collector(new ReplayShelf(join(dir, 'tiny'), 100, quiet), quiet);
+    expect(await request(tiny, 'POST', [body])).toBe(413);
+    expect(tiny.shelf.count).toBe(0);
+    const broken = new Collector(new ReplayShelf(join(dir, 'broken'), undefined, quiet), quiet);
+    broken.shelf.put = () => Promise.reject(new Error('disk full'));
+    expect(await request(broken, 'POST', [body])).toBe(500);
+  });
+
+  it("counts an upload against its sender's share of the shelf", async () => {
+    const own = new Collector(new ReplayShelf(join(dir, 'src'), undefined, quiet), quiet, { trustProxy: true });
+    const seen: string[] = [];
+    const put = own.shelf.put.bind(own.shelf);
+    own.shelf.put = (d, src) => (seen.push(String(src)), put(d, src));
+    expect(await request(own, 'POST', [body], { fwd: '1.2.3.4' })).toBe(204);
+    expect(seen).toEqual(['1.2.3.4']);
+  });
+
   it('limits each address, behind a proxy by X-Forwarded-For', async () => {
     const own = new Collector(new ReplayShelf(join(dir, 'limit'), undefined, quiet), quiet, { trustProxy: true });
     // preflights are free; each POST counts, kept or not

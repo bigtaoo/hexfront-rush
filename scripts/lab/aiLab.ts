@@ -2,7 +2,7 @@
 // and mysteries by these percents, against the balanced one, over 50 seeds both colours. For
 // tuning the AI's taste by trial (it borrows the last AI_STYLES slot). SEED0=n picks other seeds.
 
-import { AI_STYLES } from '../src/sim/ai';
+import { AI_STYLES } from '../../src/sim/ai';
 import { duel } from './ladder';
 
 const w = JSON.parse(process.argv[2] ?? '[100,100,100,100]') as number[];

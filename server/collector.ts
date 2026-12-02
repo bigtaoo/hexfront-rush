@@ -8,7 +8,9 @@
 // Before a byte of a body is read: a sender gets PER_ADDRESS uploads per 10 minutes, and at most
 // MAX_BODIES bodies are read at once (503 with Retry-After past that). A body over MAX_BODY gets
 // 413, one not done in BODY_MS gets 408. A sender's address is kept in memory for the rate
-// limit's window and never written down.
+// limit's window (and as the source its replays count against on the shelf, replayShelf.ts
+// SHARE) and never written down. The answer says what became of the upload: 204 kept, 413 too
+// big for the shelf, 500 not written.
 // Node runs this file as is (type stripping).
 
 import type http from 'node:http';
@@ -130,21 +132,30 @@ export class Collector {
       end(503, { 'retry-after': '5' });
       return true;
     }
-    if (!this.allow(addressOf(req, this.trustProxy), Date.now())) {
+    const addr = addressOf(req, this.trustProxy);
+    if (!this.allow(addr, Date.now())) {
       req.resume();
       end(429);
       return true;
     }
+    // the slot is held until the replay is on the shelf, not only while the body comes in: the
+    // zip runs off the main thread, and maxBodies is what bounds how many wait for it
     this.reading++;
     let open = true;
+    let slot = true;
+    const release = () => {
+      if (!slot) return;
+      slot = false;
+      this.reading--;
+    };
     const done = () => {
       if (!open) return;
       open = false;
-      this.reading--;
       clearTimeout(timer);
     };
     const timer = setTimeout(() => {
       done();
+      release();
       end(408);
       req.destroy();
     }, this.bodyMs);
@@ -155,13 +166,17 @@ export class Collector {
       size += b.length;
       if (size > MAX_BODY) {
         done();
+        release();
         end(413);
         req.destroy();
         return;
       }
       parts.push(b);
     });
-    req.on('error', done);
+    req.on('error', () => {
+      done();
+      release();
+    });
     req.on('end', () => {
       if (!open) return;
       done();
@@ -171,18 +186,29 @@ export class Collector {
       } catch {
         doc = null;
       }
-      if (!doc) return end(400);
-      try {
-        this.shelf.put(doc);
-      } catch (e) {
-        this.log('replays: could not keep', doc.id, e instanceof Error ? e.message : e);
-        return end(500);
+      if (!doc) {
+        release();
+        return end(400);
       }
-      end(204);
+      const id = doc.id;
+      this.shelf.put(doc, addr).then(
+        (kept) => {
+          release();
+          end(kept ? 204 : 413);
+        },
+        (e: unknown) => {
+          release();
+          this.log('replays: could not keep', id, e instanceof Error ? e.message : e);
+          end(500);
+        },
+      );
     });
     // a sender gone mid-body frees its place
     req.on('close', () => {
-      if (open && !req.complete) done();
+      if (open && !req.complete) {
+        done();
+        release();
+      }
     });
     return true;
   }

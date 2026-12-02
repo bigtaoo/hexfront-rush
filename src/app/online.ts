@@ -1,13 +1,18 @@
 // Online 1v1 through the lockstep relay (server/relay.ts): the lobby (create a room, join one
 // by its 4-letter code), the match (own taps go to the relay, confirmed frames come back as
 // NetInput batches), state checkpoints, the leave flag, and resuming after a reload or a
-// dropped link (the room, the seat and a token live in sessionStorage).
+// dropped link (the room, the seat and a token live in sessionStorage on the web; on Playgama,
+// whose rules allow the Bridge's storage only, nowhere, so a reload there does not resume).
+//
+// A tap that cannot be sent (the link is down) is held and sent first once it is back, rather
+// than lost. A resume at boot that comes back after the player has started something else (a
+// solo match, a replay) gives up its seat instead of taking over what they are playing.
 
 import { NetClient, relayUrl, type NetMsg } from '../net/netClient';
 import type { FrameBatch } from '../net/frameBroadcast';
 import { NetInput } from '../net/netInput';
 import type { Engine } from '../sim/engine';
-import type { PackedCmd } from '../sim/input';
+import type { Cmd, PackedCmd } from '../sim/input';
 import { ENGINE_VERSION, PHASE_END, TEAM_BLUE } from '../sim/rules';
 import type { SimEvent } from '../sim/types';
 import type { Status } from '../view/hud';
@@ -21,6 +26,9 @@ import { matchSecs, ONLINE_TAG } from './telemetry';
 export const ROOM_KEY = 'hexfront_room';
 /** Two taps on the leave flag inside this window forfeit. */
 const LEAVE_ARM_MS = 2500;
+/** game.ts JUMP_BACKLOG: past this many ticks behind, the loop plays up to the clock in one frame,
+ *  so a checkpoint that far back is sure to be overtaken by a later one before the frame ends. */
+const HASH_SKIP_BACKLOG = 150;
 
 export type OnlinePhase = 'off' | 'lobby' | 'waiting' | 'match' | 'over';
 
@@ -43,6 +51,11 @@ export function loadRoom(raw: string | null): SavedRoom | null {
   }
 }
 
+/** The page carries the Playgama Bridge (its script, or the global it sets up). */
+export function onBridge(doc: Pick<Document, 'querySelector'> | undefined = globalThis.document): boolean {
+  return 'bridge' in globalThis || !!doc?.querySelector('script[src*="bridge.playgama.com"]');
+}
+
 export class Online {
   client: NetClient | null = null;
   readonly url: string | null;
@@ -57,6 +70,12 @@ export class Online {
   desync = false;
   private leaveArm = 0;
   private lobbyMsg = '';
+  /** A command the link was down for, sent before anything newer. */
+  private held: Cmd | null = null;
+  /** Set from resume() at boot until the relay answers it. */
+  private resuming = false;
+  /** The newest checkpoint hash not sent yet. */
+  private outHash: { tick: number; h: number } | null = null;
 
   constructor(private readonly g: Game, url: string | null = relayUrl()) {
     this.url = url;
@@ -85,26 +104,41 @@ export class Online {
     this.client = null;
     this.phase = 'off';
     this.pending = null;
+    this.held = null;
+    this.outHash = null;
+    this.resuming = false;
     this.forget();
   }
 
+  /** Where the room is kept for a reload: sessionStorage on the web, none on Playgama (its rules
+   *  allow the Bridge's storage only). Null too when the browser refuses it (private mode). The
+   *  platform's name is not enough: it says 'web' on the Bridge's mock and in the QA tool, where
+   *  the rule is checked, so a page that carries the Bridge counts as Playgama whatever it says. */
+  private store(): Storage | null {
+    if (this.g.platform.name === 'playgama' || onBridge()) return null;
+    try {
+      return globalThis.sessionStorage ?? null;
+    } catch {
+      return null;
+    }
+  }
   private remember(): void {
     try {
-      sessionStorage.setItem(ROOM_KEY, JSON.stringify({ code: this.code, seat: this.seat, token: this.token }));
+      this.store()?.setItem(ROOM_KEY, JSON.stringify({ code: this.code, seat: this.seat, token: this.token }));
     } catch {
       /* private mode: no resume after a reload */
     }
   }
   private forget(): void {
     try {
-      sessionStorage.removeItem(ROOM_KEY);
+      this.store()?.removeItem(ROOM_KEY);
     } catch {
       /* private mode */
     }
   }
   private saved(): SavedRoom | null {
     try {
-      return loadRoom(sessionStorage.getItem(ROOM_KEY));
+      return loadRoom(this.store()?.getItem(ROOM_KEY) ?? null);
     } catch {
       return null;
     }
@@ -115,6 +149,7 @@ export class Online {
     const s = this.available() ? this.saved() : null;
     if (!s) return;
     Object.assign(this, { code: s.code, seat: s.seat, token: s.token, phase: 'match' });
+    this.resuming = true;
     this.ensureClient().connect();
   }
 
@@ -123,6 +158,14 @@ export class Online {
     const g = this.g;
     g.sound.unlock();
     g.sound.play('tap');
+    if (this.resuming) {
+      // the boot's resume has not answered and the player went on to the lobby: the seat is
+      // given up, as when they start anything else (the lobby would otherwise share a link
+      // whose answer takes them back into the old match). Unsent, the relay never had the resume.
+      this.client?.send({ t: 'leave' });
+      this.drop();
+      this.resuming = false;
+    }
     g.state = 'online';
     this.phase = 'lobby';
     this.lobbyMsg = '';
@@ -206,6 +249,15 @@ export class Online {
         this.net?.onBatch(m as unknown as FrameBatch);
         break;
       case 'conn_resync': {
+        // the boot's resume answered after the player started something else: that is theirs
+        // now, so the seat is given up (the rival wins at once) rather than taken back
+        if (this.resuming && g.mode !== 'demo') {
+          this.client?.send({ t: 'leave' });
+          this.drop();
+          this.phase = 'off';
+          break;
+        }
+        this.resuming = false;
         // the same match after a reconnect; or a page reload, where it is rebuilt from the seed
         const seed = num(m.seed) >>> 0;
         if (!this.net || g.mode !== 'online' || g.eng.config.seed !== seed) {
@@ -229,24 +281,27 @@ export class Online {
         if (!m.agree) this.desync = true;
         break;
       case 'room_closed':
-        if (this.phase === 'match') this.lobbyMsg = T('roomClosed');
+        // a match cut short, or a room nobody joined in time (the relay's WAIT_ROOM_MS)
+        if (this.phase === 'match' || this.phase === 'waiting') this.lobbyMsg = T('roomClosed');
         this.drop();
         if (this.phase === 'waiting' || this.phase === 'lobby') {
           this.phase = 'lobby';
           this.lobbyText();
-        } else if (g.state === 'match' && g.eng.phase !== PHASE_END) {
+        } else if (g.state === 'match' && g.mode === 'online' && g.eng.phase !== PHASE_END) {
           this.phase = 'off';
           g.toMenu();
         } else this.phase = 'off';
         break;
       case 'error':
-        if (m.code === 'no_room' || m.code === 'version') {
-          // version: the room's creator runs another build, whose sim would drift from ours
-          this.lobbyMsg = T(m.code === 'version' ? 'otherVersion' : 'noRoom');
+        if (m.code === 'no_room' || m.code === 'version' || m.code === 'busy') {
+          // version: the room's creator runs another build, whose sim would drift from ours;
+          // busy: the relay has no room to spare (for this address, or at all)
+          this.lobbyMsg = T(m.code === 'version' ? 'otherVersion' : m.code === 'busy' ? 'noServer' : 'noRoom');
           this.pending = null;
           g.sound.play('error');
           this.lobbyText();
         } else if (m.code === 'no_resume') {
+          this.resuming = false;
           this.drop();
           const inMatch = g.state === 'match' && g.mode === 'online';
           this.phase = 'off';
@@ -260,6 +315,7 @@ export class Online {
 
   /** Close the link and forget the room, keeping the phase for the caller to decide. */
   private drop(): void {
+    this.outHash = null;
     this.forget();
     this.client?.close();
     this.client = null;
@@ -273,6 +329,8 @@ export class Online {
     this.peerOnline = true;
     this.desync = false;
     this.leaveArm = 0;
+    this.held = null;
+    this.outHash = null;
     this.remember();
     g.mode = 'online';
     g.tut = null;
@@ -288,17 +346,39 @@ export class Online {
     g.platform.gameplayStart();
   }
 
-  /** The player's taps since the last frame go to the relay (it stamps the frame). */
+  /** The player's taps since the last frame go to the relay (it stamps the frame). One the link
+   *  is down for is held and goes first once it is back; a forfeit since then goes instead. */
   sendInput(): void {
-    const c = this.g.collector.drain();
-    if (c && this.client?.send({ t: 'cmd', c: [c.flip, 0, 0, c.ff] })) this.net?.noteSent();
+    this.flushHash();
+    const col = this.g.collector;
+    if (this.held && col.ff) this.held = null;
+    const c = this.held ?? col.drain();
+    if (!c) return;
+    if (this.client?.send({ t: 'cmd', c: [c.flip, 0, 0, c.ff] })) {
+      this.held = null;
+      this.net?.noteSent();
+    } else this.held = c;
   }
 
+  /** A checkpoint's hash, sent with the next frame's input. Only the newest of a frame goes: a
+   *  reload or a tab back from the background plays minutes of match in one frame, and a hash
+   *  for each of those checkpoints would be hundreds of messages at once, past what the relay
+   *  takes from one socket (and checkpoints it has already been sent, which it ignores). */
   sendHash(eng: Engine): void {
-    this.client?.send({ t: 'hash', tick: eng.tick, h: eng.hash() });
+    // and in that one-frame catch-up, the checkpoints a later one will replace are not hashed
+    if (this.net && this.net.backlog(eng.tick) > HASH_SKIP_BACKLOG) return;
+    this.outHash = { tick: eng.tick, h: eng.hash() };
+  }
+  private flushHash(): void {
+    const o = this.outHash;
+    if (!o) return;
+    this.outHash = null;
+    this.client?.send({ t: 'hash', tick: o.tick, h: o.h });
   }
 
   matchOver(eng: Engine, e: SimEvent): void {
+    // the last checkpoint first: held for the next frame, it would reach a room already closed
+    this.flushHash();
     this.client?.send({ t: 'over', tick: eng.tick, winner: e.winner ?? 0, h: eng.hash() });
     this.phase = 'over';
     this.forget();

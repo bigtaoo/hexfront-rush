@@ -16,11 +16,11 @@
 //   npm run axes             2 seeds a cell
 //   N=4 npm run axes         steadier, slower
 
-import { Engine } from '../src/sim/engine';
-import { updateProjectiles, updateUnits } from '../src/sim/troops';
-import { TICK_RATE } from '../src/sim/fixed';
-import { hexX, hexY, idx, MID_ROW, TILE } from '../src/sim/hex';
-import { TEAM_BLUE, TEAM_RED, UNIT_KEYS, UNITS, type UnitDef, type UnitKey } from '../src/sim/rules';
+import { Engine } from '../../src/sim/engine';
+import { updateProjectiles, updateUnits } from '../../src/sim/troops';
+import { TICK_RATE } from '../../src/sim/fixed';
+import { hexX, hexY, idx, MID_ROW, TILE } from '../../src/sim/hex';
+import { TEAM_BLUE, TEAM_RED, UNIT_KEYS, UNITS, type UnitDef, type UnitKey } from '../../src/sim/rules';
 
 const BUDGET = 360; // spawn-seconds a side: big squads, so a 5% change in bodies is resolvable
 const MAX_SECS = 120;

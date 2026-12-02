@@ -16,18 +16,22 @@
 // solo matches the game posts to /r. They go to REPLAY_DIR (default data/replays; `off` keeps
 // none) for `npm run replays`.
 //
-// This file is the sockets and the lobby of codes: what a room itself does is room.ts, and
-// serving dist/ is staticFiles.ts, so both can be tested without a relay running.
+// This file is the sockets and the lobby of codes: what a room itself does is room.ts, the
+// lobby's counters are lobby.ts, and serving dist/ is staticFiles.ts, so all of them can be
+// tested without a relay running. One address holds at most MAX_CONN_PER_ADDR sockets and
+// MAX_ROOMS_PER_ADDR rooms it made (TRUST_PROXY=1: the address is CF-Connecting-IP, as for the
+// collector), a socket's messages past MSG_PER_SEC a second are ignored (past CUT_TIMES that,
+// the socket is cut), and a room nobody joins closes after WAIT_ROOM_MS.
 //
 // Node runs this file as is (built-in type stripping), so it uses erasable TypeScript only.
 
-import crypto from 'node:crypto';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { FB_BATCH_MS } from '../src/net/frameBroadcast.ts';
-import { Collector } from './collector.ts';
+import { addressOf, Collector } from './collector.ts';
+import { MAX_CONN_PER_ADDR, MAX_ROOMS, MAX_ROOMS_PER_ADDR, newCode, Rate, Tally } from './lobby.ts';
 import { ReplayShelf } from './replayShelf.ts';
 import { Room, send, type Client, type Msg, type RoomHost } from './room.ts';
 import { serveStatic, urlPath } from './staticFiles.ts';
@@ -35,8 +39,16 @@ import { serveStatic, urlPath } from './staticFiles.ts';
 const PORT = Number(process.argv[2] || process.env.PORT || 8787);
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 const MAX_MSG = 4096;
+const TRUST_PROXY = process.env.TRUST_PROXY === '1';
+
+/** A socket, with the address it is charged to and its message rate. */
+type Sock = Client & { addr: string; rate: Rate };
 
 const rooms = new Map<string, Room>();
+/** Sockets open per address, rooms made per address, and who made each open room. */
+const conns = new Tally(MAX_CONN_PER_ADDR);
+const made = new Tally(MAX_ROOMS_PER_ADDR);
+const madeBy = new Map<string, string>();
 
 const server = http.createServer((req, res) => {
   const p = urlPath(req.url);
@@ -55,31 +67,30 @@ const server = http.createServer((req, res) => {
   serveStatic(ROOT, p, res);
 });
 
-const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-function newCode(): string {
-  for (;;) {
-    let c = '';
-    for (let i = 0; i < 4; i++) c += CODE_CHARS[crypto.randomInt(CODE_CHARS.length)];
-    if (!rooms.has(c)) return c;
-  }
-}
 const log = (...a: unknown[]) => console.log(new Date().toISOString().slice(11, 19), ...a);
 const int = (v: unknown): number => (Number.isSafeInteger(v) ? (v as number) : 0);
 
 const REPLAY_DIR = process.env.REPLAY_DIR || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'replays');
 const collector =
   REPLAY_DIR === 'off' ? null : new Collector(new ReplayShelf(REPLAY_DIR, Number(process.env.REPLAY_BYTES) || undefined, log), log, {
-        trustProxy: process.env.TRUST_PROXY === '1',
+        trustProxy: TRUST_PROXY,
         contact: process.env.PRIVACY_CONTACT,
       });
 
-/** What every room here is given: the wall clock, the console, the lobby to tell when it is gone,
- *  and the replay shelf. A started room is beaten by a timer that stops with the room. */
+/** What every room here is given: the wall clock, the console, the lobby to tell when it is gone
+ *  (which gives its maker's place back), and the replay shelf. A started room is beaten by a
+ *  timer that stops with the room. */
 const host: RoomHost = {
   now: Date.now,
   log,
-  closed: (code) => rooms.delete(code),
-  keep: collector ? (doc) => collector.shelf.put(doc) : null,
+  closed: (code) => {
+    rooms.delete(code);
+    const by = madeBy.get(code);
+    if (by === undefined) return;
+    madeBy.delete(code);
+    made.give(by);
+  },
+  keep: collector ? (doc, src) => collector.shelf.put(doc, src) : null,
   armed: (room) => {
     const timer = setInterval(() => {
       if (!room.pulse()) clearInterval(timer);
@@ -87,7 +98,7 @@ const host: RoomHost = {
   },
 };
 
-function onMessage(ws: Client, m: Msg): void {
+function onMessage(ws: Sock, m: Msg): void {
   const room = ws.room;
   switch (m.t) {
     case 'ping':
@@ -95,9 +106,19 @@ function onMessage(ws: Client, m: Msg): void {
       return;
     case 'create': {
       if (room) return;
-      const r = new Room(newCode(), host);
+      // too many rooms, from this address or in all, or no free code: the client says the
+      // server cannot be reached, which for the player is what it amounts to
+      const code = rooms.size < MAX_ROOMS && made.of(ws.addr) < made.cap ? newCode((c) => rooms.has(c)) : null;
+      if (!code) {
+        send(ws, { t: 'error', code: 'busy' });
+        return;
+      }
+      made.take(ws.addr);
+      const r = new Room(code, host);
       r.ev = int(m.ev);
+      r.src = ws.addr;
       rooms.set(r.code, r);
+      madeBy.set(r.code, ws.addr);
       r.join(ws);
       log('room', r.code, 'created');
       return;
@@ -132,7 +153,7 @@ function onMessage(ws: Client, m: Msg): void {
     case 'leave':
       if (room) {
         const seat = ws.seat!;
-        if (room.started() && !room.over) room.fb!.submit(seat, -1, 0, 0, 1, 0);
+        if (room.started()) room.forfeit(seat);
         room.onClose(seat);
         ws.room = null;
       }
@@ -146,13 +167,26 @@ function onMessage(ws: Client, m: Msg): void {
 }
 
 const wss = new WebSocketServer({ server, maxPayload: MAX_MSG });
-wss.on('connection', (sock) => {
-  const ws = sock as Client;
+wss.on('connection', (sock, req) => {
+  const ws = sock as Sock;
+  ws.addr = addressOf(req, TRUST_PROXY);
+  if (!conns.take(ws.addr)) {
+    // 1013 "try again later": this address has its share of sockets open
+    ws.close(1013, 'busy');
+    return;
+  }
+  ws.rate = new Rate();
   ws.isAlive = true;
   ws.on('pong', () => {
     ws.isAlive = true;
   });
   ws.on('message', (data) => {
+    const rate = ws.rate.hit(Date.now());
+    // far past what a hand sends, a script: cut off (its seat goes offline and can resume)
+    if (rate === 'cut') {
+      ws.terminate();
+      return;
+    }
     let m: Msg;
     try {
       m = JSON.parse(String(data)) as Msg;
@@ -160,15 +194,21 @@ wss.on('connection', (sock) => {
       return;
     }
     if (!m || typeof m.t !== 'string') return;
+    // past it: ignored, except a tap, which the client counts as sent and never sends again
+    // (the room already takes one command per seat per frame, and none past CMD_AHEAD)
+    if (rate === 'drop' && m.t !== 'cmd') return;
     onMessage(ws, m);
   });
   ws.on('close', () => {
+    conns.give(ws.addr);
     if (ws.room) ws.room.onClose(ws.seat!);
   });
 });
 
-// drop dead sockets (laptop lid closed etc.) so the seat goes offline and can resume
+// drop dead sockets (laptop lid closed etc.) so the seat goes offline and can resume, and close
+// rooms nobody has joined in WAIT_ROOM_MS (a started room is reaped by its own pulse)
 setInterval(() => {
+  for (const r of [...rooms.values()]) if (!r.started()) r.sweep();
   for (const sock of wss.clients) {
     const ws = sock as Client;
     if (!ws.isAlive) {
