@@ -20,8 +20,8 @@
 // lobby's counters are lobby.ts, and serving dist/ is staticFiles.ts, so all of them can be
 // tested without a relay running. One address holds at most MAX_CONN_PER_ADDR sockets and
 // MAX_ROOMS_PER_ADDR rooms it made (TRUST_PROXY=1: the address is CF-Connecting-IP, as for the
-// collector), a socket sends at most MSG_PER_SEC messages, and a room nobody joins closes after
-// WAIT_ROOM_MS.
+// collector), a socket's messages past MSG_PER_SEC a second are ignored (past CUT_TIMES that,
+// the socket is cut), and a room nobody joins closes after WAIT_ROOM_MS.
 //
 // Node runs this file as is (built-in type stripping), so it uses erasable TypeScript only.
 
@@ -181,9 +181,11 @@ wss.on('connection', (sock, req) => {
     ws.isAlive = true;
   });
   ws.on('message', (data) => {
-    if (!ws.rate.hit(Date.now())) {
-      // far past what a hand sends: a script, cut off (its seat goes offline and can resume)
-      ws.terminate();
+    const rate = ws.rate.hit(Date.now());
+    if (rate !== 'ok') {
+      // past what a hand sends: ignored; far past it, a script, cut off (its seat goes offline
+      // and can resume)
+      if (rate === 'cut') ws.terminate();
       return;
     }
     let m: Msg;

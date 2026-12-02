@@ -2,7 +2,7 @@
 // that stop one sender from holding every socket and room, and the per-socket message rate.
 
 import { describe, expect, it } from 'vitest';
-import { CODE_CHARS, CODE_TRIES, newCode, Rate, Tally } from './lobby.ts';
+import { CODE_CHARS, CODE_TRIES, CUT_TIMES, newCode, Rate, Tally } from './lobby.ts';
 
 describe('newCode', () => {
   it('draws four letters from the code alphabet, skipping a taken code', () => {
@@ -43,9 +43,17 @@ describe('Tally', () => {
 });
 
 describe('Rate', () => {
-  it('lets a second have its share, then cuts off, and starts again the next second', () => {
+  it('lets a second have its share, then drops, and starts again the next second', () => {
     const r = new Rate(3);
-    expect([r.hit(1000), r.hit(1100), r.hit(1200), r.hit(1300)]).toEqual([true, true, true, false]);
-    expect(r.hit(2000)).toBe(true);
+    expect([r.hit(1000), r.hit(1100), r.hit(1200), r.hit(1300)]).toEqual(['ok', 'ok', 'ok', 'drop']);
+    expect(r.hit(2000)).toBe('ok');
+  });
+
+  it('cuts off only past CUT_TIMES the share in one second', () => {
+    const r = new Rate(3);
+    const got = Array.from({ length: 3 * CUT_TIMES + 1 }, () => r.hit(1000));
+    expect(got.filter((v) => v === 'ok')).toHaveLength(3);
+    expect(got.filter((v) => v === 'drop')).toHaveLength(3 * CUT_TIMES - 3);
+    expect(got[got.length - 1]).toBe('cut');
   });
 });

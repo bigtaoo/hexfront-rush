@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { NetClient, NetMsg } from '../net/netClient';
+import type { Engine } from '../sim/engine';
 import { InputCollector } from '../sim/input';
 import type { Game } from './game';
 import { loadRoom, Online, onBridge, ROOM_KEY } from './online';
@@ -92,6 +93,22 @@ describe('sending taps', () => {
     link.up = true;
     on.sendInput();
     expect(sent).toEqual([{ t: 'cmd', c: [-1, 0, 0, 1] }]);
+  });
+});
+
+describe('sending hashes', () => {
+  it('sends only the newest checkpoint of a frame, so a catch-up is one message, not hundreds', () => {
+    // before, a reload five minutes in replayed 300 checkpoints in one frame and sent a hash for
+    // each: past what the relay takes from one socket in a second
+    const g = fakeGame();
+    const on = new Online(g as unknown as Game, 'ws://relay');
+    const { sent, client } = fakeLink();
+    on.client = client;
+    for (let k = 1; k <= 300; k++) on.sendHash({ tick: k * 30, hash: () => k } as unknown as Engine);
+    expect(sent).toEqual([]);
+    on.sendInput(); // the next frame
+    on.sendInput();
+    expect(sent).toEqual([{ t: 'hash', tick: 9000, h: 300 }]);
   });
 });
 

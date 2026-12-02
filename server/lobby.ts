@@ -18,9 +18,11 @@ export const MAX_CONN_PER_ADDR = 32;
 export const MAX_ROOMS_PER_ADDR = 16;
 /** Open rooms in all: past this, `create` is refused. */
 export const MAX_ROOMS = 2000;
-/** Messages one socket may send in a second; past that it is cut off. A player sends a ping every
- *  2 s, a hash a second and a command per tap, so this is far past anything a hand does. */
+/** Messages one socket may send in a second; past that they are dropped, and past CUT_TIMES as
+ *  many the socket is cut off. A player sends a ping every 2 s, a hash a second (one a frame at
+ *  most, however far a catch-up steps) and a command per tap, so this is far past a hand. */
 export const MSG_PER_SEC = 60;
+export const CUT_TIMES = 4;
 /** Tries to draw a free code before giving up (32^4 codes: a miss is all but impossible). */
 export const CODE_TRIES = 64;
 
@@ -75,12 +77,14 @@ export class Rate {
   constructor(perSec = MSG_PER_SEC) {
     this.perSec = perSec;
   }
-  /** Counts a message at `now` (ms); false once the second has had more than perSec. */
-  hit(now: number): boolean {
+  /** Counts a message at `now` (ms): 'ok'; 'drop' once the second has had more than perSec (the
+   *  message is ignored); 'cut' past CUT_TIMES that (the socket is closed). */
+  hit(now: number): 'ok' | 'drop' | 'cut' {
     if (now - this.from >= 1000) {
       this.from = now;
       this.n = 0;
     }
-    return ++this.n <= this.perSec;
+    const n = ++this.n;
+    return n <= this.perSec ? 'ok' : n <= this.perSec * CUT_TIMES ? 'drop' : 'cut';
   }
 }

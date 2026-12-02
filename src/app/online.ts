@@ -71,6 +71,8 @@ export class Online {
   private held: Cmd | null = null;
   /** Set from resume() at boot until the relay answers it. */
   private resuming = false;
+  /** The newest checkpoint hash not sent yet. */
+  private outHash: { tick: number; h: number } | null = null;
 
   constructor(private readonly g: Game, url: string | null = relayUrl()) {
     this.url = url;
@@ -315,6 +317,7 @@ export class Online {
     this.desync = false;
     this.leaveArm = 0;
     this.held = null;
+    this.outHash = null;
     this.remember();
     g.mode = 'online';
     g.tut = null;
@@ -333,6 +336,7 @@ export class Online {
   /** The player's taps since the last frame go to the relay (it stamps the frame). One the link
    *  is down for is held and goes first once it is back; a forfeit since then goes instead. */
   sendInput(): void {
+    this.flushHash();
     const col = this.g.collector;
     if (this.held && col.ff) this.held = null;
     const c = this.held ?? col.drain();
@@ -343,8 +347,18 @@ export class Online {
     } else this.held = c;
   }
 
+  /** A checkpoint's hash, sent with the next frame's input. Only the newest of a frame goes: a
+   *  reload or a tab back from the background plays minutes of match in one frame, and a hash
+   *  for each of those checkpoints would be hundreds of messages at once, past what the relay
+   *  takes from one socket (and checkpoints it has already been sent, which it ignores). */
   sendHash(eng: Engine): void {
-    this.client?.send({ t: 'hash', tick: eng.tick, h: eng.hash() });
+    this.outHash = { tick: eng.tick, h: eng.hash() };
+  }
+  private flushHash(): void {
+    const o = this.outHash;
+    if (!o) return;
+    this.outHash = null;
+    this.client?.send({ t: 'hash', tick: o.tick, h: o.h });
   }
 
   matchOver(eng: Engine, e: SimEvent): void {
