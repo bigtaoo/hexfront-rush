@@ -8,7 +8,7 @@ import type { Platform } from '../platform/types';
 import { checkReplay, runReplay, type Replay } from '../sim/replay';
 import { ENGINE_VERSION } from '../sim/rules';
 import { artReady, loadArt, setHalfArt, whenArt } from '../view/art';
-import { loadDigits } from '../view/digits';
+import { digitsReady, loadDigits } from '../view/digits';
 import { patchGraphicsDestroy } from '../view/graphicsDestroy';
 import { canvasDensity, densityCap, halfAtlas, levelRange, QUALITY_MODES, type DeviceInfo } from '../view/quality';
 import { QualityRuntime, gpuName } from '../view/qualityRuntime';
@@ -85,7 +85,6 @@ export async function boot(platform: Platform, loading = new Loading(platform)):
     app.init({ background: BACKGROUND, resizeTo: window, resolution, autoDensity: true, antialias: resolution < 2, preference: 'webgl' }),
     fontReady(),
     loadArt(loading.stretch(STAGES.art)),
-    loadDigits(),
     loadLang(),
   ]);
   app.canvas.id = 'game';
@@ -124,8 +123,9 @@ export async function boot(platform: Platform, loading = new Loading(platform)):
   artGate(game, loading);
   game.toMenu();
   loading.done();
-  // the troops' pages, behind the menu; a saved online match rejoins once they are in (artGate)
-  void whenArt().then(() => game.online.resume());
+  // behind the menu: the number glyphs (the menu's board shows a few prices), then the troops'
+  // pages; a saved online match rejoins once they are in (artGate)
+  void lateArt().then(() => game.online.resume());
   // every match is recorded; on a local host the replay bar, the list and ?replay= (replayBar.ts)
   const rec = wireRecordings(game, LOCAL_HOST.test(location.hostname), import.meta.env.DEV);
   const parse = (x: unknown): Replay => {
@@ -157,7 +157,12 @@ export async function boot(platform: Platform, loading = new Loading(platform)):
   };
 }
 
-/** No match before every atlas page is in (art.ts: the troops' pages come in behind the menu).
+/** What comes in behind the menu, one after another: the number glyphs (digits.ts, small, and the
+ *  menu's board already shows prices), then the troops' atlas pages; `progress` is on those pages. */
+const lateArt = (progress?: (f: number) => void): Promise<void> => loadDigits().then(() => whenArt(progress));
+const lateReady = (): boolean => digitsReady() && artReady();
+
+/** No match before every atlas page and the number glyphs are in (art.ts: the troops' pages come in behind the menu).
  *  The ways into one - a solo match (every button and the results' "again" end in beginMatch), a
  *  replay, the online lobby - wait for it under the loading screen, its bar on that page's bytes;
  *  almost always it is in long before a player gets that far, and nothing waits. */
@@ -166,13 +171,13 @@ function artGate(g: Game, loading: Loading): void {
   const gate =
     <A extends unknown[]>(fn: (...a: A) => unknown) =>
     (...a: A): void => {
-      if (artReady()) return void fn(...a);
+      if (lateReady()) return void fn(...a);
       const first = !waiting;
       // the last way asked for is the one taken
       waiting = () => fn(...a);
       if (!first) return;
       loading.cover();
-      void whenArt((f) => loading.set(f)).then(() => {
+      void lateArt((f) => loading.set(f)).then(() => {
         loading.uncover();
         const go = waiting;
         waiting = null;
@@ -185,7 +190,7 @@ function artGate(g: Game, loading: Loading): void {
   const watch = g.watch.bind(g);
   const watchLater = gate(watch);
   g.watch = (rep) => {
-    if (artReady() || rep.v !== ENGINE_VERSION) return watch(rep);
+    if (lateReady() || rep.v !== ENGINE_VERSION) return watch(rep);
     watchLater(rep);
     return true;
   };
