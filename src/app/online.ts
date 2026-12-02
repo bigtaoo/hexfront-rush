@@ -18,6 +18,7 @@ import type { SimEvent } from '../sim/types';
 import type { Status } from '../view/hud';
 import { COL } from '../view/viewConst';
 import { $ } from './dom';
+import { playgamaBuild } from './host';
 import type { Game } from './game';
 import { T } from './i18n';
 import { matchSecs, ONLINE_TAG } from './telemetry';
@@ -49,11 +50,6 @@ export function loadRoom(raw: string | null): SavedRoom | null {
   } catch {
     return null;
   }
-}
-
-/** The page carries the Playgama Bridge (its script, or the global it sets up). */
-export function onBridge(doc: Pick<Document, 'querySelector'> | undefined = globalThis.document): boolean {
-  return 'bridge' in globalThis || !!doc?.querySelector('script[src*="bridge.playgama.com"]');
 }
 
 export class Online {
@@ -115,7 +111,7 @@ export class Online {
    *  platform's name is not enough: it says 'web' on the Bridge's mock and in the QA tool, where
    *  the rule is checked, so a page that carries the Bridge counts as Playgama whatever it says. */
   private store(): Storage | null {
-    if (this.g.platform.name === 'playgama' || onBridge()) return null;
+    if (this.g.platform.name === 'playgama' || playgamaBuild()) return null;
     try {
       return globalThis.sessionStorage ?? null;
     } catch {

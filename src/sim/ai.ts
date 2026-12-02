@@ -26,7 +26,7 @@ import { EVENT_LIST, OF_BAR1, OF_BAR2, OF_BAR3, OF_MINE, OF_TOWER, OFFER_LIST, T
  *    place        plans where things go (mines back, the rest forward)
  *    cap          knows the troop cap (saves for better barracks and mysteries once at it)
  *    guard        builds towers when its castle is threatened
- * Trials (scripts/aiLab.ts) found nothing that beats the standard level by more than chance:
+ * Trials (scripts/lab/aiLab.ts) found nothing that beats the standard level by more than chance:
  * quicker taps, less noise, valuing new cards seen or Barracks III higher all came out even, and
  * weighting a kind of card wrong only loses (mines at 30% won 10%). A harder rival comes from
  * the setup's handicaps instead. */

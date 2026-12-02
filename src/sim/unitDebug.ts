@@ -138,7 +138,7 @@ export function unitPlan(e: Engine, u: Unit): UnitPlan {
   return p;
 }
 
-// ---------- standing still with somewhere to be (the rule of scripts/stuck.ts) ----------
+// ---------- standing still with somewhere to be (the rule of scripts/lab/stuck.ts) ----------
 
 /** Eight seconds, less than a fifth of a tile, and fewer than 30 ticks in reach of a target. */
 export const STAND_WIN = 240, STAND_MOVED = 300, STAND_FIGHT = 30;

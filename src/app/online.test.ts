@@ -3,7 +3,7 @@ import type { NetClient, NetMsg } from '../net/netClient';
 import type { Engine } from '../sim/engine';
 import { InputCollector } from '../sim/input';
 import type { Game } from './game';
-import { loadRoom, Online, onBridge, ROOM_KEY } from './online';
+import { loadRoom, Online, ROOM_KEY } from './online';
 
 describe('loadRoom', () => {
   it('reads a saved room', () => {
@@ -205,14 +205,5 @@ describe('resuming at boot', () => {
     expect(on.phase).toBe('off');
     (on as unknown as { remember: () => void }).remember();
     expect(touched).toEqual([]);
-  });
-});
-
-describe('onBridge', () => {
-  it('sees the Bridge by its script when its global is not set up yet', () => {
-    const doc = (src: string | null) => ({ querySelector: (q: string) => (src && q.includes('bridge.playgama.com') && src.includes('bridge.playgama.com') ? ({} as Element) : null) });
-    expect(onBridge(doc('https://bridge.playgama.com/v1/stable/playgama-bridge.js'))).toBe(true);
-    expect(onBridge(doc(null))).toBe(false);
-    expect(onBridge(undefined)).toBe(false);
   });
 });

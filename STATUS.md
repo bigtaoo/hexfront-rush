@@ -6,11 +6,11 @@ The page to read first: what is current, the rules every change keeps, how a ver
 
 | | |
 |---|---|
-| Version | **0.5.2** (`package.json`); a build names itself `0.5.2+<commit>` (`scripts/buildId.mjs`). |
+| Version | **0.5.3** (`package.json`); a build names itself `0.5.3+<commit>` (`scripts/buildId.mjs`). |
 | Engine | **`ENGINE_VERSION` 24** (`src/sim/rules.ts`), since D148: a time limit per map, no rally. |
-| Latest decision | **D155** (funnel telemetry and frame-time samples), in `DECISIONS.md`. |
+| Latest decision | **D160** (relay hardening; 0.5.3 is D156–D160: Playgama compliance, loading, ads and loss screen, first match), in `DECISIONS.md`. |
 | Web | `hexfront.gamestao.com`, published by CI from every push to `main` that passes (`.github/workflows/ci.yml`). |
-| Playgama | Sandbox page `playgama.ai/play/qlkukwuoqdopnt`, 0.5.2 / engine 24 since 2026-12-02. Recommended traffic is not on. Moderation needs a person to pass the console's QA tool first. |
+| Playgama | Sandbox page `playgama.ai/play/qlkukwuoqdopnt`, 0.5.2 / engine 24 since 2026-12-02 (0.5.3 not uploaded yet). Recommended traffic is not on. Moderation needs a person to pass the console's QA tool first. |
 | Online | The relay (`server/relay.ts`) runs where the web build is served. The Playgama build has no relay (online is hidden there unless the page is opened with `?server=`). |
 | Replay collector | Built and tested (`server/collect.ts`, `server/deploy/`), **not deployed**; the Playgama build sends no replays. |
 
@@ -22,7 +22,7 @@ The page to read first: what is current, the rules every change keeps, how a ver
 - **A change that alters a replay's outcome bumps `ENGINE_VERSION`.** Then regenerate `src/sim/golden.json` (`UPDATE_GOLDEN=1 npx vitest run src/sim/golden.test.ts` prints the new values). Campaign calibration (`npm run campaigntune`) and balance runs from an older engine no longer count, so rerun them. A replay from another engine version is skipped by `npm run replays`, not played wrong.
 - **Face-down cards stay hidden.** Nothing hints at what is under a card, and the AI sees only its own face-up cards. Planning comes from what is visible on the map (events). See `GAMEPLAY.md`.
 - **The relay is untrusted ground.** It stamps one command per seat per frame and caps each seat's commands. It takes only checkpoint hashes the clock has reached. It limits each address's sockets and rooms and each socket's message rate. Rooms nobody joins close after 10 minutes. See `ENGINE.md`, **Lockstep netcode**.
-- **On Playgama, keep data in the Bridge's storage only.** No `localStorage` or `sessionStorage` on the portal. The Bridge's mock and the QA tool report the platform as `web`, so a check must look for the Bridge itself (`onBridge()` in `src/app/online.ts`).
+- **On Playgama, keep data in the Bridge's storage only.** No `localStorage` or `sessionStorage` on the portal. The Bridge's mock and the QA tool report the platform as `web`, so a check must look for the Bridge itself (`playgamaBuild()` in `src/app/host.ts`).
 - **The 13 language files (`src/app/lang/*.ts`) move together.** A new key goes into every file, right after the keys of its own group.
 - **Art is built by script in Blender** (`tools/art3d`), by the rules in `art/STYLE.md`. After a model changes, run `audit.py <name>@all` on every frame before packing the atlas.
 - **Every design decision gets a numbered entry in `DECISIONS.md`**, with what was changed, where, and why.
