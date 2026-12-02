@@ -65,11 +65,6 @@ describe('campaign ui', () => {
     expect(matchConfig(stage(id + 1), s, 1).red!.income ?? 100).toBe(stageAt(id + 1).rival.income ?? 100);
     expect(matchConfig(stage(id, true), s, 1).red).toEqual(stageOf(stage(id, true))!.rival);
     expect(reliefSteps(s, { kind: 'quick' })).toBe(0);
-    // a draw there is not a loss: the count stays where it was
-    const run = s.lossRun;
-    recordGoals(stage(id), s, false, 0, EVENTS_ON_MAP, 999, false);
-    expect(s.lossRun).toBe(run);
-    expect(s.lossStage).toBe(id);
     // a win there ends it; the stage's own rival object is never touched
     recordGoals(stage(id), s, true, 0, EVENTS_ON_MAP, 999);
     expect(reliefSteps(s, stage(id))).toBe(0);

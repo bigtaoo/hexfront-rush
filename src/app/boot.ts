@@ -9,6 +9,7 @@ import { checkReplay, runReplay, type Replay } from '../sim/replay';
 import { artReady, loadArt, setHalfArt, whenArt } from '../view/art';
 import { digitsReady, loadDigits } from '../view/digits';
 import { patchGraphicsDestroy } from '../view/graphicsDestroy';
+import { patchSpriteDestroy } from '../view/spriteDestroy';
 import { canvasDensity, densityCap, halfAtlas, levelRange, QUALITY_MODES, type DeviceInfo } from '../view/quality';
 import { QualityRuntime, gpuName } from '../view/qualityRuntime';
 import { CHAPTERS, dayNumber, SKIRMISH, STAGES_PER_CHAPTER } from './campaign';
@@ -76,6 +77,7 @@ export async function boot(platform: Platform, loading = new Loading(platform)):
   const save = loadSave(platform.storage);
 
   patchGraphicsDestroy();
+  patchSpriteDestroy();
   const app = new Application();
   const cap = densityCap(platform.name);
   const resolution = canvasDensity(window.devicePixelRatio, cap, window.innerWidth * window.innerHeight);
@@ -179,7 +181,12 @@ const lateReady = (): boolean => digitsReady() && artReady();
 function artGate(g: Game, loading: Loading): () => Promise<void> {
   let cover: Promise<void> | null = null;
   const untilArt = (): Promise<void> =>
-    (cover ??= (loading.cover(), lateArt((f) => loading.set(f)).then(() => loading.uncover())));
+    (cover ??= (loading.cover(),
+    lateArt((f) => loading.set(f)).then(() => {
+      loading.uncover();
+      // a page or the glyphs given up are tried again on the next ask, under a cover of its own
+      cover = null;
+    })));
   let waiting: (() => void) | null = null;
   const gate =
     <A extends unknown[]>(fn: (...a: A) => unknown) =>

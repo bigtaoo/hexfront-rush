@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { TrackData } from '../platform/types';
 import { stageAt } from './campaign';
 import { freshSave } from './save';
-import { countSession, GAME_VERSION, levelTag, matchFacts, matchStars, MAX_HIDDEN, ONLINE_TAG, Telemetry } from './telemetry';
+import { BEFORE_COUNT, countSession, GAME_VERSION, levelTag, matchFacts, matchStars, MAX_HIDDEN, ONLINE_TAG, Telemetry } from './telemetry';
 
 function tele() {
   const sent: [string, TrackData][] = [];
@@ -67,6 +67,15 @@ describe('Telemetry', () => {
     countSession(save, 20400 * 86400000);
     countSession(save, 20402 * 86400000);
     expect([save.sessions, save.firstDay]).toEqual([2, 20400]);
+    // a player from before the count (a save with play and no session) is not a new one: days -1
+    const old = { ...freshSave(), wins: 3, tutorialDone: true };
+    countSession(old, 20400 * 86400000);
+    countSession(old, 20402 * 86400000);
+    expect([old.sessions, old.firstDay]).toEqual([2, BEFORE_COUNT]);
+    expect(matchFacts({ kind: 'stage', id: 2 }, old, { seed: 1 }, false, 20402 * 86400000)).toMatchObject({ session: 2, days: -1 });
+    // and a new player who played on their first day is still new the next time
+    countSession(save, 20403 * 86400000);
+    expect(save.firstDay).toBe(20400);
     // nothing about the player before the first session
     expect(matchFacts({ kind: 'quick' }, freshSave(), { seed: 1 }, false)).toMatchObject({ session: 0, days: 0, relief: 0, difficulty: 'normal' });
     expect(matchFacts({ kind: 'quick' }, { ...freshSave(), skirmish: 3 }, { seed: 1 }, false)).toMatchObject({ difficulty: 'brutal' });

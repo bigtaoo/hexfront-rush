@@ -108,12 +108,11 @@ function onMessage(ws: Sock, m: Msg): void {
       if (room) return;
       // too many rooms, from this address or in all, or no free code: the client says the
       // server cannot be reached, which for the player is what it amounts to
-      const code = rooms.size < MAX_ROOMS && made.of(ws.addr) < made.cap ? newCode((c) => rooms.has(c)) : null;
-      if (!code) {
+      const code = rooms.size < MAX_ROOMS ? newCode((c) => rooms.has(c)) : null;
+      if (!code || !made.take(ws.addr)) {
         send(ws, { t: 'error', code: 'busy' });
         return;
       }
-      made.take(ws.addr);
       const r = new Room(code, host);
       r.ev = int(m.ev);
       r.src = ws.addr;

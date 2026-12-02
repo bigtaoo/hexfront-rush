@@ -76,9 +76,11 @@ export function cleanUpload(body: unknown, at: number): ShelfDoc | null {
 
 /** One file per replay in `dir`; their sizes and times are kept in memory to cap and prune them. */
 export class ReplayShelf {
-  /** Each file's size, time and source, and the put that wrote it (`seq`, 0 for one read off
-   *  disk), so an earlier put of the same id that finishes zipping late cannot overwrite it. */
-  private readonly files = new Map<string, { at: number; bytes: number; src: string; seq: number }>();
+  /** Each file's size, time and source. */
+  private readonly files = new Map<string, { at: number; bytes: number; src: string }>();
+  /** The newest put of each id still zipping: only that one writes, so an earlier put that
+   *  finishes late never overwrites a later one (nor brings back one pruned meanwhile). */
+  private readonly newest = new Map<string, number>();
   private seq = 0;
   readonly dir: string;
   private readonly maxBytes: number;
@@ -91,10 +93,12 @@ export class ReplayShelf {
     this.log = log;
     mkdirSync(dir, { recursive: true });
     for (const f of readdirSync(dir)) {
-      if (!f.endsWith(SUFFIX)) continue;
       try {
+        // half a file a stop between the write and the rename left behind
+        if (f.endsWith(`${SUFFIX}.tmp`)) unlinkSync(join(dir, f));
+        if (!f.endsWith(SUFFIX)) continue;
         const s = statSync(join(dir, f));
-        this.files.set(f.slice(0, -SUFFIX.length), { at: s.mtimeMs, bytes: s.size, src: '', seq: 0 });
+        this.files.set(f.slice(0, -SUFFIX.length), { at: s.mtimeMs, bytes: s.size, src: '' });
       } catch {
         // gone since the listing
       }
@@ -116,8 +120,13 @@ export class ReplayShelf {
    *  while it zipped leaves the file to that one (and says true: the match is kept). */
   async put(doc: ShelfDoc, src = ''): Promise<boolean> {
     const n = ++this.seq;
-    const zip = await gzip(JSON.stringify(doc));
-    if (n < (this.files.get(doc.id)?.seq ?? 0)) return true;
+    this.newest.set(doc.id, n);
+    const mine = (): boolean => this.newest.get(doc.id) === n && this.newest.delete(doc.id);
+    const zip = await gzip(JSON.stringify(doc)).catch((e: unknown) => {
+      mine();
+      throw e;
+    });
+    if (!mine()) return true;
     if (zip.length > this.maxBytes) return false;
     this.makeRoom(doc.id, zip.length, src);
     // written aside and renamed, so a reader never sees half a file; dated `at`, as a restart reads it
@@ -125,7 +134,7 @@ export class ReplayShelf {
     writeFileSync(`${path}.tmp`, zip);
     utimesSync(`${path}.tmp`, doc.at / 1000, doc.at / 1000);
     renameSync(`${path}.tmp`, path);
-    this.files.set(doc.id, { at: doc.at, bytes: zip.length, src, seq: n });
+    this.files.set(doc.id, { at: doc.at, bytes: zip.length, src });
     return true;
   }
 

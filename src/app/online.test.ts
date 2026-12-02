@@ -3,7 +3,7 @@ import type { NetClient, NetMsg } from '../net/netClient';
 import type { Engine } from '../sim/engine';
 import { InputCollector } from '../sim/input';
 import type { Game } from './game';
-import { loadRoom, Online, ROOM_KEY } from './online';
+import { HELD_MS, loadRoom, Online, ROOM_KEY } from './online';
 
 describe('loadRoom', () => {
   it('reads a saved room', () => {
@@ -93,6 +93,31 @@ describe('sending taps', () => {
     link.up = true;
     on.sendInput();
     expect(sent).toEqual([{ t: 'cmd', c: [-1, 0, 0, 1] }]);
+  });
+
+  it('lets taps from a long outage go, so old moves are not played on a board that moved on', () => {
+    vi.useFakeTimers();
+    try {
+      const g = fakeGame();
+      const on = new Online(g as unknown as Game, 'ws://relay');
+      const { link, sent, client } = fakeLink();
+      on.client = client;
+      link.up = false;
+      g.collector.flipTile(5);
+      on.sendInput();
+      g.collector.flipTile(9);
+      vi.advanceTimersByTime(HELD_MS - 100);
+      on.sendInput(); // still down: the age counts from the first try, not each retry
+      vi.advanceTimersByTime(200);
+      link.up = true;
+      on.sendInput();
+      expect(sent).toEqual([]);
+      g.collector.flipTile(7); // a tap after the link came back goes as usual
+      on.sendInput();
+      expect(sent).toEqual([{ t: 'cmd', c: [7, 0, 0, 0] }]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -205,5 +230,39 @@ describe('resuming at boot', () => {
     expect(on.phase).toBe('off');
     (on as unknown as { remember: () => void }).remember();
     expect(touched).toEqual([]);
+  });
+});
+
+describe('the end of a room', () => {
+  const el = () => ({ classList: { add: () => {}, remove: () => {}, toggle: () => {} }, textContent: '' });
+  const msg = (on: Online, m: NetMsg) => (on as unknown as { onMessage: (m: NetMsg) => void }).onMessage(m);
+
+  it('sends the last checkpoint before the result, so the relay hears it while the room is open', () => {
+    vi.stubGlobal('document', { getElementById: el });
+    const on = new Online(fakeGame() as unknown as Game, 'ws://relay');
+    const { sent, client } = fakeLink();
+    on.client = client;
+    on.sendHash({ tick: 900, hash: () => 7 } as unknown as Engine);
+    on.matchOver({ tick: 910, hash: () => 8 } as unknown as Engine, { winner: 1 } as never);
+    expect(sent).toEqual([
+      { t: 'hash', tick: 900, h: 7 },
+      { t: 'over', tick: 910, winner: 1, h: 8 },
+    ]);
+    expect(on.phase).toBe('over');
+  });
+
+  it('takes the player back to the menu when the room closes mid-match, and leaves the results alone after the end', () => {
+    for (const [ended, toMenu] of [[false, 1], [true, 0]] as const) {
+      const g = { ...fakeGame({ mode: 'online', state: 'match' }), eng: { phase: ended ? 2 : 1 } };
+      const on = new Online(g as unknown as Game, 'ws://relay');
+      const { link, client } = fakeLink();
+      on.client = client;
+      on.phase = 'match';
+      msg(on, { t: 'room_closed' });
+      expect(on.phase).toBe('off');
+      expect(link.closed).toBe(true);
+      expect(on.client).toBe(null);
+      expect(g.toMenu).toHaveBeenCalledTimes(toMenu);
+    }
   });
 });

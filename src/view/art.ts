@@ -29,7 +29,7 @@ let frames: Record<string, Texture> | null = null;
 // before the menu; the late ones, the troops (the small ones' pages first), behind it - but their frames are in `frames` from the start, on a stand-in source, so
 // every unit* check below answers the same before and after, and a sprite made early simply shows
 // nothing until its page is in, then the picture (the frames are `dynamic`: a sprite follows its
-// texture's change of source). A match never starts before every page is in (boot.ts whenArt).
+// texture's change of source). A match never starts before every page is in (boot.ts artGate).
 //
 // On a phone short of memory (setHalfArt) each page is its half-size picture read at resolution
 // 0.5: the frames keep their full-size rectangles and so every sprite its size on screen, at a
@@ -62,25 +62,45 @@ function frameTex(name: string, f: (typeof PAGES)[number]['data']['frames'][stri
   return new Texture({ source, label: name, frame: new Rectangle(r.x, r.y, r.w, r.h), orig: new Rectangle(0, 0, sized.w, sized.h), trim, dynamic });
 }
 
-/** A page's picture, with its bytes counted as they come (a response without a length counts at the end). */
+/** A download that brings no byte for this long is given up (a phone's line that dropped mid-body
+ *  without a reset would otherwise hold the loading screen over a match for good). */
+export const STALL_MS = 15_000;
+/** The wait before a page's second try (a blip on the line is usually over by then). */
+export const RETRY_MS = 2_000;
+
+/** A page's picture, with its bytes counted as they come (a response without a length counts at
+ *  the end); a stall of STALL_MS between any two bytes, the answer's head included, aborts it. */
 async function fetchPage(url: string, load: PageLoad): Promise<ImageBitmap> {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`atlas ${url}: ${res.status}`);
-  load.size = Number(res.headers.get('content-length')) || 0;
-  let blob: Blob;
-  if (res.body && load.size > 0) {
-    const reader = res.body.getReader();
-    const parts: BlobPart[] = [];
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      parts.push(value);
-      load.got += value.byteLength;
-      progressListeners.forEach((fn) => fn());
-    }
-    blob = new Blob(parts, { type: 'image/webp' });
-  } else blob = await res.blob();
-  return createImageBitmap(blob);
+  const abort = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const alive = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => abort.abort(new Error(`atlas ${url}: stalled`)), STALL_MS);
+  };
+  alive();
+  try {
+    const res = await fetch(url, { signal: abort.signal });
+    if (!res.ok) throw new Error(`atlas ${url}: ${res.status}`);
+    load.size = Number(res.headers.get('content-length')) || 0;
+    let blob: Blob;
+    if (res.body && load.size > 0) {
+      const reader = res.body.getReader();
+      const parts: BlobPart[] = [];
+      for (;;) {
+        alive();
+        const { done, value } = await reader.read();
+        if (done) break;
+        parts.push(value);
+        load.got += value.byteLength;
+        progressListeners.forEach((fn) => fn());
+      }
+      blob = new Blob(parts, { type: 'image/webp' });
+    } else blob = await res.blob();
+    clearTimeout(timer);
+    return await createImageBitmap(blob);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function loadPage(n: number): Promise<void> {
@@ -93,6 +113,7 @@ async function loadPage(n: number): Promise<void> {
       bitmap = await fetchPage(half ? p.half! : p.url, load);
     } catch (err) {
       if (attempt >= 1) throw err;
+      await new Promise((r) => setTimeout(r, RETRY_MS));
     }
   }
   const source = new ImageSource({ resource: bitmap, alphaMode: 'premultiply-alpha-on-upload', autoGenerateMipmaps: true, resolution: half ? 0.5 : 1, label: `atlas-${n}` });
@@ -147,8 +168,8 @@ export async function loadArt(progress?: (f: number) => void): Promise<void> {
   frames = Object.assign({}, ...pageFrames) as Record<string, Texture>;
 }
 
-/** Whether every page is in. */
-export const artReady = (): boolean => loads.every((l) => l.ready);
+/** Whether every page is in (a page given up is not: the next whenArt tries it again). */
+export const artReady = (): boolean => loads.every((l) => l.ready && !l.failed);
 /** Whether page `n` is in (or given up). */
 export const pageReady = (n: number): boolean => loads[n]?.ready ?? false;
 /** Whether page `n` is in and its frames drawn from it (not given up). */
@@ -156,9 +177,14 @@ export const pageIn = (n: number): boolean => (loads[n]?.ready ?? false) && !loa
 
 /** The late pages, each started once the one before it is done, in page order (the small troops'
  *  page has the line to itself and is in first, not halfway with the big ones'). A late page that
- *  fails twice is given up (its troops draw as nothing) rather than hold every match back for good. */
+ *  fails twice is given up (its troops draw as nothing) rather than hold every match back for good,
+ *  until the next ask: then it is tried afresh (the line may be back), its frames still in place. */
 let lateChain: Promise<void>[] | null = null;
 function late(): Promise<void>[] {
+  if (lateChain && LATE.some((n) => loads[n]!.failed)) {
+    for (const n of LATE) if (loads[n]!.failed) loads[n] = { got: 0, size: 0, done: null, ready: false, failed: false };
+    lateChain = null;
+  }
   if (!lateChain) {
     let prev: Promise<void> = Promise.resolve();
     lateChain = LATE.map(
@@ -190,10 +216,11 @@ export async function whenArt(progress?: (f: number) => void): Promise<void> {
   }
 }
 
-/** Page `n` in or given up: a late page waits only for the late pages ahead of it, not for all. */
+/** Page `n` in or given up: a late page waits only for the late pages ahead of it, not for all
+ *  (a first page is in once loadArt is: boot waits for it before anything asks). */
 export function whenPage(n: number): Promise<void> {
   const i = LATE.indexOf(n);
-  return i >= 0 ? late()[i]! : (loads[n]?.done ?? Promise.resolve()).catch(() => {});
+  return i >= 0 ? late()[i]! : Promise.resolve();
 }
 
 /** A frame by name; an empty texture if the atlas lacks it (or is not loaded, as in tests). */

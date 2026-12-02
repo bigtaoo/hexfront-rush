@@ -149,14 +149,16 @@ export class Ads {
   }
 
   /** One rewarded ad for the head start at `p`; `done(earned, tapped)` once it is over, with
-   *  whether something else was tapped meanwhile (that runs right after). */
+   *  whether something else was tapped meanwhile (that runs right after). Asked for while an
+   *  interstitial is still out (the results' Next, then the retry offer), it is what comes after
+   *  that one, as any later tap is: the offer used to do nothing at all then. */
   private rewardedFor(p: RewardPlacement, done: (earned: boolean, tapped: boolean) => void): void {
     const hs = this.headStart, m = this.g.match;
-    if (hs.busy || this.pending || m.kind === 'quick' || hs.readyFor(m)) return;
+    if (hs.busy || m.kind === 'quick' || hs.readyFor(m)) return;
+    if (this.pending) return void (this.queued = () => this.rewardedFor(p, done));
     this.g.sound.play('tap');
     this.tele.click(p);
     hs.busy = this.pending = true;
-    this.queued = null;
     this.redraw(p);
     let opened = false;
     this.g.platform

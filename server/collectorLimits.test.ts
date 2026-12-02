@@ -132,6 +132,18 @@ describe('POST /r guards', () => {
     c.close();
   });
 
+  it('frees the place when the shelf fails or turns the replay away', async () => {
+    const logged: unknown[] = [];
+    const c = new Collector(new ReplayShelf(join(dir, String(n++)), undefined, quiet), (...a) => logged.push(a), { maxBodies: 1 });
+    c.shelf.put = () => Promise.reject(new Error('disk full'));
+    expect((await finish(start(c, 'POST'), body)).code).toBe(500);
+    expect(c.reading).toBe(0);
+    expect(String(logged[0])).toContain('disk full');
+    c.shelf.put = () => Promise.resolve(false);
+    expect((await finish(start(c, 'POST'), body)).code).toBe(413);
+    expect(c.reading).toBe(0);
+  });
+
   it('frees the place of a body over MAX_BODY', async () => {
     const c = collector();
     const o = start(c, 'POST');

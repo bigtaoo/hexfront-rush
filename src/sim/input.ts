@@ -42,8 +42,8 @@ export interface InputSource {
 }
 
 /** Collects one local player's taps between ticks and turns them into commands. Every tap is a
- *  one-shot, so nothing is held or deduplicated: two quick taps on two cards both go out (one
- *  per tick). Used by both local play and the net client (which submits instead of queueing). */
+ *  one-shot: two quick taps on two cards both go out (one per tick); a second tap on a card
+ *  already queued adds nothing, and past four queued taps the rest are dropped. Used by both local play and the net client (which submits instead of queueing). */
 export class InputCollector {
   flips: number[] = [];
   ff = 0;

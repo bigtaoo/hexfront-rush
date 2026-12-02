@@ -56,8 +56,11 @@ export class PlaygamaPlatform extends WebPlatform implements Platform {
     win.addEventListener('pagehide', flush);
   }
 
-  static async create(keys: string[], bridge = new PlaygamaBridge(), doc: Document = document, win: Window = window): Promise<PlaygamaPlatform> {
+  /** Bridge up, then the save read; `inited` runs between the two (the game's code may come in while
+   *  the read is on its way: main.playgama.ts). */
+  static async create(keys: string[], bridge = new PlaygamaBridge(), doc: Document = document, win: Window = window, inited?: () => void): Promise<PlaygamaPlatform> {
     const ok = await bridge.init();
+    inited?.();
     const saves = ok ? await BridgeStore.create(bridge, keys) : null;
     console.info(`[hexfront] Playgama Bridge: ${ok ? `${bridge.platformId()}/${bridge.version() ?? '?'}` : 'unavailable'}, save: ${saves ? 'bridge' : 'this session only'}`);
     return new PlaygamaPlatform(bridge, saves, doc, win);

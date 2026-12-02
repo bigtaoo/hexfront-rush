@@ -57,4 +57,13 @@ describe('save', () => {
     expect(got.musicVol).toBe(100);
     expect(loadSave(store(JSON.stringify({ sfxVol: 0, musicVol: 35 }))).musicVol).toBe(35);
   });
+
+  it('reads the loss run and the session facts only within their range', () => {
+    for (const lossStage of [99, -5, 1.5, 'x']) expect(loadSave(store(JSON.stringify({ lossStage }))).lossStage).toBe(-1);
+    expect(loadSave(store(JSON.stringify({ lossRun: -2 }))).lossRun).toBe(0);
+    for (const firstDay of ['x', -3, 1e9]) expect(loadSave(store(JSON.stringify({ firstDay }))).firstDay).toBe(-1);
+    // -2: a player from before the count (telemetry.ts BEFORE_COUNT) stays one
+    expect(loadSave(store(JSON.stringify({ firstDay: -2 }))).firstDay).toBe(-2);
+    expect(loadSave(store(JSON.stringify({ sessions: -4 }))).sessions).toBe(0);
+  });
 });

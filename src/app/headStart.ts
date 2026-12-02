@@ -13,7 +13,8 @@
 // What was earned is kept for the one match it was earned on and nothing else. Looking at another
 // stage's brief, going back to the map, even playing something else first: none of them touch it.
 // It used to be dropped the moment the brief was shown for any other match, so a player who
-// watched the ad and then glanced at the next stage had paid attention for nothing.
+// watched the ad and then glanced at the next stage had paid attention for nothing. Each match
+// keeps its own: gold earned on two stages' briefs waits for both.
 
 import { TICK_RATE } from '../sim/fixed';
 import { BUILD } from '../sim/rules';
@@ -42,17 +43,19 @@ export const keyOf = (m: MatchKind): string =>
   m.kind === 'stage' ? `s${m.id}${m.hard ? 'h' : ''}` : m.kind === 'daily' ? `d${m.day}` : 'q';
 
 export class HeadStart {
-  /** The match the bonus is waiting for; null: none earned. */
-  private earnedFor: string | null = null;
+  /** The matches a bonus is waiting for. */
+  private readonly earnedFor = new Set<string>();
+  /** A rewarded ad is on its way or on screen: the offers stay up, but cannot be tapped. */
   busy = false;
 
   /** A bonus is waiting for this match. */
   readyFor(m: MatchKind): boolean {
-    return this.earnedFor === keyOf(m);
+    return this.earnedFor.has(keyOf(m));
   }
 
   /** Shows the brief's offer for `m`: hidden where no rewarded ad can play, "ready" once earned.
-   *  Whether an offer is on screen: one to tap, not the "ready" mark of gold already waiting. */
+   *  Whether an offer is on screen: one to tap, not the "ready" mark of gold already waiting nor
+   *  a button held while an ad is out. */
   show(m: MatchKind, ready: boolean, secs = castleSecs()): boolean {
     const on = this.readyFor(m);
     const btn = $<HTMLButtonElement>('boostBtn');
@@ -60,28 +63,27 @@ export class HeadStart {
     btn.disabled = on || this.busy;
     btn.classList.toggle('on', on);
     btn.querySelector('span')!.textContent = T(on ? 'headStartOn' : 'headStart', { n: HEAD_START_GOLD, s: secs });
-    return ready && !on;
+    return ready && !on && !this.busy;
   }
 
   /** Shows the loss screen's retry offer (`offer`: the match was lost and a rewarded ad can play);
-   *  hidden once the head start for this match is already waiting. Whether it is on screen. */
+   *  hidden once the head start for this match is already waiting. Whether it is on screen to tap. */
   showRetry(m: MatchKind, offer: boolean, secs = castleSecs()): boolean {
     const shown = offer && !this.readyFor(m);
     const btn = $<HTMLButtonElement>('retryBoost');
     btn.classList.toggle('hidden', !shown);
     btn.disabled = this.busy;
     btn.querySelector('span')!.textContent = T('retryBoost', { n: HEAD_START_GOLD, s: secs });
-    return shown;
+    return shown && !this.busy;
   }
 
   earned(m: MatchKind): void {
-    this.earnedFor = keyOf(m);
+    this.earnedFor.add(keyOf(m));
   }
 
   /** Spends the bonus on this match's config if it was earned for it. */
   apply(m: MatchKind, config: ConfigInput): void {
-    if (!this.readyFor(m)) return;
-    this.earnedFor = null;
+    if (!this.earnedFor.delete(keyOf(m))) return;
     config.blue = { ...config.blue, gold: sideSetup(config.blue).gold + HEAD_START_GOLD };
   }
 }

@@ -78,6 +78,30 @@ describe('ReplayShelf', () => {
     expect(readdirSync(dir)).toEqual(['s-one.json.gz']);
   });
 
+  it('lets the later of two puts of an id win, whichever finishes zipping first', async () => {
+    const dir = tmp();
+    const shelf = new ReplayShelf(dir, undefined, quiet);
+    // the earlier is the bigger, so it is the one still zipping when the later is written
+    const long = { ...rep, log: [...rep.log, ...rep.log, ...rep.log] };
+    const both = await Promise.all([shelf.put(doc('s-one', NOW - 1000, long)), shelf.put({ ...doc('s-one', NOW), end: 'quit' })]);
+    expect(both).toEqual([true, true]);
+    expect(readShelf(dir, quiet).map((d) => d.end)).toEqual(['quit']);
+    // nor does one that finishes after the file was pruned bring it back
+    const p = shelf.put(doc('s-two', NOW - (KEEP_DAYS + 1) * DAY));
+    await shelf.put(doc('s-two', NOW - (KEEP_DAYS + 1) * DAY));
+    shelf.prune(NOW);
+    await p;
+    expect(readdirSync(dir)).toEqual(['s-one.json.gz']);
+  });
+
+  it('clears the half file a stop between the write and the rename left', () => {
+    const dir = tmp();
+    writeFileSync(join(dir, 's-one.json.gz.tmp'), 'half');
+    const shelf = new ReplayShelf(dir, undefined, quiet);
+    expect(shelf.count).toBe(0);
+    expect(readdirSync(dir)).toEqual([]);
+  });
+
   it('drops the replays older than KEEP_DAYS', async () => {
     const shelf = new ReplayShelf(tmp(), undefined, quiet);
     await shelf.put(doc('s-old', NOW - (KEEP_DAYS + 1) * DAY));

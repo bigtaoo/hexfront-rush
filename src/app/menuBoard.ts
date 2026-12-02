@@ -20,7 +20,9 @@ export function wireMenuBoard(g: Game): void {
     g.openBoard();
   });
   $('boardBack').addEventListener('click', (e) => {
+    // opened from the chapter map: boot's own listener takes the click back there
     if (!g.boardFromMenu) return;
+    // opened from the menu: back to it, and boot's listener never hears this click
     e.stopImmediatePropagation();
     g.boardFromMenu = false;
     g.sound.play('tap');

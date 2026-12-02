@@ -43,6 +43,19 @@ describe('an earned head start', () => {
     expect(hs.readyFor(stage(4))).toBe(true);
   });
 
+  it('earned on two stages, waits for each of them', () => {
+    // before, the second one replaced the first: the first ad was watched for nothing
+    const hs = new HeadStart();
+    hs.earned(stage(4));
+    hs.earned(daily(20331));
+    expect(hs.readyFor(stage(4))).toBe(true);
+    expect(hs.readyFor(daily(20331))).toBe(true);
+    const c: ConfigInput = { seed: 1 };
+    hs.apply(stage(4), c);
+    expect(hs.readyFor(stage(4))).toBe(false);
+    expect(hs.readyFor(daily(20331))).toBe(true);
+  });
+
   it('is spent on its own match and on nothing else', () => {
     const hs = new HeadStart();
     hs.earned(stage(4));
@@ -99,11 +112,12 @@ describe('the brief offer', () => {
     expect(boost.hidden).toBe(false);
   });
 
-  it('is dead while the ad is in flight', () => {
+  it('is dead while the ad is in flight, and not counted as an offer then', () => {
     const hs = new HeadStart();
     hs.busy = true;
-    hs.show(stage(4), true);
+    expect(hs.show(stage(4), true)).toBe(false);
     expect(boost.disabled).toBe(true);
+    expect(boost.hidden).toBe(false);
   });
 
   it('says what the gold is worth in seconds of castle income', () => {
@@ -132,8 +146,9 @@ describe("the loss screen's retry offer", () => {
   it('is dead while the ad is in flight', () => {
     const hs = new HeadStart();
     hs.busy = true;
-    hs.showRetry(stage(4), true);
+    expect(hs.showRetry(stage(4), true)).toBe(false);
     expect(retry.disabled).toBe(true);
+    expect(retry.hidden).toBe(false);
   });
 });
 

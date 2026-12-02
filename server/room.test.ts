@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { ENGINE_VERSION } from '../src/sim/rules.ts';
 import type { ShelfDoc } from './replayShelf.ts';
-import { CMD_AHEAD, FORFEIT_MS, IDLE_ROOM_MS, OVER_MS, PROTOCOL, Room, SEAT_CMDS, WAIT_ROOM_MS, type Client, type Msg, type RoomHost } from './room.ts';
+import { CHECK_EVERY, CMD_AHEAD, FORFEIT_MS, IDLE_ROOM_MS, OVER_MS, PROTOCOL, Room, SEAT_CMDS, WAIT_ROOM_MS, type Client, type Msg, type RoomHost } from './room.ts';
 
 /** A socket that keeps what was sent to it, and remembers being closed. */
 function fakeWs() {
@@ -186,6 +186,13 @@ describe('the hashes the seats report', () => {
     expect(t.room.desync).toEqual({ tick: 60, h: [1, 2] });
   });
 
+  it('ignores a hash sent before the match has started', () => {
+    const t = table();
+    t.room.join(fakeWs().ws);
+    expect(() => t.room.onHash(1, { t: 'hash', tick: CHECK_EVERY, h: 5 })).not.toThrow();
+    expect(t.room.seats[1]!.lastCheck).toBe(0);
+  });
+
   it('ignores a tick or a hash that is not a whole number', () => {
     const t = started();
     runTo(t.room, 60);
@@ -264,6 +271,16 @@ describe('a seat that goes away', () => {
     t.pass(FORFEIT_MS + 1);
     t.room.pulse();
     expect(t.room.fb!.log.every((c) => c[2] !== -1)).toBe(true);
+  });
+
+  it("keeps a seat's booked frames across a resume, so nothing it sends lands twice on one frame", () => {
+    const t = started();
+    for (const f of [1, 2, 3]) t.room.onCmd(2, { t: 'cmd', c: [f, 0, 0, 0] }); // frames 0, 1, 2
+    t.room.onClose(2);
+    t.room.resume(fakeWs().ws, 2, -1);
+    t.room.onCmd(2, { t: 'cmd', c: [4, 0, 0, 0] });
+    runTo(t.room, 4);
+    expect(t.room.fb!.log.map((c) => [c[0], c[2]])).toEqual([[0, 1], [1, 2], [2, 3], [3, 4]]);
   });
 
   it('hangs up on the socket a seat is resuming away from', () => {

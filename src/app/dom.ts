@@ -18,6 +18,8 @@ const PANELS: readonly Panel[] = ['menu', 'howto', 'result', 'online', 'campaign
 let current: Panel | null = null;
 /** The panel up now (null: none). */
 export const openPanel = (): Panel | null => current;
+/** Whether the loading screen is up (the start, or a match waiting for its art: boot.ts artGate). */
+export const covered = (): boolean => typeof document !== 'undefined' && document.getElementById('loading')?.classList.contains('hidden') === false;
 
 /** Shows one panel (null: none, the match is on); the leave button shows during an online match
  *  and a replay, the speed button during a replay, the pause button during a solo match. The

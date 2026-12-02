@@ -5,7 +5,8 @@
 // whose rules allow the Bridge's storage only, nowhere, so a reload there does not resume).
 //
 // A tap that cannot be sent (the link is down) is held and sent first once it is back, rather
-// than lost. A resume at boot that comes back after the player has started something else (a
+// than lost; one held past HELD_MS goes nowhere, with the taps queued behind it (an outage of a
+// minute would otherwise play the player's old taps on a board that has moved on). A resume at boot that comes back after the player has started something else (a
 // solo match, a replay) gives up its seat instead of taking over what they are playing.
 
 import { NetClient, relayUrl, type NetMsg } from '../net/netClient';
@@ -27,9 +28,12 @@ import { matchSecs, ONLINE_TAG } from './telemetry';
 export const ROOM_KEY = 'hexfront_room';
 /** Two taps on the leave flag inside this window forfeit. */
 const LEAVE_ARM_MS = 2500;
-/** game.ts JUMP_BACKLOG: past this many ticks behind, the loop plays up to the clock in one frame,
- *  so a checkpoint that far back is sure to be overtaken by a later one before the frame ends. */
-const HASH_SKIP_BACKLOG = 150;
+/** Online, this far behind (a reload, a long background), the loop (game.ts) plays up to the
+ *  clock in one frame without effects; so a checkpoint that far back is sure to be overtaken by a
+ *  later one before the frame ends, and is not hashed (sendHash). */
+export const JUMP_BACKLOG = 150;
+/** How long a tap the link was down for still goes out once it is back. */
+export const HELD_MS = 3000;
 
 export type OnlinePhase = 'off' | 'lobby' | 'waiting' | 'match' | 'over';
 
@@ -68,6 +72,7 @@ export class Online {
   private lobbyMsg = '';
   /** A command the link was down for, sent before anything newer. */
   private held: Cmd | null = null;
+  private heldAt = 0;
   /** Set from resume() at boot until the relay answers it. */
   private resuming = false;
   /** The newest checkpoint hash not sent yet. */
@@ -157,10 +162,10 @@ export class Online {
     if (this.resuming) {
       // the boot's resume has not answered and the player went on to the lobby: the seat is
       // given up, as when they start anything else (the lobby would otherwise share a link
-      // whose answer takes them back into the old match). Unsent, the relay never had the resume.
+      // whose answer takes them back into the old match). A leave that cannot go out means the
+      // link never opened, so the relay never had the resume either.
       this.client?.send({ t: 'leave' });
       this.drop();
-      this.resuming = false;
     }
     g.state = 'online';
     this.phase = 'lobby';
@@ -297,7 +302,6 @@ export class Online {
           g.sound.play('error');
           this.lobbyText();
         } else if (m.code === 'no_resume') {
-          this.resuming = false;
           this.drop();
           const inMatch = g.state === 'match' && g.mode === 'online';
           this.phase = 'off';
@@ -312,6 +316,7 @@ export class Online {
   /** Close the link and forget the room, keeping the phase for the caller to decide. */
   private drop(): void {
     this.outHash = null;
+    this.resuming = false;
     this.forget();
     this.client?.close();
     this.client = null;
@@ -348,12 +353,19 @@ export class Online {
     this.flushHash();
     const col = this.g.collector;
     if (this.held && col.ff) this.held = null;
+    if (this.held && Date.now() - this.heldAt > HELD_MS) {
+      this.held = null;
+      col.flips.length = 0;
+    }
     const c = this.held ?? col.drain();
     if (!c) return;
     if (this.client?.send({ t: 'cmd', c: [c.flip, 0, 0, c.ff] })) {
       this.held = null;
       this.net?.noteSent();
-    } else this.held = c;
+    } else if (c !== this.held) {
+      this.held = c;
+      this.heldAt = Date.now();
+    }
   }
 
   /** A checkpoint's hash, sent with the next frame's input. Only the newest of a frame goes: a
@@ -362,7 +374,7 @@ export class Online {
    *  takes from one socket (and checkpoints it has already been sent, which it ignores). */
   sendHash(eng: Engine): void {
     // and in that one-frame catch-up, the checkpoints a later one will replace are not hashed
-    if (this.net && this.net.backlog(eng.tick) > HASH_SKIP_BACKLOG) return;
+    if (this.net && this.net.backlog(eng.tick) > JUMP_BACKLOG) return;
     this.outHash = { tick: eng.tick, h: eng.hash() };
   }
   private flushHash(): void {

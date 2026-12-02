@@ -235,11 +235,14 @@ describe('the rewarded ad itself', () => {
     expect(r.log).toEqual([]);
   });
 
-  it('does not start while an interstitial is still running', () => {
+  it('does not start while an interstitial is still running, but comes right after it', async () => {
     const r = rig();
-    r.ads.afterAd(() => {});
+    r.ads.afterAd(() => r.log.push('next'));
     r.ads.watchForHeadStart();
     expect(r.log).toEqual(['midgame']);
+    await r.endMid();
+    // the later tap replaced what the break was to lead to, as any later tap does
+    expect(r.log).toEqual(['midgame', 'sound:tap', 'rewarded']);
   });
 });
 
@@ -353,6 +356,19 @@ describe("the loss screen's retry with the head start", () => {
     r.ads.showRetry(true, true);
     r.ads.showRetry(true); // a redraw
     expect(r.names().filter((n) => n === 'ad_rewarded_offer').length).toBe(1);
+  });
+});
+
+describe('the retry offer tapped while an interstitial is out', () => {
+  it('plays the rewarded ad once the interstitial is over and retries with the gold', async () => {
+    // before, the tap did nothing: the button looked alive while the interstitial was loading
+    const r = rig();
+    r.ads.afterAd(() => r.log.push('map'));
+    r.ads.watchForRetry();
+    await r.endMid();
+    await r.endRewarded(true);
+    expect(r.log.filter((l) => l !== 'sound:tap')).toEqual(['midgame', 'rewarded', 'again']);
+    expect(r.ads.headStart.readyFor(r.g.match)).toBe(true);
   });
 });
 

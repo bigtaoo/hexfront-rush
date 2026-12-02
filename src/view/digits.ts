@@ -51,14 +51,29 @@ for (const [name, f] of Object.entries((digitsJson as unknown as { frames: Recor
 }
 let loading: Promise<void> | null = null;
 let ready = false;
+let failed = false;
 /** Device pixels per screen pixel (the renderer's resolution), set each frame by the renderer. */
 let density = 1;
 
-const fetchSheet = (): Promise<Texture> => Assets.load<Texture>({ src: digitsUrl, data: { autoGenerateMipmaps: false } });
+/** A sheet not in after this long is given up for now (art.ts STALL_MS: a dropped line). */
+const SHEET_WAIT_MS = 20_000;
+const fetchSheet = (): Promise<Texture> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    Assets.load<Texture>({ src: digitsUrl, data: { autoGenerateMipmaps: false } }),
+    new Promise<never>((_, no) => (timer = setTimeout(() => no(new Error('digits: no answer')), SHEET_WAIT_MS))),
+  ]).finally(() => clearTimeout(timer));
+};
 
 /** The glyph sheet, once (a second call gets the same wait). It gets a second try (like an atlas
- *  page, art.ts); a sheet that fails both leaves the numbers blank rather than hold a match back for good. */
+ *  page, art.ts); a sheet that fails both leaves the numbers blank rather than hold a match back,
+ *  until the next call, which tries afresh (the line may be back). */
 export function loadDigits(): Promise<void> {
+  if (failed) {
+    failed = false;
+    ready = false;
+    loading = null;
+  }
   // Assets forgets a failed load, so the second try is a fresh request
   loading ??= fetchSheet()
     .catch(fetchSheet)
@@ -68,15 +83,18 @@ export function loadDigits(): Promise<void> {
         t.update();
       }
     })
-    .catch((err: unknown) => console.error('[hexfront] digits', err))
+    .catch((err: unknown) => {
+      failed = true;
+      console.error('[hexfront] digits', err);
+    })
     .finally(() => {
       ready = true;
     });
   return loading;
 }
 
-/** Whether the glyph sheet is in (or given up). */
-export const digitsReady = (): boolean => ready;
+/** Whether the glyph sheet is in (one given up is not: the next loadDigits tries it again). */
+export const digitsReady = (): boolean => ready && !failed;
 
 export function setDigitDensity(d: number): void {
   density = d;

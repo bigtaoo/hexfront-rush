@@ -57,7 +57,8 @@ export interface Save {
   lossRun: number;
   /** Times the game was opened, this one included (telemetry.ts session). */
   sessions: number;
-  /** The day (campaign.ts dayNumber) the game was first opened; -1: not yet. */
+  /** The day (campaign.ts dayNumber) the game was first opened; -1: not yet; -2 (telemetry.ts
+   *  BEFORE_COUNT): before the game counted, so not known. */
   firstDay: number;
 }
 
@@ -98,7 +99,7 @@ export function loadSave(store: KeyValueStore): Save {
     quality: intIn(r.quality, 0, QUALITY_MODES.length - 1, 0), vibrate: r.vibrate !== false,
     sfxVol: intIn(r.sfxVol, 0, 100, 100), musicVol: intIn(r.musicVol, 0, 100, 100),
     lossStage: intIn(r.lossStage, -1, STAGE_COUNT - 1, -1), lossRun: intIn(r.lossRun, 0, 1e6, 0),
-    sessions: count(r.sessions), firstDay: intIn(r.firstDay, -1, 1e7, -1),
+    sessions: count(r.sessions), firstDay: intIn(r.firstDay, -2, 1e7, -1),
   };
 }
 

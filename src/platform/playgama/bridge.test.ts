@@ -223,8 +223,10 @@ async function slowStore(stored: Record<string, string> = {}) {
   const f = fakeBridge({ stored });
   let answer: (v: unknown) => void = () => {};
   let fail: (e: unknown) => void = () => {};
+  let reads = 0;
   f.global.bridge!.storage!.get = () =>
     new Promise((res, rej) => {
+      reads++;
       answer = res;
       fail = rej;
     });
@@ -240,6 +242,7 @@ async function slowStore(stored: Record<string, string> = {}) {
     f,
     b,
     waits,
+    reads: () => reads,
     timeout: () => fire(),
     answer: (keys: string[]) => answer(keys.map((k) => stored[k] ?? null)),
     fail: () => fail(new Error('storage down')),
@@ -274,7 +277,7 @@ describe('BridgeStore', () => {
   it('gives up a read that never answers, and then writes nothing over what the platform may hold', async () => {
     const t = await slowStore({ s: 'cloud' });
     const later: (() => void)[] = [];
-    const made = BridgeStore.create(t.b, ['s'], (fn) => later.push(fn), () => false);
+    const made = BridgeStore.create(t.b, ['s'], (fn) => later.push(fn), () => false, () => {});
     await ticks();
     t.timeout();
     const s = await made;
@@ -296,7 +299,7 @@ describe('BridgeStore', () => {
 
   it('lets the held writes go once a late read shows the platform holds nothing', async () => {
     const t = await slowStore();
-    const s0 = BridgeStore.create(t.b, ['s'], (fn) => fn(), () => false);
+    const s0 = BridgeStore.create(t.b, ['s'], (fn) => fn(), () => false, () => {});
     await ticks();
     t.timeout();
     const s = await s0;
@@ -392,11 +395,52 @@ describe('BridgeStore', () => {
     await ticks();
     u.timeout();
     const v = await v0;
+    // the game has read its (empty) save by the time the late answer brings the stored one
+    expect(v.getItem('s')).toBeNull();
     u.answer(['s']);
     await ticks();
-    expect(more.length).toBe(0);
+    expect(more.length).toBe(1);
+    more[0]!();
+    await ticks();
+    expect(u.reads()).toBe(1);
     v.setItem('s', 'fresh');
     expect(v.held).toBe(true);
     expect(u.f.saved).toEqual([]);
+  });
+
+  it('takes a save that answers past the wait but before the game has read it, as if it came in time', async () => {
+    const t = await slowStore({ s: 'cloud' });
+    const s0 = BridgeStore.create(t.b, ['s'], (fn) => fn(), () => false, () => {});
+    await ticks();
+    t.timeout();
+    const s = await s0;
+    expect(s.held).toBe(true);
+    // boot's code is still on its way: nothing has read the cache yet
+    t.answer(['s']);
+    await ticks();
+    expect(s.held).toBe(false);
+    expect(s.getItem('s')).toBe('cloud');
+    s.setItem('s', 'cloud+1');
+    expect(t.f.saved).toEqual([[['s'], ['cloud+1']]]);
+  });
+
+  it('reads again after a read that never answers, and takes what the next read finds', async () => {
+    const t = await slowStore();
+    const retries: (() => void)[] = [];
+    const s0 = BridgeStore.create(t.b, ['s'], (fn) => fn(), () => false, (fn) => retries.push(fn));
+    await ticks();
+    t.timeout();
+    const s = await s0;
+    s.getItem('s');
+    s.setItem('s', 'a');
+    // the first read hangs for good; a second is asked for all the same
+    expect(retries.length).toBe(1);
+    retries[0]!();
+    await ticks();
+    expect(t.reads()).toBe(2);
+    t.answer(['s']);
+    await ticks();
+    expect(s.held).toBe(false);
+    expect(t.f.saved).toEqual([[['s'], ['a']]]);
   });
 });

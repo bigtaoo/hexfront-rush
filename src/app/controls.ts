@@ -8,7 +8,7 @@
 import { idx, inMap, worldToHex } from '../sim/hex';
 import type { Tile } from '../sim/map';
 import { cardCost } from '../sim/economy';
-import { $, openPanel } from './dom';
+import { $, covered, openPanel } from './dom';
 import { markHowto, touchDevice } from './host';
 import { backKey, escAllowed, keyboardFocused, noteInput, panelButton, usableButton } from './panelKeys';
 import { DRAG_PX, KEY_PAN, dragSlop, panKey, panVector, pinchStep, wheelPan } from './gesture';
@@ -200,6 +200,9 @@ export class Controls {
   private onKeyDown(ev: KeyboardEvent): void {
     const g = this.g;
     noteInput(true);
+    // the loading screen over a match on its way (boot.ts artGate) takes no keys, as it takes no
+    // taps: a back key under it would leave the brief while the match it waits for still starts
+    if (covered()) return;
     const t = ev.target;
     if (t instanceof HTMLInputElement && t.type === 'text') {
       // the room code: Enter joins, Esc leaves the lobby (not on Playgama: its Back button does)

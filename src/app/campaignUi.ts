@@ -64,10 +64,9 @@ export function reliefSteps(save: Save, m: MatchKind): number {
   return Math.min(Math.max(save.lossRun - 1, 0), RELIEF_MAX);
 }
 
-/** Counts a normal stage's result towards the relief. A draw (neither side won) is not a loss and
- *  leaves the count as it is. */
-function noteRun(save: Save, id: number, won: boolean, lost: boolean): void {
-  if (!won && !lost) return;
+/** Counts a normal stage's result towards the relief. A solo match always ends won or lost: an
+ *  even split at the time limit counts as won (outcome.ts), so there is no draw to leave out. */
+function noteRun(save: Save, id: number, won: boolean): void {
   if (won) {
     if (save.lossStage === id) Object.assign(save, { lossStage: -1, lossRun: 0 });
     return;
@@ -78,12 +77,12 @@ function noteRun(save: Save, id: number, won: boolean, lost: boolean): void {
 
 /** What a finished match earns: the goals met this time and those met before it (the stars),
  *  saved. A quick match earns none. */
-export function recordGoals(m: MatchKind, save: Save, won: boolean, taken: number, total: number, secs: number, lost = !won): { now: number; before: number } | null {
+export function recordGoals(m: MatchKind, save: Save, won: boolean, taken: number, total: number, secs: number): { now: number; before: number } | null {
   const st = stageOf(m);
   if (!st || m.kind === 'quick') return null;
   const now = goalsMet(won, taken, total, secs, st.par);
   if (m.kind === 'stage') {
-    if (!m.hard) noteRun(save, m.id, won, lost);
+    if (!m.hard) noteRun(save, m.id, won);
     const goals = goalsOf(save, m.hard);
     while (goals.length < m.id) goals.push(0);
     const before = goals[m.id] ?? 0;

@@ -18,8 +18,9 @@ export const MAX_CONN_PER_ADDR = 32;
 export const MAX_ROOMS_PER_ADDR = 16;
 /** Open rooms in all: past this, `create` is refused. */
 export const MAX_ROOMS = 2000;
-/** Messages one socket may send in a second; past that they are dropped, and past CUT_TIMES as
- *  many the socket is cut off. A player sends a ping every 2 s, a hash a second (one a frame at
+/** Messages one socket may send in a second; past that they are dropped, and once the excess has
+ *  piled up to CUT_TIMES as many (a burst of that in a second, or a steady rate over the share
+ *  for long enough: dropped messages count too) the socket is cut off. A player sends a ping every 2 s, a hash a second (one a frame at
  *  most, however far a catch-up steps) and a command per tap, so this is far past a hand. */
 export const MSG_PER_SEC = 60;
 export const CUT_TIMES = 4;
@@ -80,7 +81,9 @@ export class Rate {
     this.perSec = perSec;
   }
   /** Counts a message at `now` (ms): 'ok'; 'drop' past perSec in the bucket (the message is
-   *  ignored); 'cut' past CUT_TIMES that (the socket is closed). */
+   *  ignored); 'cut' past CUT_TIMES that (the socket is closed). A dropped message still pours
+   *  in, so a sender that keeps over the share fills the bucket and is cut in time: at twice the
+   *  share, after CUT_TIMES seconds. */
   hit(now: number): 'ok' | 'drop' | 'cut' {
     this.level = Math.max(0, this.level - ((now - this.at) * this.perSec) / 1000) + 1;
     this.at = now;

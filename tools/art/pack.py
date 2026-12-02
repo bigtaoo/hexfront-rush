@@ -86,13 +86,16 @@ def pack(quality: int, max_h: int, soon: tuple[str, ...] = SOON, late: tuple[str
                 continue
             im = Image.open(p).convert("RGBA")
             box = im.getchannel("A").getbbox() or (0, 0, im.width, im.height)
-            items.append((p.stem, im.crop(box), box, im.size))
+            # only a troop's frames go by its name's tier: a prop or a building that shares a
+            # troop's name ("shield") stays on the first page
+            t = 0 if g != "units" else 2 if p.stem.split("_")[0] in late else 1 if p.stem.split("_")[0] in soon else 0
+            items.append((p.stem, im.crop(box), box, im.size, t))
     if unplaced:
         raise SystemExit(f"troops in no tier: {', '.join(sorted(unplaced))} - add them to SOON or LATE (or --soon / --late)")
     items.sort(key=lambda t: (-t[1].height, t[0]))
-    tier = lambda t: 2 if t[0].split("_")[0] in late else 1 if t[0].split("_")[0] in soon else 0
-    first = shelves([t for t in items if tier(t) == 0], max_h)
-    pages = first + shelves([t for t in items if tier(t) == 1], max_h) + shelves([t for t in items if tier(t) == 2], max_h)
+    tier = lambda n: shelves([t[:4] for t in items if t[4] == n], max_h)
+    first = tier(0)
+    pages = first + tier(1) + tier(2)
     out = ROOT / "src" / "assets"
     out.mkdir(exist_ok=True)
     # last pack's pages (and the single sheet from before D153) go: a stale page left behind would

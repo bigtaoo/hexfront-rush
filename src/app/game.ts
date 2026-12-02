@@ -39,7 +39,7 @@ import { FaultGuard, markRestart, restartedLately } from './faultGuard';
 import { Hints } from './hints';
 import { T } from './i18n';
 import { MatchStats } from './matchStats';
-import { Online } from './online';
+import { JUMP_BACKLOG, Online } from './online';
 import { matchLabel, Recorder } from './recorder';
 import type { ReplayUpload } from './replayUpload';
 import { showResult } from './result';
@@ -60,10 +60,8 @@ export const WATCH_SPEEDS = [1, 2, 4, 8] as const;
 
 /** Online state checkpoint interval, ticks. */
 const HASH_EVERY = TICK_RATE;
-/** Online, this far behind (a reload, a long background), the sim jumps without effects. */
 /** The menu's demo match holds this long once it is over, so its last blow reads. */
 const DEMO_HOLD = 2.5;
-const JUMP_BACKLOG = 150;
 
 const randomSeed = (): number => (Math.random() * 1e9) | 0;
 

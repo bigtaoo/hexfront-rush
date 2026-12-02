@@ -69,4 +69,19 @@ describe('Rate', () => {
     expect(got.filter((v) => v === 'drop')).toHaveLength(3 * CUT_TIMES - 3);
     expect(got[got.length - 1]).toBe('cut');
   });
+
+  it('cuts off a steady rate over the share in time, not only a burst', () => {
+    // dropped messages still fill the bucket: at twice the share it is full after CUT_TIMES s
+    const r = new Rate(60);
+    const per = 1000 / 120;
+    let cutAt = -1;
+    for (let i = 0; i < 120 * 10 && cutAt < 0; i++) if (r.hit(1000 + i * per) === 'cut') cutAt = i * per;
+    expect(cutAt).toBeGreaterThan(CUT_TIMES * 1000 - 50);
+    expect(cutAt).toBeLessThan(CUT_TIMES * 1000 + 50);
+    // and just under the share is never cut
+    const under = new Rate(60);
+    const all = Array.from({ length: 6000 }, (_, i) => under.hit(1000 + (i * 1000) / 59));
+    expect(all.includes('cut')).toBe(false);
+    expect(all.includes('drop')).toBe(false);
+  });
 });

@@ -10,10 +10,13 @@ import type { PlaygamaBridge } from './bridge';
 // save, and that save must never reach Bridge: the platform may hold a player's whole campaign,
 // and one write of a fresh save over it would wipe it. So until the platform is known to hold
 // nothing the writes stay in the cache (`held`). A read that answers late with nothing stored
-// lets them go; one that answers with a save keeps them back for good: the game is already
+// lets them go. One that answers with a save before the game has looked (boot reads the save only
+// after its code is in, which on a slow line can be after the wait ran out) is taken as if it had
+// come in time; after the game has looked it keeps the writes back for good: the game is already
 // playing from the empty one, and the stored save is still there for the next visit. A read that
-// failed is tried again a few times (REREADS, REREAD_MS apart): storage that was down for a moment
-// would otherwise leave a new player's progress unsaved for the whole session.
+// failed or did not answer is tried again a few times (REREADS, REREAD_MS apart): storage that was
+// down for a moment, or a read the SDK never ends, would otherwise leave a new player's progress
+// unsaved for the whole session.
 
 /** Tries after a failed read, and the wait before each. */
 export const REREADS = 2;
@@ -25,6 +28,8 @@ export class BridgeStore implements KeyValueStore {
   /** Whether a read has answered (a save or nothing), late or not: no more reads after that. */
   private known: boolean;
   private rereads = 0;
+  /** Whether the game has read from the cache yet (a late save is taken only before that). */
+  private looked = false;
 
   private constructor(
     private readonly bridge: Pick<PlaygamaBridge, 'save' | 'load'>,
@@ -51,16 +56,23 @@ export class BridgeStore implements KeyValueStore {
     const got = await bridge.load(keys, (late) => (store ? store.answer(late) : (early = late)));
     store = new BridgeStore(bridge, keys, got ?? new Map(), later, hidden, retry, got === null);
     if (got === null) console.warn('[hexfront] Bridge storage did not answer: playing without the save, nothing is written');
-    if (early !== undefined) store.answer(early);
+    if (early) store.answer(early);
+    // failed or never answered: ask again later (a hung read that answers after all still counts)
+    if (got === null) store.reread();
     return store;
   }
 
-  /** How a read that boot stopped waiting for ended (null: it failed), or a read made again. */
+  /** What a read that boot stopped waiting for, or a read made again, answered at last (a failed
+   *  one is not an answer: the read that returned null has already asked for the next try). */
   private answer(got: Map<string, string> | null): void {
-    if (this.known) return;
-    if (got === null) return this.reread();
+    if (this.known || got === null) return;
     this.known = true;
     if (got.size > 0) {
+      if (!this.looked) {
+        for (const [k, v] of got) this.cache.set(k, v);
+        this.held = false;
+        return;
+      }
       console.warn('[hexfront] Bridge storage answered late with a save: it is kept, this session is not written');
       return;
     }
@@ -74,13 +86,16 @@ export class BridgeStore implements KeyValueStore {
     if (this.rereads >= REREADS) return;
     this.rereads++;
     this.retry(() => {
+      if (this.known) return;
       void this.bridge.load(this.keys, (late) => this.answer(late)).then((got) => {
         if (got) this.answer(got);
+        else this.reread();
       });
     });
   }
 
   getItem(key: string): string | null {
+    this.looked = true;
     return this.cache.get(key) ?? null;
   }
 

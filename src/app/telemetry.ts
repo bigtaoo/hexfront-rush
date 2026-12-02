@@ -62,7 +62,7 @@ export function matchFacts(m: MatchKind, save: Save, config: ConfigInput, headSt
     rival_income: config.red?.income ?? 100,
     relief: reliefSteps(save, m),
     session: save.sessions,
-    days: save.firstDay < 0 ? 0 : Math.max(0, dayNumber(now) - save.firstDay),
+    days: save.firstDay === BEFORE_COUNT ? -1 : save.firstDay < 0 ? 0 : Math.max(0, dayNumber(now) - save.firstDay),
   };
 }
 
@@ -72,10 +72,18 @@ export function matchStars(m: MatchKind, stats: { taken(team: number): number; e
   return (won) => (st ? starCount(goalsMet(won, stats.taken(me), stats.eventsTotal, secs(), st.par)) : 0);
 }
 
-/** Counts this page's life as a session of the player's, and their first day if it is one. */
+/** firstDay of a player who had played before the game began counting sessions (0.5.3): their
+ *  first day is not known, and their matches say days -1, never 0 as a new player's would. */
+export const BEFORE_COUNT = -2;
+
+/** Counts this page's life as a session of the player's, and their first day if it is one (a save
+ *  that already holds play but no session is a player from before the count: BEFORE_COUNT). */
 export function countSession(save: Save, now = Date.now()): void {
+  if (save.firstDay === -1) {
+    const played = save.sessions === 0 && (save.tutorialDone || save.wins + save.losses + save.draws > 0);
+    save.firstDay = played ? BEFORE_COUNT : dayNumber(now);
+  }
   save.sessions = Math.min(save.sessions + 1, 0x3fffffff);
-  if (save.firstDay < 0) save.firstDay = dayNumber(now);
 }
 
 /** The match clock as the HUD shows it, in whole seconds (pauses do not count). */
