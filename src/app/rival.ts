@@ -9,6 +9,7 @@ import type { MatchKind } from './campaignUi';
 import { T } from './i18n';
 import type { Renderer } from '../view/renderer';
 import { FRAMES, PAGES } from '../view/atlasPages';
+import { halfArt } from '../view/art';
 
 /** The portraits: each style's own wooden toy from the units' atlas (the Tripo figures the board
  *  uses), stood on a red disc. An icon here was the one flat drawing on a screen of toys. */
@@ -22,13 +23,19 @@ const FACE: readonly string[] = [
 
 const CROWN = '<svg class="crown" viewBox="0 0 24 14" aria-hidden="true"><path d="M2 12L3.5 3l5 4.5L12 1l3.5 6.5 5-4.5L22 12z" fill="#ffd76a" stroke="#8f5a12" stroke-width="1.4" stroke-linejoin="round"/></svg>';
 
-/** The rival's portrait: its style's figure (cut out of its atlas page by an inner viewBox) on a red disc. */
+/** The rival's portrait: its style's figure (cut out of its atlas page by an inner viewBox) on a red disc.
+ *  With half-size art (art.ts setHalfArt) it is the half page, the one already fetched, stretched
+ *  to the page's full size so the frame's rectangle still cuts it out. */
 export const portrait = (style: number): string => {
   const rec = FRAMES[FACE[style] ?? FACE[0]!];
   const page = rec && PAGES[rec.page];
   const f = rec?.frame;
+  // The inner box takes the frame's own shape (fitted into 26×29 on the disc): a box of another
+  // shape would show the neighbouring frames of the page beside the figure.
+  const k = f ? Math.min(26 / f.w, 29 / f.h) : 0;
+  const box = f ? `x="${(3 + (26 - f.w * k) / 2).toFixed(2)}" y="${(1 + (29 - f.h * k) / 2).toFixed(2)}" width="${(f.w * k).toFixed(2)}" height="${(f.h * k).toFixed(2)}"` : '';
   const fig = f && page
-    ? `<svg x="3" y="1" width="26" height="29" viewBox="${f.x} ${f.y} ${f.w} ${f.h}"><image href="${page.url}" width="${page.data.meta.size.w}" height="${page.data.meta.size.h}"/></svg>`
+    ? `<svg ${box} viewBox="${f.x} ${f.y} ${f.w} ${f.h}"><image href="${halfArt() && page.half ? page.half : page.url}" width="${page.data.meta.size.w}" height="${page.data.meta.size.h}"/></svg>`
     : '';
   return `<svg class="face" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#c8402a" stroke="#6b1d0c" stroke-width="2"/><circle cx="16" cy="16" r="12" fill="#e8674a"/>${fig}</svg>`;
 };
