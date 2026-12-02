@@ -4,7 +4,12 @@
 // screen a moment), or, once recoveries stop helping (STRIKES of them inside STRIKE_MS), restart
 // the page. Where it cannot restart (it restarted a moment ago and the fault came back), it rests
 // for STRIKE_MS and then recovers again, so a fault on every frame never turns into a reload loop.
-// Pure.
+// The last restart's time is kept in the tab's sessionStorage on the web; Playgama allows no storage
+// but the Bridge's (rule 3.2.1, host.ts), and nothing else outlives a reload there, so on Playgama
+// the page never restarts itself: it recovers, rests and recovers again, the player's own reload
+// being the last resort. Pure but for session().
+
+import { playgamaBuild } from './host';
 
 export const REPORT_GAP_MS = 30_000;
 export const RECOVER_GAP_MS = 1_000;
@@ -44,7 +49,10 @@ export class FaultGuard {
 
 type SessionStore = Pick<Storage, 'getItem' | 'setItem'>;
 
-function session(): SessionStore | undefined {
+/** Where the restart mark is kept: sessionStorage (undefined where the browser denies it), or null
+ *  on Playgama, where no restart may be marked and so none is made. */
+function session(portal = playgamaBuild()): SessionStore | undefined | null {
+  if (portal) return null;
   try {
     return globalThis.sessionStorage;
   } catch {
@@ -52,8 +60,10 @@ function session(): SessionStore | undefined {
   }
 }
 
-/** True when this tab restarted for a fault less than RESTART_GAP_MS ago. */
-export function restartedLately(store: SessionStore | undefined = session(), now = Date.now()): boolean {
+/** True when this tab restarted for a fault less than RESTART_GAP_MS ago; always true where no
+ *  restart can be marked (`null`, Playgama), so the guard rests there instead of reloading. */
+export function restartedLately(store: SessionStore | undefined | null = session(), now = Date.now()): boolean {
+  if (store === null) return true;
   try {
     const at = Number(store?.getItem(RESTART_KEY));
     return at > 0 && now - at < RESTART_GAP_MS;
@@ -63,7 +73,7 @@ export function restartedLately(store: SessionStore | undefined = session(), now
 }
 
 /** Notes a restart now, for restartedLately after the reload. */
-export function markRestart(store: SessionStore | undefined = session(), now = Date.now()): void {
+export function markRestart(store: SessionStore | undefined | null = session(), now = Date.now()): void {
   try {
     store?.setItem(RESTART_KEY, String(now));
   } catch {

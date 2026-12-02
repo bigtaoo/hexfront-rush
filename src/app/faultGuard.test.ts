@@ -75,4 +75,19 @@ describe('restartedLately', () => {
     expect(() => markRestart({ getItem: fail, setItem: fail })).not.toThrow();
     expect(restartedLately({ getItem: fail, setItem: fail })).toBe(false);
   });
+
+  it('counts as restarted where no restart can be marked (Playgama, null), so the guard never reloads there', () => {
+    expect(restartedLately(null)).toBe(true);
+    expect(() => markRestart(null)).not.toThrow();
+    let t = 0;
+    const g = new FaultGuard(() => t, () => !restartedLately(null));
+    const acts = new Set<string>();
+    for (let i = 0; i < 50; i++) {
+      t = i * RECOVER_GAP_MS;
+      acts.add(g.fault().act);
+    }
+    expect(acts.has('restart')).toBe(false);
+    expect(acts.has('recover')).toBe(true);
+  });
 });
+

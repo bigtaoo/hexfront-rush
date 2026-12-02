@@ -45,6 +45,7 @@ export default {
   how1: 'Tu única jugada es voltear cartas: las cartas con precio están en las casillas libres junto a las que ya volteaste. Cada volteo, dé lo que dé, abre las casillas de alrededor.',
   how2: 'Toca una carta para construirla: una mina de oro, una atalaya, un cuartel o una tirada de misterio. Cada edificio reclama el terreno a su alrededor.',
   how3: 'Arrastra el mapa, usa la rueda o las flechas del teclado para mirar alrededor. La lupa (o Espacio, o pellizcar) muestra todo el mapa; toca el mapa para volver a acercarte ahí. Las flechas en el borde de la pantalla señalan lo que queda fuera de vista.',
+  how3Touch: 'Arrastra el mapa para mirar alrededor. La lupa (o pellizcar) muestra todo el mapa; toca el mapa para volver a acercarte ahí. Las flechas en el borde de la pantalla señalan lo que queda fuera de vista.',
   how4: 'Tu castillo acuña oro y un guardia patrulla frente a él, reclamando las casillas que pisa. Los cuarteles entrenan una tropa cada pocos segundos; las tropas marchan solas hacia el castillo enemigo y capturan casillas por el camino.',
   how5: 'Los cofres y campamentos están en el mapa a la vista de todos: quien voltee primero la carta que tienen debajo se los queda. Destruye el castillo rival para ganar; si antes se acaba el tiempo del mapa, gana el bando con más casillas, y un empate cuenta como victoria. Un volteo con suerte (una mina, un cuartel raro, un misterio que da una escuadra o hasta un cuartel) puede darle la vuelta a cualquier partida.',
   tip_build: 'Toca una carta para construirla',

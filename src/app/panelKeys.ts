@@ -1,10 +1,12 @@
-// The keyboard on the HTML panels. Esc goes back, Enter / Space take the panel's main button (on
+// The keyboard on the HTML panels. Esc goes back (Backspace on Playgama, whose rule 1.5.2 leaves Esc
+// to the browser for leaving full screen: host.ts), Enter / Space take the panel's main button (on
 // the campaign map the newest open stage), and ← / → turn the campaign's chapters and the
 // leaderboard's tabs. A key clicks the button, so it does exactly what a tap does. When a panel
 // opens after a key, focus lands on its main button so Tab goes on from there; after a tap nothing
 // keeps focus (no stale ring, no stray Enter).
 
 import type { Panel } from './dom';
+import { playgamaBuild } from './host';
 
 type Keys = { back?: readonly string[]; go?: readonly string[]; prev?: string; next?: string };
 
@@ -24,12 +26,22 @@ export const PANEL_KEYS: Readonly<Record<Panel, Keys>> = {
 
 const GO = new Set(['Enter', 'NumpadEnter', 'Space']);
 
+/** Whether Esc may be bound: on the web build yes, on Playgama never (rule 1.5.2). */
+export function escAllowed(): boolean {
+  return !playgamaBuild();
+}
+
+/** The key that takes a panel's way back: Esc, or Backspace where Esc is the browser's. */
+export function backKey(esc = escAllowed()): 'Escape' | 'Backspace' {
+  return esc ? 'Escape' : 'Backspace';
+}
+
 /** The button a key presses on this panel, or null when the key means nothing there. */
-export function panelButton(panel: Panel | null, code: string, usable: (id: string) => boolean): string | null {
+export function panelButton(panel: Panel | null, code: string, usable: (id: string) => boolean, back: string = backKey()): string | null {
   if (!panel) return null;
   const k = PANEL_KEYS[panel];
   const list =
-    code === 'Escape' ? k.back
+    code === back ? k.back
     : GO.has(code) ? k.go
     : code === 'ArrowLeft' && k.prev ? [k.prev]
     : code === 'ArrowRight' && k.next ? [k.next]

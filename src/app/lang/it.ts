@@ -45,6 +45,7 @@ export default {
   how1: "La tua unica mossa è girare carte: le carte con un prezzo compaiono sulle caselle libere accanto a quelle che hai girato. Ogni carta girata, qualunque cosa dia, apre le caselle attorno a sé.",
   how2: "Tocca una carta per costruirla: una miniera d'oro, una torre di guardia, una caserma o un tiro mistero. Ogni edificio conquista il terreno attorno a sé.",
   how3: "Trascina la mappa, usa la rotellina o i tasti freccia per guardarti intorno. La lente (o Spazio, o un pizzico) mostra tutta la mappa; tocca la mappa per tornare a zoomare lì. Le frecce sul bordo dello schermo indicano ciò che è fuori schermo.",
+  how3Touch: "Trascina la mappa per guardarti intorno. La lente (o un pizzico) mostra tutta la mappa; tocca la mappa per tornare a zoomare lì. Le frecce sul bordo dello schermo indicano ciò che è fuori schermo.",
   how4: "Il tuo castello conia oro e una guardia pattuglia davanti a esso, conquistando le caselle che percorre. Le caserme addestrano una truppa ogni pochi secondi; le truppe marciano da sole sul castello nemico, conquistando caselle lungo la strada.",
   how5: "Forzieri e accampamenti sono sulla mappa, visibili a tutti: chi gira per primo la carta sotto di essi se li prende. Distruggi il castello rivale per vincere; se prima scade il tempo della mappa, vince chi tiene più caselle, e il pareggio vale come vittoria. Un colpo di fortuna (una miniera, una caserma rara, un mistero che dà una squadra o perfino una caserma) può ribaltare qualsiasi partita.",
   tip_build: "Tocca una carta per costruirla",

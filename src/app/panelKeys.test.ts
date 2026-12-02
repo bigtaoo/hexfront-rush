@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PANEL_KEYS, focusTarget, panelButton } from './panelKeys';
+import { PANEL_KEYS, backKey, escAllowed, focusTarget, panelButton } from './panelKeys';
 
 const all = () => true;
 const only = (...ids: string[]) => (id: string) => ids.includes(id);
@@ -43,5 +43,21 @@ describe('panel keys', () => {
     expect(focusTarget('brief', all)).toBe('briefGo');
     expect(focusTarget('settings', all)).toBe('setBack');
     expect(focusTarget('result', only('againBtn', 'menuBtn'))).toBe('againBtn');
+  });
+
+  it('on Playgama Backspace goes back and Esc means nothing (rule 1.5.2: the browser keeps Esc)', () => {
+    const back = backKey(false);
+    expect(back).toBe('Backspace');
+    for (const p of Object.keys(PANEL_KEYS) as (keyof typeof PANEL_KEYS)[]) {
+      expect(panelButton(p, 'Escape', all, back)).toBeNull();
+      expect(panelButton(p, 'Backspace', all, back)).toBe(panelButton(p, 'Escape', all, backKey(true)));
+    }
+    expect(panelButton('result', 'Enter', all, back)).toBe('nextBtn');
+  });
+
+  it('the web build (no Bridge script on the page) keeps Esc', () => {
+    expect(escAllowed()).toBe(true);
+    expect(backKey()).toBe('Escape');
+    expect(panelButton('brief', 'Backspace', all)).toBeNull();
   });
 });
