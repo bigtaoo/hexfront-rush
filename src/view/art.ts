@@ -39,9 +39,11 @@ interface PageLoad {
   got: number;
   size: number;
   done: Promise<void> | null;
+  /** In, or given up (`failed`). */
   ready: boolean;
+  failed: boolean;
 }
-const loads: PageLoad[] = PAGES.map(() => ({ got: 0, size: 0, done: null, ready: false }));
+const loads: PageLoad[] = PAGES.map(() => ({ got: 0, size: 0, done: null, ready: false, failed: false }));
 const pageFrames: Record<string, Texture>[] = PAGES.map(() => ({}));
 let half = false;
 const progressListeners = new Set<() => void>();
@@ -113,7 +115,7 @@ async function loadPage(n: number): Promise<void> {
 
 const startPage = (n: number): Promise<void> => (loads[n]!.done ??= loadPage(n));
 
-/** Fraction of `pages`' bytes in (a page not yet answered weighs as the mean of the others). */
+/** Fraction of `pages`' bytes in (a page not yet answered counts as none of its bytes in). */
 function fraction(pages: number[]): number {
   if (pages.length === 0) return 1;
   let sum = 0;
@@ -138,8 +140,9 @@ export async function loadArt(progress?: (f: number) => void): Promise<void> {
   } finally {
     if (tell) progressListeners.delete(tell);
   }
+  // a late page already in (a whenArt that ran ahead of this) keeps the frames it made
   for (const n of LATE) {
-    for (const [name, f] of Object.entries(PAGES[n]!.data.frames)) pageFrames[n]![name] = frameTex(name, f, Texture.EMPTY.source, true);
+    for (const [name, f] of Object.entries(PAGES[n]!.data.frames)) pageFrames[n]![name] ??= frameTex(name, f, Texture.EMPTY.source, true);
   }
   frames = Object.assign({}, ...pageFrames) as Record<string, Texture>;
 }
@@ -148,11 +151,32 @@ export async function loadArt(progress?: (f: number) => void): Promise<void> {
 export const artReady = (): boolean => loads.every((l) => l.ready);
 /** Whether page `n` is in (or given up). */
 export const pageReady = (n: number): boolean => loads[n]?.ready ?? false;
+/** Whether page `n` is in and its frames drawn from it (not given up). */
+export const pageIn = (n: number): boolean => (loads[n]?.ready ?? false) && !loads[n]!.failed;
 
-/** Every page, the late ones loaded now if they were not on their way, one after another in page
- *  order (the small troops' page has the line to itself and is in first, not halfway with the big
- *  ones'); `progress` gets 0..1 of the late pages' bytes. A late page that fails twice is given up
- *  (its troops draw as nothing) rather than hold every match back for good. */
+/** The late pages, each started once the one before it is done, in page order (the small troops'
+ *  page has the line to itself and is in first, not halfway with the big ones'). A late page that
+ *  fails twice is given up (its troops draw as nothing) rather than hold every match back for good. */
+let lateChain: Promise<void>[] | null = null;
+function late(): Promise<void>[] {
+  if (!lateChain) {
+    let prev: Promise<void> = Promise.resolve();
+    lateChain = LATE.map(
+      (n) =>
+        (prev = prev.then(() =>
+          startPage(n).catch((err: unknown) => {
+            console.error('[hexfront] atlas page', n, err);
+            loads[n]!.failed = true;
+            loads[n]!.ready = true;
+          }),
+        )),
+    );
+  }
+  return lateChain;
+}
+
+/** Every page, the late ones loaded now if they were not on their way (one after another, see
+ *  late()); `progress` gets 0..1 of the late pages' bytes. */
 export async function whenArt(progress?: (f: number) => void): Promise<void> {
   const tell = progress && (() => progress(fraction(LATE)));
   if (tell) {
@@ -160,15 +184,16 @@ export async function whenArt(progress?: (f: number) => void): Promise<void> {
     tell();
   }
   try {
-    for (const n of LATE) {
-      await startPage(n).catch((err: unknown) => {
-        console.error('[hexfront] atlas page', n, err);
-        loads[n]!.ready = true;
-      });
-    }
+    await Promise.all(late());
   } finally {
     if (tell) progressListeners.delete(tell);
   }
+}
+
+/** Page `n` in or given up: a late page waits only for the late pages ahead of it, not for all. */
+export function whenPage(n: number): Promise<void> {
+  const i = LATE.indexOf(n);
+  return i >= 0 ? late()[i]! : (loads[n]?.done ?? Promise.resolve()).catch(() => {});
 }
 
 /** A frame by name; an empty texture if the atlas lacks it (or is not loaded, as in tests). */

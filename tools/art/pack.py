@@ -49,6 +49,10 @@ PAD = 4
 # artGate), a demo troop that walks out earlier shows nothing until its page is in.
 SOON = ("adept", "bowman", "militia", "shield", "slinger")
 LATE = ("colossus", "drake", "ogre")
+# The one troop the menu draws (the castle guards), so it rides the first page. Every other troop
+# in art/units must be in SOON or LATE: one left out would land on the first page unnoticed and
+# hold the menu back for its frames, so the pack stops instead.
+FIRST = ("guard",)
 
 
 def shelves(items: list, max_h: int) -> list[list[tuple]]:
@@ -74,11 +78,17 @@ def shelves(items: list, max_h: int) -> list[list[tuple]]:
 
 def pack(quality: int, max_h: int, soon: tuple[str, ...] = SOON, late: tuple[str, ...] = LATE) -> None:
     items = []
+    unplaced = set()
     for g in GROUPS:
         for p in sorted((ROOT / "art" / g / "out").glob("*.png")):
+            if g == "units" and p.stem.split("_")[0] not in (*FIRST, *soon, *late):
+                unplaced.add(p.stem.split("_")[0])
+                continue
             im = Image.open(p).convert("RGBA")
             box = im.getchannel("A").getbbox() or (0, 0, im.width, im.height)
             items.append((p.stem, im.crop(box), box, im.size))
+    if unplaced:
+        raise SystemExit(f"troops in no tier: {', '.join(sorted(unplaced))} - add them to SOON or LATE (or --soon / --late)")
     items.sort(key=lambda t: (-t[1].height, t[0]))
     tier = lambda t: 2 if t[0].split("_")[0] in late else 1 if t[0].split("_")[0] in soon else 0
     first = shelves([t for t in items if tier(t) == 0], max_h)

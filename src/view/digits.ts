@@ -54,10 +54,14 @@ let ready = false;
 /** Device pixels per screen pixel (the renderer's resolution), set each frame by the renderer. */
 let density = 1;
 
-/** The glyph sheet, once (a second call gets the same wait). A sheet that fails to come in leaves
- *  the numbers blank rather than hold a match back for good. */
+const fetchSheet = (): Promise<Texture> => Assets.load<Texture>({ src: digitsUrl, data: { autoGenerateMipmaps: false } });
+
+/** The glyph sheet, once (a second call gets the same wait). It gets a second try (like an atlas
+ *  page, art.ts); a sheet that fails both leaves the numbers blank rather than hold a match back for good. */
 export function loadDigits(): Promise<void> {
-  loading ??= Assets.load<Texture>({ src: digitsUrl, data: { autoGenerateMipmaps: false } })
+  // Assets forgets a failed load, so the second try is a fresh request
+  loading ??= fetchSheet()
+    .catch(fetchSheet)
     .then((tex) => {
       for (const t of Object.values(frames)) {
         t.source = tex.source;

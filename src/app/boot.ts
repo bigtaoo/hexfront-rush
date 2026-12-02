@@ -6,7 +6,6 @@ import { Application } from 'pixi.js';
 import { relayUrl } from '../net/netClient';
 import type { Platform } from '../platform/types';
 import { checkReplay, runReplay, type Replay } from '../sim/replay';
-import { ENGINE_VERSION } from '../sim/rules';
 import { artReady, loadArt, setHalfArt, whenArt } from '../view/art';
 import { digitsReady, loadDigits } from '../view/digits';
 import { patchGraphicsDestroy } from '../view/graphicsDestroy';
@@ -120,12 +119,15 @@ export async function boot(platform: Platform, loading = new Loading(platform)):
   });
 
   wire(game, platform, (tap) => wireSettings(game, quality, devInfo, tap));
-  artGate(game, loading);
+  const untilArt = artGate(game, loading);
   game.toMenu();
   loading.done();
-  // behind the menu: the number glyphs (the menu's board shows a few prices), then the troops'
-  // pages; a saved online match rejoins once they are in (artGate)
-  void lateArt().then(() => game.online.resume());
+  // a saved online match rejoins at once (the server forfeits a seat left empty for long), under
+  // the loading screen while its art is still on the way
+  game.online.resume();
+  if (game.online.phase !== 'off' && !lateReady()) void untilArt();
+  // behind the menu: the number glyphs (the menu's board shows a few prices), then the troops' pages
+  void lateArt();
   // every match is recorded; on a local host the replay bar, the list and ?replay= (replayBar.ts)
   const rec = wireRecordings(game, LOCAL_HOST.test(location.hostname), import.meta.env.DEV);
   const parse = (x: unknown): Replay => {
@@ -157,16 +159,27 @@ export async function boot(platform: Platform, loading = new Loading(platform)):
   };
 }
 
+/** The number glyphs' share of the loading bar while both wait under it (their sheet is small). */
+const DIGITS_SHARE = 0.06;
+
 /** What comes in behind the menu, one after another: the number glyphs (digits.ts, small, and the
- *  menu's board already shows prices), then the troops' atlas pages; `progress` is on those pages. */
-const lateArt = (progress?: (f: number) => void): Promise<void> => loadDigits().then(() => whenArt(progress));
+ *  menu's board already shows prices), then the troops' atlas pages; `progress` is 0..1 of both. */
+const lateArt = (progress?: (f: number) => void): Promise<void> => {
+  progress?.(digitsReady() ? DIGITS_SHARE : 0);
+  return loadDigits().then(() => whenArt(progress && ((f) => progress(DIGITS_SHARE + (1 - DIGITS_SHARE) * f))));
+};
 const lateReady = (): boolean => digitsReady() && artReady();
 
-/** No match before every atlas page and the number glyphs are in (art.ts: the troops' pages come in behind the menu).
- *  The ways into one - a solo match (every button and the results' "again" end in beginMatch), a
- *  replay, the online lobby - wait for it under the loading screen, its bar on that page's bytes;
- *  almost always it is in long before a player gets that far, and nothing waits. */
-function artGate(g: Game, loading: Loading): void {
+/** No match before every atlas page and the number glyphs are in (art.ts: the troops' pages come in
+ *  behind the menu). A solo match (every button and the results' "again" end in beginMatch) and the
+ *  online lobby wait for it under the loading screen, its bar on the bytes still to come; almost
+ *  always it is in long before a player gets that far, and nothing waits. A replay starts at once
+ *  (its controls - replayBar.ts - drive it the moment watch() answers) and is only covered.
+ *  Returns the cover itself: one loading screen until the art is in, however many ask for it. */
+function artGate(g: Game, loading: Loading): () => Promise<void> {
+  let cover: Promise<void> | null = null;
+  const untilArt = (): Promise<void> =>
+    (cover ??= (loading.cover(), lateArt((f) => loading.set(f)).then(() => loading.uncover())));
   let waiting: (() => void) | null = null;
   const gate =
     <A extends unknown[]>(fn: (...a: A) => unknown) =>
@@ -176,9 +189,7 @@ function artGate(g: Game, loading: Loading): void {
       // the last way asked for is the one taken
       waiting = () => fn(...a);
       if (!first) return;
-      loading.cover();
-      void lateArt((f) => loading.set(f)).then(() => {
-        loading.uncover();
+      void untilArt().then(() => {
         const go = waiting;
         waiting = null;
         go?.();
@@ -186,16 +197,15 @@ function artGate(g: Game, loading: Loading): void {
     };
   const begin = g.beginMatch.bind(g);
   g.beginMatch = gate(begin);
-  // a replay from another engine version still answers false at once
   const watch = g.watch.bind(g);
-  const watchLater = gate(watch);
   g.watch = (rep) => {
-    if (lateReady() || rep.v !== ENGINE_VERSION) return watch(rep);
-    watchLater(rep);
-    return true;
+    const ok = watch(rep);
+    if (ok && !lateReady()) void untilArt();
+    return ok;
   };
   const online = g.online.open.bind(g.online);
   g.online.open = gate(online);
+  return untilArt;
 }
 
 /** Page listeners and the HTML buttons. */

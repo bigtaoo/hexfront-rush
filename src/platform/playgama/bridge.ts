@@ -196,8 +196,8 @@ export class PlaygamaBridge {
 
   /** Reads `keys` in one call; values come back as strings (objects are stringified again). Null
    *  when what the platform holds is unknown: the read failed, or gave no answer within
-   *  STORAGE_WAIT_MS. Such a read may still answer: `late` then gets it (null if it failed). An
-   *  SDK with no storage at all reads as empty. */
+   *  STORAGE_WAIT_MS. `late` then gets how it ended: what a read past the wait answers, or null
+   *  (a read that failed, before the wait or after it). An SDK with no storage at all reads as empty. */
   async load(keys: string[], late?: (got: Map<string, string> | null) => void): Promise<Map<string, string> | null> {
     const get = this.sdk?.storage?.get;
     if (typeof get !== 'function') return new Map();
@@ -209,7 +209,10 @@ export class PlaygamaBridge {
       }
     })();
     const got = await Promise.race([read, this.wait(STORAGE_WAIT_MS).then(() => 'timeout' as const)]);
-    if (got !== 'timeout') return got;
+    if (got !== 'timeout') {
+      if (got === null && late) guard(() => late(null));
+      return got;
+    }
     if (late) void read.then((v) => guard(() => late(v)));
     return null;
   }

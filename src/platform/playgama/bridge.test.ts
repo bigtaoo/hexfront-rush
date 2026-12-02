@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AD_PLAY_MS, AD_START_MS, PlaygamaBridge, STORAGE_WAIT_MS, type Timers } from './bridge';
-import { BridgeStore } from './bridgeStore';
+import { BridgeStore, REREADS } from './bridgeStore';
 import { fakeBridge } from './testBridge';
 
 /** Timers a test moves by hand. */
@@ -313,7 +313,7 @@ describe('BridgeStore', () => {
 
   it('holds the writes when the read fails, before or after the wait', async () => {
     const early = await slowStore();
-    const a0 = BridgeStore.create(early.b, ['s'], (fn) => fn(), () => false);
+    const a0 = BridgeStore.create(early.b, ['s'], (fn) => fn(), () => false, () => {});
     await ticks();
     early.fail();
     const a = await a0;
@@ -322,7 +322,7 @@ describe('BridgeStore', () => {
     expect(early.f.saved).toEqual([]);
 
     const late = await slowStore();
-    const b0 = BridgeStore.create(late.b, ['s'], (fn) => fn(), () => false);
+    const b0 = BridgeStore.create(late.b, ['s'], (fn) => fn(), () => false, () => {});
     await ticks();
     late.timeout();
     const b = await b0;
@@ -339,8 +339,64 @@ describe('BridgeStore', () => {
     const b = new PlaygamaBridge(f.global, noWait);
     await b.init();
     expect(await b.load(['s'])).toBeNull();
-    const s = await BridgeStore.create(b, ['s'], (fn) => fn(), () => false);
+    const s = await BridgeStore.create(b, ['s'], (fn) => fn(), () => false, () => {});
     s.setItem('s', '1');
     expect(f.saved).toEqual([]);
+  });
+
+  it('reads again after a failed read, and lets the writes go once that shows nothing is stored', async () => {
+    const t = await slowStore();
+    const retries: (() => void)[] = [];
+    const s0 = BridgeStore.create(t.b, ['s'], (fn) => fn(), () => false, (fn) => retries.push(fn));
+    await ticks();
+    t.fail();
+    const s = await s0;
+    s.setItem('s', 'a');
+    expect(retries.length).toBe(1);
+    // the second read fails past the wait as well
+    retries[0]!();
+    await ticks();
+    t.timeout();
+    await ticks();
+    t.fail();
+    await ticks();
+    expect(retries.length).toBe(2);
+    expect(t.f.saved).toEqual([]);
+    retries[1]!();
+    await ticks();
+    t.answer(['s']);
+    await ticks();
+    expect(s.held).toBe(false);
+    expect(t.f.saved).toEqual([[['s'], ['a']]]);
+  });
+
+  it('stops reading again after REREADS tries, and never reads again after a read found a save', async () => {
+    const t = await slowStore();
+    const retries: (() => void)[] = [];
+    const s0 = BridgeStore.create(t.b, ['s'], (fn) => fn(), () => false, (fn) => retries.push(fn));
+    await ticks();
+    t.fail();
+    const s = await s0;
+    for (let i = 0; i < REREADS; i++) {
+      retries[i]!();
+      await ticks();
+      t.fail();
+      await ticks();
+    }
+    expect(retries.length).toBe(REREADS);
+    expect(s.held).toBe(true);
+
+    const u = await slowStore({ s: 'cloud' });
+    const more: (() => void)[] = [];
+    const v0 = BridgeStore.create(u.b, ['s'], (fn) => fn(), () => false, (fn) => more.push(fn));
+    await ticks();
+    u.timeout();
+    const v = await v0;
+    u.answer(['s']);
+    await ticks();
+    expect(more.length).toBe(0);
+    v.setItem('s', 'fresh');
+    expect(v.held).toBe(true);
+    expect(u.f.saved).toEqual([]);
   });
 });

@@ -9,7 +9,7 @@ import type { MatchKind } from './campaignUi';
 import { T } from './i18n';
 import type { Renderer } from '../view/renderer';
 import { FRAMES, PAGES } from '../view/atlasPages';
-import { halfArt, pageReady, whenArt } from '../view/art';
+import { halfArt, pageIn, pageReady, whenPage } from '../view/art';
 
 /** The portraits: each style's own wooden toy from the units' atlas (the Tripo figures the board
  *  uses), stood on a red disc. An icon here was the one flat drawing on a screen of toys. */
@@ -51,18 +51,18 @@ export const isBoss = (m: MatchKind): boolean => m.kind === 'stage' && m.id % ST
 /** The brief's rival card: the portrait (crowned on a boss), the name, the style and the line.
  *  The name and the texts are set as text, not markup. The figure waits for its atlas page (the
  *  troops' pages come in behind the menu, art.ts): an <image> of a page still on its way would be
- *  a second download of it, beside the game's own. */
+ *  a second download of it, beside the game's own, and of a page given up (art.ts) one more try. */
 export function fillRivalCard(el: HTMLElement, style: number, boss: boolean): void {
   el.classList.toggle('boss', boss);
   const rec = faceOf(style);
-  const ready = !rec || pageReady(rec.page);
   el.dataset.face = String(style);
-  el.innerHTML = `<div class="pic">${portrait(style, ready)}${boss ? CROWN : ''}</div><div class="who"><b></b><span></span><i></i></div>`;
-  if (!ready) {
-    void whenArt().then(() => {
+  el.innerHTML = `<div class="pic">${portrait(style, !rec || pageIn(rec.page))}${boss ? CROWN : ''}</div><div class="who"><b></b><span></span><i></i></div>`;
+  if (rec && !pageReady(rec.page)) {
+    // its own page, not every late one: the small troops' page is in well before the big ones'
+    void whenPage(rec.page).then(() => {
       const face = el.querySelector('.pic > .face');
-      // the card may show another rival by then
-      if (face && el.dataset.face === String(style)) face.outerHTML = portrait(style);
+      // the card may show another rival by then, and a page given up keeps the disc alone
+      if (face && el.dataset.face === String(style) && pageIn(rec.page)) face.outerHTML = portrait(style);
     });
   }
   el.querySelector('b')!.textContent = rivalName(style);
