@@ -75,8 +75,9 @@ export function keyboardFocused(t: EventTarget | null): t is HTMLElement {
   }
 }
 
-/** Tab on a panel that covers the game (every one but the lobby: index.html role="dialog"
- *  aria-modal="true") goes round that panel's own controls and the corner buttons on the screen,
+/** Tab on a panel that covers the game (every one but the menu, which sits over its own demo
+ *  board and is no dialog: the others are index.html role="dialog" aria-modal="true", the online
+ *  lobby among them) goes round that panel's own controls and the corner buttons on the screen,
  *  never out to the board under it or the browser's address bar: a keyboard player who tabbed off
  *  the results' last button landed on nothing they could see. */
 const TABBABLE = 'button, input, select, textarea, a[href], [tabindex]';
@@ -89,11 +90,17 @@ export function ringStep(n: number, at: number, back: boolean): number {
   return (at + (back ? n - 1 : 1)) % n;
 }
 
-/** What Tab may reach on this panel now: shown, enabled, settled, and not taken out of the order. */
+/** What Tab may reach on this panel now: shown, enabled, settled (not on the results mid-reveal,
+ *  where Enter on a button reached with Tab pressed it before the hold was over), and not taken out
+ *  of the order. */
 function tabStops(panel: HTMLElement): HTMLElement[] {
   const corners = CORNERS.map((id) => document.getElementById(id)).filter((el): el is HTMLElement => !!el);
   return [...panel.querySelectorAll<HTMLElement>(TABBABLE), ...corners].filter(
-    (el) => el.tabIndex >= 0 && !(el as HTMLButtonElement).disabled && el.getClientRects().length > 0 && !el.closest('.hidden, [aria-hidden="true"]'),
+    (el) =>
+      el.tabIndex >= 0 &&
+      !(el as HTMLButtonElement).disabled &&
+      el.getClientRects().length > 0 &&
+      !el.closest(`.hidden, [aria-hidden="true"], ${UNSETTLED}`),
   );
 }
 

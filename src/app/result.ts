@@ -101,9 +101,13 @@ export class ResultPanel {
     // "Retry" / "Play again"; two green buttons side by side left the eye nowhere to go
     $('againBtn').classList.toggle('wood', !$('nextBtn').classList.contains('hidden'));
     updateRecord(save);
+    // the buttons are held before the panel is shown: show() settles a key's focus, and with them
+    // usable then it went straight to "Play again", where a held Enter pressed it natively
+    const panel = $('result');
+    panel.dataset.revealing = '';
     g.show('result');
     const still = () => g.state === 'result';
-    this.reveal($('result'), motion.reduce(), still);
+    this.reveal(panel, motion.reduce(), still);
     const blue = res ? res.blue : g.eng.team[TEAM_BLUE]!.tiles;
     const red = res ? res.red : g.eng.team[TEAM_RED]!.tiles;
     countUp($('resMe'), me === TEAM_BLUE ? blue : red, chipAt('#chipMe'), still);
@@ -117,7 +121,6 @@ export class ResultPanel {
   /** The results' entrance (anim.ts popFrames). With reduced motion the card only fades in, and the
    *  buttons still wait out HOLD_MS. Once it is over a key's focus goes to the main button. */
   private reveal(panel: HTMLElement, calm: boolean, still: () => boolean): void {
-    panel.dataset.revealing = '';
     if (calm) play(panel.querySelector('.card')!, popFrames(true), 200);
     else {
       for (const [sel, at] of REVEAL) {

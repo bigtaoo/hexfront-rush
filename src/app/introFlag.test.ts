@@ -35,6 +35,34 @@ describe('the first match’s HUD labels, kept in the save', () => {
     expect(w.saves()).toBe(1);
   });
 
+  it('reads a late host save again: one that says "seen" hides the labels', () => {
+    // the boot begins on an empty save; the host's own comes after and is read in over it
+    const flag = new IntroSeen();
+    const save = { ...freshSave(), hudSeen: 0 };
+    const intro = new IntroFlag(flag, save, () => {});
+    intro.wire();
+    expect(flag.seen).toBe(false);
+    Object.assign(save, { hudSeen: HUD_SEEN_TOP });
+    intro.wire();
+    expect(flag.seen).toBe(true);
+  });
+
+  it('tells a late save the labels were seen already in this session', () => {
+    const flag = new IntroSeen();
+    const save = { ...freshSave(), hudSeen: 0 };
+    let saved = 0;
+    const intro = new IntroFlag(flag, save, () => saved++);
+    intro.wire();
+    flag.seen = true;
+    flag.onSeen?.();
+    // the host's save, from before they were seen, comes in over this one
+    Object.assign(save, { hudSeen: 0 });
+    intro.wire();
+    expect(flag.seen).toBe(true);
+    expect(save.hudSeen & HUD_SEEN_TOP).toBe(HUD_SEEN_TOP);
+    expect(saved).toBe(2);
+  });
+
   it('survives a reload: a save written back reads as seen', () => {
     const first = wired(0);
     first.flag.onSeen?.();

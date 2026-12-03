@@ -18,13 +18,19 @@ export class IntroFlag {
     private readonly persist: () => void,
   ) {}
 
-  /** Reads the flag from the save and has the view write it back when the labels are done. */
+  /** Reads the flag from the save and has the view write it back when the labels are done. Run
+   *  again when a late save is read in over the session's (game.ts takeLateSave): read once, a host
+   *  save that came after the boot and said "seen" still had the labels show. Seen already in this
+   *  session, the save is told so instead. */
   wire(): void {
-    this.flag.seen = (this.save.hudSeen & HUD_SEEN_TOP) !== 0;
-    this.flag.onSeen = () => {
-      if (this.save.hudSeen & HUD_SEEN_TOP) return;
-      this.save.hudSeen |= HUD_SEEN_TOP;
-      this.persist();
-    };
+    if (this.flag.seen) this.mark();
+    else this.flag.seen = (this.save.hudSeen & HUD_SEEN_TOP) !== 0;
+    this.flag.onSeen = () => this.mark();
+  }
+
+  private mark(): void {
+    if (this.save.hudSeen & HUD_SEEN_TOP) return;
+    this.save.hudSeen |= HUD_SEEN_TOP;
+    this.persist();
   }
 }

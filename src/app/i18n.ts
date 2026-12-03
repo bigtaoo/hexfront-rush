@@ -46,18 +46,23 @@ export class I18n {
   }
 
   /** Fetches the chosen language's chunk. A chunk that never arrives leaves the game in English,
-   *  which is a worse first screen than the player's own language but still a playable one. */
+   *  which is a worse first screen than the player's own language but still a playable one. A
+   *  language picked again before its chunk came (settings.ts) leaves the table to the later pick:
+   *  a slow Japanese chunk landing after English was picked put Japanese words under an English page. */
   async load(): Promise<void> {
-    const load = LOADERS[this.lang];
+    const lang = this.lang;
+    const load = LOADERS[lang];
     if (!load) {
       this.table = en;
       return;
     }
+    let table: Table = en;
     try {
-      this.table = (await load()).default;
+      table = (await load()).default;
     } catch {
-      this.table = en;
+      /* English, as at the start */
     }
+    if (this.lang === lang) this.table = table;
   }
 
   systemFont(): boolean {

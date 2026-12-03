@@ -84,6 +84,8 @@ export class Game {
   readonly result = new ResultPanel(this);
   /** The menu's leaderboard button and its backdrop (menuBoard.ts), wired in the constructor. */
   readonly menuBoard = new MenuBoard(this);
+  /** The first match's HUD labels, seen once ever: kept in the save (introFlag.ts). */
+  private readonly introFlag: IntroFlag;
 
   eng!: Engine;
   state: AppState = 'boot';
@@ -159,8 +161,8 @@ export class Game {
     this.online = new Online(this);
     this.controls = new Controls(this);
     this.menuBoard.wire();
-    // the first match's HUD labels: seen once ever, kept in the save (introFlag.ts)
-    new IntroFlag(hudIntro, this.save, () => this.persist()).wire();
+    this.introFlag = new IntroFlag(hudIntro, this.save, () => this.persist());
+    this.introFlag.wire();
     this.fault = new FaultGuard(() => this.toMenu());
   }
 
@@ -217,6 +219,8 @@ export class Game {
     this.lateSave = false;
     if (!this.platform.adoptLateSave?.()) return;
     Object.assign(this.save, loadSave(this.platform.storage));
+    // the labels' flag was read from the save the session began on
+    this.introFlag.wire();
     updateMuteIcon(this.save);
     this.platform.submitScore('stars', allStars(this.save));
     if (this.save.dailyWins) this.platform.submitScore('daily', this.save.dailyWins);

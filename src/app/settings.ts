@@ -31,6 +31,15 @@ export const LANG_NAMES: Readonly<Record<(typeof LANGS)[number], string>> = {
 /** The language a save asks for: its own pick, else the platform's first ('' in the save). */
 export const langFor = (picked: string, platform: string | undefined): string => (picked || platform || 'en').slice(0, 2).toLowerCase();
 
+/** What the picker shows as chosen: the save's pick, unless the language in use is another one
+ *  (?lang= at the boot, for checking a translation), which it then shows, so "auto" is a change
+ *  again and takes the platform's back. A platform language the game lacks is English, as i18n.ts set has it. */
+export function pickerValue(picked: string, platform: string | undefined, inUse: string): string {
+  const asked = langFor(picked, platform);
+  const resolved = (LANGS as readonly string[]).includes(asked) ? asked : 'en';
+  return resolved === inUse ? picked : inUse;
+}
+
 /** The picker's choices: the platform's own first (in the language in use), then the thirteen. */
 function fillLangs(pick: HTMLSelectElement, picked: string): void {
   pick.replaceChildren(
@@ -59,7 +68,7 @@ export class SettingsPanel {
       tap();
       check('optVib').checked = g.save.vibrate;
       check('optCalm').checked = g.save.calm;
-      fillLangs(pick, g.save.lang);
+      fillLangs(pick, pickerValue(g.save.lang, g.platform.languages()[0], i18n.lang));
       showQuality(g.save.quality);
       g.show('settings');
     });
