@@ -342,6 +342,23 @@ describe('the menu backdrop lying down (ui-fix B)', () => {
     }
   });
 
+  it('frames both castles in the empty left of a desktop lobby laid out on the right', () => {
+    // ui-fix A's desktop lobby (min-width 860, min-height 560): everything in the right 54%, the
+    // sound buttons in the top left corner. Worst case: the whole right block counts as buttons.
+    for (const [W, H] of [[1280, 720], [1366, 768], [1920, 1080], [1024, 768], [860, 560]] as [number, number][]) {
+      const c = fresh(W, H), eng = real();
+      c.setView(eng, TEAM_BLUE);
+      const castles = [c.tv[baseTile(TEAM_BLUE)]!, c.tv[baseTile(TEAM_RED)]!];
+      const avoid: Rect[] = [{ x: 0.46 * W, y: 0, w: 0.54 * W, h: H }, { x: 2, y: 2, w: 124, h: 66 }];
+      const f = castleFrame(W, H, castles, avoid, c.coverScale)!;
+      for (const v of castles) {
+        const b = castleBox(v, W, H, f);
+        expect([W, H, inside(b, W, H)]).toEqual([W, H, true]);
+        expect([W, H, avoid.some((r) => hits(b, r))]).toEqual([W, H, false]);
+      }
+    }
+  });
+
   it('steps out or aside when a button stands on a castle', () => {
     const eng = real(), c = fresh(1280, 720);
     c.setView(eng, TEAM_BLUE);
