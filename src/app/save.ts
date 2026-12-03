@@ -64,7 +64,7 @@ export interface Save {
   firstDay: number;
   /** The language picked in the settings (i18n.ts LANGS); '': the platform's, as it says. */
   lang: string;
-  /** Reduced motion asked for in the settings (view/motion.ts setMotionPref); the system's own
+  /** Reduced motion asked for in the settings (view/motion.ts motion.setPref); the system's own
    *  wish counts whatever this says. */
   calm: boolean;
   /** Bits of the HUD's first-time labels already shown, once each (the HUD's own constants). */

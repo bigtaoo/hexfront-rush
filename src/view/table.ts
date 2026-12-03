@@ -80,17 +80,17 @@ function woodTex(): Texture {
   return Texture.from(cv);
 }
 
-let woodCache: Texture | null = null;
-
 export class TableLayer {
   /** Under the ground, in world space: the table slides and zooms with the board. */
   readonly root = new Container();
   private shade = new Graphics();
+  /** The planks, drawn once and shared by every table. */
+  private static wood: Texture | null = null;
 
   constructor() {
-    woodCache ??= woodTex();
+    const texture = (TableLayer.wood ??= woodTex());
     const cx = (MAP_X0 + MAP_X1) / 2, cy = (MAP_Y0 + MAP_Y1) / 2;
-    const wood = new TilingSprite({ texture: woodCache, width: (SPAN * 2 * 256) / PLANK, height: (SPAN * 2 * 256) / PLANK });
+    const wood = new TilingSprite({ texture, width: (SPAN * 2 * 256) / PLANK, height: (SPAN * 2 * 256) / PLANK });
     wood.scale.set(PLANK / 256);
     wood.position.set(cx - SPAN, cy - SPAN);
     this.root.addChild(wood, this.shade);

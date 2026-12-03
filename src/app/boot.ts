@@ -5,11 +5,12 @@
 import { Application } from 'pixi.js';
 import { relayUrl } from '../net/netClient';
 import type { Platform } from '../platform/types';
-import { checkReplay, runReplay, type Replay } from '../sim/replay';
-import { artReady, loadArt, setHalfArt, whenArt } from '../view/art';
+import type { Replay } from '../sim/replay';
+import { checkReplay, ReplayRun } from '../sim/replayRun';
+import { atlas } from '../view/art';
 import { digitsReady, loadDigits } from '../view/digits';
 import { patchGraphicsDestroy } from '../view/graphicsDestroy';
-import { setMotionPref } from '../view/motion';
+import { motion } from '../view/motion';
 import { patchSpriteDestroy } from '../view/spriteDestroy';
 import { canvasDensity, densityCap, halfAtlas, levelRange, QUALITY_MODES, type DeviceInfo } from '../view/quality';
 import { QualityRuntime, gpuName } from '../view/qualityRuntime';
@@ -24,13 +25,13 @@ import { menuPanel, openBrief, openCampaign, openHowTo } from './screens';
 import { Game, WATCH_SPEEDS } from './game';
 import { LANG, loadLang, setLang } from './i18n';
 import { Loading, STAGES } from './loading';
-import { wireRecordings } from './replayBar';
+import { Recordings } from './replayBar';
 import { replayFromJson } from './replayFile';
 import { privacyUrl, ReplayUpload, replayUrl } from './replayUpload';
 import { downloadRecord } from './replayStore';
 import { loadSave } from './save';
 import { langFor, wireSettings } from './settings';
-import { wireTelemetry } from './telemetry';
+import { PageTelemetry } from './pageTelemetry';
 
 const BACKGROUND = 0x0b1220;
 /** The HUD font; the canvas texts wait this long for it at most. */
@@ -81,18 +82,18 @@ export async function boot(platform: Platform, loading = new Loading(platform)):
   const asked = new URLSearchParams(location.search).get('lang');
   setLang(langFor(asked || save.lang, platform.languages()[0]));
   document.documentElement.lang = LANG;
-  setMotionPref(save.calm);
+  motion.setPref(save.calm);
 
   patchGraphicsDestroy();
   patchSpriteDestroy();
   const app = new Application();
   const cap = densityCap(platform.name);
   const resolution = canvasDensity(window.devicePixelRatio, cap, window.innerWidth * window.innerHeight);
-  setHalfArt(halfAtlas((navigator as Navigator & { deviceMemory?: number }).deviceMemory || 0, QUALITY_MODES[save.quality] ?? 'auto'));
+  atlas.setHalfArt(halfAtlas((navigator as Navigator & { deviceMemory?: number }).deviceMemory || 0, QUALITY_MODES[save.quality] ?? 'auto'));
   await Promise.all([
     app.init({ background: BACKGROUND, resizeTo: window, resolution, autoDensity: true, antialias: resolution < 2, preference: 'webgl' }),
     fontReady(),
-    loadArt(loading.stretch(STAGES.art)),
+    atlas.loadArt(loading.stretch(STAGES.art)),
     loadLang(),
   ]);
   app.canvas.id = 'game';
@@ -117,10 +118,10 @@ export async function boot(platform: Platform, loading = new Loading(platform)):
     () => game.state !== 'match',
     cap,
   );
-  const perf = wireTelemetry(game, () => quality.fps);
+  const perf = new PageTelemetry(game, () => quality.fps);
   quality.onFault = (err) => {
     perf.fault();
-    game.fault(err);
+    game.fault.handle(err);
   };
   app.ticker.add((t) => {
     game.frame(t);
@@ -140,7 +141,7 @@ export async function boot(platform: Platform, loading = new Loading(platform)):
   // behind the menu: the number glyphs (the menu's board shows a few prices), then the troops' pages
   void lateArt();
   // every match is recorded; on a local host the replay bar, the list and ?replay= (replayBar.ts)
-  const rec = wireRecordings(game, LOCAL_HOST.test(location.hostname), import.meta.env.DEV);
+  const rec = new Recordings(game, LOCAL_HOST.test(location.hostname), import.meta.env.DEV);
   const parse = (x: unknown): Replay => {
     const r = replayFromJson(typeof x === 'string' ? (JSON.parse(x) as unknown) : x);
     if (!r) throw new Error('not a replay');
@@ -151,7 +152,7 @@ export async function boot(platform: Platform, loading = new Loading(platform)):
     replay: () => game.lastReplay,
     watch: (x: unknown) => rec.watchJson(typeof x === 'string' ? (JSON.parse(x) as unknown) : x, 'Hexfront.watch'),
     check: (x: unknown) => checkReplay(parse(x)),
-    runReplay,
+    runReplay: (r: Replay, untilTick?: number) => new ReplayRun(r, untilTick),
     /** The recordings kept in this browser, newest first; record(id) one of them in full. */
     recent: () => rec.store?.list(),
     record: (id: string) => rec.store?.get(id),
@@ -177,9 +178,9 @@ const DIGITS_SHARE = 0.06;
  *  menu's board already shows prices), then the troops' atlas pages; `progress` is 0..1 of both. */
 const lateArt = (progress?: (f: number) => void): Promise<void> => {
   progress?.(digitsReady() ? DIGITS_SHARE : 0);
-  return loadDigits().then(() => whenArt(progress && ((f) => progress(DIGITS_SHARE + (1 - DIGITS_SHARE) * f))));
+  return loadDigits().then(() => atlas.whenArt(progress && ((f) => progress(DIGITS_SHARE + (1 - DIGITS_SHARE) * f))));
 };
-const lateReady = (): boolean => digitsReady() && artReady();
+const lateReady = (): boolean => digitsReady() && atlas.artReady();
 
 /** No match before every atlas page and the number glyphs are in (art.ts: the troops' pages come in
  *  behind the menu). A solo match (every button and the results' "again" end in beginMatch) and the

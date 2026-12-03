@@ -9,7 +9,7 @@ import { TEAM_BLUE, TEAM_NONE, TEAM_RED, enemyOf } from '../sim/rules';
 import type { MatchResult } from '../sim/types';
 import { achievementsMet, newOnes } from './achievements';
 import { allStars, bestOf, fmtTime, recordGoals, showStars } from './campaignUi';
-import { reduceMotion } from '../view/motion';
+import { motion } from '../view/motion';
 import { play, popFrames } from './anim';
 import { $, countUp, updateRecord } from './dom';
 import type { Game } from './game';
@@ -95,7 +95,7 @@ export function showResult(g: Game, res: MatchResult | null): void {
   updateRecord(save);
   g.show('result');
   const still = () => g.state === 'result';
-  reveal($('result'), reduceMotion(), still);
+  reveal($('result'), motion.reduce(), still);
   const blue = res ? res.blue : g.eng.team[TEAM_BLUE]!.tiles;
   const red = res ? res.red : g.eng.team[TEAM_RED]!.tiles;
   countUp($('resMe'), me === TEAM_BLUE ? blue : red, chipAt('#chipMe'), still);

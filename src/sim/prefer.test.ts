@@ -4,8 +4,6 @@
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { Engine } from './engine';
-import { nearestPrey } from './combat';
-import { updateUnits } from './troops';
 import { hexX, hexY, MID_ROW } from './hex';
 import { BIG_HP, TEAM_BLUE, TEAM_RED, UNITS, type UnitKey } from './rules';
 
@@ -39,7 +37,7 @@ describe('targeting preference', () => {
     for (const k of Object.keys(UNITS) as UnitKey[]) {
       const p = at(6, MID_ROW);
       e.spawnUnit(TEAM_RED, k, p.x, p.y, 0);
-      const found = nearestPrey(e, TEAM_BLUE, p.x, p.y, 9999, 'ranged');
+      const found = e.combat.nearestPrey(TEAM_BLUE, p.x, p.y, 9999, 'ranged');
       expect(Boolean(found)).toBe(UNITS[k].ranged !== '');
       e.units = [];
       e.ents.clear();
@@ -51,7 +49,7 @@ describe('targeting preference', () => {
     for (const k of Object.keys(UNITS) as UnitKey[]) {
       const p = at(6, MID_ROW);
       e.spawnUnit(TEAM_RED, k, p.x, p.y, 0);
-      const found = nearestPrey(e, TEAM_BLUE, p.x, p.y, 9999, 'big');
+      const found = e.combat.nearestPrey(TEAM_BLUE, p.x, p.y, 9999, 'big');
       expect(Boolean(found)).toBe(UNITS[k].hp >= BIG_HP);
       e.units = [];
       e.ents.clear();
@@ -62,8 +60,8 @@ describe('targeting preference', () => {
     const e = world();
     const g = e.guards[TEAM_RED];
     expect(g.dead).toBe(0);
-    expect(nearestPrey(e, TEAM_BLUE, g.x, g.y, 9999, 'ranged')).toBeNull();
-    expect(nearestPrey(e, TEAM_BLUE, g.x, g.y, 9999, 'big')).toBeNull();
+    expect(e.combat.nearestPrey(TEAM_BLUE, g.x, g.y, 9999, 'ranged')).toBeNull();
+    expect(e.combat.nearestPrey(TEAM_BLUE, g.x, g.y, 9999, 'big')).toBeNull();
   });
 
   it('a hunter walks past the nearer enemy to reach its prey', () => {
@@ -79,7 +77,7 @@ describe('targeting preference', () => {
     const chaff = e.spawnUnit(TEAM_RED, 'shield', near.x, near.y, 0);
     const far = at(6, MID_ROW - 1);
     const prey = e.spawnUnit(TEAM_RED, 'slinger', far.x, far.y, 0);
-    for (let t = 0; t < 30; t++) updateUnits(e);
+    for (let t = 0; t < 30; t++) e.troops.update();
     expect(hunter.tgt).toBe(prey.id);
     expect(hunter.tgt).not.toBe(chaff.id);
   });
@@ -91,7 +89,7 @@ describe('targeting preference', () => {
     const hunter = e.spawnUnit(TEAM_BLUE, 'militia', me.x, me.y, 0);
     const near = at(6, MID_ROW + 1);
     const chaff = e.spawnUnit(TEAM_RED, 'shield', near.x, near.y, 0);
-    for (let t = 0; t < 30; t++) updateUnits(e);
+    for (let t = 0; t < 30; t++) e.troops.update();
     expect(hunter.tgt).toBe(chaff.id);
   });
 
@@ -103,8 +101,8 @@ describe('targeting preference', () => {
     const far = at(6, MID_ROW - 5);
     e.spawnUnit(TEAM_RED, 'slinger', far.x, far.y, 0);
     const d = UNITS.militia;
-    expect(nearestPrey(e, TEAM_BLUE, me.x, me.y, d.seek, 'ranged')).toBeNull();
-    for (let t = 0; t < 10; t++) updateUnits(e);
+    expect(e.combat.nearestPrey(TEAM_BLUE, me.x, me.y, d.seek, 'ranged')).toBeNull();
+    for (let t = 0; t < 10; t++) e.troops.update();
     expect(hunter.tgt).toBe(0); // nothing in reach: it marches on the castle
   });
 
@@ -117,7 +115,7 @@ describe('targeting preference', () => {
     const chaff = e.spawnUnit(TEAM_RED, 'shield', near.x, near.y, 0);
     const far = at(6, MID_ROW - 1);
     e.spawnUnit(TEAM_RED, 'bowman', far.x, far.y, 0);
-    for (let t = 0; t < 30; t++) updateUnits(e);
+    for (let t = 0; t < 30; t++) e.troops.update();
     expect(plain.tgt).toBe(chaff.id);
   });
 });

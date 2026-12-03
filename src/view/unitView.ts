@@ -8,9 +8,9 @@
 
 import { Container, Graphics, Texture, type Sprite } from 'pixi.js';
 import { type UnitKey } from '../sim/rules';
-import { artH, artSprite, castSprite, PPU, setCast, unitAnim, unitBack, unitFall, unitGuard, unitIdle, unitTex, unitTurn } from './art';
+import { artH, artSprite, atlas, PPU, setCast } from './art';
 import { BIRTH } from './birth';
-import { hpBar, shadowCtx } from './bodies';
+import { Marks, shadowCtx } from './bodies';
 import { CAST, LOOK_B, LOOKB_UNIT_K } from './lookB';
 import { liveGraphics, sharedCtx, type Pen } from './pen';
 import {
@@ -136,12 +136,12 @@ export class UnitView {
   private prevCd = -1;
 
   constructor() {
-    this.body = artSprite(unitTex('militia', 0));
-    this.flash = artSprite(unitTex('militia', 0));
+    this.body = artSprite(atlas.unitTex('militia', 0));
+    this.flash = artSprite(atlas.unitTex('militia', 0));
     this.flash.blendMode = 'add';
     this.root.addChild(this.shadow, this.ring, this.body, this.flash, this.hp.g);
     if (LOOK_B) {
-      this.cast = castSprite(unitTex('militia', 0));
+      this.cast = atlas.castSprite(atlas.unitTex('militia', 0));
       this.root.addChildAt(this.cast, 0);
     }
   }
@@ -154,15 +154,15 @@ export class UnitView {
       this.kTeam = u.team;
       this.kS = s;
       this.kRar = u.rarity;
-      const t = unitTex(u.type, u.team);
+      const t = atlas.unitTex(u.type, u.team);
       this.still = t;
       this.kTag = '';
-      this.anim = unitAnim(u.type, u.team);
-      this.turns = this.anim && unitTurn(u.type, u.team);
-      this.falls = this.anim && unitFall(u.type, u.team);
-      this.idles = this.anim && unitIdle(u.type, u.team);
-      this.guards = this.anim && unitGuard(u.type, u.team);
-      this.backs = this.anim && unitBack(u.type, u.team);
+      this.anim = atlas.unitAnim(u.type, u.team);
+      this.turns = this.anim && atlas.unitTurn(u.type, u.team);
+      this.falls = this.anim && atlas.unitFall(u.type, u.team);
+      this.idles = this.anim && atlas.unitIdle(u.type, u.team);
+      this.guards = this.anim && atlas.unitGuard(u.type, u.team);
+      this.backs = this.anim && atlas.unitBack(u.type, u.team);
       this.body.texture = t;
       this.flash.texture = t;
       if (this.cast) this.cast.texture = t;
@@ -247,7 +247,7 @@ export class UnitView {
       const tag = this.frameTag(u, turn, away);
       if (tag !== this.kTag) {        // only on a change: a texture swap breaks the draw batch
         this.kTag = tag;
-        const t = unitTex(u.type, u.team, tag);
+        const t = atlas.unitTex(u.type, u.team, tag);
         this.body.texture = t;
         this.flash.texture = t;
         if (this.cast) this.cast.texture = t;
@@ -301,7 +301,7 @@ export class UnitView {
       this.hpOwn = u.own;
       this.hpS = s;
       const p = this.hp.p.clear();
-      if (u.hp < 1) hpBar(p, 0, 0, Math.max(0.5, s * 1.8), Math.max(0, u.hp), u.own);
+      if (u.hp < 1) new Marks(p).hpBar(0, 0, Math.max(0.5, s * 1.8), Math.max(0, u.hp), u.own);
     }
   }
 
@@ -362,7 +362,7 @@ export class UnitView {
       const tag = fallTag(k);
       if (tag !== this.kTag) {
         this.kTag = tag;
-        const t = unitTex(this.kType as UnitKey, this.kTeam, tag);
+        const t = atlas.unitTex(this.kType as UnitKey, this.kTeam, tag);
         this.body.texture = t;
         if (this.cast) this.cast.texture = t;
       }

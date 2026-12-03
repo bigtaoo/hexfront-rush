@@ -5,16 +5,17 @@ import { describe, expect, it } from 'vitest';
 import { playMatch, playOnline } from '../test/scriptedPlayer';
 import { Engine } from './engine';
 import type { PackedCmd } from './input';
-import { checkReplay, makeReplay, ReplayInput, runReplay, type Replay } from './replay';
+import { ReplayInput, type Replay } from './replay';
 import { desyncVerdict, formatVerdict } from './replayDesync';
 import { formatReport } from './replayReport';
 import { MAX_REPLAY_CMDS, parseReplay } from './replayShape';
 import { addReplay, newStats } from './replayStats';
 import { makeConfig } from './setup';
 import { ENGINE_VERSION, TEAM_BLUE } from './rules';
+import { checkReplay, ReplayRun } from './replayRun';
 
 const solo = playMatch(4242);
-const soloReplay = makeReplay(solo.config, solo.log, solo.engine);
+const soloReplay = solo.engine.makeReplay(solo.log);
 
 describe('replay shape', () => {
   it('keeps a replay through JSON, and drops unknown keys', () => {
@@ -55,7 +56,7 @@ describe('playing back', () => {
     let cmds = 0;
     let steps = 0;
     let seenTick = -1;
-    const run = runReplay(soloReplay, undefined, undefined, {
+    const run = new ReplayRun(soloReplay, undefined, undefined, {
       beforeCommand: (e, c) => {
         expect(c.tick).toBe(e.tick);
         cmds++;
@@ -80,7 +81,7 @@ describe('playing back', () => {
   });
 
   it('a ReplayInput feeds the match back and stops at its end', () => {
-    const cut = makeReplay(solo.config, solo.log.filter((c) => c[0] < 1500), runReplay(soloReplay, 1500).engine);
+    const cut = new ReplayRun(soloReplay, 1500).engine.makeReplay(solo.log.filter((c) => c[0] < 1500));
     const src = new ReplayInput(cut);
     const e = new Engine(cut.config);
     for (;;) {
@@ -100,7 +101,7 @@ describe('replay statistics', () => {
     const s = newStats();
     expect(addReplay(s, soloReplay)).toBe('ok');
     const ai = playMatch(77, { aiBlue: true });
-    expect(addReplay(s, makeReplay(ai.config, ai.log, ai.engine))).toBe('ok');
+    expect(addReplay(s, ai.engine.makeReplay(ai.log))).toBe('ok');
     expect(addReplay(s, { ...soloReplay, v: ENGINE_VERSION - 1 })).toBe('old');
     expect(addReplay(s, { ...soloReplay, hash: soloReplay.hash ^ 1 })).toBe('desync');
     expect([s.played, s.oldVersion, s.desynced]).toEqual([2, 1, 1]);
@@ -123,8 +124,8 @@ describe('replay statistics', () => {
 
   it('counts a match cut short as not ended, and takes no 1:30 snapshot', () => {
     const s = newStats();
-    const at = runReplay(soloReplay, 900).engine;
-    expect(addReplay(s, makeReplay(solo.config, solo.log.filter((c) => c[0] < 900), at))).toBe('ok');
+    const at = new ReplayRun(soloReplay, 900).engine;
+    expect(addReplay(s, at.makeReplay(solo.log.filter((c) => c[0] < 900)))).toBe('ok');
     expect(s.kinds.get('solo')!.ended).toBe(0);
     // 900 ticks is 0:30 of play, short of the 1:30 the snapshot is taken at
     expect(s.kinds.get('solo')!.player.snapSeats).toBe(0);

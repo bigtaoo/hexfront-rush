@@ -9,7 +9,7 @@
 //
 // An input source answers take(tick): the commands for that tick, or null when they are not
 // known yet (online: the relay has not confirmed that frame). The loop stops stepping on null;
-// it never guesses. LocalInput confirms instantly; NetInput (src/net) waits for the relay.
+// it never guesses. LocalInput (localInput.ts) confirms instantly; NetInput (src/net) waits for the relay.
 
 export interface Cmd {
   owner: number;
@@ -66,27 +66,5 @@ export class InputCollector {
     }
     if (!this.flips.length) return null;
     return makeCmd(this.owner, this.flips.shift(), 0);
-  }
-}
-
-/** Single-machine source: commands land on the next tick the loop asks for. */
-export class LocalInput implements InputSource {
-  queue: Cmd[] = [];
-  log: PackedCmd[] = [];
-  push(cmd: Cmd | null): void {
-    if (cmd) this.queue.push(cmd);
-  }
-  take(tick: number): Cmd[] {
-    const out = this.queue;
-    this.queue = [];
-    for (const c of out) {
-      c.tick = tick;
-      this.log.push(packCmd(c));
-    }
-    return out;
-  }
-  /** Confirmed-ahead frames: always zero locally. */
-  backlog(): number {
-    return 0;
   }
 }

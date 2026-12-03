@@ -7,20 +7,20 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { checkReplay, makeReplay } from '../src/sim/replay.ts';
 import { desyncVerdict } from '../src/sim/replayDesync.ts';
 import { ENGINE_VERSION } from '../src/sim/rules.ts';
 import { makeConfig } from '../src/sim/setup.ts';
 import { playMatch, playOnline } from '../src/test/scriptedPlayer.ts';
 import { Collector, MAX_BODY, onlineDoc, PER_ADDRESS, type RoomRecord } from './collector.ts';
 import { readShelf, ReplayShelf } from './replayShelf.ts';
+import { checkReplay } from '../src/sim/replayRun.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'hf-collector-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 const quiet = () => {};
 
 const solo = playMatch(606);
-const body = JSON.stringify({ id: '0123456789abcdef', end: 'lost', build: '0.4.0', platform: 'web', replay: makeReplay(solo.config, solo.log, solo.engine) });
+const body = JSON.stringify({ id: '0123456789abcdef', end: 'lost', build: '0.4.0', platform: 'web', replay: solo.engine.makeReplay(solo.log) });
 
 /** Sends one request through `c.handle`; the status it answered. */
 function request(c: Collector, method: string, chunks: string[], o: { path?: string; addr?: string; fwd?: string } = {}): Promise<number | 'not mine'> {

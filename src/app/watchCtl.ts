@@ -1,5 +1,5 @@
 // Driving a replay being watched, for finding out what went wrong in a match (local hosts only;
-// replayBar.ts is its buttons): pause, step a tick at a time, any speed, seek to any tick back or
+// watchBar.ts is its buttons): pause, step a tick at a time, any speed, seek to any tick back or
 // forth (replayCursor.ts), select a troop and see why it is where it is (view/debugLayer.ts: its
 // route, its target, the crowd's push; with `all`, every push and the troops that stand stuck).
 //
@@ -9,7 +9,8 @@
 
 import type { Engine } from '../sim/engine';
 import type { Replay } from '../sim/replay';
-import { newProbe, STAND_WIN, StandWatch } from '../sim/unitDebug';
+import { STAND_WIN, StandWatch } from '../sim/standWatch';
+import { newProbe } from '../sim/unitDebug';
 import type { Fx } from './events';
 import type { Game } from './game';
 import { ReplayCursor } from './replayCursor';

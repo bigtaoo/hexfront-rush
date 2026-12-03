@@ -12,7 +12,7 @@
 // best) is the one above (AI_SKILLS). Its style leans its taste toward one kind of card
 // (AI_STYLES): a rival with a character, for the campaign.
 
-import { cardCost, standingOf, tryBuy } from './economy';
+import { cardCost } from './economy';
 import type { Engine } from './engine';
 import { ticks } from './fixed';
 import { hexDist, idx, inMap, NTILES, ROWS } from './hex';
@@ -73,87 +73,98 @@ export const eventWorth = (ev: number): number => {
   return ((d.gold / 2) | 0) + d.troops * TROOP_WORTH[d.rarity];
 };
 
-export function aiUpdate(e: Engine, team: number): void {
-  const ai = e.ai[team];
-  if (--ai.decideT > 0) return;
-  const rng = e.rngAi(team);
-  const setup = e.setupOf(team);
-  const k = AI_SKILLS[setup.skill]!;
-  const style = AI_STYLES[setup.style]!;
-  ai.decideT = k.think + rng.int(k.span + 1);
-  const T = e.team[team];
-  /** How far forward row r is, from 0 (own back edge) to ROWS-1 (the enemy's). */
-  const fwd = (r: number) => (team === TEAM_RED ? r : ROWS - 1 - r);
-  const s = standingOf(e, team);
-  const el = e.elapsed();
-  const capped = k.cap && T.units >= unitCap(el, e.siegeAt) - 2;
-  const flow = e.flow[team]!;
-  let threat = 0;
-  if (k.guard) for (const u of e.units) if (u.alive && u.team !== team && u.tile >= 0 && flow[u.tile] <= 5) threat++;
+/** The built-in opponent at work (Engine.aiPlayer): one think for one team. When it thinks next is
+ *  the engine's state (Engine.ai); this keeps none of its own. */
+export class AiPlayer {
+  private readonly e: Engine;
 
-  const valueOf = (oi: number): number => ((baseValue(oi) * style[KIND_IX[OFFER_LIST[oi].kind]]!) / 100) | 0;
-  const baseValue = (oi: number): number => {
-    switch (oi) {
-      case OF_MINE: return s.mine < 3 ? 95 : s.mine < 6 ? (el < ticks(120) ? 80 : 55) : s.mine < 9 ? 35 : 15;
-      case OF_TOWER: return s.tower >= 5 ? 15 : 20 + 25 * threat;
-      case OF_BAR1: return capped ? 20 : s.barracks < 4 ? 75 : 50;
-      case OF_BAR2: return capped ? 70 : 85;
-      case OF_BAR3: return 140;
-      // the mystery: a cheap gamble (troops, or now and then a barracks) that opens the tiles
-      // around it; best when gold piles up
-      default: return capped || T.gold >= 200 ? 70 : 40;
-    }
-  };
-  // the map events still waiting pull the cards near them: a card on an event is worth the event
-  // too, a card up to 3 tiles short of one a share of it. The worth is spread outwards from each
-  // event, not searched for from each card: a few events reach 37 tiles each, while every card on
-  // the board asking every event cost a few thousand hex distances twice a second, and that was
-  // most of what a match against the built-in opponent spent its time on.
-  const lureAt = new Int32Array(NTILES);
-  if (k.lure) {
-    for (const b of e.tiles) {
-      if (!b.event) continue;
-      const worth = eventWorth(b.event);
-      // every step between two tiles moves a row and a column by at most one, so three hexes out
-      // cannot leave this box
-      for (let c = b.c - 3; c <= b.c + 3; c++) {
-        for (let r = b.r - 3; r <= b.r + 3; r++) {
-          if (!inMap(c, r)) continue;
-          const d = hexDist(c, r, b.c, b.r);
-          if (d <= 3) lureAt[idx(c, r)] += d === 0 ? worth : ((worth * (4 - d)) / 6) | 0;
+  constructor(e: Engine) {
+    this.e = e;
+  }
+
+  update(team: number): void {
+    const e = this.e;
+    const ai = e.ai[team];
+    if (--ai.decideT > 0) return;
+    const rng = e.rngAi(team);
+    const setup = e.setupOf(team);
+    const k = AI_SKILLS[setup.skill]!;
+    const style = AI_STYLES[setup.style]!;
+    ai.decideT = k.think + rng.int(k.span + 1);
+    const T = e.team[team];
+    /** How far forward row r is, from 0 (own back edge) to ROWS-1 (the enemy's). */
+    const fwd = (r: number) => (team === TEAM_RED ? r : ROWS - 1 - r);
+    const s = e.economy.standingOf(team);
+    const el = e.elapsed();
+    const capped = k.cap && T.units >= unitCap(el, e.siegeAt) - 2;
+    const flow = e.flow[team]!;
+    let threat = 0;
+    if (k.guard) for (const u of e.units) if (u.alive && u.team !== team && u.tile >= 0 && flow[u.tile] <= 5) threat++;
+
+    const valueOf = (oi: number): number => ((baseValue(oi) * style[KIND_IX[OFFER_LIST[oi].kind]]!) / 100) | 0;
+    const baseValue = (oi: number): number => {
+      switch (oi) {
+        case OF_MINE: return s.mine < 3 ? 95 : s.mine < 6 ? (el < ticks(120) ? 80 : 55) : s.mine < 9 ? 35 : 15;
+        case OF_TOWER: return s.tower >= 5 ? 15 : 20 + 25 * threat;
+        case OF_BAR1: return capped ? 20 : s.barracks < 4 ? 75 : 50;
+        case OF_BAR2: return capped ? 70 : 85;
+        case OF_BAR3: return 140;
+        // the mystery: a cheap gamble (troops, or now and then a barracks) that opens the tiles
+        // around it; best when gold piles up
+        default: return capped || T.gold >= 200 ? 70 : 40;
+      }
+    };
+    // the map events still waiting pull the cards near them: a card on an event is worth the event
+    // too, a card up to 3 tiles short of one a share of it. The worth is spread outwards from each
+    // event, not searched for from each card: a few events reach 37 tiles each, while every card on
+    // the board asking every event cost a few thousand hex distances twice a second, and that was
+    // most of what a match against the built-in opponent spent its time on.
+    const lureAt = new Int32Array(NTILES);
+    if (k.lure) {
+      for (const b of e.tiles) {
+        if (!b.event) continue;
+        const worth = eventWorth(b.event);
+        // every step between two tiles moves a row and a column by at most one, so three hexes out
+        // cannot leave this box
+        for (let c = b.c - 3; c <= b.c + 3; c++) {
+          for (let r = b.r - 3; r <= b.r + 3; r++) {
+            if (!inMap(c, r)) continue;
+            const d = hexDist(c, r, b.c, b.r);
+            if (d <= 3) lureAt[idx(c, r)] += d === 0 ? worth : ((worth * (4 - d)) / 6) | 0;
+          }
         }
       }
     }
-  }
-  const lure = (ti: number): number => ((lureAt[ti]! * k.lure) / 100) | 0;
-  // the price of each card: fixed, so this is the same list every think
-  const cost = OFFER_LIST.map((_, oi) => cardCost(oi));
-  // the best card that is affordable within a few seconds (a jackpot card: within half a
-  // minute or so) is worth saving for, unless the castle is under attack
-  let top = 0;
-  if (k.save) {
+    const lure = (ti: number): number => ((lureAt[ti]! * k.lure) / 100) | 0;
+    // the price of each card: fixed, so this is the same list every think
+    const cost = OFFER_LIST.map((_, oi) => cardCost(oi));
+    // the best card that is affordable within a few seconds (a jackpot card: within half a
+    // minute or so) is worth saving for, unless the castle is under attack
+    let top = 0;
+    if (k.save) {
+      for (let ti = 0; ti < NTILES; ti++) {
+        const oi = T.offers[ti];
+        if (oi < 0) continue;
+        const v = valueOf(oi) + lure(ti);
+        if (cost[oi]! <= T.gold + (v >= 120 && !threat ? 200 : 40)) top = Math.max(top, v);
+      }
+    }
+    let best = -1, bestScore = 0;
     for (let ti = 0; ti < NTILES; ti++) {
       const oi = T.offers[ti];
-      if (oi < 0) continue;
+      if (oi < 0 || cost[oi]! > T.gold) continue;
       const v = valueOf(oi) + lure(ti);
-      if (cost[oi]! <= T.gold + (v >= 120 && !threat ? 200 : 40)) top = Math.max(top, v);
+      // not worth it (unless the gold piles up with nothing better), or save for the better card
+      if ((v < 25 && T.gold < 150) || v * 10 < top * 7) continue;
+      const r = fwd(e.tiles[ti].r);
+      // where: mines at the back, the rest toward the front
+      const place = !k.place ? 0 : OFFER_LIST[oi].kind === 'mine' ? 3 * (ROWS - 1 - r) : el > ticks(60) ? 4 * r : r;
+      const score = v * (100 + place) + rng.int(k.noise);
+      if (score > bestScore) {
+        bestScore = score;
+        best = ti;
+      }
     }
+    if (best >= 0) e.economy.tryBuy(team, best);
   }
-  let best = -1, bestScore = 0;
-  for (let ti = 0; ti < NTILES; ti++) {
-    const oi = T.offers[ti];
-    if (oi < 0 || cost[oi]! > T.gold) continue;
-    const v = valueOf(oi) + lure(ti);
-    // not worth it (unless the gold piles up with nothing better), or save for the better card
-    if ((v < 25 && T.gold < 150) || v * 10 < top * 7) continue;
-    const r = fwd(e.tiles[ti].r);
-    // where: mines at the back, the rest toward the front
-    const place = !k.place ? 0 : OFFER_LIST[oi].kind === 'mine' ? 3 * (ROWS - 1 - r) : el > ticks(60) ? 4 * r : r;
-    const score = v * (100 + place) + rng.int(k.noise);
-    if (score > bestScore) {
-      bestScore = score;
-      best = ti;
-    }
-  }
-  if (best >= 0) tryBuy(e, team, best);
 }

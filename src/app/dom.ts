@@ -1,7 +1,7 @@
 // The HTML panels over the canvas (index.html): menu, how-to, online lobby, campaign, brief, leaderboard, results, the
 // pause menu, the achievements and the settings, and the corner buttons (sound, music, pause, leave, replay speed). Every text comes from i18n through data-t attributes, and the icon buttons' aria-labels through data-ta.
 
-import { reduceMotion } from '../view/motion';
+import { motion } from '../view/motion';
 import { easeOutCubic } from '../view/ease';
 import { enterFrames, exitFrames, play, riseFrames } from './anim';
 import { STAGE_COUNT, totalStars } from './campaign';
@@ -97,7 +97,7 @@ function panelIn(el: HTMLElement): void {
 
 function panelMotion(el: HTMLElement): void {
   if (!entering.delete(el)) return;
-  const calm = reduceMotion();
+  const calm = motion.reduce();
   play(el, enterFrames(true), ENTER_MS);
   // the results bring their own pieces in one by one (result.ts reveal)
   if (!calm && el.id !== 'result') for (const c of el.children) play(c, riseFrames(), ENTER_MS);
@@ -358,7 +358,7 @@ export function showVolume(id: string, pct: number, off: boolean): void {
 /** The score counts up from 0 once its chip has popped in; the last value always lands. With
  *  reduced motion it is simply there. */
 export function countUp(el: HTMLElement, to: number, delay: number, still: () => boolean): void {
-  if (reduceMotion()) {
+  if (motion.reduce()) {
     el.textContent = String(to);
     return;
   }

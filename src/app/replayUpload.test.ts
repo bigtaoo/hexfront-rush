@@ -3,11 +3,12 @@
 import { describe, expect, it } from 'vitest';
 import { Engine } from '../sim/engine';
 import type { PackedCmd } from '../sim/input';
-import { checkReplay, type Replay } from '../sim/replay';
+import type { Replay } from '../sim/replay';
 import { TEAM_BLUE, TEAM_NONE, TEAM_RED } from '../sim/rules';
 import { playMatch } from '../test/scriptedPlayer';
 import { readReplayFile, replayFromJson } from './replayFile';
 import { HIDDEN_TICKS, privacyUrl, randomId, ReplayUpload, replayUrl, type ReplayPost } from './replayUpload';
+import { checkReplay } from '../sim/replayRun';
 
 function rig(share = true) {
   const sent: ReplayPost[] = [];

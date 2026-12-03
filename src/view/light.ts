@@ -5,7 +5,8 @@
 //   reads as a material and not as a flat fill; multiplied, so it never lightens anything;
 // - falloff: the screen multiplied by a NEUTRAL grey that is white (no change) in the lit upper
 //   left and 4% down in the lower right corner.
-// The textures are small canvases stretched to size: gradients survive any stretch.
+// The textures are small canvases stretched to size: gradients survive any stretch. The battery
+// saver turns both off (lightLevel.ts).
 //
 // BOTH ARE NEUTRAL NOW, AND THAT IS MEASURED (D99). The reference's bare forest ground
 // (D:/new/ref, IMG_3717) was read over nine screen cells, filtering to ground pixels alone: its hue
@@ -35,6 +36,7 @@
 // the same saturation. There was nothing there to paint. See DECISIONS.md D87, D99.
 
 import { Container, Sprite, Texture, TilingSprite } from 'pixi.js';
+import { lightLevel } from './lightLevel';
 import { MAP_X0, MAP_X1, MAP_Y0, MAP_Y1 } from './viewConst';
 
 /** Size of one grain tile, view units (a hex is 1.73 wide). */
@@ -88,20 +90,6 @@ function falloffTex(): Texture {
   });
 }
 
-// The battery saver (quality.ts LEVELS 'saver', picked or stepped down to) goes without both
-// layers: each is a multiply pass over the whole board or the whole screen, the two biggest fills
-// of a frame after the ground itself, for a shading most players never see is there.
-const layers = new Set<LightLayer>();
-let lit = true;
-
-/** The quality level's name (qualityRuntime.ts, each frame): the layers are drawn above 'saver'. */
-export function setLightLevel(name: string): void {
-  const on = name !== 'saver';
-  if (on === lit) return;
-  lit = on;
-  for (const l of layers) l.setLit(on);
-}
-
 export class LightLayer {
   /** Over the ground, under the cards and sprites (world space). */
   readonly grain: TilingSprite;
@@ -117,8 +105,7 @@ export class LightLayer {
     this.grain.blendMode = 'multiply';
     this.falloff.blendMode = 'multiply';
     this.screen.addChild(this.falloff);
-    layers.add(this);
-    this.setLit(lit);
+    lightLevel.add(this);
   }
 
   setLit(on: boolean): void {

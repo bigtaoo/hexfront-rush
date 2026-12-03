@@ -4,7 +4,7 @@
 // haptics.ts), the language (the platform's, or one of the thirteen, applied at once), reduced
 // motion (view/motion.ts), and the replay sharing opt-in with its privacy link. Kept in the save.
 
-import { setMotionPref } from '../view/motion';
+import { motion } from '../view/motion';
 import { levelRange, QUALITY_MODES, type DeviceInfo } from '../view/quality';
 import type { QualityRuntime } from '../view/qualityRuntime';
 import { updateMenu } from './campaignUi';
@@ -126,7 +126,7 @@ export function wireSettings(g: Game, quality: QualityRuntime, dev: DeviceInfo, 
   check('optCalm').addEventListener('change', (e) => {
     tap();
     g.save.calm = (e.target as HTMLInputElement).checked;
-    setMotionPref(g.save.calm);
+    motion.setPref(g.save.calm);
     g.persist();
   });
   // a language applies at once: its table is fetched, every panel's words swapped, the settings
