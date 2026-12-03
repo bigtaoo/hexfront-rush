@@ -11,6 +11,7 @@
 // game holds the door where it is, and nothing here reaches the sim.
 
 import { BIRTH } from './birth';
+import { smoothstep as ease } from './ease';
 
 export const DOOR = {
   /** The swing open over the last moments before a troop leaves (s). */
@@ -30,7 +31,6 @@ export const DOOR = {
   frames: 3,
 } as const;
 
-const ease = (k: number): number => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 
 /** How open a door is that opened for a troop `waited` s ago and is still waiting for it (spawnT
  *  stands at 0 at the cap): fully at first, shut after waitS + relaxS. */

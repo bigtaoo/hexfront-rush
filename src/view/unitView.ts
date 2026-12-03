@@ -11,6 +11,9 @@ import { type UnitKey } from '../sim/rules';
 import { artH, artSprite, atlas, PPU, setCast } from './art';
 import { BIRTH } from './birth';
 import { Marks, shadowCtx } from './bodies';
+import { easeOutQuad } from './ease';
+import { showFlash } from './hitFlash';
+import { motion } from './motion';
 import { CAST, LOOK_B, LOOKB_UNIT_K } from './lookB';
 import { liveGraphics, sharedCtx, type Pen } from './pen';
 import {
@@ -239,7 +242,7 @@ export class UnitView {
       }
     }
     // a blow knocks it back on its foot; the white flash carries the hit, the shape does not
-    if (u.flash > 0) {
+    if (u.flash > 0 && !motion.reduce()) {
       bx -= face * 0.07 * u.flash;
       rot -= face * 0.13 * u.flash;
     }
@@ -291,8 +294,7 @@ export class UnitView {
       setCast(this.cast, kx * cs, ky * cs);
       this.cast.alpha = CAST.alpha * alpha * cs;
     }
-    this.flash.visible = u.flash > 0;
-    if (u.flash > 0) this.flash.alpha = 0.85 * u.flash;
+    showFlash(this.flash, u.flash, 0.85);
     // the bar rides over the picture's top (drawn at 0, moved, so a hovering drake does not redraw it)
     this.hp.g.position.set(0, foot - lift - this.h - 0.1);
     const hq = u.hp < 1 ? Math.round(u.hp * 1000) : -1;
@@ -354,7 +356,7 @@ export class UnitView {
    *  the sheet of paper again. That is still the fallback for a troop with no frames in the
    *  atlas (?only3's stand-ins). */
   dieFrame(k: number, face: number): void {
-    const e = 1 - (1 - k) * (1 - k);
+    const e = easeOutQuad(k);
     const fade = k < 0.45 ? 1 : 1 - (k - 0.45) / 0.55;
     this.flash.visible = false;
     this.hp.g.visible = false;
