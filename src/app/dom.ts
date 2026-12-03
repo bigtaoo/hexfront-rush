@@ -8,6 +8,7 @@ import { STAGE_COUNT, totalStars } from './campaign';
 import { T } from './i18n';
 import { settleFocus } from './panelKeys';
 import type { Save } from './save';
+import { placeTray } from './tray';
 
 export function $<E extends HTMLElement = HTMLElement>(id: string): E {
   const el = document.getElementById(id);
@@ -56,11 +57,22 @@ export function show(id: Panel | null, leave: boolean, watch: boolean, pause: bo
   // is the menu's and the match's only
   $('muteBtn').classList.toggle('hidden', !(id === null || id === 'menu'));
   $('musicBtn').classList.toggle('hidden', id !== 'menu');
+  lendSound(id);
   // measured before the panel moves: the fit and the corner check read the boxes at rest
   if (id) panelIn($(id));
   refit(id);
   if (id) panelMotion($(id));
   settleFocus(id);
+}
+
+/** The two sound rows (index.html #soundRows: the switch, the slider) are one set of controls
+ *  with two homes: the top of the settings, and the pause card under its buttons, where the corner
+ *  switch is hidden and the music had no switch at all. They move to whichever of the two is
+ *  shown; on any other panel they stay where they were, out of sight. */
+function lendSound(id: Panel | null): void {
+  const rows = document.getElementById('soundRows');
+  const home = id === 'pause' ? document.getElementById('pauseSound') : id === 'settings' ? $('settings').querySelector('.opts') : null;
+  if (rows && home && rows.parentElement !== home) home.prepend(rows);
 }
 
 /** The panel's way in: a fade over ENTER_MS with its contents rising a little; the way out: a
@@ -144,6 +156,7 @@ export function fitTools(): void {
     seg.style.setProperty('--segPad', `${pad}px`);
     return Math.max(row.getBoundingClientRect().width - room, squeeze(row));
   });
+  placeTray();
 }
 
 /** The pixels a row's own children are short of: what their words need past the room the row
@@ -322,6 +335,11 @@ export function updateShare(save: Save): void {
 export function updateMuteIcon(save: Save): void {
   $('muteBtn').classList.toggle('muted', save.muted);
   $('musicBtn').classList.toggle('muted', save.musicOff);
+  // a screen reader hears each as a switch that is on or off (pressed: the sound is on)
+  $('muteBtn').setAttribute('aria-pressed', String(!save.muted));
+  $('musicBtn').setAttribute('aria-pressed', String(!save.musicOff));
+  $('lblSfx').setAttribute('aria-checked', String(!save.muted));
+  $('lblMusic').setAttribute('aria-checked', String(!save.musicOff));
   $<HTMLInputElement>('optSfx').checked = !save.muted;
   $<HTMLInputElement>('optMusic').checked = !save.musicOff;
   showVolume('optSfxVol', save.sfxVol, save.muted);

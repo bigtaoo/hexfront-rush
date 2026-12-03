@@ -165,4 +165,17 @@ export default {
   sureTap: "Toque de novo para confirmar", briefTwists: "Esta fase", briefGoals: "Estrelas",
   // screen-reader names of the icon buttons (aria-label)
   aSound: "Som", aPause: "Pausar", aLeave: "Sair da partida", aSpeed: "Velocidade do replay", aPrevCh: "Capítulo anterior", aNextCh: "Próximo capítulo",
+  // ui-fix A
+  optLang: "Idioma",
+  langAuto: "Automático",
+  optCalm: "Reduzir animações",
+  bestBefore: "Melhor anterior",
+  how1h: "Vire cartas",
+  how2h: "Construa",
+  how3h: "Olhe o mapa",
+  how4h: "Castelo e tropas",
+  how5h: "Como vencer",
+  codeLabel: "Código da sala",
+  aStage: "Fase {n}, {s} de 3 estrelas",
+  aAch: "Conquistas {n}/{t}",
 } as Record<string, string>;

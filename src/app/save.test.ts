@@ -21,7 +21,7 @@ describe('save', () => {
       tutorialDone: true, wins: 3, losses: 2, draws: 1, muted: true, musicOff: false, shareReplays: false,
       stages: [7, 1, 3], best: [95, 0, 210], skirmish: 2, dailyDay: 20400, dailyGoals: 5, streak: 3, streakDay: 20400,
       dailyWins: 9, hints: 5, ach: 0x41, hard: [1, 7], hardBest: [140, 0], quality: 2, vibrate: false,
-      sfxVol: 65, musicVol: 0, lossStage: 4, lossRun: 3, sessions: 12, firstDay: 20390,
+      sfxVol: 65, musicVol: 0, lossStage: 4, lossRun: 3, sessions: 12, firstDay: 20390, lang: 'de', calm: true, hudSeen: 5,
     };
     persist(s, save);
     expect(loadSave(s)).toEqual(save);
@@ -65,5 +65,14 @@ describe('save', () => {
     // -2: a player from before the count (telemetry.ts BEFORE_COUNT) stays one
     expect(loadSave(store(JSON.stringify({ firstDay: -2 }))).firstDay).toBe(-2);
     expect(loadSave(store(JSON.stringify({ sessions: -4 }))).sessions).toBe(0);
+  });
+
+  it('reads the language, reduced motion and the HUD labels seen, else the defaults', () => {
+    for (const lang of ['xx', 7, null, 'EN']) expect(loadSave(store(JSON.stringify({ lang }))).lang).toBe('');
+    expect(loadSave(store(JSON.stringify({ lang: 'pl' }))).lang).toBe('pl');
+    expect(loadSave(store(JSON.stringify({ calm: 'yes' }))).calm).toBe(false);
+    expect(loadSave(store(JSON.stringify({ calm: true }))).calm).toBe(true);
+    for (const hudSeen of [-1, 'x', 1.5]) expect(loadSave(store(JSON.stringify({ hudSeen }))).hudSeen).toBe(0);
+    expect(loadSave(store(JSON.stringify({ hudSeen: 6 }))).hudSeen).toBe(6);
   });
 });

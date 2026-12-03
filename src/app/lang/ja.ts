@@ -155,4 +155,17 @@ export default {
   sureTap: "もう一度タップで確定", briefTwists: "このステージ", briefGoals: "スター条件",
   // screen-reader names of the icon buttons (aria-label)
   aSound: "サウンド", aPause: "一時停止", aLeave: "対戦を抜ける", aSpeed: "リプレイ速度", aPrevCh: "前の章", aNextCh: "次の章",
+  // ui-fix A
+  optLang: "言語",
+  langAuto: "自動",
+  optCalm: "動きを減らす",
+  bestBefore: "過去最高",
+  how1h: "カードをめくる",
+  how2h: "建てる",
+  how3h: "マップを見る",
+  how4h: "城と部隊",
+  how5h: "勝ち方",
+  codeLabel: "ルームコード",
+  aStage: "ステージ {n}、星 {s}/3",
+  aAch: "実績 {n}/{t}",
 } as Record<string, string>;

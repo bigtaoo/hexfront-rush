@@ -15,6 +15,21 @@
     --paper: #fbf1dc; --paper-lo: #f1e0bb; --leaf-hi: #8fd35c; --leaf: #58a332; --leaf-rim: #2f6418;
     --gold-hi: #ffd76a; --gold: #f0a92a; --gold-rim: #8f5a12; --star: #f2b01e;
     --team-b: #2563eb; --team-r: #dc2626;
+    /* ui-fix A: the colours that were written out by hand in a dozen rules, now one each.
+       ink-2 / ink-3: the secondary text and the faintest text that must still be read on the cream
+       (6.1 and 4.8 : 1). win: the victory title. brick: the red of a loss, a boss and a destructive
+       second tap. The team inks are the team colours darkened to read as text on the cream. */
+    --ink-2: #6b4a2e; --ink-3: #8a6a4a; --cream: #fffaf0; --win: #2f7a18;
+    --brick-hi: #d9573a; --brick: #b8371f; --brick-dk: #6b1d0c;
+    --team-b-ink: #1d4ed8; --team-r-ink: #b91c1c;
+    --lacquer-hi: #4f9e2c; --lacquer: #3a7f1f;
+    --leather-rim: #1b1007; --leather-ink: #f6e7c8; --focus-in: #fff6e0;
+    /* three radii, one drop shadow under a raised piece, eight sizes of type */
+    --r-s: 10px; --r-m: 14px; --r-l: 22px;
+    --drop: 0 10px 16px rgba(0,0,0,.35);
+    --fs-xs: clamp(11px, 2.4vmin, 13px); --fs-s: clamp(13px, 3vmin, 16px); --fs-m: clamp(14px, 3.4vmin, 18px);
+    --fs-l: clamp(16px, 3.8vmin, 22px); --fs-xl: clamp(20px, 4.8vmin, 30px); --fs-h: clamp(22px, 5vmin, 32px);
+    --fs-big: clamp(26px, 6vmin, 40px); --fs-hero: clamp(40px, 10vmin, 72px);
     --grain: repeating-linear-gradient(100deg, rgba(110,67,32,0) 0 7px, rgba(110,67,32,.07) 7px 9px, rgba(110,67,32,0) 9px 17px, rgba(255,255,255,.06) 17px 18px);
     --gloss: radial-gradient(ellipse at 30% 15%, rgba(255,255,255,.42), rgba(255,255,255,0) 50%);
   }
@@ -41,8 +56,14 @@
   .panel {
     position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
     background: radial-gradient(ellipse at 50% 45%, rgba(40,24,10,.12), rgba(30,18,8,.6) 78%);
-    gap: 14px; padding: 20px; box-sizing: border-box; text-align: center;
+    gap: 14px; box-sizing: border-box; text-align: center;
+    /* clear of a notch, a rounded corner and the home bar; the card's max-height is a share of this
+       padded box, so it keeps clear of them too */
+    padding: max(20px, env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) max(20px, env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px));
   }
+  /* the pause card leaves the match's top bar in sight (the HUD publishes where it ends as --hud-top;
+     until it does, this is the plain panel padding) */
+  #pause { padding-top: max(20px, env(safe-area-inset-top, 0px), var(--hud-top, 0px)); }
   .hidden { display: none !important; }
 
   /* the title: the carved logo standing between two of the toys */
@@ -54,7 +75,7 @@
   /* the logo: carved, painted wooden letters (public/ui/logo.webp, a painting from the same prompt
      family as the toys), no longer the font with stacked text shadows, which read thin and flat next to them */
   .title img.logo, .logo { height: clamp(84px, 21vmin, 190px); width: auto; max-width: 62vw; object-fit: contain; filter: drop-shadow(0 6px 6px rgba(0,0,0,.45)); }
-  .sub { font-size: clamp(14px, 3.2vmin, 20px); opacity: .95; }
+  .sub { font-size: var(--fs-m); }
   .panel > .sub { text-shadow: 0 2px 0 var(--ink), 0 0 8px rgba(0,0,0,.6); }
   /* the record sits on a dark walnut plaque: white text straight on the pale board could not be read */
   #record:not(:empty) { display: inline-block; padding: 3px 14px; border-radius: 999px;
@@ -62,23 +83,29 @@
     box-shadow: inset 0 1px 0 rgba(255,220,170,.25), 0 2px 3px rgba(0,0,0,.35); }
 
   /* buttons: lacquered green (the main action), natural wood (the rest), gold (a setting) */
+  /* every button is at least 44 px tall (border-box, so the rim counts); the min-width is the old
+     220 px of words plus their padding and rim (never wider than its card). The lacquer is deep enough for white words at its
+     foot (4.9 : 1), and the words carry a dark rim of their own (paint-order puts it under the fill)
+     for the lighter top: WCAG counts an outline as the text's own background. */
   .btn {
-    font: inherit; font-size: clamp(20px, 4.8vmin, 30px); color: #fff; cursor: pointer;
-    border: 3px solid var(--leaf-rim); border-radius: 16px; padding: 11px 40px; min-width: 220px;
-    background: var(--gloss), linear-gradient(var(--leaf-hi), var(--leaf));
-    box-shadow: inset 0 -4px 0 rgba(0,0,0,.18), 0 6px 0 var(--leaf-rim), 0 10px 16px rgba(0,0,0,.35);
-    text-shadow: 0 2px 0 var(--leaf-rim), 0 -1px 0 var(--leaf-rim), 1px 0 0 var(--leaf-rim), -1px 0 0 var(--leaf-rim);
-    transition: transform .08s;
+    position: relative; box-sizing: border-box; min-height: 44px;
+    font: inherit; font-size: var(--fs-xl); color: #fff; cursor: pointer;
+    border: 3px solid var(--leaf-rim); border-radius: var(--r-m); padding: 11px 40px; min-width: min(306px, 100%);
+    background: var(--gloss), linear-gradient(var(--lacquer-hi), var(--lacquer));
+    box-shadow: inset 0 -4px 0 rgba(0,0,0,.18), 0 6px 0 var(--leaf-rim), var(--drop);
+    text-shadow: 0 2px 0 var(--leaf-rim);
+    -webkit-text-stroke: 3px var(--leaf-rim); paint-order: stroke fill;
+    transition: transform .08s, box-shadow .08s, filter .08s;
   }
   .btn:active { transform: translateY(4px); box-shadow: inset 0 -4px 0 rgba(0,0,0,.18), 0 2px 0 var(--leaf-rim); }
-  .btn.wood, .btn.small { color: var(--ink); font-size: clamp(16px, 3.8vmin, 22px); padding: 9px 24px; text-shadow: 0 1px 0 rgba(255,255,255,.5); }
+  .btn.wood, .btn.small { color: var(--ink); font-size: var(--fs-l); padding: 9px 24px; min-width: min(274px, 100%); text-shadow: 0 1px 0 rgba(255,255,255,.5); -webkit-text-stroke: 0; }
   .btn.wood { border-color: var(--wood-rim);
     background: var(--gloss), var(--grain), linear-gradient(var(--wood-hi), var(--wood));
-    box-shadow: inset 0 -4px 0 rgba(110,67,32,.25), 0 6px 0 var(--wood-rim), 0 10px 16px rgba(0,0,0,.35); }
+    box-shadow: inset 0 -4px 0 rgba(110,67,32,.25), 0 6px 0 var(--wood-rim), var(--drop); }
   .btn.wood:active { box-shadow: inset 0 -4px 0 rgba(110,67,32,.25), 0 2px 0 var(--wood-rim); }
   .btn.small { min-width: 0; padding: 9px 18px; border-color: var(--gold-rim);
     background: var(--gloss), linear-gradient(var(--gold-hi), var(--gold));
-    box-shadow: inset 0 -4px 0 rgba(0,0,0,.12), 0 6px 0 var(--gold-rim), 0 10px 16px rgba(0,0,0,.35); }
+    box-shadow: inset 0 -4px 0 rgba(0,0,0,.12), 0 6px 0 var(--gold-rim), var(--drop); }
   .btn.small:active { box-shadow: 0 2px 0 var(--gold-rim); }
   /* The lobby reads as three things, one under the other: the signboard (the logo between the two
      toys, with the stars won under it), the one green card that plays the campaign, and the other
@@ -94,19 +121,19 @@
   .menuGrid > .btn { width: 100%; min-width: 0; padding-left: 10px; padding-right: 10px; box-sizing: border-box; }
   /* the one button that plays: taller than the planks under it, and it says where it goes */
   .btn.play { width: 100%; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column;
-    align-items: center; gap: 1px; padding: clamp(9px, 1.6vh, 15px) 16px; line-height: 1.1; }
-  .btn.play .pe { font-size: .5em; letter-spacing: 1.5px; opacity: .9; }
+    align-items: center; gap: 2px; padding: clamp(9px, 1.6vh, 15px) 16px; line-height: 1.15; }
+  .btn.play .pe { font-size: max(14px, .5em); letter-spacing: 1.5px; -webkit-text-stroke-width: 2px; }
   .btn.play .pn { font-size: 1.05em; }
-  .btn.play .pc { font-size: .44em; opacity: .9; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .btn.play .pc { font-size: max(12px, .44em); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; -webkit-text-stroke-width: 2px; }
   /* the corner tokens: dark leather, so the only painted wood on the lobby is what plays a match */
   .menuTools { position: absolute; z-index: 5; display: flex; gap: 8px;
     top: calc(10px + env(safe-area-inset-top, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); }
-  .tok { min-width: 46px; height: 46px; padding: 0 11px; border-radius: 23px; border: 3px solid #1b1007; box-sizing: border-box;
+  .tok { position: relative; min-width: 46px; height: 46px; padding: 0 11px; border-radius: 23px; border: 3px solid var(--leather-rim); box-sizing: border-box;
     display: inline-flex; align-items: center; justify-content: center; gap: 5px; cursor: pointer;
-    font: inherit; font-size: 17px; color: #f6e7c8; text-shadow: 0 2px 0 rgba(0,0,0,.5);
+    font: inherit; font-size: 17px; color: var(--leather-ink); text-shadow: 0 2px 0 rgba(0,0,0,.5); transition: transform .08s, box-shadow .08s, filter .08s;
     background: var(--grain), radial-gradient(circle at 35% 25%, #6b4728, #34200f 76%);
-    box-shadow: inset 0 -3px 0 rgba(0,0,0,.35), 0 4px 0 #1b1007, 0 6px 10px rgba(0,0,0,.35); }
-  .tok:active { transform: translateY(3px); box-shadow: inset 0 -2px 0 rgba(0,0,0,.35), 0 1px 0 #1b1007; }
+    box-shadow: inset 0 -3px 0 rgba(0,0,0,.35), 0 4px 0 var(--leather-rim), 0 6px 10px rgba(0,0,0,.35); }
+  .tok:active { transform: translateY(3px); box-shadow: inset 0 -2px 0 rgba(0,0,0,.35), 0 1px 0 var(--leather-rim); }
   .tok img { width: 1.5em; height: 1.5em; filter: drop-shadow(0 2px 2px rgba(0,0,0,.5)); }
   /* the leaderboard token draws its bars in the token's ink, the campaign button's icon */
   .tok svg { width: 1.35em; height: 1.35em; filter: drop-shadow(0 2px 0 rgba(0,0,0,.5)); }
@@ -119,12 +146,21 @@
   #record i { font-style: normal; opacity: .72; font-size: .82em; }
   /* a plank's badge: the daily streak, the online dot */
   .btn .tag { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; font-size: .62em;
-    color: #fff; background: #c8402a; border: 2px solid #6b1d0c; text-shadow: 0 1px 0 #6b1d0c; vertical-align: middle; }
-  .btn .tag .fl { width: 1.05em; height: 1.05em; margin-right: 1px; vertical-align: -.18em; color: #ffd76a; }
+    color: #fff; background: var(--brick); border: 2px solid var(--brick-dk); text-shadow: 0 1px 0 var(--brick-dk); -webkit-text-stroke: 0; vertical-align: middle; }
+  .btn .tag .fl { width: 1.05em; height: 1.05em; margin-right: 1px; vertical-align: -.18em; color: var(--gold-hi); }
   /* the quick match's difficulty: a tray that opens when a quick match is asked for. On the lobby
      it was a permanent row of white segments -- the loudest thing on the screen, for a setting. */
   .pop { display: flex; justify-content: center; width: 100%; }
   #menu .pop .seg { max-width: 100%; }
+  /* it opens on the quick button it belongs to (dom.ts placeTray sets --trayX / --trayY / --caret and
+     data-side), a tray with a notch pointing at the button, not a row at the foot of the column */
+  .menuMain { position: relative; }
+  #quickPop { position: absolute; z-index: 6; left: 0; top: 0; width: max-content; max-width: calc(100vw - 16px);
+    transform: translate(var(--trayX, 0px), var(--trayY, 0px)); filter: drop-shadow(0 8px 10px rgba(0,0,0,.45)); }
+  #quickPop::before { content: ''; position: absolute; left: var(--caret, 50%); width: 16px; height: 16px; margin-left: -8px; z-index: 1;
+    background: var(--gold-hi); border: 3px solid var(--gold-rim); transform: rotate(45deg); box-sizing: border-box; }
+  #quickPop[data-side=below]::before { top: -7px; border-right: 0; border-bottom: 0; background: var(--cream); }
+  #quickPop[data-side=above]::before { bottom: -3px; border-left: 0; border-top: 0; background: var(--gold-rim); }
   /* the lobby rises into place; the toys keep bobbing (.title img) */
   /* reduced motion (view/motion.ts: the system's wish or the settings' switch puts .calm on <html>) */
   .calm .title img.l, .calm .title img.r { animation: none; }
@@ -133,29 +169,34 @@
   }
   @media (max-width: 380px) {
     .menuTools { gap: 6px; }
-    .tok { min-width: 42px; height: 42px; padding: 0 8px; font-size: 15px; }
+    /* a narrow phone narrows the tokens' padding, never their 44 px */
+    .tok { min-width: 44px; height: 44px; padding: 0 8px; font-size: 15px; }
     /* a stage four to a row: the padlock and "1-2" on one line (the number broke at the dash) */
     #stageGrid .stage { font-size: 16px; padding-inline: 2px; }
     #stageGrid .stage svg.lock { width: .9em; height: .9em; }
   }
   /* the quick match's difficulty: every level in sight, the chosen one filled gold */
-  .seg { display: inline-flex; border: 3px solid var(--gold-rim); border-radius: 14px; overflow: hidden; box-shadow: 0 4px 0 var(--gold-rim); background: #fffaf0; }
+  .seg { display: inline-flex; border: 3px solid var(--gold-rim); border-radius: var(--r-m); overflow: hidden; box-shadow: 0 4px 0 var(--gold-rim); background: var(--cream); }
   /* the two knobs the fit turns (dom.ts fitTools): a long set of difficulty words shrinks to the
      room the row has instead of carrying the gear off the screen. Set them, never font-size or
      padding on the button itself, or the fit has nothing to turn. */
   /* one word per segment, never broken: Japanese and Chinese may be broken between any two
      characters, so the row squeezed the words onto two lines instead of letting the fit shrink
      them, and "muzukashii" read as two half words */
-  .seg button { font: inherit; font-size: var(--segFs, clamp(13px, 3vmin, 17px)); color: var(--ink); background: none; border: 0; padding: 0 var(--segPad, 10px); min-height: 44px; cursor: pointer; white-space: nowrap; }
+  .seg button { position: relative; font: inherit; font-size: var(--segFs, var(--fs-s)); color: var(--ink); background: none; border: 0; padding: 0 var(--segPad, 10px); min-height: 44px; cursor: pointer; white-space: nowrap; transition: filter .08s, box-shadow .08s; }
+  .seg button:active { box-shadow: inset 0 3px 0 rgba(110,67,32,.25); }
   .seg button + button { border-left: 2px solid rgba(168,116,61,.45); }
   .seg button.on { background: var(--gloss), linear-gradient(var(--gold-hi), var(--gold)); }
   /* a destructive button asking for a second tap */
-  .btn.armed { border-color: #6b1d0c; background: var(--gloss), linear-gradient(#f2795c, #c8402a); color: #fff; text-shadow: 0 2px 0 #6b1d0c; box-shadow: 0 6px 0 #6b1d0c; }
+  .btn.armed { border-color: var(--brick-dk); background: var(--gloss), linear-gradient(var(--brick-hi), var(--brick)); color: #fff; text-shadow: 0 2px 0 var(--brick-dk); -webkit-text-stroke: 3px var(--brick-dk); box-shadow: 0 6px 0 var(--brick-dk); }
+  /* pressed, it sinks like any wood button but keeps its brick rim (.btn.wood:active gave it the wood's) */
+  .btn.armed:active { box-shadow: 0 2px 0 var(--brick-dk); }
   /* lying down: the signboard to one side of the buttons, so the lobby needs half the height, and
      the three modes stand side by side -- stacked, they ran off a 360 px-high screen. */
   @media (max-height: 620px) and (min-aspect-ratio: 5/4) {
     #menu { flex-direction: row; justify-content: center; align-items: center;
-      gap: clamp(14px, 4vw, 48px); padding: 10px clamp(12px, 3vw, 40px); }
+      gap: clamp(14px, 4vw, 48px);
+      padding: max(10px, env(safe-area-inset-top, 0px)) max(clamp(12px, 3vw, 40px), env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(clamp(12px, 3vw, 40px), env(safe-area-inset-left, 0px)); }
     .menuSide { flex: 0 1 auto; min-width: 0; }
     .menuMain { flex: 0 1 auto; width: min(430px, 54%); gap: clamp(7px, 1.8vh, 12px); }
     .menuGrid { flex-direction: row; gap: 8px; }
@@ -173,12 +214,15 @@
     #menu { justify-content: center; }
     .menuSide { margin-bottom: clamp(0px, 2.5vh, 30px); }
   }
-  /* a desktop screen: the lobby was one phone-wide column down the middle of it. The signboard
-     stands beside the buttons, both bigger, and the modes take a row of their own. */
+  /* a desktop screen: the lobby was one phone-wide column down the middle of it, over both castles
+     of the board behind. It is a column on the right now, the signboard over the buttons, and the
+     left 46% of the screen is the board's (menuBoard.ts measures .menuSide/.menuMain and puts the
+     long board in the widest clear stretch, so both castles stay in sight at 1280x720). */
   @media (min-width: 860px) and (min-height: 560px) {
-    #menu { flex-direction: row; justify-content: center; align-items: center; gap: clamp(28px, 5vw, 72px); }
+    #menu { flex-direction: column; justify-content: center; align-items: center; gap: clamp(10px, 2.4vh, 24px);
+      padding-left: max(46vw, env(safe-area-inset-left, 0px)); }
     .menuSide { flex: 0 1 auto; margin-bottom: 0; }
-    .menuMain { flex: 0 0 auto; width: 560px; gap: 16px; }
+    .menuMain { flex: 0 1 auto; width: clamp(420px, 40vw, 560px); gap: 16px; }
     /* the card that plays stands up to a 250 px logo beside it */
     .btn.play { padding: 20px 18px; }
     .menuGrid { flex-direction: row; gap: 10px; }
@@ -188,19 +232,18 @@
   }
   @media (min-width: 700px) { #settings .card { max-width: 460px; } }
   /* the brief's rewarded-ad offer: labelled as an ad (the screen icon and the text say so) */
-  .btn.boost { display: inline-flex; align-items: center; gap: 8px; margin: 0 auto 14px; font-size: clamp(14px, 3.2vmin, 18px); }
+  .btn.boost { display: inline-flex; align-items: center; gap: 8px; margin: 0 auto 14px; font-size: var(--fs-m); }
   .btn.boost svg { width: 1.4em; height: 1.4em; flex: none; }
   .btn.boost.on { background: var(--gloss), linear-gradient(#c9eaa8, #9fd27a); border-color: var(--leaf-rim); box-shadow: 0 3px 0 var(--leaf-rim); cursor: default; }
-  .btn.boost:disabled:not(.on) { opacity: .6; }
 
   /* panels: a cream board in a wooden frame */
   .card { color: var(--ink); background: var(--grain), linear-gradient(var(--paper), var(--paper-lo));
-    border: 6px solid var(--wood-lo); border-radius: 22px; padding: 20px 22px;
+    border: 6px solid var(--wood-lo); border-radius: var(--r-l); padding: 20px 22px;
     box-shadow: 0 0 0 3px var(--wood-rim), inset 0 0 0 3px rgba(255,255,255,.55), inset 0 -10px 24px rgba(168,116,61,.18), 0 12px 0 var(--wood-rim), 0 18px 30px rgba(0,0,0,.45);
     max-width: 520px; width: 100%; box-sizing: border-box; max-height: calc(100% - 30px); overflow: auto; }
-  .card h2 { margin: 0 0 10px; font-size: clamp(22px, 5vmin, 32px); color: var(--wood-rim); font-weight: 400; }
-  .card .sub { color: #6b4a2e; }
-  .card ol { text-align: left; margin: 0 0 16px; padding-left: 22px; font-size: clamp(14px, 3.4vmin, 18px); line-height: 1.45; }
+  .card h2 { margin: 0 0 10px; font-size: var(--fs-h); color: var(--wood-rim); font-weight: 400; }
+  .card .sub { color: var(--ink-2); }
+  .card ol { text-align: left; margin: 0 0 16px; padding-left: 22px; font-size: var(--fs-m); line-height: 1.45; }
   .card li { margin-bottom: 8px; }
   /* how to play: on a screen too short for all five rules, the list scrolls and "Got it" stays in view */
   #howto .card { display: flex; flex-direction: column; }
@@ -222,31 +265,37 @@
   /* each step with its picture: the card, the pickaxe, the magnifier, the castle, the chest */
   #howto ol { list-style: none; padding: 0; }
   #howto li { display: flex; align-items: flex-start; gap: 12px; text-align: left; }
-  #howto li .ic { flex: none; width: 40px; height: 40px; padding: 4px; box-sizing: border-box; border-radius: 12px;
+  #howto li .ic { flex: none; width: 40px; height: 40px; padding: 4px; box-sizing: border-box; border-radius: var(--r-s);
     background: rgba(120,72,30,.1); box-shadow: inset 0 0 0 2px rgba(110,67,32,.25); }
+  /* each rule a short heading in the display face over its text in plain type: in Lilita alone
+     every line was bold, and five bold paragraphs read as one shout */
+  #howto li > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  #howto li b { font-weight: inherit; font-size: var(--fs-l); color: var(--wood-rim); line-height: 1.2; }
+  #howto li span { font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Noto Sans", sans-serif; font-weight: 500; letter-spacing: 0;
+    font-size: var(--fs-m); line-height: 1.45; color: var(--ink); }
   #howto .card > .btn { flex: none; align-self: center; margin-top: 6px; }
   /* the opening position from a real match: the castle and its first offers, as the rules describe them */
-  #howto .howPic { display: block; width: 100%; max-width: 300px; aspect-ratio: 495 / 360; margin: 0 auto 10px; border-radius: 14px;
-    border: 3px solid #6e4320; box-shadow: 0 3px 0 #4a2c13, inset 0 0 0 1px rgba(243,214,164,.5); box-sizing: border-box; }
+  #howto .howPic { display: block; width: 100%; max-width: 300px; aspect-ratio: 495 / 360; margin: 0 auto 10px; border-radius: var(--r-m);
+    border: 3px solid var(--wood-rim); box-shadow: 0 3px 0 #4a2c13, inset 0 0 0 1px rgba(243,214,164,.5); box-sizing: border-box; }
   .card li::marker { color: var(--leaf); }
-  #resultTitle { font-size: clamp(40px, 10vmin, 72px); margin: 0; font-weight: 400; -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill;
+  #resultTitle { font-size: var(--fs-hero); margin: 0; font-weight: 400; -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill;
     text-shadow: 0 4px 0 var(--ink), 0 8px 14px rgba(0,0,0,.25); line-height: 1.05; }
   /* the results board */
   .card.res { display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 480px; }
   .card.res > div { display: flex; flex-direction: column; align-items: center; gap: inherit; min-width: 0; }
   .card.res .sub { margin: 0; }
-  .card.res .row .btn { min-width: 0; padding: 9px 22px; font-size: clamp(17px, 4vmin, 24px); }
+  .card.res .row .btn { min-width: 0; padding: 9px 22px; font-size: var(--fs-l); }
   .card.res .boost { margin: 0 auto; }
-  .card.res #watchBtn { min-width: 0; padding: 7px 20px; font-size: clamp(15px, 3.4vmin, 20px); }
-  #resTime { font-size: clamp(13px, 3vmin, 17px); color: #6b4a2e; }
-  .stats { border-collapse: collapse; font-size: clamp(13px, 3vmin, 16px); min-width: 74%; }
+  .card.res #watchBtn { min-width: 0; padding: 7px 20px; font-size: var(--fs-m); }
+  #resTime { font-size: var(--fs-s); color: var(--ink-2); }
+  .stats { border-collapse: collapse; font-size: var(--fs-s); min-width: 74%; }
   .stats th, .stats td { padding: 3px 12px; font-weight: inherit; }
   .stats tr:nth-child(even) { background: rgba(120,72,30,.09); }
-  .stats tr > th:first-child { text-align: left; color: #6b4a2e; }
-  .stats th.b { color: var(--team-b); } .stats th.r { color: var(--team-r); }
-  .stats td { text-align: center; color: #6b4a2e; min-width: 3em; }
-  .stats td.up.b { color: var(--team-b); } .stats td.up.r { color: var(--team-r); }
-  .achNew { display: flex; flex-direction: column; gap: 4px; font-size: clamp(14px, 3.2vmin, 18px); }
+  .stats tr > th:first-child { text-align: left; color: var(--ink-2); }
+  .stats th.b { color: var(--team-b-ink); } .stats th.r { color: var(--team-r-ink); }
+  .stats td { text-align: center; color: var(--ink-2); min-width: 3em; }
+  .stats td.up.b { color: var(--team-b-ink); } .stats td.up.r { color: var(--team-r-ink); }
+  .achNew { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-m); }
   .achNew div { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
   .achNew b { font-weight: inherit; color: var(--gold-rim); }
   /* the medal, the gear and the how-to icons are wooden toys like the cast (public/ui/icons/, painted
@@ -254,8 +303,11 @@
   .medal, .gear, .ic { object-fit: contain; }
   .medal { width: 1.6em; height: 1.6em; flex: none; }
   .card .stars div { text-shadow: none; }
-  .card .stars b { color: rgba(110,67,32,.2); }
-  .card .stars .had b { color: rgba(242,176,30,.55); }
+  /* unearned: a solid walnut that reads (3.4 : 1); won in an earlier run: a hollow gold outline with
+     "best before" under it, neither a star won now (filled, inked) nor one never won */
+  .card .stars b { color: #9a7046; }
+  .card .stars .had b { color: transparent; -webkit-text-stroke: 2px var(--gold-rim); }
+  .stars .best { display: block; font-style: normal; font-size: var(--fs-xs); color: var(--gold-rim); }
   /* the pause menu */
   .card.narrow { max-width: 340px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
   .card.narrow h2 { margin: 0; }
@@ -263,9 +315,11 @@
   /* the leaderboard's tabs (and the quality picker): solid wood, the chosen one gold. A see-through
      tab let the cream card wash it out and read as disabled */
   .tabs { display: flex; gap: 8px; justify-content: center; margin: 0 0 8px; }
-  .tab { min-height: 44px; font: inherit; font-size: clamp(14px, 3.2vmin, 18px); color: var(--ink); padding: 6px 16px; border-radius: 14px; cursor: pointer;
-    border: 3px solid var(--wood-rim); background: var(--grain), linear-gradient(var(--wood-hi), var(--wood)); box-shadow: 0 3px 0 var(--wood-rim); }
-  .tab.on { opacity: 1; border-color: var(--gold-rim); background: var(--gloss), linear-gradient(var(--gold-hi), var(--gold)); box-shadow: 0 3px 0 var(--gold-rim); }
+  .tab { position: relative; min-height: 44px; font: inherit; font-size: var(--fs-m); color: var(--ink); padding: 6px 16px; border-radius: var(--r-m); cursor: pointer;
+    border: 3px solid var(--wood-rim); background: var(--grain), linear-gradient(var(--wood-hi), var(--wood)); box-shadow: 0 4px 0 var(--wood-rim);
+    transition: transform .08s, box-shadow .08s, filter .08s; }
+  .tab.on { opacity: 1; border-color: var(--gold-rim); background: var(--gloss), linear-gradient(var(--gold-hi), var(--gold)); box-shadow: 0 4px 0 var(--gold-rim); }
+  .tab:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--wood-rim); }
   /* the achievements */
   #achBtn { display: inline-flex; align-items: center; gap: 8px; }
   #achBtn .medal { width: 1.3em; height: 1.3em; }
@@ -273,14 +327,16 @@
      three pixels the tools row needs for the gear */
   @media (max-width: 380px) { #achBtn { gap: 5px; } }
   .achGrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 12px 0 16px; }
-  .achGrid .a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 12px; background: rgba(120,72,30,.09); }
-  .achGrid .medal { width: 40px; height: 40px; filter: grayscale(1); opacity: .3; }
+  .achGrid .a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: var(--r-s); background: rgba(120,72,30,.09); }
+  .achGrid .medal { width: 40px; height: 40px; filter: grayscale(1); opacity: .55; }
   .achGrid .on .medal { filter: none; opacity: 1; }
-  /* an earned one sits on a warm gilt plate; the rest stay pale, their names a shade lighter */
+  /* an earned one sits on a warm gilt plate; the rest stay plain wood and still read (their names
+     at 6 : 1, a grey medal), with how far along each one is (achProgress.ts) */
   .achGrid .a.on { background: linear-gradient(rgba(255,215,106,.34), rgba(240,169,42,.2)); box-shadow: inset 0 0 0 2px rgba(143,90,18,.35); }
-  .achGrid .a:not(.on) b { color: rgba(74,44,18,.62); }
-  .achGrid b { font-weight: inherit; font-size: clamp(13px, 3vmin, 16px); }
-    .achGrid span { font-size: 13px; color: #6b4a2e; line-height: 1.2; }
+  .achGrid .a:not(.on) b { color: var(--ink-2); }
+  .achGrid .prog { font-style: normal; font-size: var(--fs-xs); color: var(--ink-2); }
+  .achGrid b { font-weight: inherit; font-size: var(--fs-s); }
+  .achGrid span { font-size: 13px; color: var(--ink-2); line-height: 1.2; }
   /* middling screens: the results board is drawn a little tighter so it fits without scrolling */
   @media (max-height: 820px) {
     #resultTitle { font-size: clamp(34px, 8vmin, 56px); }
@@ -347,7 +403,7 @@
     /* settings: the graphics label beside its tabs */
     #settings .card { max-width: 560px; gap: 6px; }
     #settings .opts { gap: 6px; }
-    #settings .opts > .opt { min-height: 38px; }
+    /* the rows keep their 44 px (item 5): the card scrolls instead */
     #settings .opt.q { flex-direction: row; align-items: center; gap: 12px; }
     #settings .opt.q .tabs { flex: 1; }
   }
@@ -361,10 +417,12 @@
   }
   /* on the cream card: a deep leaf for a win, brick for a loss, wood for a draw (the pale blue / pink it had
      were for a dark backdrop and washed out on paper) */
-  #resultTitle.win { color: #3d8f22; } #resultTitle.lose { color: #c8402a; } #resultTitle.draw { color: var(--wood-rim); }
-  .score { display: flex; gap: 18px; align-items: center; justify-content: center; font-size: clamp(26px, 6vmin, 40px); }
-  .chip { min-width: 90px; padding: 8px 14px; border-radius: 16px; border: 3px solid var(--ink); text-shadow: 0 2px 0 rgba(0,0,0,.35);
-    box-shadow: inset 0 -4px 0 rgba(0,0,0,.2), 0 5px 0 var(--ink); }
+  #resultTitle.win { color: var(--win); } #resultTitle.lose { color: var(--brick); } #resultTitle.draw { color: var(--wood-rim); }
+  /* the two score tiles and the gap between them narrow with a narrow phone: at 360 px wide their full
+     padding and gap came out six pixels wider than the card */
+  .score { display: flex; gap: clamp(8px, 3vw, 18px); align-items: center; justify-content: center; font-size: var(--fs-big); }
+  .chip { min-width: 90px; padding: 8px clamp(8px, 3vw, 14px); border-radius: var(--r-m); border: 3px solid var(--ink); text-shadow: 0 2px 0 rgba(0,0,0,.35);
+    box-shadow: inset 0 -4px 0 rgba(0,0,0,.2), 0 6px 0 var(--ink); }
   .chip.b { background: var(--gloss), var(--team-b); } .chip.r { background: var(--gloss), var(--team-r); }
   .chip small { display: block; font-size: 13px; opacity: .9; }
   .chip, .chip span { color: #fff; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; }
@@ -374,15 +432,16 @@
      wood they were as loud as the gold pill they sit beside -- three painted slots in one bar for
      one thing worth looking at. Nothing a match is won with is in this corner. */
   #muteBtn, #musicBtn, #pauseBtn, #leaveBtn, #speedBtn {
-    position: fixed; bottom: 12px; width: 50px; height: 50px; border-radius: 50%; border: 3px solid #1b1007;
+    position: fixed; bottom: 12px; width: 50px; height: 50px; border-radius: 50%; border: 3px solid var(--leather-rim);
     background: var(--grain), radial-gradient(circle at 35% 25%, #6b4728, #34200f 76%);
-    box-shadow: inset 0 -3px 0 rgba(0,0,0,.35), 0 4px 0 #1b1007, 0 6px 10px rgba(0,0,0,.35);
-    color: #f6e7c8; cursor: pointer; z-index: 20; padding: 10px; box-sizing: border-box;
+    box-shadow: inset 0 -3px 0 rgba(0,0,0,.35), 0 4px 0 var(--leather-rim), 0 6px 10px rgba(0,0,0,.35);
+    color: var(--leather-ink); cursor: pointer; z-index: 20; padding: 10px; box-sizing: border-box;
+    transition: transform .08s, box-shadow .08s, filter .08s;
   }
   #muteBtn, #musicBtn, #pauseBtn, #leaveBtn, #speedBtn { bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
   #muteBtn { right: calc(10px + env(safe-area-inset-right, 0px)); } #leaveBtn, #pauseBtn, #musicBtn { right: calc(68px + env(safe-area-inset-right, 0px)); }
   #speedBtn { right: calc(126px + env(safe-area-inset-right, 0px)); min-width: 50px; width: auto; border-radius: 25px; padding: 0 12px; font: inherit; font-size: 20px; }
-  #muteBtn:active, #musicBtn:active, #pauseBtn:active, #leaveBtn:active, #speedBtn:active { transform: translateY(3px); box-shadow: inset 0 -2px 0 rgba(0,0,0,.35), 0 1px 0 #1b1007; }
+  #muteBtn:active, #musicBtn:active, #pauseBtn:active, #leaveBtn:active, #speedBtn:active { transform: translateY(3px); box-shadow: inset 0 -2px 0 rgba(0,0,0,.35), 0 1px 0 var(--leather-rim); }
   #muteBtn svg, #musicBtn svg, #pauseBtn svg, #leaveBtn svg { width: 100%; height: 100%; display: block; }
   #muteBtn .x, #musicBtn .x { display: none; }
   #muteBtn.muted .x, #musicBtn.muted .x { display: inline; }
@@ -392,7 +451,7 @@
   /* loading: the board's wood, the title, a carved groove filling up */
   #loading { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 26px; align-items: center; justify-content: center; text-align: center; z-index: 30;
     background: var(--grain), radial-gradient(ellipse at 50% 40%, #8a6440, #3a2a1c 80%); }
-  #loading .bar { width: min(260px, 60vw); height: 16px; border-radius: 10px; background: #2a1a0c; border: 3px solid var(--wood-rim); overflow: hidden;
+  #loading .bar { width: min(260px, 60vw); height: 16px; border-radius: var(--r-s); background: #2a1a0c; border: 3px solid var(--wood-rim); overflow: hidden;
     box-shadow: inset 0 3px 4px rgba(0,0,0,.5), 0 2px 0 rgba(255,255,255,.15); }
   /* before the game knows how far it is, a piece slides along the groove and back: moved by
      transform (never a margin: that is a layout every frame), on view/ease.ts's smoothstep sampled
@@ -407,24 +466,32 @@
 
   /* the settings */
   .btn .gear { width: 1.3em; height: 1.3em; }
-  .opts { display: flex; flex-direction: column; gap: 12px; align-self: stretch; text-align: left; font-size: clamp(15px, 3.4vmin, 19px); }
+  .opts { display: flex; flex-direction: column; gap: 12px; align-self: stretch; text-align: left; font-size: var(--fs-m); }
+  /* the two sound rows: in the settings, and lent to the pause card while it is up (dom.ts lendSound) */
+  .soundRows { display: contents; }
+  #pauseSound:empty { display: none; }
   .opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; }
   /* every row as tall as the 44px slider strips, so the switch row does not crowd the quality label */
-  .opts > .opt { min-height: 44px; }
+  :is(.opts, .soundRows) > .opt { min-height: 44px; }
   .opt.q { flex-direction: column; align-items: stretch; gap: 6px; cursor: default; }
   .opt.q .tabs { margin: 0; }
   .opt.q .tab { flex: 1; padding: 6px 8px; }
   .sw { appearance: none; -webkit-appearance: none; flex: none; width: 52px; height: 30px; margin: 0; border-radius: 15px; position: relative; cursor: pointer;
     border: 3px solid var(--wood-rim); background: linear-gradient(#cdb68e, #e3d3b5); box-shadow: inset 0 2px 4px rgba(110,67,32,.35); transition: background .15s; }
+  /* the language: a native select dressed as the cream card's own field */
+  .pick { font: inherit; font-size: var(--fs-s); color: var(--ink); background: var(--cream); min-height: 44px; max-width: 60%;
+    padding: 0 10px; border: 3px solid var(--wood-rim); border-radius: var(--r-s); box-shadow: inset 0 2px 4px rgba(110,67,32,.25); cursor: pointer; }
   .sw::before { content: ''; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%;
     background: radial-gradient(circle at 35% 30%, #fff, var(--wood-hi)); box-shadow: 0 2px 0 var(--wood-rim); transition: left .15s; }
   .sw:checked { border-color: var(--leaf-rim); background: linear-gradient(var(--leaf), var(--leaf-hi)); }
   .sw:checked::before { left: 24px; }
   /* a volume slider: a carved groove, leaf green up to the knob (--v, set by settings.ts) */
   .opt.volrow { cursor: default; }
-  .opt.volrow > label { flex: 0 0 36%; cursor: pointer; }
+  /* the name is the switch's label: the row's full height, so its tap target is 44 px too */
+  .opt.volrow > label { flex: 0 0 36%; cursor: pointer; align-self: stretch; display: flex; align-items: center; }
   /* the switch is hidden: the name is its label (a tap turns the sound off and on) and the slider at 0 is off */
   .opt.volrow .sw { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+  .opt.volrow > label:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 3px var(--focus-in); border-radius: 6px; }
   .opt.volrow:has(.sw:not(:checked)) > label { text-decoration: line-through; opacity: .6; }
   /* a 44px touch strip; the groove is the track inside it */
   .vol { appearance: none; -webkit-appearance: none; flex: 1; min-width: 70px; height: 44px; margin: 0; cursor: pointer; background: transparent; }
@@ -439,24 +506,24 @@
   .vol::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%;
     border: 2px solid var(--wood-rim); background: radial-gradient(circle at 35% 30%, #fff, var(--wood-hi)); box-shadow: 0 2px 0 var(--wood-rim); }
   .vol.off { filter: grayscale(1); opacity: .6; }
-  .vol:disabled { opacity: .45; cursor: default; }
   .card .share { text-shadow: none; color: var(--ink); max-width: none; }
-  .card .privacy { margin-top: -8px; color: var(--wood-lo); }
+  .card .privacy { color: var(--ink-2); }
   /* the brief's rival card */
-  .rival { display: flex; align-items: center; gap: 12px; margin: 14px auto 4px; padding: 8px 14px; border-radius: 14px; max-width: 28em; text-align: left; background: rgba(200,64,42,.08); }
+  .rival { display: flex; align-items: center; gap: 12px; margin: 14px auto 4px; padding: 8px 14px; border-radius: var(--r-m); max-width: 28em; text-align: left; background: rgba(200,64,42,.08); }
   .rival.boss { background: rgba(242,176,30,.18); box-shadow: inset 0 0 0 2px rgba(200,64,42,.3); }
   .rival .pic { position: relative; flex: none; width: clamp(48px, 11vmin, 64px); padding-top: 4px; }
   .rival .face { display: block; width: 100%; height: auto; }
   .rival .crown { position: absolute; left: 50%; top: -10px; width: 62%; transform: translateX(-50%); }
   .rival .who { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-  .rival b { font-weight: inherit; font-size: clamp(17px, 3.8vmin, 22px); color: #a8321e; }
-  .rival span { font-size: clamp(13px, 3vmin, 16px); }
-  .rival i { font-style: normal; font-size: clamp(13px, 3vmin, 16px); opacity: .8; }
+  .rival b { font-weight: inherit; font-size: var(--fs-l); color: var(--brick); }
+  .rival span { font-size: var(--fs-s); }
+  .rival i { font-style: normal; font-size: var(--fs-s); color: var(--ink-2); }
   /* the campaign's Normal / Hard tabs: on Hard the stages are dark wood */
   .stages.hard .stage:not(.boss):not(:disabled) { color: #fff6e2; text-shadow: 0 2px 0 var(--ink); background: var(--gloss), var(--grain), linear-gradient(#a8743d, #6e4320); border-color: #3b2412; box-shadow: 0 4px 0 #3b2412; }
-  .stages.hard .stage:not(.boss):not(:disabled) .st .off { color: rgba(255,255,255,.35); }
-  .share { display: flex; align-items: center; gap: 8px; max-width: 420px; font-size: clamp(12px, 2.6vmin, 15px); opacity: .92; cursor: pointer; text-align: left; text-shadow: 0 1px 0 var(--ink); }
-  .privacy { margin-top: -6px; font-size: clamp(11px, 2.3vmin, 13px); color: var(--wood-hi); opacity: .9; }
+  .stages.hard .stage:not(.boss):not(:disabled) .st .off { color: rgba(255,255,255,.55); }
+  .share { display: flex; align-items: center; gap: 8px; max-width: 420px; min-height: 44px; font-size: var(--fs-s); cursor: pointer; text-align: left; text-shadow: 0 1px 0 var(--ink); }
+  /* a link a finger can hit: the line is 44 px tall */
+  .privacy { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--fs-xs); color: var(--wood-hi); }
   .share input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--leaf); cursor: pointer; }
   #online .card { display: flex; flex-direction: column; align-items: center; gap: 14px; }
   #online .card h2 { margin: 0; }
@@ -464,16 +531,29 @@
   #onlineForm { display: flex; flex-direction: column; align-items: center; gap: 14px; }
   #roomCode { font-size: clamp(56px, 14vmin, 96px); letter-spacing: 12px; color: var(--gold); -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; text-shadow: 0 4px 0 var(--ink); line-height: 1; }
   #codeIn {
-    font: inherit; font-size: clamp(22px, 5vmin, 30px); width: 4.6em; text-align: center; letter-spacing: 4px; text-transform: uppercase;
-    padding: 8px 10px; border-radius: 14px; border: 3px solid var(--wood-rim); background: #fffaf0; color: var(--ink); outline: none;
+    font: inherit; font-size: var(--fs-h); width: 4.6em; text-align: center; letter-spacing: 4px; text-transform: uppercase;
+    padding: 8px 10px; border-radius: var(--r-m); border: 3px solid var(--wood-rim); background: var(--cream); color: var(--ink); outline: none;
     box-shadow: inset 0 3px 6px rgba(110,67,32,.3);
     -webkit-user-select: text; user-select: text; touch-action: auto;
   }
-  /* a control reached with Tab: an ink ring (never blue: blue is a team colour); a tap shows none */
-  button:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-  button:focus:not(:focus-visible), input:focus:not(:focus-visible) { outline: none; }
+  /* a control reached with Tab: two rings, cream inside and ink outside (never blue: blue is a team
+     colour), so it shows on the dark backdrop and on the cream card alike; a tap shows none. The ink
+     ring is the outline; the cream one a pseudo-element, since box-shadow is each button's relief. */
+  button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  :is(select, a, .share input):focus-visible { box-shadow: 0 0 0 3px var(--focus-in); }
+  .sw:focus-visible { box-shadow: inset 0 2px 4px rgba(110,67,32,.35), 0 0 0 3px var(--focus-in); }
+  .vol:focus-visible { box-shadow: 0 0 0 3px var(--focus-in); border-radius: var(--r-s); }
+  :is(.btn, .tok, .tab, .stage, .arrow, #muteBtn, #musicBtn, #pauseBtn, #leaveBtn, #speedBtn):focus-visible::after {
+    content: ''; position: absolute; inset: -3px; border-radius: inherit; box-shadow: 0 0 0 3px var(--focus-in); pointer-events: none; }
+  /* a segment sits inside its tray's clipped frame: both rings drawn inside it */
+  .seg button:focus-visible { outline-offset: -3px; }
+  .seg button:focus-visible::after { content: ''; position: absolute; inset: 3px; box-shadow: inset 0 0 0 2px var(--focus-in); pointer-events: none; }
+  button:focus:not(:focus-visible), input:focus:not(:focus-visible), select:focus:not(:focus-visible) { outline: none; }
   #codeIn:focus { outline: none; border-color: var(--gold); }
-  #codeIn::placeholder { color: rgba(59,36,18,.35); letter-spacing: 2px; }
+  #codeIn:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; box-shadow: inset 0 3px 6px rgba(110,67,32,.3), 0 0 0 3px var(--focus-in); }
+  #codeIn::placeholder { color: var(--ink-3); letter-spacing: 2px; }
+  /* words for a screen reader only */
+  .vh { position: absolute !important; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .row.join { align-items: center; flex-wrap: nowrap; }
   #joinBtn { min-width: 0; padding-inline: 28px; } /* beside the code box a full-width button pushed the row out of a phone's card */
   /* and on the narrowest phone the box and Join together still drew 253 px of a 236 px card: the
@@ -489,52 +569,59 @@
   .st .g { color: var(--star); text-shadow: 0 1px 0 var(--gold-rim); }
   .st .off { color: rgba(110,67,32,.5); text-shadow: 0 1px 0 rgba(255,240,210,.6); }
   .stage:disabled .st .off { color: rgba(110,67,32,.3); text-shadow: none; }
-  .btn .st .off, .panel > .sub .st .off { color: rgba(255,255,255,.35); }
+  /* unearned on the lobby: a bright hollow on the lacquer and the backdrop, a dark one on a wooden
+     plank (the daily: 3.4 : 1), where the white hollow had vanished */
+  .btn .st .off { color: rgba(255,255,255,.6); }
+  .btn.wood .st .off { color: #7a4a22; text-shadow: 0 1px 0 rgba(255,240,210,.5); }
+  .panel > .sub .st .off { color: rgba(255,255,255,.55); }
   .chapRow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .chapRow h2 { margin: 0 0 2px; font-size: clamp(18px, 4.6vmin, 32px); text-wrap: balance; }
+  .chapRow h2 { margin: 0 0 2px; font-size: var(--fs-xl); text-wrap: balance; }
   #boardBtn { display: inline-flex; align-items: center; gap: 8px; }
   #boardBtn svg { width: 1.3em; height: 1.3em; flex: none; }
   #boardList { list-style: none; margin: 14px 0 18px; padding: 0; min-height: 3em; max-height: 46vh; overflow-y: auto; text-align: left; }
-  #boardList li { display: flex; gap: 10px; align-items: center; padding: 6px 12px; border-radius: 10px; }
+  #boardList li { display: flex; gap: 10px; align-items: center; padding: 6px 12px; border-radius: var(--r-s); }
   #boardList li:nth-child(odd) { background: rgba(120, 72, 30, .09); }
-  #boardList li b { min-width: 2em; text-align: right; color: var(--wood-lo); }
+  #boardList li b { min-width: 2em; text-align: right; color: var(--ink-2); }
   #boardList li span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #boardList li i { font-style: normal; color: var(--gold-rim); font-weight: 800; }
-  #boardList li.note { justify-content: center; background: none; opacity: .75; }
+  #boardList li.note { justify-content: center; background: none; color: var(--ink-2); }
   #boardList li.note.act { opacity: 1; padding-top: 4px; }
-  .arrow { font: inherit; font-size: 20px; width: 48px; height: 48px; flex: none; border-radius: 50%; border: 3px solid var(--wood-rim); color: var(--ink); cursor: pointer;
-    background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.45), rgba(255,255,255,0) 45%), radial-gradient(circle, var(--wood-hi), var(--wood) 72%); box-shadow: 0 4px 0 var(--wood-rim); }
-  .arrow:disabled { opacity: .3; cursor: default; }
+  .arrow { position: relative; font: inherit; font-size: 20px; width: 48px; height: 48px; flex: none; border-radius: 50%; border: 3px solid var(--wood-rim); color: var(--ink); cursor: pointer;
+    background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.45), rgba(255,255,255,0) 45%), radial-gradient(circle, var(--wood-hi), var(--wood) 72%); box-shadow: 0 4px 0 var(--wood-rim);
+    transition: transform .08s, box-shadow .08s, filter .08s; }
+  .arrow:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--wood-rim); }
   .stage svg.lock { width: 1.1em; height: 1.1em; opacity: .75; }
   /* a row of four (seven in landscape); a short last row is centred, not left hanging */
   .stages { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 16px 0; }
   .stages > .stage { flex: 0 0 calc(25% - 7.5px); box-sizing: border-box; }
   .stage .n { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
   /* a boss not yet open keeps its red rim: the eye finds where the chapter ends */
-  .stage.boss:disabled { border-color: #c8402a; box-shadow: 0 4px 0 #6b1d0c; }
-  .stage { font: inherit; font-size: clamp(18px, 4vmin, 24px); color: var(--ink); border: 3px solid var(--wood-rim); border-radius: 14px; padding: 8px 4px 6px; cursor: pointer;
+  .stage.boss:disabled { border-color: var(--brick); box-shadow: 0 4px 0 var(--brick-dk); }
+  .stage { position: relative; font: inherit; font-size: var(--fs-l); color: var(--ink); border: 3px solid var(--wood-rim); border-radius: var(--r-m); padding: 8px 4px 6px; cursor: pointer;
+    transition: transform .08s, box-shadow .08s, filter .08s;
     background: var(--gloss), var(--grain), linear-gradient(var(--wood-hi), var(--wood));
     box-shadow: 0 4px 0 var(--wood-rim); display: flex; flex-direction: column; align-items: center; gap: 2px; }
-  .stage.boss { color: #fff; border-color: #6b1d0c; background: var(--gloss), linear-gradient(#f2795c, #c8402a); box-shadow: 0 4px 0 #6b1d0c; text-shadow: 0 2px 0 #6b1d0c; }
-  .stage:disabled { color: #6b5638; background: linear-gradient(#e3d3b5, #cdb68e); border-color: #a08a66; box-shadow: 0 4px 0 #a08a66; cursor: default; text-shadow: none; }
+  .stage.boss { color: #fff; border-color: var(--brick-dk); background: var(--gloss), linear-gradient(var(--brick-hi), var(--brick)); box-shadow: 0 4px 0 var(--brick-dk); text-shadow: 0 2px 0 var(--brick-dk);
+    -webkit-text-stroke: 2px var(--brick-dk); paint-order: stroke fill; }
+  .stage:disabled { color: #5a4630; background: linear-gradient(#e3d3b5, #cdb68e); border-color: #a08a66; box-shadow: 0 4px 0 #a08a66; cursor: not-allowed; text-shadow: none; -webkit-text-stroke: 0; }
   .stage .st { font-size: 14px; }
   /* earned stars carry a dark gilt edge: plain gold melts into the tan wood */
   .stage .st > span:not(.off) { text-shadow: 0 0 1px var(--gold-rim), 0 1px 0 var(--gold-rim); }
-  .stage.boss .st .off { color: rgba(255,255,255,.4); }
+  .stage.boss .st .off { color: rgba(255,255,255,.6); -webkit-text-stroke: 0; }
   .stage.boss:disabled .st .off { color: rgba(110,67,32,.3); }
   .stage:active:not(:disabled) { transform: translateY(3px); box-shadow: none; }
-  .twists, .goals { list-style: none; padding: 0; margin: 12px 0; text-align: left; font-size: clamp(14px, 3.4vmin, 18px); line-height: 1.4; }
+  .twists, .goals { list-style: none; padding: 0; margin: 12px 0; text-align: left; font-size: var(--fs-m); line-height: 1.4; }
   /* each list has a small heading (data-h, campaignUi.ts) and its lines hang under their mark */
-  .twists[data-h]::before, .goals[data-h]::before { content: attr(data-h); display: block; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: var(--wood-lo); margin-bottom: 2px; }
+  .twists[data-h]::before, .goals[data-h]::before { content: attr(data-h); display: block; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: var(--ink-2); margin-bottom: 2px; }
   .twists:empty, .goals:empty { display: none; }
   .twists li, .goals li { padding-left: 1.2em; text-indent: -1.2em; }
-  .twists li::before { content: '⚑ '; color: #c8402a; }
+  .twists li::before { content: '⚑ '; color: var(--brick); }
   .goals li::before { content: '★ '; color: var(--star); }
-  .goals li.off::before { color: rgba(110,67,32,.3); }
-  .tip { font-size: clamp(13px, 3vmin, 16px); opacity: .9; margin: 4px auto 10px; max-width: 30em; line-height: 1.35; }
+  .goals li.off::before { color: #9a7046; }
+  .tip { font-size: var(--fs-s); margin: 4px auto 10px; max-width: 30em; line-height: 1.35; }
   .panel > .tip { text-shadow: 0 1px 0 var(--ink), 0 0 6px rgba(0,0,0,.6); }
   .stars { display: flex; gap: 18px; justify-content: center; }
-  .stars div { display: flex; flex-direction: column; align-items: center; font-size: clamp(12px, 2.6vmin, 15px); opacity: .95; min-width: 80px; text-shadow: 0 1px 0 var(--ink); }
+  .stars div { display: flex; flex-direction: column; align-items: center; font-size: var(--fs-xs); min-width: 80px; text-shadow: 0 1px 0 var(--ink); }
   .stars b { font-size: clamp(40px, 9vmin, 60px); font-weight: 400; line-height: 1; color: rgba(255,255,255,.2); }
   .stars .had b { color: rgba(242,176,30,.5); }
   .stars .on b { color: var(--star); -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; text-shadow: 0 3px 0 var(--ink); }
@@ -547,6 +634,21 @@
     .chip { min-width: 70px; padding: 4px 10px; }
     .stars b { font-size: 32px; }
   }
+  /* ui-fix A: one look for whatever cannot be pressed now: the colour drained, half seen, and a
+     pointer that says so (a locked stage keeps its own locked wood, .stage:disabled) */
+  :is(.btn, .tab, .arrow, .tok, .vol, .pick):disabled:not(.on) { filter: grayscale(1); opacity: .5; cursor: not-allowed; }
+  /* a pointer resting on something it can press lights it a little; a finger never leaves it lit */
+  @media (hover: hover) {
+    :is(.btn, .tok, .tab, .stage, .arrow, .seg button, .pick, #muteBtn, #musicBtn, #pauseBtn, #leaveBtn, #speedBtn):not(:disabled):hover { filter: brightness(1.07); }
+    :is(.opt:not(.q), .share):hover { filter: brightness(1.03); }
+  }
+  /* reduced motion (the system's or the settings' switch): the switch's knob jumps instead of
+     sliding, and nothing sinks or brightens over time under a press. (The knob, a pseudo-element,
+     gets its own selector: :is() never matches a ::before.) */
+  .calm :is(.sw, .btn, .tok, .tab, .stage, .arrow, .seg button, #muteBtn, #musicBtn, #pauseBtn, #leaveBtn, #speedBtn), .calm .sw::before { transition: none; }
+  @media (prefers-reduced-motion: reduce) {
+    :is(.sw, .btn, .tok, .tab, .stage, .arrow, .seg button, #muteBtn, #musicBtn, #pauseBtn, #leaveBtn, #speedBtn), .sw::before { transition: none; }
+  }
 </style>
 </head>
 <body>
@@ -554,7 +656,7 @@
 <div id="menu" class="panel hidden">
   <div class="menuTools">
     <button class="tok" id="howBtn" aria-label="How to play" data-ta="howto">?</button>
-    <button class="tok" id="achBtn" aria-label="Achievements" data-ta="achievements"><img class="medal" src="ui/icons/medal.webp" alt=""><span id="achN"></span></button>
+    <button class="tok" id="achBtn" aria-label="Achievements"><img class="medal" src="ui/icons/medal.webp" alt=""><span id="achN"></span></button>
     <button class="tok hidden" id="menuBoardBtn" aria-label="Leaderboard" data-ta="leaderboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 20v-6h4v6M10 20V8h4v12M15 20v-9h4v9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg></button>
     <button class="tok" id="setBtn" aria-label="Settings" data-ta="settings"><img class="gear" src="ui/icons/gear.webp" alt=""></button>
   </div>
@@ -575,9 +677,9 @@
   </div>
 </div>
 
-<div id="campaign" class="panel hidden">
+<div id="campaign" class="panel hidden" role="dialog" aria-modal="true" aria-labelledby="chName">
   <div class="card scroll">
-    <div class="tabs hidden" id="modeTabs"><button class="tab on" id="modeNormal" data-t="diff1"></button><button class="tab" id="modeHard" data-t="diff2"></button></div>
+    <div class="tabs hidden" id="modeTabs" role="tablist"><button class="tab on" id="modeNormal" role="tab" aria-selected="true" data-t="diff1"></button><button class="tab" id="modeHard" role="tab" aria-selected="false" data-t="diff2"></button></div>
     <div class="chapRow">
       <button class="arrow" id="chPrev" aria-label="Previous chapter" data-ta="aPrevCh">◀</button>
       <div><h2 id="chName"></h2><div class="sub st" id="chStars"></div></div>
@@ -591,17 +693,17 @@
   </div>
 </div>
 
-<div id="board" class="panel hidden">
+<div id="board" class="panel hidden" role="dialog" aria-modal="true" aria-labelledby="boardH">
   <div class="card scroll">
-    <h2 data-t="leaderboard"></h2>
-    <div class="tabs"><button class="tab on" id="boardStars" data-t="boardStars"></button><button class="tab" id="boardDaily" data-t="boardDaily"></button></div>
+    <h2 id="boardH" data-t="leaderboard"></h2>
+    <div class="tabs" role="tablist"><button class="tab on" id="boardStars" role="tab" aria-selected="true" data-t="boardStars"></button><button class="tab" id="boardDaily" role="tab" aria-selected="false" data-t="boardDaily"></button></div>
     <div class="sub" id="boardSub"></div>
     <ol id="boardList" class="scroll"></ol>
     <button class="btn wood" id="boardBack" data-t="back"></button>
   </div>
 </div>
 
-<div id="brief" class="panel hidden">
+<div id="brief" class="panel hidden" role="dialog" aria-modal="true" aria-labelledby="briefTitle">
   <div class="card scroll">
     <div class="briefHead">
       <h2 id="briefTitle"></h2>
@@ -622,14 +724,15 @@
   </div>
 </div>
 
-<div id="online" class="panel hidden">
+<div id="online" class="panel hidden" role="dialog" aria-modal="true" aria-labelledby="onlineH">
   <div class="card scroll">
-    <h2 data-t="online"></h2>
+    <h2 id="onlineH" data-t="online"></h2>
     <div class="sub" id="onlineMsg"></div>
     <div id="roomCode" class="hidden"></div>
     <div id="onlineForm">
       <button class="btn" id="createBtn" data-t="createRoom"></button>
       <div class="row join">
+        <label class="vh" for="codeIn" data-t="codeLabel"></label>
         <input id="codeIn" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text">
         <button class="btn wood" id="joinBtn" data-t="join"></button>
       </div>
@@ -638,21 +741,21 @@
   </div>
 </div>
 
-<div id="howto" class="panel hidden">
+<div id="howto" class="panel hidden" role="dialog" aria-modal="true" aria-labelledby="howtoH">
   <div class="card scroll">
-    <h2 data-t="howto"></h2>
+    <h2 id="howtoH" data-t="howto"></h2>
     <div class="howScroll scroll"><img class="howPic" src="ui/howto_start.webp" alt=""><ol>
-      <li><img class="ic" src="ui/icons/cards.webp" alt=""><span data-t="how1"></span></li>
-      <li><img class="ic" src="ui/icons/pickaxe.webp" alt=""><span data-t="how2"></span></li>
-      <li><img class="ic" src="ui/icons/magnifier.webp" alt=""><span data-t="how3"></span></li>
-      <li><img class="ic" src="ui/icons/castle.webp" alt=""><span data-t="how4"></span></li>
-      <li><img class="ic" src="ui/icons/chest.webp" alt=""><span data-t="how5"></span></li>
+      <li><img class="ic" src="ui/icons/cards.webp" alt=""><div><b data-t="how1h"></b><span data-t="how1"></span></div></li>
+      <li><img class="ic" src="ui/icons/pickaxe.webp" alt=""><div><b data-t="how2h"></b><span data-t="how2"></span></div></li>
+      <li><img class="ic" src="ui/icons/magnifier.webp" alt=""><div><b data-t="how3h"></b><span data-t="how3"></span></div></li>
+      <li><img class="ic" src="ui/icons/castle.webp" alt=""><div><b data-t="how4h"></b><span data-t="how4"></span></div></li>
+      <li><img class="ic" src="ui/icons/chest.webp" alt=""><div><b data-t="how5h"></b><span data-t="how5"></span></div></li>
     </ol></div>
     <button class="btn" id="howtoOk" data-t="gotit"></button>
   </div>
 </div>
 
-<div id="result" class="panel hidden">
+<div id="result" class="panel hidden" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
   <div class="card res scroll">
     <div class="resL">
     <div class="sub" id="resultReason"></div>
@@ -679,26 +782,31 @@
   </div>
 </div>
 
-<div id="pause" class="panel hidden">
+<div id="pause" class="panel hidden" role="dialog" aria-modal="true" aria-labelledby="pauseH">
   <div class="card narrow scroll">
-    <h2 data-t="paused"></h2>
+    <h2 id="pauseH" data-t="paused"></h2>
     <div class="col">
       <button class="btn" id="pResume" data-t="resume"></button>
       <button class="btn wood" id="pRestart" data-t="restart"></button>
       <button class="btn wood" id="pMenu" data-t="menu"></button>
     </div>
+    <div class="opts" id="pauseSound"></div>
   </div>
 </div>
 
-<div id="settings" class="panel hidden">
+<div id="settings" class="panel hidden" role="dialog" aria-modal="true" aria-labelledby="settingsH">
   <div class="card narrow scroll">
-    <h2 data-t="settings"></h2>
+    <h2 id="settingsH" data-t="settings"></h2>
     <div class="opts">
-      <div class="opt volrow"><label for="optSfx" id="lblSfx" data-t="optSound"></label><input type="range" class="vol" id="optSfxVol" min="0" max="100" step="5" aria-labelledby="lblSfx"><input type="checkbox" class="sw" id="optSfx"></div>
-      <div class="opt volrow"><label for="optMusic" id="lblMusic" data-t="optMusic"></label><input type="range" class="vol" id="optMusicVol" min="0" max="100" step="5" aria-labelledby="lblMusic"><input type="checkbox" class="sw" id="optMusic"></div>
+      <div class="soundRows" id="soundRows">
+      <div class="opt volrow"><label for="optSfx" id="lblSfx" data-t="optSound" role="switch" tabindex="0" aria-checked="true"></label><input type="range" class="vol" id="optSfxVol" min="0" max="100" step="5" aria-labelledby="lblSfx"><input type="checkbox" class="sw" id="optSfx" tabindex="-1" aria-hidden="true"></div>
+      <div class="opt volrow"><label for="optMusic" id="lblMusic" data-t="optMusic" role="switch" tabindex="0" aria-checked="true"></label><input type="range" class="vol" id="optMusicVol" min="0" max="100" step="5" aria-labelledby="lblMusic"><input type="checkbox" class="sw" id="optMusic" tabindex="-1" aria-hidden="true"></div>
+      </div>
       <label class="opt hidden" id="optVibRow"><span data-t="optVibrate"></span><input type="checkbox" class="sw" id="optVib"></label>
-      <div class="opt q"><span data-t="optGraphics"></span>
-        <div class="tabs" id="optQuality"><button class="tab" data-q="0" data-t="qAuto"></button><button class="tab" data-q="1" data-t="qHigh"></button><button class="tab" data-q="2" data-t="qSaver"></button></div>
+      <label class="opt" for="optLang"><span data-t="optLang"></span><select class="pick" id="optLang"></select></label>
+      <label class="opt"><span data-t="optCalm"></span><input type="checkbox" class="sw" id="optCalm"></label>
+      <div class="opt q"><span id="lblGfx" data-t="optGraphics"></span>
+        <div class="tabs" id="optQuality" role="tablist" aria-labelledby="lblGfx"><button class="tab" role="tab" aria-selected="false" data-q="0" data-t="qAuto"></button><button class="tab" role="tab" aria-selected="false" data-q="1" data-t="qHigh"></button><button class="tab" role="tab" aria-selected="false" data-q="2" data-t="qSaver"></button></div>
       </div>
       <label class="share hidden" id="share"><input type="checkbox" id="shareIn"><span data-t="shareReplays"></span></label>
       <a class="privacy hidden" id="privacyLink" target="_blank" rel="noopener" data-t="privacy"></a>
@@ -707,16 +815,16 @@
   </div>
 </div>
 
-<div id="ach" class="panel hidden">
+<div id="ach" class="panel hidden" role="dialog" aria-modal="true" aria-labelledby="achH">
   <div class="card scroll">
-    <h2 data-t="achievements"></h2>
+    <h2 id="achH" data-t="achievements"></h2>
     <div class="sub st" id="achSub"></div>
     <div class="achGrid scroll" id="achGrid"></div>
     <button class="btn wood" id="achBack" data-t="back"></button>
   </div>
 </div>
 
-<button id="muteBtn" aria-label="Sound" data-ta="aSound">
+<button id="muteBtn" aria-label="Sound" aria-pressed="true" data-ta="aSound">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
     <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>
     <path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>
@@ -724,7 +832,7 @@
   </svg>
 </button>
 
-<button id="musicBtn" class="hidden" aria-label="Music" data-ta="optMusic">
+<button id="musicBtn" class="hidden" aria-label="Music" aria-pressed="true" data-ta="optMusic">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
     <g class="n"><path d="M9 17V5l10-2v12"/><circle cx="6.5" cy="17.5" r="2.8" fill="currentColor"/><circle cx="16.5" cy="15.5" r="2.8" fill="currentColor"/></g>
     <path class="x" d="M3 3l18 18"/>

@@ -155,4 +155,17 @@ export default {
   sureTap: "Stuknij ponownie, aby potwierdzić", briefTwists: "Ten etap", briefGoals: "Gwiazdki do zdobycia",
   // screen-reader names of the icon buttons (aria-label)
   aSound: "Dźwięk", aPause: "Pauza", aLeave: "Opuść mecz", aSpeed: "Prędkość powtórki", aPrevCh: "Poprzedni rozdział", aNextCh: "Następny rozdział",
+  // ui-fix A
+  optLang: "Język",
+  langAuto: "Automatycznie",
+  optCalm: "Ogranicz animacje",
+  bestBefore: "Wcześniej zdobyte",
+  how1h: "Odkrywaj karty",
+  how2h: "Buduj",
+  how3h: "Rozejrzyj się",
+  how4h: "Zamek i wojsko",
+  how5h: "Jak wygrać",
+  codeLabel: "Kod pokoju",
+  aStage: "Etap {n}, gwiazdki: {s} z 3",
+  aAch: "Osiągnięcia {n}/{t}",
 } as Record<string, string>;

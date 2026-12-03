@@ -155,4 +155,17 @@ export default {
   sureTap: "한 번 더 탭하여 확인", briefTwists: "이번 스테이지", briefGoals: "별 목표",
   // screen-reader names of the icon buttons (aria-label)
   aSound: "소리", aPause: "일시정지", aLeave: "대전 나가기", aSpeed: "리플레이 속도", aPrevCh: "이전 챕터", aNextCh: "다음 챕터",
+  // ui-fix A
+  optLang: "언어",
+  langAuto: "자동",
+  optCalm: "동작 줄이기",
+  bestBefore: "이전 최고",
+  how1h: "카드 뒤집기",
+  how2h: "건설",
+  how3h: "지도 둘러보기",
+  how4h: "성과 부대",
+  how5h: "승리 방법",
+  codeLabel: "방 코드",
+  aStage: "스테이지 {n}, 별 {s}/3",
+  aAch: "업적 {n}/{t}",
 } as Record<string, string>;

@@ -165,4 +165,17 @@ export default {
   sureTap: "Нажмите ещё раз для подтверждения", briefTwists: "Этот этап", briefGoals: "Звёзды",
   // screen-reader names of the icon buttons (aria-label)
   aSound: "Звук", aPause: "Пауза", aLeave: "Покинуть матч", aSpeed: "Скорость повтора", aPrevCh: "Предыдущая глава", aNextCh: "Следующая глава",
+  // ui-fix A
+  optLang: "Язык",
+  langAuto: "Авто",
+  optCalm: "Меньше анимации",
+  bestBefore: "Лучшее ранее",
+  how1h: "Открывайте карты",
+  how2h: "Стройте",
+  how3h: "Осмотритесь",
+  how4h: "Замок и войска",
+  how5h: "Как победить",
+  codeLabel: "Код комнаты",
+  aStage: "Этап {n}, звёзд: {s} из 3",
+  aAch: "Достижения {n}/{t}",
 } as Record<string, string>;

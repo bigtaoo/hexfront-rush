@@ -165,4 +165,17 @@ export default {
   sureTap: "Touchez encore pour confirmer", briefTwists: "Ce niveau", briefGoals: "Étoiles à gagner",
   // screen-reader names of the icon buttons (aria-label)
   aSound: "Son", aPause: "Pause", aLeave: "Quitter la partie", aSpeed: "Vitesse du replay", aPrevCh: "Chapitre précédent", aNextCh: "Chapitre suivant",
+  // ui-fix A
+  optLang: "Langue",
+  langAuto: "Automatique",
+  optCalm: "Réduire les animations",
+  bestBefore: "Meilleur passé",
+  how1h: "Retournez des cartes",
+  how2h: "Construisez",
+  how3h: "Explorez la carte",
+  how4h: "Château et troupes",
+  how5h: "Comment gagner",
+  codeLabel: "Code du salon",
+  aStage: "Étape {n}, {s} étoiles sur 3",
+  aAch: "Succès {n}/{t}",
 } as Record<string, string>;

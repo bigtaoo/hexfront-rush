@@ -9,15 +9,18 @@ import { checkReplay, runReplay, type Replay } from '../sim/replay';
 import { artReady, loadArt, setHalfArt, whenArt } from '../view/art';
 import { digitsReady, loadDigits } from '../view/digits';
 import { patchGraphicsDestroy } from '../view/graphicsDestroy';
+import { setMotionPref } from '../view/motion';
 import { patchSpriteDestroy } from '../view/spriteDestroy';
 import { canvasDensity, densityCap, halfAtlas, levelRange, QUALITY_MODES, type DeviceInfo } from '../view/quality';
 import { QualityRuntime, gpuName } from '../view/qualityRuntime';
+import { enterFrames, play } from './anim';
 import { CHAPTERS, dayNumber, SKIRMISH, STAGES_PER_CHAPTER } from './campaign';
 import { allStars, updateMenu } from './campaignUi';
 import { devSwitches, LOCAL_HOST } from './dev';
 import { $, applyTexts, fitTools, openPanel, refit, scrollsUnder, updateMuteIcon, updateShare } from './dom';
+import { installFocusTrap } from './panelKeys';
 import { wirePause } from './pauseMenu';
-import { openBrief, openCampaign, openHowTo } from './screens';
+import { menuPanel, openBrief, openCampaign, openHowTo } from './screens';
 import { Game, WATCH_SPEEDS } from './game';
 import { LANG, loadLang, setLang } from './i18n';
 import { Loading, STAGES } from './loading';
@@ -26,7 +29,7 @@ import { replayFromJson } from './replayFile';
 import { privacyUrl, ReplayUpload, replayUrl } from './replayUpload';
 import { downloadRecord } from './replayStore';
 import { loadSave } from './save';
-import { wireSettings } from './settings';
+import { langFor, wireSettings } from './settings';
 import { wireTelemetry } from './telemetry';
 
 const BACKGROUND = 0x0b1220;
@@ -73,9 +76,12 @@ async function fontReady(): Promise<void> {
 export async function boot(platform: Platform, loading = new Loading(platform)): Promise<void> {
   console.info(`[hexfront] build ${__HF_BUILD__} on ${platform.name}`);
   loading.set(STAGES.code);
-  setLang((platform.languages()[0] ?? 'en').slice(0, 2).toLowerCase());
-  document.documentElement.lang = LANG;
   const save = loadSave(platform.storage);
+  // the language: ?lang= (checking a translation), else the one picked in the settings, else the platform's
+  const asked = new URLSearchParams(location.search).get('lang');
+  setLang(langFor(asked || save.lang, platform.languages()[0]));
+  document.documentElement.lang = LANG;
+  setMotionPref(save.calm);
 
   patchGraphicsDestroy();
   patchSpriteDestroy();
@@ -262,13 +268,12 @@ function wire(g: Game, platform: Platform, settings: (tap: () => void) => void):
   };
   wirePause(g, tap);
   settings(tap);
+  installFocusTrap(openPanel);
   $('playBtn').addEventListener('click', () => g.startMatch());
   // the campaign, the quick match and the daily challenge (campaignUi.ts)
   const toMenuPanel = () => {
     tap();
-    g.state = 'menu';
-    g.show('menu');
-    updateMenu(g.save, g.online.available());
+    menuPanel(g);
   };
   // The quick match asks for its difficulty on the way in: the button opens a tray with the four
   // levels and the one picked starts the match. The tray used to be a row of white segments
@@ -277,12 +282,21 @@ function wire(g: Game, platform: Platform, settings: (tap: () => void) => void):
   const quickTray = (open: boolean) => {
     $('quickPop').classList.toggle('hidden', !open);
     $('quickBtn').setAttribute('aria-expanded', String(open));
-    if (open) fitTools();
+    if (!open) return;
+    fitTools();
+    // a fade only: the tray's place is its transform (tray.ts), which a rise would fight
+    play($('quickPop'), enterFrames(true), 140);
   };
   $('quickBtn').addEventListener('click', () => {
     tap();
     quickTray($('quickPop').classList.contains('hidden'));
   });
+  // a tray that pops up closes again on a tap anywhere else, as a pop-up does
+  document.addEventListener('pointerdown', (e) => {
+    const t = e.target as Element | null;
+    if ($('quickPop').classList.contains('hidden') || t?.closest?.('#quickPop, #quickBtn')) return;
+    quickTray(false);
+  }, true);
   // one segment per level (it was one button that stepped through four levels, so the choice
   // could not be seen before it was made)
   for (const b of $('diffBtn').querySelectorAll<HTMLButtonElement>('button')) {

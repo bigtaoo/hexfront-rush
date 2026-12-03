@@ -1,21 +1,49 @@
 // The settings panel (the menu's gear): sound effects and music (one slider each: at 0 the sound is
 // off, dragged up it is on again; a tap on its name switches it off and on), graphics (auto / high / saver: the
 // frame governor's level range, view/quality.ts), vibration (only where the device has it,
-// haptics.ts), and the replay sharing opt-in with its privacy link. Kept in the save.
+// haptics.ts), the language (the platform's, or one of the thirteen, applied at once), reduced
+// motion (view/motion.ts), and the replay sharing opt-in with its privacy link. Kept in the save.
 
+import { setMotionPref } from '../view/motion';
 import { levelRange, QUALITY_MODES, type DeviceInfo } from '../view/quality';
 import type { QualityRuntime } from '../view/qualityRuntime';
-import { $, updateMuteIcon } from './dom';
+import { updateMenu } from './campaignUi';
+import { $, applyTexts, refit, updateMuteIcon } from './dom';
 import type { Game } from './game';
 import { haptics } from './haptics';
+import { LANG, LANGS, loadLang, setLang, T } from './i18n';
 
 export function showQuality(q: number): void {
-  for (const b of document.querySelectorAll<HTMLElement>('#optQuality .tab')) b.classList.toggle('on', Number(b.dataset.q) === q);
+  for (const b of document.querySelectorAll<HTMLElement>('#optQuality .tab')) {
+    const on = Number(b.dataset.q) === q;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', String(on));
+  }
+}
+
+/** Each language by its own name, so a player who landed in a language they cannot read still
+ *  finds theirs. */
+export const LANG_NAMES: Readonly<Record<(typeof LANGS)[number], string>> = {
+  en: 'English', zh: '中文', ru: 'Русский', es: 'Español', pt: 'Português', de: 'Deutsch', fr: 'Français',
+  tr: 'Türkçe', ja: '日本語', ko: '한국어', it: 'Italiano', pl: 'Polski', id: 'Bahasa Indonesia',
+};
+
+/** The language a save asks for: its own pick, else the platform's first ('' in the save). */
+export const langFor = (picked: string, platform: string | undefined): string => (picked || platform || 'en').slice(0, 2).toLowerCase();
+
+/** The picker's choices: the platform's own first (in the language in use), then the thirteen. */
+function fillLangs(pick: HTMLSelectElement, picked: string): void {
+  pick.replaceChildren(
+    new Option(T('langAuto'), ''),
+    ...LANGS.map((l) => new Option(LANG_NAMES[l], l)),
+  );
+  pick.value = picked;
 }
 
 export function wireSettings(g: Game, quality: QualityRuntime, dev: DeviceInfo, tap: () => void): void {
   const S = g.sound;
   const check = (id: string) => $<HTMLInputElement>(id);
+  const pick = $<HTMLSelectElement>('optLang');
   const syncSound = () => {
     updateMuteIcon(g.save);
     S.applyMute();
@@ -24,6 +52,8 @@ export function wireSettings(g: Game, quality: QualityRuntime, dev: DeviceInfo, 
   $('setBtn').addEventListener('click', () => {
     tap();
     check('optVib').checked = g.save.vibrate;
+    check('optCalm').checked = g.save.calm;
+    fillLangs(pick, g.save.lang);
     showQuality(g.save.quality);
     g.show('settings');
   });
@@ -83,4 +113,39 @@ export function wireSettings(g: Game, quality: QualityRuntime, dev: DeviceInfo, 
     if (g.save.vibrate) haptics.test();
   });
   haptics.on = () => g.save.vibrate && !g.paused;
+  // the switch hidden behind each sound's name is out of the Tab order (index.html), so the name is
+  // the switch for a keyboard too: Space or Enter on it is a tap on it
+  for (const [lbl, sw] of [['lblSfx', 'optSfx'], ['lblMusic', 'optMusic']] as const) {
+    $(lbl).addEventListener('keydown', (e) => {
+      if (e.code !== 'Space' && e.code !== 'Enter' && e.code !== 'NumpadEnter') return;
+      e.preventDefault();
+      e.stopPropagation();
+      check(sw).click();
+    });
+  }
+  check('optCalm').addEventListener('change', (e) => {
+    tap();
+    g.save.calm = (e.target as HTMLInputElement).checked;
+    setMotionPref(g.save.calm);
+    g.persist();
+  });
+  // a language applies at once: its table is fetched, every panel's words swapped, the settings
+  // fitted again to the new words; a fetch that fails leaves English, as at the start
+  let asked = 0;
+  pick.addEventListener('change', async () => {
+    tap();
+    const ask = ++asked;
+    g.save.lang = pick.value;
+    g.persist();
+    setLang(langFor(pick.value, g.platform.languages()[0]));
+    await loadLang();
+    // a quicker second pick has already won
+    if (ask !== asked) return;
+    document.documentElement.lang = LANG;
+    applyTexts(g.save);
+    updateMuteIcon(g.save);
+    updateMenu(g.save, g.online.available(), g.platform.leaderboardReady());
+    fillLangs(pick, g.save.lang);
+    refit('settings');
+  });
 }

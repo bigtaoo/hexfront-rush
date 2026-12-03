@@ -165,4 +165,17 @@ export default {
   sureTap: "再点一次确认", briefTwists: "本关变化", briefGoals: "星星目标",
   // screen-reader names of the icon buttons (aria-label)
   aSound: "声音", aPause: "暂停", aLeave: "离开对局", aSpeed: "回放速度", aPrevCh: "上一章", aNextCh: "下一章",
+  // ui-fix A
+  optLang: "语言",
+  langAuto: "自动",
+  optCalm: "减弱动效",
+  bestBefore: "历史最佳",
+  how1h: "翻牌",
+  how2h: "建造",
+  how3h: "查看地图",
+  how4h: "城堡与部队",
+  how5h: "如何获胜",
+  codeLabel: "房间码",
+  aStage: "第 {n} 关，{s}/3 星",
+  aAch: "成就 {n}/{t}",
 } as Record<string, string>;

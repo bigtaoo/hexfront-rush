@@ -1,12 +1,14 @@
 import type { KeyValueStore } from '../platform/types';
 import { QUALITY_MODES } from '../view/quality';
 import { GOAL_ALL, SKIRMISH, SKIRMISH_STD, STAGE_COUNT } from './campaign';
+import { LANGS } from './i18n';
 
 // The one save: the record, whether the tutorial was played, the sound and music switches, whether
 // the player shares their solo matches' replays (replayUpload.ts), the campaign's stars and best
 // times (Normal and Hard), the quick match's difficulty, the daily challenge's day, streak and wins, the first-time
 // hints already shown (hints.ts), the achievements (achievements.ts) and the settings (graphics
-// quality, vibration, the volumes: settings.ts), the losses in a row on one stage (the rival's
+// quality, vibration, the volumes, the language, reduced motion: settings.ts), the HUD's first-time
+// labels already shown (hudSeen), the losses in a row on one stage (the rival's
 // relief: campaignUi.ts reliefSteps), and how many times the game was opened and since which day
 // (telemetry.ts). Kept as JSON
 // under one key in the platform's storage (localStorage on the web, Bridge on Playgama).
@@ -60,6 +62,13 @@ export interface Save {
   /** The day (campaign.ts dayNumber) the game was first opened; -1: not yet; -2 (telemetry.ts
    *  BEFORE_COUNT): before the game counted, so not known. */
   firstDay: number;
+  /** The language picked in the settings (i18n.ts LANGS); '': the platform's, as it says. */
+  lang: string;
+  /** Reduced motion asked for in the settings (view/motion.ts setMotionPref); the system's own
+   *  wish counts whatever this says. */
+  calm: boolean;
+  /** Bits of the HUD's first-time labels already shown, once each (the HUD's own constants). */
+  hudSeen: number;
 }
 
 
@@ -67,7 +76,7 @@ export const freshSave = (): Save => ({
   tutorialDone: false, wins: 0, losses: 0, draws: 0, muted: false, musicOff: false, shareReplays: true,
   stages: [], best: [], hard: [], hardBest: [], skirmish: SKIRMISH_STD, dailyDay: -1, dailyGoals: 0, streak: 0, streakDay: -1,
   dailyWins: 0, hints: 0, ach: 0, quality: 0, vibrate: true, sfxVol: 100, musicVol: 100,
-  lossStage: -1, lossRun: 0, sessions: 0, firstDay: -1,
+  lossStage: -1, lossRun: 0, sessions: 0, firstDay: -1, lang: '', calm: false, hudSeen: 0,
 });
 
 const count = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
@@ -100,6 +109,7 @@ export function loadSave(store: KeyValueStore): Save {
     sfxVol: intIn(r.sfxVol, 0, 100, 100), musicVol: intIn(r.musicVol, 0, 100, 100),
     lossStage: intIn(r.lossStage, -1, STAGE_COUNT - 1, -1), lossRun: intIn(r.lossRun, 0, 1e6, 0),
     sessions: count(r.sessions), firstDay: intIn(r.firstDay, -2, 1e7, -1),
+    lang: typeof r.lang === 'string' && (LANGS as readonly string[]).includes(r.lang) ? r.lang : '', calm: r.calm === true, hudSeen: bits(r.hudSeen),
   };
 }
 

@@ -165,4 +165,17 @@ export default {
   sureTap: "Zum Bestätigen erneut tippen", briefTwists: "Diese Stufe", briefGoals: "Sterne holen",
   // screen-reader names of the icon buttons (aria-label)
   aSound: "Ton", aPause: "Pause", aLeave: "Partie verlassen", aSpeed: "Wiederholungstempo", aPrevCh: "Vorheriges Kapitel", aNextCh: "Nächstes Kapitel",
+  // ui-fix A
+  optLang: "Sprache",
+  langAuto: "Automatisch",
+  optCalm: "Weniger Animation",
+  bestBefore: "Bisher bestes",
+  how1h: "Karten aufdecken",
+  how2h: "Bauen",
+  how3h: "Umschauen",
+  how4h: "Burg und Truppen",
+  how5h: "So gewinnst du",
+  codeLabel: "Raumcode",
+  aStage: "Stufe {n}, {s} von 3 Sternen",
+  aAch: "Erfolge {n}/{t}",
 } as Record<string, string>;
