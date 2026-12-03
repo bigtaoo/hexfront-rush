@@ -35,10 +35,12 @@ import type { Num } from './digits';
 import { snapPx } from './digits';
 import { fxAmbient, fxMul } from './fx';
 import type { Frame } from './frame';
-import { beat, BAR_RIM, clockText, FLASH_S, glide, lastFlash, LAST_S, PLAQUE_BEZEL, popScale, Sparks, timeClock, topLayout, type TopLayout } from './hudFx';
+import { beat, BAR_RIM, clockText, FLASH_S, glide, lastFlash, LAST_S, PLAQUE_BEZEL, timeClock, topLayout, type TopLayout } from './hudFx';
 import { IntroTags, OVERVIEW_CLEAR } from './hudIntro';
 import { reduceMotion } from './motion';
-import { hudGlyph } from './offers';
+import { Pop } from './pop';
+import { Sparks } from './sparks';
+import { hudGlyph } from './stamp';
 import { fitAtLeast, fitWidth, grad, HUD_MIN_PX, liveGraphics, type LabelOpts, type Paint, type Pen } from './pen';
 import { CHROME, COL, teamCol, teamDark, teamLight, UI } from './viewConst';
 
@@ -72,39 +74,6 @@ const HOT_COL_S = 10;
 /** A side's fill, top to bottom: light, its own colour, dark. */
 const teamGrad = (team: number) => grad([[0, teamLight(team)], [0.42, teamCol(team)], [1, teamDark(team)]]);
 
-/** A badge drawn at the origin: a polished ring round a glossy team-coloured disc, lit from above,
- *  and (cr > 0) a dark chip of radius cr hung on its bottom edge for the helmet (TopBar.helmA/B). */
-function badge(p: Pen, r: number, team: number, cr: number): void {
-  p.circle(0, 2.5, r + RING, 'rgba(10,5,2,0.55)');
-  p.circle(0, 0, r + RING, grad(CHROME.frame), CHROME.line, 2);
-  p.circle(0, 0, r, teamGrad(team), CHROME.line, 1.5);
-  // a gloss over the disc's top, like the page's chips
-  p.ellipse(0, -r * 0.48, r * 0.66, r * 0.36, grad(CHROME.gloss));
-  if (cr > 0) {
-    p.circle(0, r * 0.95, cr + 1.5, grad(CHROME.frame), CHROME.line, 1.2);
-    p.circle(0, r * 0.95, cr, grad(CHROME.slot));
-  }
-}
-
-/** One side's pops: what it showed last and how long ago it last changed. */
-class Pop {
-  last: number | null = null;
-  age = Infinity;
-  amp = 0;
-  /** Takes the value now shown; sets a pop off when it changed. */
-  see(v: number, up: number, down: number): void {
-    if (this.last !== null && v !== this.last) {
-      this.age = 0;
-      this.amp = v > this.last ? up : down;
-    }
-    this.last = v;
-  }
-  tick(dt: number): number {
-    this.age += Math.max(0, dt);
-    return reduceMotion() ? 1 : popScale(this.age, this.amp);
-  }
-}
-
 export class TopBar {
   /** Under the texts: the badges (static, each on its own so it can pop), then the plaque frame,
    *  the bar's fill (masked to its groove), then what plays over it. */
@@ -134,6 +103,20 @@ export class TopBar {
   private k = 0.5;
   private sparks = new Sparks();
 
+  /** A badge drawn at the origin: a polished ring round a glossy team-coloured disc, lit from above,
+   *  and (cr > 0) a dark chip of radius cr hung on its bottom edge for the helmet (TopBar.helmA/B). */
+  private badge(p: Pen, r: number, team: number, cr: number): void {
+    p.circle(0, 2.5, r + RING, 'rgba(10,5,2,0.55)');
+    p.circle(0, 0, r + RING, grad(CHROME.frame), CHROME.line, 2);
+    p.circle(0, 0, r, teamGrad(team), CHROME.line, 1.5);
+    // a gloss over the disc's top, like the page's chips
+    p.ellipse(0, -r * 0.48, r * 0.66, r * 0.36, grad(CHROME.gloss));
+    if (cr > 0) {
+      p.circle(0, r * 0.95, cr + 1.5, grad(CHROME.frame), CHROME.line, 1.2);
+      p.circle(0, r * 0.95, cr, grad(CHROME.slot));
+    }
+  }
+
   constructor() {
     this.fillBox.addChild(this.fill.g);
     this.fillBox.mask = this.fillMask.g;
@@ -149,8 +132,8 @@ export class TopBar {
     this.key = key;
     const L = (this.L = topLayout(W, top));
     const cr = CHIP_K * L.r, chip = cr >= CHIP_MIN;
-    badge(this.badgeA.p.clear(), L.r, me, chip ? cr : 0);
-    badge(this.badgeB.p.clear(), L.r, enemyOf(me), chip ? cr : 0);
+    this.badge(this.badgeA.p.clear(), L.r, me, chip ? cr : 0);
+    this.badge(this.badgeB.p.clear(), L.r, enemyOf(me), chip ? cr : 0);
     this.boxA.position.set(L.la, L.by);
     this.boxB.position.set(L.ra, L.by);
     for (const h of [this.helmA, this.helmB]) {

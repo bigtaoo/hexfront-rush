@@ -4,7 +4,9 @@ import { Engine } from '../sim/engine';
 import { TICK_RATE } from '../sim/fixed';
 import { TEAM_BLUE } from '../sim/rules';
 import { installCanvas } from '../test/canvasFakes';
-import { badgeR, BAR_RIM, beat, clockCue, clockText, COUNT_S, FLASH_S, glide, GOLD_RIM_S, goldRim, HOT_SECONDS, INTRO_IN, INTRO_OUT, INTRO_S, introAlpha, LAST_S, lastFlash, PLAQUE_BEZEL, POP_S, popScale, QUEST_FLASH_S, questFlash, Roll, ROLL_S, SPARK_CAP, Sparks, timeClock, topLayout, TUG_MAX } from './hudFx';
+import { badgeR, BAR_RIM, beat, clockCue, clockText, COUNT_S, FLASH_S, glide, GOLD_RIM_S, goldRim, HOT_SECONDS, INTRO_IN, INTRO_OUT, INTRO_S, introAlpha, LAST_S, lastFlash, PLAQUE_BEZEL, POP_S, popScale, QUEST_FLASH_S, questFlash, timeClock, topLayout, TUG_MAX } from './hudFx';
+import { Roll, ROLL_S } from './roll';
+import { SPARK_CAP, Sparks } from './sparks';
 import { Renderer } from './renderer';
 
 // The top bar's layout and motion (D144), headless: where its parts sit on every screen the game is

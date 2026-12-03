@@ -8,7 +8,7 @@
 // so nothing piles up behind a pause and a 144 Hz screen does what a 60 Hz one does.
 
 import { TICK_RATE } from '../sim/fixed';
-import { clamp01, easeInQuad, easeOutCubic, easeOutQuad } from './ease';
+import { clamp01, easeInQuad, easeOutQuad } from './ease';
 
 /** A rectangle, screen px. */
 export interface Box {
@@ -138,111 +138,9 @@ export function glide(cur: number, target: number, dt: number, rate: number): nu
   return Math.abs(next - target) < 1e-4 ? target : next;
 }
 
-/** A spark thrown off where the two sides of the tug bar meet. */
-export interface Spark {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  age: number;
-  life: number;
-}
-/** The most sparks alive at once. */
-export const SPARK_CAP = 14;
-/** Sparks a second at full push (the split moving at a tenth of the bar a second). */
-export const SPARK_RATE = 26;
-
-/** The sparks off the split: thrown while it moves, toward the side giving ground, by quality
- *  (`mul` 0 throws none). Aged by dt, so a paused game neither throws nor ages any. */
-export class Sparks {
-  readonly list: Spark[] = [];
-  private owed = 0;
-  constructor(private rand: () => number = Math.random) {}
-
-  /** `push`: how fast the split moves, bar widths a second (+ toward the rival's end). */
-  update(dt: number, x: number, y: number, h: number, push: number, mul: number): void {
-    if (dt <= 0) return;
-    for (let i = this.list.length - 1; i >= 0; i--) {
-      const s = this.list[i]!;
-      s.age += dt;
-      if (s.age >= s.life) {
-        this.list.splice(i, 1);
-        continue;
-      }
-      s.x += s.vx * dt;
-      s.y += s.vy * dt;
-      s.vy += 60 * dt;
-      s.vx *= Math.exp(-3 * dt);
-    }
-    const k = Math.min(1, Math.abs(push) * 10);
-    this.owed += k * SPARK_RATE * mul * dt;
-    if (k === 0 || mul <= 0) this.owed = 0;
-    const dir = Math.sign(push) || 1;
-    while (this.owed >= 1) {
-      this.owed -= 1;
-      if (this.list.length >= SPARK_CAP) continue;
-      const R = this.rand;
-      this.list.push({
-        x: x + (R() - 0.5) * h * 0.5,
-        y: y + (R() - 0.5) * h * 0.8,
-        vx: dir * (20 + R() * 45),
-        vy: -(25 + R() * 40),
-        age: 0,
-        life: 0.25 + R() * 0.25,
-      });
-    }
-  }
-  clear(): void {
-    this.list.length = 0;
-    this.owed = 0;
-  }
-}
-
 // ---- ui-fix B: the bottom bar's motion, and the first-match labels. All of it eased (ease.ts) and
 // aged by the frame's dt; with reduced motion on (motion.ts) a number jumps to its value and nothing
 // pops, while the fades, which carry the meaning, stay.
-
-/** How long a number takes to roll to a new value, seconds: the gold. */
-export const ROLL_S = 0.25;
-/** A value easing to its target over `dur` seconds (easeOutCubic): a number counting up or down
- *  to what it now is, a bar filling. A target set while it is still rolling starts a new roll from
- *  where it is drawn, so it never jumps backwards. */
-export class Roll {
-  /** The value as drawn. */
-  v = 0;
-  private from = 0;
-  private to = 0;
-  private t = 1;
-  private live = false;
-  constructor(private dur = ROLL_S) {}
-  /** The value now true. `snap` (a new match, reduced motion, a fresh quest) lands on it at once. */
-  set(target: number, snap = false): void {
-    if (!this.live || snap) {
-      this.live = true;
-      this.from = this.to = this.v = target;
-      this.t = 1;
-      return;
-    }
-    if (target === this.to) return;
-    this.from = this.v;
-    this.to = target;
-    this.t = 0;
-  }
-  tick(dt: number): number {
-    if (this.t < 1 && dt > 0) {
-      this.t = Math.min(1, this.t + dt / this.dur);
-      this.v = this.t >= 1 ? this.to : this.from + (this.to - this.from) * easeOutCubic(this.t);
-    }
-    return this.v;
-  }
-  /** Still on its way. */
-  get moving(): boolean {
-    return this.t < 1;
-  }
-  get target(): number {
-    return this.to;
-  }
-}
 
 /** How long the quest's finished light lasts, seconds; it fades out over all of it. */
 export const QUEST_FLASH_S = 1.2;

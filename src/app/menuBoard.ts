@@ -25,37 +25,41 @@ export function avoidRects(boxes: readonly Rect[], pad = AVOID_PAD): Rect[] {
     .map((b) => ({ x: b.x - pad, y: b.y - pad, w: b.w + 2 * pad, h: b.h + 2 * pad }));
 }
 
-/** The button, and the board's back button going back where the board was opened from: this
- *  listener is added before boot's (which goes to the campaign) and takes the click when the board
- *  was opened from the menu. */
-export function wireMenuBoard(g: Game): void {
-  watchMenuBackdrop(g);
-  $('menuBoardBtn').addEventListener('click', () => {
-    g.sound.unlock();
-    g.sound.play('tap');
-    // set first: the board draws its empty state's buttons by where it was opened from
-    g.boardFromMenu = true;
-    g.openBoard();
-  });
-  $('boardBack').addEventListener('click', (e) => {
-    // opened from the chapter map: boot's own listener takes the click back there
-    if (!g.boardFromMenu) return;
-    // opened from the menu: back to it, and boot's listener never hears this click. Not toMenu:
-    // the menu's demo match has played on behind the board and is not started over.
-    e.stopImmediatePropagation();
-    g.boardFromMenu = false;
-    g.sound.play('tap');
-    g.menuPanel();
-  });
-}
+/** The lobby's leaderboard button and its backdrop's view of the lobby, for one game. */
+export class MenuBoard {
+  private queued = false;
+  constructor(private readonly g: Game) {}
 
-/** Keeps the camera told where the lobby's buttons are: on a resize, when the lobby or a part of it
- *  shows or hides, and when its rise-in animation settles (a box measured mid-rise is 16 px low). */
-function watchMenuBackdrop(g: Game): void {
-  const menu = $('menu');
-  const measure = (): void => {
-    if (menu.classList.contains('hidden')) {
-      g.renderer.cam.demoAvoid = [];
+  /** The button, and the board's back button going back where the board was opened from: this
+   *  listener is added before boot's (which goes to the campaign) and takes the click when the board
+   *  was opened from the menu. */
+  wire(): void {
+    const g = this.g;
+    this.watchBackdrop();
+    $('menuBoardBtn').addEventListener('click', () => {
+      g.sound.unlock();
+      g.sound.play('tap');
+      // set first: the board draws its empty state's buttons by where it was opened from
+      g.boardFromMenu = true;
+      g.openBoard();
+    });
+    $('boardBack').addEventListener('click', (e) => {
+      // opened from the chapter map: boot's own listener takes the click back there
+      if (!g.boardFromMenu) return;
+      // opened from the menu: back to it, and boot's listener never hears this click. Not toMenu:
+      // the menu's demo match has played on behind the board and is not started over.
+      e.stopImmediatePropagation();
+      g.boardFromMenu = false;
+      g.sound.play('tap');
+      g.menuPanel();
+    });
+  }
+
+  /** Tells the camera where the lobby's buttons are now (none while the lobby is hidden). */
+  private measure(): void {
+    const cam = this.g.renderer.cam;
+    if ($('menu').classList.contains('hidden')) {
+      cam.demoAvoid = [];
       return;
     }
     const boxes = MENU_PARTS.map((q) => document.querySelector(q))
@@ -64,26 +68,36 @@ function watchMenuBackdrop(g: Game): void {
         const r = e.getBoundingClientRect();
         return { x: r.left, y: r.top, w: r.width, h: r.height };
       });
-    g.renderer.cam.demoAvoid = avoidRects(boxes);
-  };
-  let queued = false;
-  const later = (): void => {
-    if (queued) return;
-    queued = true;
+    cam.demoAvoid = avoidRects(boxes);
+  }
+
+  /** A measure on the next frame, one however many asked for it. */
+  private later = (): void => {
+    if (this.queued) return;
+    this.queued = true;
     requestAnimationFrame(() => {
-      queued = false;
-      measure();
+      this.queued = false;
+      this.measure();
     });
   };
-  window.addEventListener('resize', later);
-  menu.addEventListener('animationend', later);
-  new MutationObserver(later).observe(menu, { attributes: true, attributeFilter: ['class'], subtree: true });
-  if (typeof ResizeObserver !== 'undefined') {
-    const ro = new ResizeObserver(later);
-    for (const q of MENU_PARTS) {
-      const e = document.querySelector(q);
-      if (e) ro.observe(e);
+
+  /** Keeps the camera told where the lobby's buttons are: on a resize, when the lobby or a part of
+   *  it shows or hides, and when its rise-in animation settles (a box measured mid-rise is 16 px low). */
+  private watchBackdrop(): void {
+    const menu = $('menu');
+    window.addEventListener('resize', this.later);
+    menu.addEventListener('animationend', this.later);
+    new MutationObserver(this.later).observe(menu, { attributes: true, attributeFilter: ['class'], subtree: true });
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(this.later);
+      for (const q of MENU_PARTS) {
+        const e = document.querySelector(q);
+        if (e) ro.observe(e);
+      }
     }
+    this.later();
   }
-  later();
 }
+
+/** MenuBoard.wire under its old name, for game.ts (`new MenuBoard(this).wire()` there would retire it). */
+export const wireMenuBoard: (g: Game) => void = (g) => new MenuBoard(g).wire();

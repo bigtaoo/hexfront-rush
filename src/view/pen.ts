@@ -32,6 +32,18 @@ export function grad(stops: readonly (readonly [number, string])[], dir: 'v' | '
 }
 
 export class Pen {
+  private static readonly ctxs = new Map<string, GraphicsContext>();
+  /** A context drawn once and shared by every Graphics that shows it (keyed by what it draws). */
+  static shared(key: string, draw: (p: Pen) => void): GraphicsContext {
+    let ctx = Pen.ctxs.get(key);
+    if (!ctx) {
+      ctx = new GraphicsContext();
+      draw(new Pen(ctx));
+      Pen.ctxs.set(key, ctx);
+    }
+    return ctx;
+  }
+
   /** Alpha multiplier for what is drawn next. */
   a = 1;
   constructor(readonly g: GraphicsContext) {}
@@ -155,17 +167,8 @@ export function liveGraphics(): Live {
 }
 
 // ---------- shared static contexts ----------
-const shared = new Map<string, GraphicsContext>();
-/** A context drawn once and shared by every Graphics that shows it (keyed by what it draws). */
-export function sharedCtx(key: string, draw: (p: Pen) => void): GraphicsContext {
-  let ctx = shared.get(key);
-  if (!ctx) {
-    ctx = new GraphicsContext();
-    draw(new Pen(ctx));
-    shared.set(key, ctx);
-  }
-  return ctx;
-}
+/** Pen.shared under its old name, for the callers outside the HUD (bodies, buildings, ground, units). */
+export const sharedCtx: typeof Pen.shared = (key, draw) => Pen.shared(key, draw);
 
 // ---------- text ----------
 export interface LabelOpts {

@@ -21,10 +21,11 @@ import { Marks } from './bodies';
 import type { Camera } from './camera';
 import { Num, snapPx } from './digits';
 import type { Frame, Juice } from './frame';
-import { glide, goldRim, popScale, questFlash, Roll, ROLL_S } from './hudFx';
+import { glide, goldRim, popScale, questFlash } from './hudFx';
 import { TopBar } from './hudTop';
+import { Roll, ROLL_S } from './roll';
 import { reduceMotion } from './motion';
-import { hudGlyph, type HudGlyph } from './offers';
+import { hudGlyph, type HudGlyph } from './stamp';
 import { fitAtLeast, fitWidth, grad, HUD_MIN_PX, label, liveGraphics, setLabel, type LabelOpts, type Pen } from './pen';
 import { CHROME, COL, UI } from './viewConst';
 
@@ -75,14 +76,6 @@ export function statusCount(s: Status): number | null {
  *  its biggest pop and a margin. */
 export const goldSlotW = (gfs: number, numW: number): number => gfs * 1.55 + numW * GOLD_POP_MAX + gfs * 0.5;
 
-/** A raised frame round a slot of x, y, w, h: its drop below, a thick dark outline, the polished
- *  gold-brown face lit from above and a gloss on its top half (viewConst.ts CHROME). */
-function bezel(p: Pen, x: number, y: number, w: number, h: number, r: number): void {
-  const X = x - BEZEL, Y = y - BEZEL, W = w + 2 * BEZEL, H = h + 2 * BEZEL, R = r + BEZEL;
-  p.rrect(X, Y + 2.5, W, H, R, 'rgba(10,5,2,0.55)');
-  p.rrect(X, Y, W, H, R, grad(CHROME.frame), CHROME.line, 2);
-  p.rrect(X + 2, Y + 1.5, W - 4, H * 0.42, Math.min(R, H * 0.21), grad(CHROME.gloss));
-}
 export class Hud {
   readonly root = new Container();
   private back = liveGraphics();
@@ -107,6 +100,15 @@ export class Hud {
   private qAge = Infinity;
   private sLast: number | null = null;
   private sAge = Infinity;
+
+  /** A raised frame round a slot of x, y, w, h: its drop below, a thick dark outline, the polished
+   *  gold-brown face lit from above and a gloss on its top half (viewConst.ts CHROME). */
+  private bezel(p: Pen, x: number, y: number, w: number, h: number, r: number): void {
+    const X = x - BEZEL, Y = y - BEZEL, W = w + 2 * BEZEL, H = h + 2 * BEZEL, R = r + BEZEL;
+    p.rrect(X, Y + 2.5, W, H, R, 'rgba(10,5,2,0.55)');
+    p.rrect(X, Y, W, H, R, grad(CHROME.frame), CHROME.line, 2);
+    p.rrect(X + 2, Y + 1.5, W - 4, H * 0.42, Math.min(R, H * 0.21), grad(CHROME.gloss));
+  }
 
   constructor(private juice: Juice) {
     this.root.addChild(this.back.g, this.top.root, this.dyn.g, this.qIcon);
@@ -213,7 +215,7 @@ export class Hud {
     const gx = W / 2 - gw / 2 + shake;
     J.goldAt = { x: W / 2 - gw / 2 + gfs * 0.8, y: gy };
     const gh = gfs * 1.5;
-    bezel(p, gx, gy - gfs * 0.75, gw, gh, gfs * 0.75);
+    this.bezel(p, gx, gy - gfs * 0.75, gw, gh, gfs * 0.75);
     p.rrect(gx, gy - gfs * 0.75, gw, gh, gfs * 0.75, grad(CHROME.slot), CHROME.line, 1.5);
     // a refused buy: a red rim that fades out with ui.goldFlash
     const rim = goldRim(f.ui.goldFlash ?? 0);

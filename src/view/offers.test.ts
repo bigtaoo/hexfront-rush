@@ -3,7 +3,8 @@ import { Engine } from '../sim/engine';
 import { TEAM_BLUE, TEAM_RED } from '../sim/rules';
 import { installCanvas } from '../test/canvasFakes';
 import { Camera } from './camera';
-import { cardFade, coveredBelow, OWN_POOR_A, priceLook, UNDER_A, unitOver } from './offers';
+import { CardCover } from './cardCover';
+import { cardFade, OWN_POOR_A, priceLook, UNDER_A } from './offers';
 import { SKINS } from './skins';
 import { COL } from './viewConst';
 
@@ -90,7 +91,7 @@ describe('an offer price', () => {
 // a card hides a number nobody is deciding on (offers.ts CardView). That layer is under the
 // buildings too, and a building never walks on: a castle on the tile one row down would cover the
 // price of the card above it for the whole match -- and an unpayable price is exactly the one the
-// player is saving towards. `coveredBelow` is what keeps the row up in that case.
+// player is saving towards. `CardCover.below` is what keeps the row up in that case.
 describe('what can cover a price row', () => {
   const board = (local: number): { eng: Engine; cam: Camera } => {
     const eng = new Engine({ seed: 7, aiBlue: false, aiRed: false });
@@ -107,7 +108,7 @@ describe('what can cover a price row', () => {
   it('is only what stands on the row below, never a neighbour beside it', () => {
     const { eng, cam } = board(TEAM_BLUE);
     const i = clearTile(eng);
-    expect(coveredBelow(eng, cam, i)).toBe(false);
+    expect(new CardCover(eng, cam).below(i)).toBe(false);
     const y = cam.tv[i]!.y;
     const below = eng.tiles[i]!.nb.filter((j) => cam.tv[j]!.y > y);
     const beside = eng.tiles[i]!.nb.filter((j) => cam.tv[j]!.y === y);
@@ -118,19 +119,19 @@ describe('what can cover a price row', () => {
     // count; one a row down tops out inside the price row, so it does
     for (const j of beside) {
       eng.tiles[j]!.bld = 1;
-      expect(coveredBelow(eng, cam, i), `beside ${j}`).toBe(false);
+      expect(new CardCover(eng, cam).below(i), `beside ${j}`).toBe(false);
       eng.tiles[j]!.bld = 0;
     }
     for (const j of below) {
       eng.tiles[j]!.bld = 1;
-      expect(coveredBelow(eng, cam, i), `below ${j}`).toBe(true);
+      expect(new CardCover(eng, cam).below(i), `below ${j}`).toBe(true);
       eng.tiles[j]!.bld = 0;
       // a tree is as tall as a barracks and hides a price just as well
       eng.tiles[j]!.obst = 'tree';
-      expect(coveredBelow(eng, cam, i), `tree ${j}`).toBe(true);
+      expect(new CardCover(eng, cam).below(i), `tree ${j}`).toBe(true);
       eng.tiles[j]!.obst = '';
     }
-    expect(coveredBelow(eng, cam, i)).toBe(false);
+    expect(new CardCover(eng, cam).below(i)).toBe(false);
   });
 
   it('reads "below" off the drawn board, so it holds for the red player too', () => {
@@ -141,8 +142,8 @@ describe('what can cover a price row', () => {
     const j = blue.eng.tiles[i]!.nb.find((k) => blue.cam.tv[k]!.y > blue.cam.tv[i]!.y)!;
     blue.eng.tiles[j]!.bld = 1;
     red.eng.tiles[j]!.bld = 1;
-    expect(coveredBelow(blue.eng, blue.cam, i)).toBe(true);
-    expect(coveredBelow(red.eng, red.cam, i)).toBe(false);
+    expect(new CardCover(blue.eng, blue.cam).below(i)).toBe(true);
+    expect(new CardCover(red.eng, red.cam).below(i)).toBe(false);
   });
 });
 
@@ -176,9 +177,9 @@ describe('how strongly a card is drawn', () => {
     const y = cam.tv[i]!.y;
     const below = eng.tiles[i]!.nb.find((j) => cam.tv[j]!.y > y)!;
     const above = eng.tiles[i]!.nb.find((j) => cam.tv[j]!.y < y)!;
-    expect(unitOver(eng, cam, new Set(), i)).toBe(false);
-    expect(unitOver(eng, cam, new Set([i]), i)).toBe(true);
-    expect(unitOver(eng, cam, new Set([below]), i)).toBe(true);
-    expect(unitOver(eng, cam, new Set([above]), i)).toBe(false);
+    expect(new CardCover(eng, cam).unitOver(new Set(), i)).toBe(false);
+    expect(new CardCover(eng, cam).unitOver(new Set([i]), i)).toBe(true);
+    expect(new CardCover(eng, cam).unitOver(new Set([below]), i)).toBe(true);
+    expect(new CardCover(eng, cam).unitOver(new Set([above]), i)).toBe(false);
   });
 });
