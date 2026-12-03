@@ -235,6 +235,7 @@ export class Hud {
     const gx = gx0 + shake;
     J.goldAt = { x: gx0 + gfs * 0.8, y: gy };
     const gh = gfs * 1.5;
+    J.goldPill = { x: gx, y: gy - gfs * 0.75, w: gw, h: gh, fs: gfs };
     this.bezel(p, gx, gy - gfs * 0.75, gw, gh, gfs * 0.75);
     p.rrect(gx, gy - gfs * 0.75, gw, gh, gfs * 0.75, grad(CHROME.slot), CHROME.line, 1.5);
     // a refused buy: a red rim that fades out with ui.goldFlash

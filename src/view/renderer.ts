@@ -454,8 +454,9 @@ export class Renderer {
     this.hud.root.visible = !ui.demo && (!covered || !!clock.paused);
     this.ovBtn.root.visible = !covered;
     if (this.hud.root.visible) this.hud.draw(f);
+    else J.goldPill = null;
     this.overlays.draw(f);
-    this.goldSlip.draw(f, J.goldShake, this.overlays.hintBox);
+    this.goldSlip.draw(f, J.goldPill, this.overlays.hintBox);
   }
 
   /** The rails' heights as CSS variables on the page (--hud-top, --hud-bot, px), so a DOM panel can

@@ -7,13 +7,13 @@ import {
   edgePoint,
   edgeRelit,
   GOLD_SHAKE,
-  goldPillRect,
   goldShakePx,
   onField,
   REPEAT_GAP,
   SLIP_LIFE,
   SLIP_PEAK,
   slipLook,
+  slipShift,
   slipTip,
 } from './alerts';
 import type { Camera } from './camera';
@@ -32,14 +32,18 @@ const cam = { W: 390, H: 844, hudTop: 60, hudBot: 120, scale: 50 };
 const flatCam = { ...cam, worldToScreen: (x: number, y: number) => ({ x, y }) } as unknown as Camera;
 
 describe('gold slip', () => {
-  it('stands on the gold pill, which keeps hud.ts sums (centred in the bottom bar)', () => {
-    const p = goldPillRect(cam);
-    expect(p.x + p.w / 2).toBe(cam.W / 2);
-    expect(p.y + p.h / 2).toBe(cam.H - cam.hudBot / 2);
-    expect(p.w).toBeCloseTo(p.fs * 4.2, 9);
-    // a squeezed bar (a portal's preview panel): the pill stays inside it
-    const s = goldPillRect({ W: 320, H: 180, hudBot: 40 });
-    expect(s.y).toBeGreaterThanOrEqual(180 - 40);
+  it('keeps its body over its tail, sliding it on screen only as far as the tail stays under it', () => {
+    // room on both sides: the body is centred on the tail
+    expect(slipShift(195, 80, 390, 60)).toBe(0);
+    // a pill moved left of the buttons on a 360 px phone: the body slides right to stay on screen
+    const dx = slipShift(70, 80, 360, 60);
+    expect(dx).toBe(8 + 80 - 70);
+    expect(70 + dx - 80).toBe(8);
+    // never past where the tail leaves the body's straight edge
+    expect(slipShift(20, 80, 360, 30)).toBe(30);
+    expect(slipShift(350, 80, 360, 30)).toBe(-30);
+    // a body wider than the screen: centred on it as far as the tail allows
+    expect(slipShift(180, 200, 360, 100)).toBe(0);
   });
 
   it('shakes with the pill: full at the start, settling to nothing, none with reduced motion', () => {

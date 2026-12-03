@@ -24,16 +24,18 @@ export interface Rails {
 
 /** The gold pill's red rim (hud.ts draws it on the pill while `goldFlash` lasts). */
 export const GOLD_RED = '#f87171';
-/** The frame bezel hud.ts puts around its slots. */
-const BEZEL = 3;
-
-/** Where the gold pill sits at rest, screen pixels: its box and the font size it is drawn at.
- *  The same sums as hud.ts's bottom panel (one place to keep them, so the slip stands on the pill
- *  wherever the HUD squeezes it). */
-export function goldPillRect(cam: Pick<Rails, 'W' | 'H' | 'hudBot'>): { x: number; y: number; w: number; h: number; fs: number } {
-  const fs = Math.max(14, Math.min(cam.hudBot * 0.4, (cam.hudBot / 2 - BEZEL - 1) / 0.75));
-  const w = fs * 4.2, cy = cam.H - cam.hudBot / 2;
-  return { x: cam.W / 2 - w / 2, y: cy - fs * 0.75, w, h: fs * 1.5, fs };
+/** The least gap between the gold slip's body and the screen's side, px. */
+const SLIP_EDGE = 8;
+/** How far the slip's body moves sideways off its tail, px. The tail stays on the pill's middle
+ *  (`cx`, the pill as hud.ts drew it: Juice.goldPill), which hud.ts moves off the screen's middle
+ *  to clear the round buttons; a slip wider than the room on one side slides its body the other way
+ *  to stay on screen, but never so far that the tail leaves its straight edge (`reach`: half the
+ *  body less its rounded end and the tail). `half`: half the body's width. */
+export function slipShift(cx: number, half: number, W: number, reach: number): number {
+  const lo = SLIP_EDGE + half - cx, hi = W - SLIP_EDGE - half - cx;
+  const dx = lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, 0));
+  const r = Math.max(0, reach);
+  return Math.max(-r, Math.min(r, dx));
 }
 
 /** A refused buy's shake (Juice.goldShake), seconds; a repeat tap's lighter one. */

@@ -197,6 +197,33 @@ describe('renderer, the juice round the match (ui-fix C)', () => {
     r.destroy();
   });
 
+  it('keeps the 金币不足 slip on the gold pill, wherever the pill sits and however far it shakes', () => {
+    // a replay's speed button on a 360 px phone pushes the pill left of the middle (hud.ts goldSlotX)
+    for (const [w, h, btns] of [[390, 844, 0], [360, 640, 176]] as const) {
+      const r = new Renderer(fakeApp(w, h));
+      const eng = engine();
+      r.setView(eng, TEAM_BLUE);
+      if (btns) (r as unknown as { hud: { btns: { reserve(): number } } }).hud.btns.reserve = () => btns;
+      r.draw(eng, 0, 0.016);
+      r.needGold(false);
+      const slip = (r as unknown as { goldSlip: { root: Container } }).goldSlip.root;
+      for (let i = 0; i < 20; i++) {
+        r.draw(eng, 0, 0.016);
+        const pill = r.juice.goldPill!;
+        expect(slip.visible).toBe(true);
+        // the tail's tip on the middle of the pill as drawn this frame, shake and all
+        expect(slip.x, `${w} frame ${i}`).toBeCloseTo(pill.x + pill.w / 2, 6);
+        expect(slip.y).toBeLessThanOrEqual(pill.y);
+        // and the slip's body on screen
+        const b = slip.getBounds();
+        expect(b.x).toBeGreaterThanOrEqual(0);
+        expect(b.x + b.width).toBeLessThanOrEqual(w);
+      }
+      if (btns) expect(r.juice.goldPill!.x + r.juice.goldPill!.w / 2).toBeLessThan(w / 2 - 10);
+      r.destroy();
+    }
+  });
+
   it('cues a hit on the castle only while the castle is out of sight', () => {
     const { r, eng } = setup();
     const base = eng.blds.find((b) => b.type === 'base' && b.team === TEAM_BLUE)!;
