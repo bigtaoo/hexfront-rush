@@ -3,7 +3,7 @@
 // one shared context per symbol.
 
 import { LOOK_B } from './lookB';
-import { sharedCtx, type Pen } from './pen';
+import { Pen } from './pen';
 
 /** The stamp's two colours: a light cream face and a dark brown ink rim. The glyph lies straight on
  *  the ground now, not on a plaque, so the rim carries it: dark enough to hold against any board. */
@@ -132,7 +132,7 @@ export class Stamp {
 /** The shared context for an offer's symbol, by its key (`mine`, `tower`, `myst`, `helm`, `tile`,
  *  or `bar` and the price tier). */
 export function glyphCtx(key: string) {
-  return sharedCtx(`glyph|${key}`, (p) => {
+  return Pen.shared(`glyph|${key}`, (p) => {
     switch (key) {
       case 'mine':
         return new Stamp(p).mine();

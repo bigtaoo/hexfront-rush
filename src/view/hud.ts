@@ -17,6 +17,7 @@ import { TICK_RATE } from '../sim/fixed';
 import type { Engine } from '../sim/engine';
 import type { QuestKind } from '../sim/rules';
 import { Marks } from './bodies';
+import { BOTTOM_BTNS_W, BtnRow } from './btnRow';
 import type { Camera } from './camera';
 import { Num, snapPx } from './digits';
 import type { Frame, Juice } from './frame';
@@ -74,20 +75,27 @@ export function statusCount(s: Status): number | null {
 /** The gold pill's slot width for a number `numW` wide at font size `gfs`: the coin, the number at
  *  its biggest pop and a margin. */
 export const goldSlotW = (gfs: number, numW: number): number => gfs * 1.55 + numW * GOLD_POP_MAX + gfs * 0.5;
-/** What the round buttons take of the bottom bar's right end (index.html: pause 68 px and mute
- *  10 px in, each 50 px across), px. */
-export const BOTTOM_BTNS_W = 118;
+export { BOTTOM_BTNS_W };
 /** The gold pill's left edge on a screen `W` wide: centred, unless its frame would then touch the
- *  pause button (a 360 px phone with three digits, any phone with four), then just left of it. */
-export const goldSlotX = (W: number, gw: number): number =>
-  Math.max(8, Math.min(W / 2 - gw / 2, W - BOTTOM_BTNS_W - 4 - BEZEL - gw));
+ *  round buttons `btns` px in from the right (btnRow.ts: a 360 px phone with three digits, any
+ *  phone with four, a replay's speed button), then just left of them. */
+export const goldSlotX = (W: number, gw: number, btns = BOTTOM_BTNS_W): number =>
+  Math.max(8, Math.min(W / 2 - gw / 2, W - btns - 4 - BEZEL - gw));
+/** How far a refused buy may shake the pill at `gx` either way: the air left between its frame and
+ *  the quest sign ending at `qRight` (-Infinity when it is hidden; the screen's edge then) and
+ *  between its frame and the buttons, 1 px of each kept. It shook 9 px into both on a 360 px phone. */
+export const shakeRoom = (W: number, gx: number, gw: number, qRight: number, btns = BOTTOM_BTNS_W): number =>
+  Math.max(0, Math.min(gx - BEZEL - Math.max(0, qRight) - 1, W - btns - 1 - (gx + gw + BEZEL)));
 
 export class Hud {
   readonly root = new Container();
   private back = liveGraphics();
   private top = new TopBar();
   private dyn = liveGraphics();
-  private qIcon = new Graphics();
+  /** Its context is swapped for the quest's shared glyph (stamp.ts) on its first draw, so it starts
+   *  on that shared one too, not on a private one left behind. */
+  private qIcon = new Graphics(hudGlyph('tile'));
+  private btns = new BtnRow();
   private texts = new Map<string, Text>();
   private nums = new Map<string, Num>();
   private W = 0;
@@ -217,8 +225,13 @@ export class Hud {
     const need = goldSlotW(gfs, Math.max(gt.numW, this.probe.numW));
     this.gw = fresh || calm || this.gw <= 0 ? need : Math.max(need, glide(this.gw, need, dt, 10));
     const gw = this.gw;
-    const shake = !calm && J.goldShake > 0 ? Math.sin(J.goldShake * 60) * J.goldShake * 22 : 0;
-    const gx0 = goldSlotX(W, gw), gx = gx0 + shake;
+    const btns = this.btns.reserve(dt, W, H);
+    const gx0 = goldSlotX(W, gw, btns);
+    // the quest first: the shake below keeps clear of where it ends
+    const qRight = this.quest(f, p, gy, gx0);
+    const room = shakeRoom(W, gx0, gw, qRight, btns);
+    const shake = !calm && J.goldShake > 0 ? Math.sin(J.goldShake * 60) * Math.min(J.goldShake * 22, room) : 0;
+    const gx = gx0 + shake;
     J.goldAt = { x: gx0 + gfs * 0.8, y: gy };
     const gh = gfs * 1.5;
     this.bezel(p, gx, gy - gfs * 0.75, gw, gh, gfs * 0.75);
@@ -233,7 +246,6 @@ export class Hud {
     new Marks(p).coin(gx + gfs * 0.8, gy, gfs * 0.52 * pk);
     gt.position.set(snapPx(gx + gfs * 1.55), snapPx(gy + 1));
 
-    this.quest(f, p, gy, gx0);
     this.statusLine(p, W, bt, cam.hudBot, dt, calm);
   }
 
@@ -241,7 +253,8 @@ export class Hud {
    *  two equally loud slots for two very unequal things: what you spend and what you may do next.
    *  It is dark leather now, the lobby's own corner material (index.html .tok), and lights green
    *  for the moment it is finished. */
-  private quest(f: Frame, p: Pen, gy: number, gx: number): void {
+  /** Draws it and returns where its sign ends on the right (-Infinity when there is no room for it). */
+  private quest(f: Frame, p: Pen, gy: number, gx: number): number {
     const eng = f.eng, cam = f.cam, me = f.local, Tme = eng.team[me]!, dt = f.dt;
     const calm = motion.reduce();
     const qp = eng.economy.questOf(me);
@@ -249,7 +262,7 @@ export class Hud {
     if (!(qw > 80)) {
       for (const k of ['quest', 'qprog', 'qreward']) this.hide(k);
       this.qIcon.visible = false;
-      return;
+      return -Infinity;
     }
     // the sign stays inside the bar: its frame's drop hung off the bottom of the screen on every
     // phone held sideways, and by more on a preview panel; and its words are never under 12 px
@@ -303,6 +316,7 @@ export class Hud {
     const pop = calm ? 1 : popScale(this.qAge, 0.25);
     this.num('qprog', `${qp.prog}/${qp.q.need}`, qx + 10 + pbw / 2, gy + qfs * 0.77, { size: Math.max(HUD_MIN_PX, qfs * 0.7), color: '#fff', weight: 800, stroke: 'rgba(0,0,0,0.45)' }).scale.set(pop);
     this.num('qreward', String(qp.q.reward), qx + qw - qfs * 2.0, gy + qfs * 0.78, { size: Math.max(HUD_MIN_PX, qfs * 0.85), color: COL.coin, weight: 900, align: 'left' });
+    return qx + qw;
   }
 
   /** The status line, just above the bottom panel on the right (online: the link; a stage: the

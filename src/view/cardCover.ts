@@ -1,20 +1,27 @@
 // What stands around an offer's tile on the board as drawn (offers.ts): whether a soldier's figure
-// reaches over the stamp, and whether something tall on a tile below covers its price row. Built
-// for one frame's engine and camera.
+// reaches over the stamp, and whether something tall on a tile below covers its price row. The
+// offer layer keeps one and points it at each frame's engine and camera (at).
 
 import type { Engine } from '../sim/engine';
 import type { Camera } from './camera';
 
 export class CardCover {
   constructor(
-    private readonly eng: Engine,
-    private readonly cam: Camera,
+    private eng?: Engine,
+    private cam?: Camera,
   ) {}
+
+  /** Points it at this frame's engine and camera. */
+  at(eng: Engine, cam: Camera): this {
+    this.eng = eng;
+    this.cam = cam;
+    return this;
+  }
 
   /** Whether a live soldier stands on tile i or on a tile drawn just below it, whose figure reaches
    *  up over i's stamp. `occ` holds the tiles live units stand on this frame. */
   unitOver(occ: ReadonlySet<number>, i: number): boolean {
-    const eng = this.eng, cam = this.cam;
+    const eng = this.eng!, cam = this.cam!;
     if (occ.has(i)) return true;
     const y = cam.tv[i]!.y;
     for (const j of eng.tiles[i]!.nb) if (cam.tv[j]!.y > y && occ.has(j)) return true;
@@ -30,7 +37,7 @@ export class CardCover {
    *  player's view is a coordinate remap of the same map (camera.ts), so "below" means below on
    *  screen for both. */
   below(i: number): boolean {
-    const eng = this.eng, cam = this.cam;
+    const eng = this.eng!, cam = this.cam!;
     const y = cam.tv[i]!.y;
     for (const j of eng.tiles[i]!.nb) {
       if (cam.tv[j]!.y <= y) continue;

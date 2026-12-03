@@ -359,6 +359,26 @@ describe('the menu backdrop lying down (ui-fix B)', () => {
     }
   });
 
+  it('puts the castles in the middle of the empty part, not against the menu', () => {
+    // the menu down the right (ui-fix A's desktop lobby) or, mirrored, down the left
+    for (const [W, H] of [[1280, 720], [1366, 768], [1920, 1080], [1024, 768]] as [number, number][]) {
+      for (const right of [true, false]) {
+        const c = fresh(W, H), eng = real();
+        c.setView(eng, TEAM_BLUE);
+        const castles = [c.tv[baseTile(TEAM_BLUE)]!, c.tv[baseTile(TEAM_RED)]!];
+        const menu: Rect = right ? { x: 0.46 * W, y: 0, w: 0.54 * W, h: H } : { x: 0, y: 0, w: 0.54 * W, h: H };
+        const f = castleFrame(W, H, castles, [menu], c.coverScale)!;
+        const boxes = castles.map((v) => castleBox(v, W, H, f));
+        const x0 = Math.min(...boxes.map((b) => b.x)), x1 = Math.max(...boxes.map((b) => b.x + b.w));
+        // the air on each side of the pair: to the screen's edge one way, to the menu the other
+        const airL = right ? x0 : x0 - (menu.x + menu.w), airR = right ? menu.x - x1 : W - x1;
+        const where = `${W}x${H} menu ${right ? 'right' : 'left'} air ${airL.toFixed(0)} / ${airR.toFixed(0)}`;
+        expect(Math.min(airL, airR), where).toBeGreaterThan(0);
+        expect(Math.abs(airL - airR), where).toBeLessThanOrEqual(0.05 * W);
+      }
+    }
+  });
+
   it('steps out or aside when a button stands on a castle', () => {
     const eng = real(), c = fresh(1280, 720);
     c.setView(eng, TEAM_BLUE);

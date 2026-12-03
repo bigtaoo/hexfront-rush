@@ -4,7 +4,7 @@ import { Engine } from '../sim/engine';
 import { PHASE_PLAY, TEAM_BLUE } from '../sim/rules';
 import { installCanvas } from '../test/canvasFakes';
 import { type Num } from './digits';
-import { BOTTOM_BTNS_W, goldSlotW, goldSlotX, GOLD_POP_MAX } from './hud';
+import { BOTTOM_BTNS_W, goldSlotW, goldSlotX, GOLD_POP_MAX, shakeRoom } from './hud';
 import { INTRO_S } from './hudFx';
 import { hudIntro } from './hudIntro';
 import { HUD_MIN_PX } from './pen';
@@ -170,6 +170,25 @@ describe('hud layout', () => {
     expect(x + 127 + 3).toBeLessThanOrEqual(360 - BOTTOM_BTNS_W);
     // and never off the left edge, even where nothing fits
     expect(goldSlotX(200, 150)).toBe(8);
+  });
+
+  it('moves the pill clear of the speed button in a replay too', () => {
+    // index.html: the speed button 126 px in and 50 across, so the row reaches 176 px in
+    const x = goldSlotX(390, 127, 176);
+    expect(x + 127 + 3 + 4).toBeLessThanOrEqual(390 - 176);
+    expect(goldSlotX(1280, 200, 176)).toBeCloseTo(540, 6);
+  });
+
+  it('shakes a refused buy only as far as the quest sign and the buttons leave room', () => {
+    // a 360 px phone: the pill pushed against the buttons, the quest 8 px to its left
+    const W = 360, gw = 127, gx = goldSlotX(W, gw), qRight = gx - 8 - 3;
+    const room = shakeRoom(W, gx, gw, qRight);
+    expect(room).toBeGreaterThan(0);
+    // its frame (3 px round the slot) stays 1 px off both at the widest swing
+    expect(gx - room - 3).toBeGreaterThanOrEqual(qRight + 1 - 1e-9);
+    expect(gx + room + gw + 3).toBeLessThanOrEqual(W - BOTTOM_BTNS_W - 1 + 1e-9);
+    // a wide screen with the quest hidden: room for the whole 9 px shake
+    expect(shakeRoom(1280, goldSlotX(1280, 200), 200, -Infinity)).toBeGreaterThan(9);
   });
 
   it('still shows the quest beside three digits of gold on a 360 x 640 phone', () => {

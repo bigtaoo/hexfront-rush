@@ -16,7 +16,7 @@ import { inView, type Frame } from './frame';
 import { emitFx } from './fx';
 import { glide } from './hudFx';
 import { LOOK_B } from './lookB';
-import { sharedCtx } from './pen';
+import { Pen } from './pen';
 import { glyphCtx } from './stamp';
 import { SQUASH } from './viewConst';
 
@@ -105,7 +105,7 @@ const COIN_K = 0.455;
 // The context is built at radius 1 and scaled DOWN, never up. Pixi tessellates a Graphics in its
 // own local units, so a circle authored at radius 0.13 and then blown up 3.5x came out a visible
 // polygon -- the coin's inner ring read as a diamond.
-const coinCtx = () => sharedCtx('offer|coin', (p) => new Marks(p).coin(0, 0, 1));
+const coinCtx = () => Pen.shared('offer|coin', (p) => new Marks(p).coin(0, 0, 1));
 
 /** lookB: the card is a flat stamp on the ground -- a cream glyph with a dark rim, a small coin and
  *  the price -- and nothing else. It used to be a carved wooden plaque: a body, a drop shadow, a
@@ -168,6 +168,8 @@ export class OfferLayer {
   private clock = 0;
   /** The tiles live units stand on, rebuilt each frame (CardCover.unitOver). */
   private occ = new Set<number>();
+  /** Reads what stands round a card (CardCover), one for the layer, pointed at each frame. */
+  private cover = new CardCover();
 
   reset(): void {
     this.lastFlip = null;
@@ -182,7 +184,7 @@ export class OfferLayer {
 
   draw(f: Frame): void {
     const eng = f.eng, cam = f.cam;
-    const cover = new CardCover(eng, cam);
+    const cover = this.cover.at(eng, cam);
     const Tm = eng.team[f.local]!;
     this.clock += f.dt;
     for (const [ti, t] of this.flips) {

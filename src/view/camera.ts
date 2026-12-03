@@ -61,6 +61,9 @@ export function railHeights(W: number, H: number): { top: number; bot: number } 
 export const CASTLE_KEEP = { x: 1.05, up: 1.6, down: 0.8 } as const;
 /** The share of the screen's height left clear above and below the two castles. */
 const FRAME_PAD = 0.05;
+/** How far the castles' frame may slide the board sideways (a share of the screen's width), and in
+ *  how many steps each way it is tried. */
+const SLIDE_MAX = 0.36, SLIDE_STEPS = 18;
 /** A castle's on-screen box at a given frame. */
 export function castleBox(c: Pt, W: number, H: number, f: { scale: number; x: number; y: number }): Rect {
   const sx = W / 2 + (c.x - f.x) * f.scale, sy = H / 2 + (c.y - f.y) * f.scale;
@@ -72,8 +75,8 @@ const overlaps = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a
  *  cut a 16:9 frame to the middle of the column, so the lobby of a game about taking the other
  *  castle showed neither. The board is a tall column, so the frame is set by the height: as close
  *  as both castles allow (never closer than `cap`), then, if a button sits on one, a little further
- *  out and/or slid sideways until none does. Null upright or on a frame too small to be worth it,
- *  where the cover zoom stays. */
+ *  out and/or slid sideways until none does, to where they have the most air round them. Null
+ *  upright or on a frame too small to be worth it, where the cover zoom stays. */
 export function castleFrame(W: number, H: number, castles: Pt[], avoid: Rect[], cap: number): { scale: number; x: number; y: number } | null {
   if (W < H * 1.2 || H < 480 || castles.length < 2) return null;
   let top = Infinity, bot = -Infinity, cx = 0;
@@ -89,11 +92,32 @@ export function castleFrame(W: number, H: number, castles: Pt[], avoid: Rect[], 
       const b = castleBox(c, W, H, f);
       return b.x >= 0 && b.y >= 0 && b.x + b.w <= W && b.y + b.h <= H && !avoid.some((r) => overlaps(b, r));
     });
-  for (let s = s0; s >= s0 * 0.6; s *= 0.94) {
-    for (const k of [0, -0.12, 0.12, -0.24, 0.24, -0.34, 0.34]) {
-      const f = { scale: s, x: cx - (k * W) / s, y: cy };
-      if (clear(f)) return f;
+  // sideways room: from each castle to the screen's sides and to any part of the menu level with it
+  const room = (f: { scale: number; x: number; y: number }): number => {
+    let m = Infinity;
+    for (const c of castles) {
+      const b = castleBox(c, W, H, f);
+      m = Math.min(m, b.x, W - b.x - b.w);
+      for (const r of avoid) if (r.y < b.y + b.h && b.y < r.y + r.h) m = Math.min(m, Math.max(r.x - b.x - b.w, b.x - r.x - r.w));
     }
+    return m;
+  };
+  for (let s = s0; s >= s0 * 0.6; s *= 0.94) {
+    // of the slides that clear, the one with the most air round the castles: in the middle of the
+    // empty part of the screen, not hard against the menu at the first offset that cleared it
+    let best: { scale: number; x: number; y: number } | null = null, bestRoom = -Infinity;
+    for (let i = 0; i <= 2 * SLIDE_STEPS; i++) {
+      const k = (i - SLIDE_STEPS) * (SLIDE_MAX / SLIDE_STEPS);
+      const f = { scale: s, x: cx - (k * W) / s, y: cy };
+      if (!clear(f)) continue;
+      // a hair's preference for the middle, so equal room keeps the board centred
+      const r = room(f) - Math.abs(k) * 1e-3;
+      if (r > bestRoom) {
+        best = f;
+        bestRoom = r;
+      }
+    }
+    if (best) return best;
   }
   // nothing clears the buttons: both castles on screen, the buttons over them
   return { scale: s0, x: cx, y: cy };
