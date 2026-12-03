@@ -5,7 +5,7 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
 import { GUARD } from '../sim/rules';
 import { artH, artSprite, castSprite, guardAnim, guardBack, guardSix, guardTex, PPU, setCast } from './art';
-import { hpBar, shadowCtx } from './bodies';
+import { Marks, shadowCtx } from './bodies';
 import { easeOutQuad } from './ease';
 import { type Frame } from './frame';
 import { hitFlash, showFlash } from './hitFlash';
@@ -163,7 +163,7 @@ export class GuardView {
     if (hq !== this.hpQ || own !== this.hpOwn) {
       this.hpQ = hq;
       this.hpOwn = own;
-      hpBar(this.hp.p.clear(), 0, 0, 0.75, Math.max(0, g.hp / g.maxhp), own);
+      new Marks(this.hp.p.clear()).hpBar(0, 0, 0.75, Math.max(0, g.hp / g.maxhp), own);
     }
     this.hp.g.position.set(0, top - 0.08);
     this.hp.g.visible = true;

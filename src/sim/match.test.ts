@@ -2,7 +2,7 @@
 // the troop cap going to the rarest troop waiting, waves, the siege, and the stalemate valve.
 
 import { describe, expect, it } from 'vitest';
-import { cardCost, standingOf, tryBuy } from './economy';
+import { cardCost } from './economy';
 import { Engine } from './engine';
 import { NTILES } from './hex';
 import { baseTile } from './map';
@@ -32,7 +32,7 @@ describe('card prices', () => {
     e.addBuilding(TEAM_BLUE, 'mine', a!, null);
     e.addBuilding(TEAM_BLUE, 'mine', b!, null);
     e.addBuilding(TEAM_BLUE, 'barracks', c!, { unit: 'militia', rarity: 0 });
-    expect(standingOf(e, TEAM_BLUE)).toEqual({ mine: 2, tower: 0, barracks: 1, mystery: 0 });
+    expect(e.economy.standingOf(TEAM_BLUE)).toEqual({ mine: 2, tower: 0, barracks: 1, mystery: 0 });
     for (const oi of [OF_MINE, OF_BAR1, OF_TOWER, OF_MYST]) expect(cardCost(oi)).toBe(OFFER_LIST[oi]!.cost);
   });
 
@@ -44,7 +44,7 @@ describe('card prices', () => {
     const ti = T.offers.findIndex((o) => o >= 0);
     T.offers[ti] = OF_MINE; // a mine card on any card tile
     T.gold = 1000;
-    expect(tryBuy(e, TEAM_BLUE, ti)).toBe(true);
+    expect(e.economy.tryBuy(TEAM_BLUE, ti)).toBe(true);
     expect(1000 - T.gold).toBe(OFFER_LIST[OF_MINE]!.cost);
   });
 });

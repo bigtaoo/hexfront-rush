@@ -6,8 +6,7 @@
 // beginner from the same seed.
 
 import { describe, expect, it } from 'vitest';
-import { AI_SKILLS, AI_STYLES, aiUpdate, eventWorth } from './ai';
-import { standingOf } from './economy';
+import { AI_SKILLS, AI_STYLES, eventWorth } from './ai';
 import { Engine } from './engine';
 import { NTILES, ROWS } from './hex';
 import { baseTile } from './map';
@@ -35,7 +34,7 @@ const decide = (e: Engine, tries = 200): number => {
   const before = e.blds.length;
   for (let i = 0; i < tries; i++) {
     e.ai[TEAM_RED]!.decideT = 1;
-    aiUpdate(e, TEAM_RED);
+    e.aiPlayer.update(TEAM_RED);
     if (e.blds.length > before) return e.blds[e.blds.length - 1]!.tile;
   }
   return -1;
@@ -103,7 +102,7 @@ describe('where it builds', () => {
     const e = board();
     const only = offer(e, 14, OF_MINE);
     expect(decide(e)).toBe(only);
-    expect(standingOf(e, TEAM_RED).mine).toBe(1);
+    expect(e.economy.standingOf(TEAM_RED).mine).toBe(1);
   });
 
   it('does nothing at all with an empty purse, however the board looks', () => {
@@ -122,12 +121,12 @@ describe('where it builds', () => {
     offer(e, 6, OF_MINE);
     const k = AI_SKILLS[AI_SKILL_STD]!;
     e.ai[TEAM_RED]!.decideT = 1;
-    aiUpdate(e, TEAM_RED);
+    e.aiPlayer.update(TEAM_RED);
     expect(e.ai[TEAM_RED]!.decideT).toBeGreaterThanOrEqual(k.think);
     expect(e.ai[TEAM_RED]!.decideT).toBeLessThanOrEqual(k.think + k.span);
     // and a tick where it is not its turn to think costs nothing but the countdown
     const was = e.ai[TEAM_RED]!.decideT;
-    aiUpdate(e, TEAM_RED);
+    e.aiPlayer.update(TEAM_RED);
     expect(e.ai[TEAM_RED]!.decideT).toBe(was - 1);
   });
 });
@@ -166,7 +165,7 @@ describe('the skill levels', () => {
     const e = new Engine({ seed: 7, aiBlue: false, aiRed: true, red: { skill: 0 } });
     while (e.phase !== PHASE_PLAY) e.step([]);
     for (let i = 0; i < 30 * 180; i++) e.step([]);
-    const s = standingOf(e, TEAM_RED);
+    const s = e.economy.standingOf(TEAM_RED);
     expect(s.mine + s.tower + s.barracks).toBeGreaterThan(5);
     expect(e.units.filter((u) => u.alive && u.team === TEAM_RED).length).toBeGreaterThan(10);
   });

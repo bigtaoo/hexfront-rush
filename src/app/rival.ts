@@ -7,7 +7,7 @@
 import { STAGES_PER_CHAPTER, type Stage } from './campaign';
 import type { MatchKind } from './campaignUi';
 import { T } from './i18n';
-import type { Renderer } from '../view/renderer';
+import type { BannerOpts } from '../view/overlays';
 import { FRAMES, PAGES } from '../view/atlasPages';
 import { halfArt, pageIn, pageReady, whenPage } from '../view/art';
 
@@ -70,7 +70,8 @@ export function fillRivalCard(el: HTMLElement, style: number, boss: boolean): vo
   el.querySelector('i')!.textContent = T('quote', { q: T(`rv_q${style}`) });
 }
 
-/** A boss stage's opening banner, over the countdown: "Boss · <name>". */
-export function bossIntro(r: Renderer, st: Stage): void {
-  r.banner(`${T('boss')} · ${rivalName(rivalStyle(st))}`, { size: 44, life: 3.2, color: '#ffd76a', y: 0.3, band: 'rgba(107,29,12,0.7)' });
+/** A boss stage's opening banner, over the countdown: "Boss · <name>", and its look; the
+ *  arguments of Renderer.banner. */
+export function bossBanner(st: Stage): [string, BannerOpts] {
+  return [`${T('boss')} · ${rivalName(rivalStyle(st))}`, { size: 44, life: 3.2, color: '#ffd76a', y: 0.3, band: 'rgba(107,29,12,0.7)' }];
 }

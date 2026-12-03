@@ -5,12 +5,12 @@ import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { makeReplay, type Replay } from '../src/sim/replay.ts';
+import type { Replay } from '../src/sim/replay.ts';
 import { playMatch } from '../src/test/scriptedPlayer.ts';
 import { cleanUpload, KEEP_DAYS, readShelf, ReplayShelf, type ShelfDoc } from './replayShelf.ts';
 
 const m = playMatch(2024);
-const rep = makeReplay(m.config, m.log, m.engine);
+const rep = m.engine.makeReplay(m.log);
 const DAY = 24 * 3600_000;
 const NOW = Date.UTC(2026, 10, 9);
 

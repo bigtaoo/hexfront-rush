@@ -135,6 +135,15 @@ describe('renderer, the juice round the match (ui-fix C)', () => {
     return out;
   };
 
+  it('runs the effects at the sim pace and the camera on the wall clock', () => {
+    const { r, eng } = setup();
+    const t0 = (r as unknown as { time: number }).time;
+    r.draw(eng, 0, 0.01, {}, { pace: 4 });
+    expect((r as unknown as { time: number }).time - t0).toBeCloseTo(0.04, 9);
+    r.draw(eng, 0, 0.01, {}, { pace: 0 }); // a replay paused: the effects hold
+    expect((r as unknown as { time: number }).time - t0).toBeCloseTo(0.04, 9);
+  });
+
   it('keeps the top bar up through a pause, the rest of the furniture off', () => {
     const { r, eng, view } = setup();
     r.draw(eng, 0, 0.016, { covered: true }, { paused: true });

@@ -1,7 +1,7 @@
 // One recorded match, played headless to a tick, and what every troop is doing there: where it
 // stands, the tile it walks to and the route beyond, its target, what the crowd pushed it by and
 // whether it has stood stuck. The same answers the replay bar's overlay gives in the browser
-// (src/app/replayBar.ts), as text, for whoever debugs a match from its recording.
+// (src/app/watchBar.ts), as text, for whoever debugs a match from its recording.
 //
 //   npm run replay -- last                      the newest file in data/local-replays (the dev server's)
 //   npm run replay -- <file | id>               a file (.json or .json.gz; a record, a bare replay or a
@@ -24,10 +24,11 @@ import { DISK_DIR } from '../server/replayDisk.ts';
 import { replayFromJson, versionNote } from '../src/app/replayFile';
 import type { Engine } from '../src/sim/engine';
 import { TICK_RATE } from '../src/sim/fixed';
-import { runReplay } from '../src/sim/replay';
+import { ReplayRun } from '../src/sim/replayRun';
 import { ENGINE_VERSION, TEAM_BLUE, TEAM_RED, UNITS } from '../src/sim/rules';
 import type { Unit } from '../src/sim/types';
-import { newProbe, StandWatch, unitPlan, type PushProbe } from '../src/sim/unitDebug';
+import { StandWatch } from '../src/sim/standWatch';
+import { newProbe, type PushProbe } from '../src/sim/unitDebug';
 
 const args = process.argv.slice(2);
 const flag = (name: string): string | undefined => {
@@ -113,7 +114,7 @@ const tileName = (e: Engine, i: number): string => (i >= 0 && e.tiles[i] ? `${e.
 const vec = (v?: [number, number]): string => (v ? `${v[0]},${v[1]}` : '-');
 const pushOf = (e: Engine, u: Unit): PushProbe | undefined => (probe.tick === e.tick - 1 ? probe.push.get(u.id) : undefined);
 
-const run = runReplay(
+const run = new ReplayRun(
   rep,
   until,
   (e) => {
@@ -129,7 +130,7 @@ const run = runReplay(
     if (unitId && e.tick > until - trailLen && (until - e.tick) % every === 0) {
       const u = e.units.find((x) => x.id === unitId && x.alive);
       if (u) {
-        const p = unitPlan(e, u);
+        const p = e.unitDebug.unitPlan(u);
         trail.push({ t: e.tick, x: u.x, y: u.y, doing: p.doing, step: tileName(e, p.step), got: vec(pushOf(e, u)?.got), stuck: stand.stuckFor(u.id) });
       }
     }
@@ -150,7 +151,7 @@ interface Row {
   step: string; route: string[]; offGrid: boolean; push: PushProbe | null; stuck: number;
 }
 const rowOf = (u: Unit): Row => {
-  const p = unitPlan(e, u);
+  const p = e.unitDebug.unitPlan(u);
   return {
     id: u.id, type: u.type, team: u.team, x: u.x, y: u.y, tile: tileName(e, p.tile), hp: u.hp, doing: p.doing,
     tgt: p.tgt, dist: p.tgtDist, reach: p.reach, step: tileName(e, p.step), route: p.route.map((i) => tileName(e, i)), offGrid: p.offGrid,

@@ -16,7 +16,7 @@ import { DOOR, doorHeld, doorOpen, partFrame } from './bldDoor';
 import { FlagPicture, flagsOf, heldCrouch, PAY_SPOT, payHop, PUSH_S, shotHop, trainHop } from './bldIdle';
 import { SMOKE, smokeGap, smokeLevel } from './bldSmoke';
 import { artH, artSprite, artW, buildingTex, castSprite, setCast, PPU, tex, TILE_FOOT, unitTex } from './art';
-import { coin, hpBar, shadowCtx } from './bodies';
+import { Marks, shadowCtx } from './bodies';
 import type { Camera } from './camera';
 import type { Frame } from './frame';
 import { emitFx, fxAmbient } from './fx';
@@ -122,7 +122,7 @@ const badgeCtx = () => sharedCtx('badge', (p) => {
   p.circle(0, 0, BADGE_R + 0.06, 'rgba(24,18,12,0.88)');
   p.circle(0, 0, BADGE_R - 0.005, '#3a3f46');
 });
-const badgeCoinCtx = () => sharedCtx('badge|coin', (p) => coin(p, 0, 0, 0.17));
+const badgeCoinCtx = () => sharedCtx('badge|coin', (p) => new Marks(p).coin(0, 0, 0.17));
 const portraitMaskCtx = () => sharedCtx('badge|mask', (p) => p.circle(0, 0, BADGE_R - 0.01, '#ffffff'));
 
 function makeBadge(b: Building): Container {
@@ -494,7 +494,7 @@ export class BuildingView {
       this.hpQ = hq;
       this.hpOwn = own;
       const q = this.hp.p.clear();
-      if (b.hp < b.maxhp) hpBar(q, 0, this.top - 0.1, b.type === 'base' ? 1.3 : 0.9, Math.max(0, k), own);
+      if (b.hp < b.maxhp) new Marks(q).hpBar(0, this.top - 0.1, b.type === 'base' ? 1.3 : 0.9, Math.max(0, k), own);
     }
   }
 }

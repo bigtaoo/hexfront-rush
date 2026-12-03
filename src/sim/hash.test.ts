@@ -5,7 +5,7 @@
 // noticing, every test that relies on it would keep passing and say nothing.
 
 import { describe, expect, it, vi } from 'vitest';
-import { hashOptions, hashState } from './hash';
+import { hashState, StateHasher } from './hash';
 import { Prng } from './prng';
 
 describe('hashState', () => {
@@ -65,14 +65,13 @@ describe('hashState', () => {
 
   it('in a shipped build, hashes undefined like null and warns once, so a match never stops dead', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    hashOptions.strict = false;
+    const shipped = new StateHasher(false);
     try {
-      expect(hashState({ units: [{ target: undefined }] })).toBe(hashState({ units: [{ target: null }] }));
-      expect(hashState([1, , 3])).toBe(hashState([1, null, 3]));
+      expect(shipped.hash({ units: [{ target: undefined }] })).toBe(hashState({ units: [{ target: null }] }));
+      expect(shipped.hash([1, , 3])).toBe(hashState([1, null, 3]));
       expect(warn).toHaveBeenCalledTimes(1);
       expect(String(warn.mock.calls[0]![0])).toMatch(/\$\.units\[0\]\.target/);
     } finally {
-      hashOptions.strict = true;
       warn.mockRestore();
     }
   });

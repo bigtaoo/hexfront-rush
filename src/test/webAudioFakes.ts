@@ -2,110 +2,14 @@
 // only record what the module asked them to do (vitest runs in node, so there is no DOM here).
 // A sample is fetched as a buffer of its own length, which is how a decoded one says which file
 // it is, and the fetches hang until the test calls deliver(): the point of several tests is what
-// happens while the samples are still in the air.
+// happens while the samples are still in the air. The fakes themselves are in fakes/
+// (fakeAudioCtx.ts, fakeAudioEl.ts, fakeGain.ts, fakeParam.ts, fakeSource.ts); this file puts them
+// in place.
 
 import { Sound, type MuteState } from '../app/audio';
-
-export class Param {
-  /** Where the gain stands. */
-  value: number;
-  /** Where it was last told to head for. */
-  aim: number;
-  constructor(v = 1) {
-    this.value = v;
-    this.aim = v;
-  }
-  cancelScheduledValues(_t: number): void {}
-  setValueAtTime(v: number, _t: number): void {
-    this.value = v;
-    this.aim = v;
-  }
-  setTargetAtTime(v: number, _t: number, _k: number): void {
-    this.aim = v;
-  }
-}
-
-export class Gain {
-  gain = new Param(1);
-  connect(): void {}
-}
-
-export class Src {
-  buffer: { duration: number; file: string } | null = null;
-  playbackRate = new Param(1);
-  onended: (() => void) | null = null;
-  out: Gain | null = null;
-  started = false;
-  stopped = false;
-  connect(g: Gain): void {
-    this.out = g;
-  }
-  start(): void {
-    this.started = true;
-  }
-  stop(): void {
-    this.stopped = true;
-  }
-  /** The cue file this voice is playing. */
-  get file(): string {
-    return this.buffer?.file ?? '?';
-  }
-}
-
-export class El {
-  src = '';
-  preload = '';
-  currentTime = 0;
-  duration = 60;
-  ended = false;
-  paused = true;
-  plays = 0;
-  pauses = 0;
-  play(): Promise<void> {
-    this.paused = false;
-    this.plays++;
-    return Promise.resolve();
-  }
-  pause(): void {
-    this.paused = true;
-    this.pauses++;
-  }
-}
-
-export class Ctx {
-  currentTime = 0;
-  state: 'running' | 'suspended' | 'interrupted' | 'closed' = 'running';
-  destination = {};
-  sources: Src[] = [];
-  createGain(): Gain {
-    return new Gain();
-  }
-  createBufferSource(): Src {
-    const s = new Src();
-    this.sources.push(s);
-    return s;
-  }
-  createDynamicsCompressor(): Record<string, Param | (() => void)> {
-    return { threshold: new Param(), knee: new Param(), ratio: new Param(), attack: new Param(), release: new Param(), connect: () => {} };
-  }
-  createMediaElementSource(_el: El): { connect: () => void } {
-    return { connect: () => {} };
-  }
-  decodeAudioData(ab: ArrayBuffer): Promise<{ duration: number; file: string }> {
-    return Promise.resolve({ duration: 0.5, file: FILE_BY_SIZE.get(ab.byteLength) ?? '?' });
-  }
-  suspend(): Promise<void> {
-    this.state = 'suspended';
-    return Promise.resolve();
-  }
-  resume(): Promise<void> {
-    this.state = 'running';
-    return Promise.resolve();
-  }
-}
-
-/** Each sample is fetched as a buffer of its own length, so a decoded one says which file it is. */
-const FILE_BY_SIZE = new Map<number, string>();
+import { Ctx, FILE_BY_SIZE } from './fakes/fakeAudioCtx';
+import { El } from './fakes/fakeAudioEl';
+import type { Gain } from './fakes/fakeGain';
 
 export interface Deck {
   el: El;

@@ -18,7 +18,6 @@
 // preference) that is a strength against one composition and a weakness against another.
 
 import { Engine } from '../../src/sim/engine';
-import { updateProjectiles, updateUnits } from '../../src/sim/troops';
 import { TICK_RATE } from '../../src/sim/fixed';
 import { hexX, hexY, idx, MID_ROW } from '../../src/sim/hex';
 import { TEAM_BLUE, TEAM_RED, UNIT_KEYS, UNITS, type UnitKey } from '../../src/sim/rules';
@@ -56,8 +55,8 @@ export function clash(blue: UnitKey, red: UnitKey, seed: number): number {
   place(e, TEAM_BLUE, blue, COUNT[blue]!, MID_ROW + 2);
   place(e, TEAM_RED, red, COUNT[red]!, MID_ROW - 2);
   for (let t = 0; t < MAX_SECS * TICK_RATE; t++) {
-    updateUnits(e);
-    updateProjectiles(e);
+    e.troops.update();
+    e.projectiles.update();
     e.tick++;
     let b = 0, r = 0;
     for (const u of e.units) if (u.alive) (u.team === TEAM_BLUE ? b++ : r++);
@@ -107,8 +106,8 @@ export function compMatch(a: UnitKey[], b: UnitKey[], seeds: number[]): number {
       placeComp(e, t1, a, t1 === TEAM_BLUE ? MID_ROW + 2 : MID_ROW - 2);
       placeComp(e, t2, b, t2 === TEAM_BLUE ? MID_ROW + 2 : MID_ROW - 2);
       for (let t = 0; t < MAX_SECS * TICK_RATE; t++) {
-        updateUnits(e);
-        updateProjectiles(e);
+        e.troops.update();
+        e.projectiles.update();
         e.tick++;
         let x = 0, y = 0;
         for (const u of e.units) if (u.alive) (u.team === t1 ? x++ : y++);

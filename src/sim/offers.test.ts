@@ -2,9 +2,6 @@
 // team has flipped. Every flip opens the tiles around it, a mystery that gave nothing included.
 
 import { describe, expect, it } from 'vitest';
-import { pushBack, recomputeOffers } from './claims';
-import { claimTile, damage } from './combat';
-import { tryBuy } from './economy';
 import { Engine } from './engine';
 import { NTILES } from './hex';
 import { baseTile } from './map';
@@ -46,7 +43,7 @@ describe('cards', () => {
       T.offers[ti] = OF_MYST;
       T.gold = 1000;
       const units = e.units.length;
-      expect(tryBuy(e, TEAM_BLUE, ti)).toBe(true);
+      expect(e.economy.tryBuy(TEAM_BLUE, ti)).toBe(true);
       if (e.units.length !== units || e.tiles[ti]!.bld) continue;
       expect(T.open[ti]).toBe(1);
       expect(T.offers[ti]).toBe(-1);
@@ -65,7 +62,7 @@ describe('cards', () => {
       T.offers[ti] = OF_MYST;
       T.gold = 1000;
       const units = e.units.length;
-      expect(tryBuy(e, TEAM_BLUE, ti)).toBe(true);
+      expect(e.economy.tryBuy(TEAM_BLUE, ti)).toBe(true);
       const b = e.blds.find((x) => x.alive && x.tile === ti);
       if (!b) continue;
       expect(b.type).toBe('barracks');
@@ -88,17 +85,17 @@ describe('cards', () => {
     const { ti, beyond } = frontier(e, TEAM_BLUE);
     T.offers[ti] = OF_MINE;
     T.gold = 1000;
-    expect(tryBuy(e, TEAM_BLUE, ti)).toBe(true);
+    expect(e.economy.tryBuy(TEAM_BLUE, ti)).toBe(true);
     for (const m of beyond) expect(T.offers[m]).toBeGreaterThanOrEqual(0);
     const mine = e.ent(e.tiles[ti]!.bld)!;
-    damage(e, mine, 1e6, TEAM_RED, 1);
+    e.combat.damage(mine, 1e6, TEAM_RED, 1);
     expect(e.tiles[ti]!.bld).toBe(0);
     expect(T.open[ti]).toBe(0);
     // razing takes the ground (combat.damage), and no one buys on the enemy's ground: the rubble
     // carries no card for blue until a blue troop stands on it again
     expect(e.tiles[ti]!.owner).toBe(TEAM_RED);
     expect(T.offers[ti]).toBe(-1);
-    claimTile(e, TEAM_BLUE, e.tiles[ti]!);
+    e.combat.claimTile(TEAM_BLUE, e.tiles[ti]!);
     expect(T.offers[ti]).toBeGreaterThanOrEqual(0);
   });
 
@@ -110,16 +107,16 @@ describe('cards', () => {
     const card = T.offers[ti]!;
     expect(card).toBeGreaterThanOrEqual(0);
     // a red troop walks onto the tile: it is red's ground, and blue's card goes with it
-    claimTile(e, TEAM_RED, e.tiles[ti]!);
+    e.combat.claimTile(TEAM_RED, e.tiles[ti]!);
     expect(T.offers[ti]).toBe(-1);
     // and the rule is on the door, not only on the sign: a stale flip cannot build there either
     T.offers[ti] = card;
-    expect(tryBuy(e, TEAM_BLUE, ti)).toBe(false);
+    expect(e.economy.tryBuy(TEAM_BLUE, ti)).toBe(false);
     expect(e.tiles[ti]!.bld).toBe(0);
     expect(T.gold).toBe(1000);
     // blue wins it back the way it was lost, by standing on it
     T.offers[ti] = -1;
-    claimTile(e, TEAM_BLUE, e.tiles[ti]!);
+    e.combat.claimTile(TEAM_BLUE, e.tiles[ti]!);
     expect(T.offers[ti]).toBeGreaterThanOrEqual(0);
   });
 
@@ -130,13 +127,13 @@ describe('cards', () => {
     // a red troop has been over the ground past the frontier tile: it is red's, and no blue card
     // stands on it
     const far = beyond[0]!;
-    claimTile(e, TEAM_RED, e.tiles[far]!);
+    e.combat.claimTile(TEAM_RED, e.tiles[far]!);
     expect(T.offers[far]).toBe(-1);
     // blue builds on the frontier tile. The bare hex beyond goes back to no-man's-land, and the
     // card that could not stand there a moment ago now can: the front moves a hex at a time
     T.offers[ti] = OF_MINE;
     T.gold = 1000;
-    expect(tryBuy(e, TEAM_BLUE, ti)).toBe(true);
+    expect(e.economy.tryBuy(TEAM_BLUE, ti)).toBe(true);
     expect(e.tiles[far]!.owner).toBe(TEAM_NONE);
     expect(T.offers[far]).toBeGreaterThanOrEqual(0);
   });
@@ -149,18 +146,18 @@ describe('cards', () => {
     const T = e.team[TEAM_BLUE]!;
     const { ti, beyond } = frontier(e, TEAM_BLUE);
     const far = beyond[0]!;
-    claimTile(e, TEAM_RED, e.tiles[ti]!);
-    claimTile(e, TEAM_RED, e.tiles[far]!);
+    e.combat.claimTile(TEAM_RED, e.tiles[ti]!);
+    e.combat.claimTile(TEAM_RED, e.tiles[far]!);
     expect(T.offers[ti]).toBe(-1);
     // a blue troop walks onto the frontier tile: that hex is blue's again, and the red hex beyond
     // it goes grey. The colour moves first and the card second, as with a building: flip ti and the
     // card stands on far
-    claimTile(e, TEAM_BLUE, e.tiles[ti]!);
+    e.combat.claimTile(TEAM_BLUE, e.tiles[ti]!);
     expect(e.tiles[far]!.owner).toBe(TEAM_NONE);
     expect(T.offers[ti]).toBeGreaterThanOrEqual(0);
     T.offers[ti] = OF_MINE;
     T.gold = 1000;
-    expect(tryBuy(e, TEAM_BLUE, ti)).toBe(true);
+    expect(e.economy.tryBuy(TEAM_BLUE, ti)).toBe(true);
     expect(T.offers[far]).toBeGreaterThanOrEqual(0);
   });
 
@@ -168,9 +165,9 @@ describe('cards', () => {
     const e = fresh();
     const { ti, beyond } = frontier(e, TEAM_BLUE);
     const far = beyond[0]!;
-    claimTile(e, TEAM_RED, e.tiles[far]!);
+    e.combat.claimTile(TEAM_RED, e.tiles[far]!);
     e.tiles[ti]!.owner = TEAM_NONE;
-    claimTile(e, TEAM_BLUE, e.tiles[ti]!);
+    e.combat.claimTile(TEAM_BLUE, e.tiles[ti]!);
     expect(e.tiles[far]!.owner).toBe(TEAM_RED);
   });
 
@@ -187,13 +184,13 @@ describe('cards', () => {
       // red has flipped its way up to the frontier tile, so red carries cards on it and on the
       // bare ground around it -- the very ground blue's mystery is about to claim
       R.open[ti] = 1;
-      recomputeOffers(e, TEAM_RED);
+      e.claims.recomputeOffers(TEAM_RED);
       const ring = e.tiles[ti]!.nb.filter((n) => R.offers[n]! >= 0 && e.tiles[n]!.owner === TEAM_NONE);
       expect(ring.length).toBeGreaterThan(0);
       B.offers[ti] = OF_MYST;
       B.gold = 1000;
       const units = e.units.length;
-      expect(tryBuy(e, TEAM_BLUE, ti)).toBe(true);
+      expect(e.economy.tryBuy(TEAM_BLUE, ti)).toBe(true);
       if (e.units.length !== units || e.tiles[ti]!.bld) continue; // a mystery that gave nothing
       for (const n of ring) {
         expect(e.tiles[n]!.owner).toBe(TEAM_BLUE);
@@ -211,11 +208,11 @@ describe('cards', () => {
     const far = beyond[0]!;
     // red gets a tower on the far tile (the ground it stands on is red's)
     e.addBuilding(TEAM_RED, 'tower', far, null);
-    recomputeOffers(e, TEAM_RED);
+    e.claims.recomputeOffers(TEAM_RED);
     expect(e.tiles[far]!.owner).toBe(TEAM_RED);
     B.offers[ti] = OF_MINE;
     B.gold = 1000;
-    expect(tryBuy(e, TEAM_BLUE, ti)).toBe(true);
+    expect(e.economy.tryBuy(TEAM_BLUE, ti)).toBe(true);
     expect(e.tiles[far]!.owner).toBe(TEAM_RED);
     expect(B.offers[far]).toBe(-1);
     expect(R.open[far]).toBe(1);
@@ -254,7 +251,7 @@ describe('how far the push-back reaches (D134)', () => {
       const { s, a, b } = chain(e);
       e.tiles[a]!.owner = TEAM_RED;
       e.tiles[b]!.owner = TEAM_RED;
-      pushBack(e, TEAM_BLUE, s, reach);
+      e.claims.pushBack(TEAM_BLUE, s, reach);
       expect(e.tiles[a]!.owner).toBe(TEAM_NONE);
       expect(e.tiles[b]!.owner).toBe(reach >= 2 ? TEAM_NONE : TEAM_RED);
     }
@@ -272,7 +269,7 @@ describe('how far the push-back reaches (D134)', () => {
       for (const t of e.tiles) t.owner = t.owner === TEAM_RED ? TEAM_NONE : t.owner;
       e.tiles[a]!.owner = TEAM_RED;
       e.tiles[b]!.owner = TEAM_RED;
-      pushBack(e, TEAM_BLUE, s, PUSH_REACH_MAX);
+      e.claims.pushBack(TEAM_BLUE, s, PUSH_REACH_MAX);
       expect(e.tiles[a]!.owner, block).toBe(TEAM_RED);
       expect(e.tiles[b]!.owner, block).toBe(TEAM_RED);
     }
@@ -283,12 +280,12 @@ describe('how far the push-back reaches (D134)', () => {
     const B = e.team[TEAM_BLUE]!;
     const { ti } = frontier(e, TEAM_BLUE);
     // a red troop has stood on blue's frontier card: red ground, no blue card
-    claimTile(e, TEAM_RED, e.tiles[ti]!);
+    e.combat.claimTile(TEAM_RED, e.tiles[ti]!);
     expect(B.offers[ti]).toBe(-1);
     // pushed back from the blue tile beside it, the card is there again -- pushBack rechecks the
     // cards itself, with no recomputeOffers after it
     const from = e.tiles[ti]!.nb.find((n) => B.open[n])!;
-    pushBack(e, TEAM_BLUE, from, 1);
+    e.claims.pushBack(TEAM_BLUE, from, 1);
     expect(e.tiles[ti]!.owner).toBe(TEAM_NONE);
     expect(B.offers[ti]).toBeGreaterThanOrEqual(0);
   });

@@ -4,11 +4,11 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { Engine } from '../sim/engine';
-import { LocalInput } from '../sim/input';
-import { indexLog, makeReplay, recordChecks, runReplay, type Replay } from '../sim/replay';
+import { LocalInput } from '../sim/localInput';
+import { indexLog, type Replay } from '../sim/replay';
 import { ENGINE_VERSION, PHASE_END, TEAM_BLUE, TEAM_RED } from '../sim/rules';
 import { makeConfig } from '../sim/setup';
-import { newProbe, StandWatch, standKind, unitPlan } from '../sim/unitDebug';
+import { newProbe, UnitDebug } from '../sim/unitDebug';
 import { DebugLayer } from '../view/debugLayer';
 import type { Engine as EngineT } from '../sim/engine';
 import { scriptedPlayer } from '../test/scriptedPlayer';
@@ -16,6 +16,8 @@ import { matchLabel, Recorder, recordId } from './recorder';
 import { ReplayCursor } from './replayCursor';
 import { recordOf, replayFromJson, versionNote } from './replayFile';
 import { MemoryStore, type ReplayRecord } from './replayStore';
+import { StandWatch } from '../sim/standWatch';
+import { ReplayRun } from '../sim/replayRun';
 
 /** A recorder whose saves land in `saved`, with a fixed clock and salt. */
 function rig() {
@@ -28,7 +30,7 @@ function rig() {
 /** Plays the replay from its start, the hash after every tick. */
 function hashes(rep: Replay, probe = false): number[] {
   const out: number[] = [];
-  runReplay(rep, undefined, (e) => out.push(e.hash()), probe ? { beforeStep: (e) => void (e.probe ??= newProbe()) } : {});
+  new ReplayRun(rep, undefined, (e) => out.push(e.hash()), probe ? { beforeStep: (e) => void (e.probe ??= newProbe()) } : {});
   return out;
 }
 
@@ -40,9 +42,9 @@ function partMatch(seed: number, ticks: number): Replay {
   while (e.phase !== PHASE_END && e.tick < ticks) {
     input.push(bot(e));
     e.step(input.take(e.tick));
-    recordChecks(e);
+    e.recordChecks();
   }
-  return makeReplay(e.config, input.log, e);
+  return e.makeReplay(input.log);
 }
 
 /** Plays `rep` in an engine up to `tick`, from `e` (at or before it). */
@@ -50,7 +52,7 @@ function playTo(rep: Replay, e: Engine, tick: number, onTick?: (e: Engine) => vo
   const by = indexLog(rep.log);
   while (e.tick < tick) {
     e.step(by.get(e.tick) ?? null);
-    recordChecks(e);
+    e.recordChecks();
     onTick?.(e);
   }
   return e;
@@ -67,7 +69,7 @@ describe('recording every match', () => {
     while (e.phase !== PHASE_END) {
       input.push(bot(e));
       e.step(input.take(e.tick));
-      recordChecks(e);
+      e.recordChecks();
       live.push(e.hash());
     }
     rec.end();
@@ -88,7 +90,7 @@ describe('recording every match', () => {
     const rep = partMatch(12, 3000);
     const probe = newProbe();
     let pushes = 0;
-    runReplay(rep, 1500, (e) => (pushes += e.probe === probe ? probe.push.size : 0), { beforeStep: (e) => void (e.probe = probe) });
+    new ReplayRun(rep, 1500, (e) => (pushes += e.probe === probe ? probe.push.size : 0), { beforeStep: (e) => void (e.probe = probe) });
     expect(pushes).toBeGreaterThan(0);
     expect(hashes(rep, true)).toEqual(hashes(rep));
   });
@@ -149,7 +151,7 @@ describe('recording every match', () => {
 
   it('the store keeps the newest few', async () => {
     const s = new MemoryStore(3);
-    const rep = makeReplay({ seed: 1 }, [], new Engine({ seed: 1 }));
+    const rep = new Engine({ seed: 1 }).makeReplay([]);
     for (let i = 0; i < 5; i++) await s.put({ kind: 'hexfront-replay', id: `r${i}`, at: 1000 + i, build: 'b', mode: 'solo', label: 'quick', team: 1, end: 'quit', replay: rep });
     expect((await s.list()).map((m) => m.id)).toEqual(['r4', 'r3', 'r2']);
     expect(await s.get('r0')).toBeNull();
@@ -161,7 +163,7 @@ describe('recording every match', () => {
     expect(n).toContain(`v${ENGINE_VERSION - 3}`);
     expect(n).toContain(`v${ENGINE_VERSION}`);
     expect(n).toContain(`git log -S "ENGINE_VERSION = ${ENGINE_VERSION - 3}"`);
-    expect(() => runReplay({ ...partMatch(5, 30), v: ENGINE_VERSION - 3 })).toThrow(/engine v/);
+    expect(() => new ReplayRun({ ...partMatch(5, 30), v: ENGINE_VERSION - 3 })).toThrow(/engine v/);
   });
 });
 
@@ -170,7 +172,7 @@ describe('watching a recording', () => {
 
   it('a seek back or forth lands on the state a straight run does', () => {
     const straight = new Map<number, number>();
-    runReplay(rep, undefined, (e) => straight.set(e.tick, e.hash()));
+    new ReplayRun(rep, undefined, (e) => straight.set(e.tick, e.hash()));
     const cur = new ReplayCursor(rep, 200);
     let e = playTo(rep, new Engine(rep.config), rep.endTick, (x) => cur.note(x));
     expect(cur.diverged).toBe(-1);
@@ -199,7 +201,7 @@ describe('watching a recording', () => {
     let seen = 0;
     for (const u of e.units) {
       if (!u.alive) continue;
-      const p = unitPlan(e, u);
+      const p = e.unitDebug.unitPlan(u);
       expect(['fight', 'chase', 'march']).toContain(p.doing);
       if (p.step >= 0 && p.route.length) expect(p.route[0]).toBe(p.step);
       for (let i = 1; i < p.route.length; i++) expect(e.tiles[p.route[i - 1]!]!.nb).toContain(p.route[i]);
@@ -216,8 +218,8 @@ describe('watching a recording', () => {
       playTo(rep, e, t);
       for (const u of e.units) {
         if (!u.alive) continue;
-        const p = unitPlan(e, u);
-        expect(standKind(e, u)).toBe(p.doing === 'fight' ? 'fight' : 'other');
+        const p = e.unitDebug.unitPlan(u);
+        expect(e.unitDebug.standKind(u)).toBe(p.doing === 'fight' ? 'fight' : 'other');
         seen++;
       }
     }
@@ -227,6 +229,7 @@ describe('watching a recording', () => {
   it('ticks the stuck watch was not fed start it afresh, not a window across the gap', () => {
     const u = { id: 7, alive: true, x: 1000, y: 1000, tgt: 0 };
     const fake = { tick: 0, units: [u], live: () => undefined } as unknown as EngineT;
+    Object.assign(fake, { unitDebug: new UnitDebug(fake) });
     const w = new StandWatch();
     for (let t = 0; t < 10; t++) w.see({ ...fake, tick: t } as EngineT);
     // a forward seek ran 490 ticks unfed; the troop walked off and back meanwhile, for all it knows
@@ -264,7 +267,7 @@ describe('watching a recording', () => {
 
   it('the stuck watch flags a troop held in place, not one that walks on', () => {
     const e = playTo(rep, new Engine(rep.config), 1200);
-    const u = e.units.find((x) => x.alive && !x.tgt && unitPlan(e, x).doing === 'march')!;
+    const u = e.units.find((x) => x.alive && !x.tgt && e.unitDebug.unitPlan(x).doing === 'march')!;
     expect(u).toBeDefined();
     const w = new StandWatch();
     const pin = { x: u.x, y: u.y };

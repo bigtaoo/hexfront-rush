@@ -393,15 +393,18 @@ export class Renderer {
   }
 
   // ---------- frame ----------
-  /** alpha: 0..1 between the last two ticks; dt: seconds of view time, at the sim's pace (0 while
-   *  paused); ui.demo: the menu's AI match, shown whole. clock.wall: real seconds, for the camera's
-   *  glide (defaults to dt); clock.paused: a match paused by the player, whose top bar stays up. */
-  draw(eng: Engine, alpha: number, dt: number, ui: DrawUi = {}, clock: { wall?: number; paused?: boolean } = {}): void {
+  /** alpha: 0..1 between the last two ticks; wall: real seconds since the last frame (0 while
+   *  paused), which the camera glides on; ui.demo: the menu's AI match, shown whole. clock.pace: the
+   *  sim's pace (tickLoop.ts simPace), which the effects' clock runs at, so a 4× replay's damage
+   *  numbers live as many ticks as at 1× instead of piling up; clock.paused: a match paused by the
+   *  player, whose top bar stays up. */
+  draw(eng: Engine, alpha: number, wall: number, ui: DrawUi = {}, clock: { pace?: number; paused?: boolean } = {}): void {
+    const dt = wall * (clock.pace ?? 1);
     if (eng !== this.eng) this.setView(eng, this.local);
     const cam = this.cam, J = this.juice;
     if (cam.W !== this.app.screen.width || cam.H !== this.app.screen.height) this.resize();
     this.time += dt;
-    cam.update(eng, clock.wall ?? dt, !!ui.demo);
+    cam.update(eng, wall, !!ui.demo);
     this.publishRails();
     let sx = 0, sy = 0;
     if (J.shake > 0) {

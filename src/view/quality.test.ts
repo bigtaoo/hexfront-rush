@@ -4,13 +4,15 @@
 // the kind of report nothing else in the project can turn back into a line of code. The three
 // pieces answer three questions: what level a device starts on (startLevel), how many pixels and
 // frames that level is worth (canvasDensity, frameResolution, targetFps), and how the level moves
-// while the player plays (FrameGate feeding FrameGovernor).
+// while the player plays (FrameGate feeding FrameGovernor: frameGate.ts, frameGovernor.ts).
 
 import { describe, expect, it } from 'vitest';
+import { FrameGate } from './frameGate';
+import { FrameGovernor, GOVERNOR, refreshCap, type GovernorOptions } from './frameGovernor';
 import {
-  CALM_FPS, canvasDensity, densityCap, FrameGate, FrameGovernor, frameResolution, GOVERNOR,
-  halfAtlas, IOS_RESOLUTION, LEVELS, levelRange, MAX_RESOLUTION, PIXEL_CAP, refreshCap, startLevel, SUPERSAMPLE,
-  targetFps, type DeviceInfo, type GovernorOptions,
+  CALM_FPS, canvasDensity, densityCap, frameResolution,
+  halfAtlas, IOS_RESOLUTION, LEVELS, levelRange, MAX_RESOLUTION, PIXEL_CAP, startLevel, SUPERSAMPLE,
+  targetFps, type DeviceInfo,
 } from './quality';
 
 const HIGH = LEVELS.length - 1;

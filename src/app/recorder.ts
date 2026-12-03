@@ -15,7 +15,6 @@
 
 import type { Engine } from '../sim/engine';
 import type { PackedCmd } from '../sim/input';
-import { makeReplay } from '../sim/replay';
 import { enemyOf } from '../sim/rules';
 import { stageLabel } from './campaign';
 import type { MatchKind } from './campaignUi';
@@ -107,7 +106,7 @@ export class Recorder {
   }
 
   private record(live: Live, end: RecEnd): ReplayRecord {
-    const replay = makeReplay(live.engine.config, live.log, live.engine);
+    const replay = live.engine.makeReplay(live.log);
     return { kind: 'hexfront-replay', id: live.id, at: live.at, build: this.build, mode: live.mode, label: live.label, team: live.team, end, replay };
   }
 

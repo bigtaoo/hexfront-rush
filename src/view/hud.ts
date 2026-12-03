@@ -7,9 +7,8 @@
 
 import { Container, type Text } from 'pixi.js';
 import { T } from '../app/i18n';
-import { questOf } from '../sim/economy';
 import { TICK_RATE } from '../sim/fixed';
-import { coin } from './bodies';
+import { Marks } from './bodies';
 import type { Camera } from './camera';
 import { Num, snapPx } from './digits';
 import type { Frame, Juice } from './frame';
@@ -141,7 +140,7 @@ export class Hud {
     bezel(p, gx, gy - gfs * 0.75, gw, gh, gfs * 0.75);
     p.rrect(gx, gy - gfs * 0.75, gw, gh, gfs * 0.75, grad(CHROME.slot), (f.ui.goldFlash ?? 0) > 0 ? '#f87171' : CHROME.line, (f.ui.goldFlash ?? 0) > 0 ? 3 : 1.5);
     const pk = J.goldPop > 0 ? 1 + 0.35 * J.goldPop : J.goldPop < 0 ? 1 + 0.15 * J.goldPop : 1;
-    coin(p, gx + gfs * 0.8, gy, gfs * 0.52 * pk);
+    new Marks(p).coin(gx + gfs * 0.8, gy, gfs * 0.52 * pk);
     const gt = this.num('gold', String(gold), gx + gfs * 1.55, gy + 1, { size: gfs, color: J.goldShake > 0 ? COL.hurt : COL.coin, weight: 900, align: 'left' });
     gt.scale.set(pk);
 
@@ -149,7 +148,7 @@ export class Hud {
     // two equally loud slots for two very unequal things: what you spend and what you may do next.
     // It is dark leather now, the lobby's own corner material (index.html .tok), and keeps the
     // green flash for the moment it is finished.
-    const qp = questOf(eng, me);
+    const qp = eng.economy.questOf(me);
     const qx = 8, qw = Math.min(W / 2 - gw / 2 - qx - 8 - BEZEL, 240);
     if (qw > 90) {
       // the sign stays inside the bar: its frame's drop hung off the bottom of the screen on every
@@ -162,7 +161,7 @@ export class Hud {
       const pfw = Math.max(pbh, (pbw * qp.prog) / qp.q.need);
       p.rrect(qx + 10, pby, pfw, pbh, pbh / 2, grad(QUEST_FILL));
       p.rrect(qx + 10 + pbh * 0.3, pby + 1, Math.max(0, pfw - pbh * 0.6), pbh * 0.38, pbh * 0.19, grad(CHROME.gloss));
-      coin(p, qx + qw - qfs * 2.6, gy + qfs * 0.75, qfs * 0.45);
+      new Marks(p).coin(qx + qw - qfs * 2.6, gy + qfs * 0.75, qfs * 0.45);
       // a long quest (Russian, on a phone held upright) shrinks to its box instead of running under the gold pill
       fitWidth(this.text('quest', T('quest_' + qp.q.id, { n: qp.q.need }), qx + 10, gy - qfs * 0.75, { size: qfs, color: '#ffffff', weight: 800, align: 'left' }), qw - 16);
       this.num('qprog', `${qp.prog}/${qp.q.need}`, qx + 10 + pbw / 2, gy + qfs * 0.77, { size: Math.max(12, qfs * 0.7), color: '#fff', weight: 800, stroke: 'rgba(0,0,0,0.45)' });
