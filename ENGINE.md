@@ -26,6 +26,18 @@ The design follows Holy Kicker (`D:\standing`) and its daydayup lineage, cut dow
 
 Everything is TypeScript under `strict`. The relay (`server/relay.ts`) runs on Node's own type stripping and imports the same `src/net/frameBroadcast.ts` the client tests use, so there is no second copy of the frame clock.
 
+## Classes
+
+Each feature is one class of its own, in a file of its own. `npm run check:classes` (`scripts/checkClasses.mjs`) enforces three rules over `src/`:
+
+- **One class per file.** This applies to tests too.
+- **No partial classes.** A top-level function that takes an instance of a project class, such as `updateEconomy(e: Engine)` or `showResult(g: Game, …)`, is a method written outside its class. It belongs either in that class or in a feature class of its own (`Economy`, `ResultPanel`) that is handed the instance in its constructor and kept as a field of its owner (`engine.economy.update()`).
+  - The owner builds its features and calls them. The features reach each other through the owner (`this.e.combat.damage(…)`).
+  - Test files may keep helpers that drive a class from outside.
+- **No module-level `let`.** State kept by a module turns its functions into a hidden singleton. It belongs to a class instance: one the owner holds, or one shared instance the module exports (`export const art = new Art()`).
+
+Pure helpers that take only plain data (interfaces, numbers, arrays: `hexDist`, `fmtTime`, `muldiv`) are not part of any class and stay functions.
+
 ## Simulation — `src/sim/`
 - **`fixed.ts`:** fixed point with `FP = 1000`. Provides `muldiv`, `isqrt`, `dist`, `dist2`, and load-time helpers `toFp(units)` / `ticks(seconds)` / `perTick(unitsPerSecond)`.
 - **`prng.ts`:** an LCG step whitened by a murmur3 finaliser, with a single uint32 of state. Each concern gets its own stream (`streamSeed(seed, tag)`): map, offers, loot, units, each AI, quests, each castle guard, the card layout. Adding a random draw in one system therefore never shifts another.
