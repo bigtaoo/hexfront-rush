@@ -8,7 +8,7 @@ import { Container, Graphics, Sprite } from 'pixi.js';
 import type { Engine } from '../sim/engine';
 import { FP } from '../sim/fixed';
 import { EVENT_LIST, LUNGE_TICKS, TEAM_BLUE, TEAMS, UNITS } from '../sim/rules';
-import { artH, artSprite, eventTex, rubbleTex, TILE_FOOT } from './art';
+import { artH, artSprite, atlas, TILE_FOOT } from './art';
 import { BIRTH_MAX, BirthFx, unitAge } from './birth';
 import { GuardView } from './guardView';
 import { hitFlash } from './hitFlash';
@@ -31,7 +31,7 @@ class EventView {
   private top: number;
 
   constructor(readonly ev: number) {
-    const t = eventTex(EVENT_LIST[ev]!.key);
+    const t = atlas.eventTex(EVENT_LIST[ev]!.key);
     this.body = artSprite(t, TILE_FOOT);
     this.top = TILE_FOOT - artH(t);
     this.shadow.position.set(0, TILE_FOOT - 0.06);
@@ -120,7 +120,7 @@ export class SpriteLayer {
       let rb = this.rubble[t.i];
       if (showRubble && !rb) {
         rb = this.rubble[t.i] = new Container();
-        rb.addChild(artSprite(rubbleTex(), TILE_FOOT - 0.08, t.i % 2 ? -1 : 1));
+        rb.addChild(artSprite(atlas.rubbleTex(), TILE_FOOT - 0.08, t.i % 2 ? -1 : 1));
         rb.position.set(v.x, v.y);
         rb.zIndex = v.y - 0.1;
         this.root.addChild(rb);

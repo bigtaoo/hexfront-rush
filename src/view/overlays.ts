@@ -8,14 +8,14 @@ import { T } from '../app/i18n';
 import type { Tile } from '../sim/map';
 import { FP } from '../sim/fixed';
 import { PHASE_PLAY, RARITY, UNITS, type UnitKey } from '../sim/rules';
-import { tex } from './art';
+import { atlas } from './art';
 import { BannerLayer, type BannerOpts } from './banners';
 import { Marks } from './bodies';
 import { easeInQuad, easeOutCubic } from './ease';
 import { AGE_PRI, textW, type LiveBox } from './floatLayout';
 import type { Frame, Juice } from './frame';
 import { Num, snapPx } from './digits';
-import { reduceMotion } from './motion';
+import { motion } from './motion';
 import { fitWidth, label, liveGraphics, setLabel } from './pen';
 import { UnitView } from './unitView';
 import { RARITY_COLOR, UI } from './viewConst';
@@ -174,7 +174,7 @@ export class Overlays {
   private dmgBox = new Container();
   private coinG = liveGraphics();
   private ringG = liveGraphics();
-  private hand = new Sprite(tex('hand'));
+  private hand = new Sprite(atlas.tex('hand'));
   private pill = liveGraphics();
   private hintText = label('', { size: 16, color: HINT_INK, weight: 900 });
   private cardView = new CardView();
@@ -253,7 +253,7 @@ export class Overlays {
   floatBoxes(out: LiveBox[], scale: number): void {
     for (const [id, d] of this.dmg) {
       if (d.out !== undefined) continue;
-      const look = dmgLook(d.t, scale, reduceMotion());
+      const look = dmgLook(d.t, scale, motion.reduce());
       const h = look.px / scale;
       out.push({
         x: d.x, y: d.y - look.lift, w: textW(String(Math.round(d.v)), h), h, pri: 1 - (AGE_PRI * d.t) / DMG_LIFE,
@@ -270,7 +270,7 @@ export class Overlays {
     const dt = f.dt, cam = f.cam, J = this.juice;
     const W = cam.W, H = cam.H;
     const play = f.eng.phase === PHASE_PLAY && !f.ui.covered;
-    const calm = reduceMotion();
+    const calm = motion.reduce();
     J.goldPop = calm ? 0 : popDecay(J.goldPop, dt);
     if (J.goldShake > 0) J.goldShake = Math.max(0, J.goldShake - dt);
     // damage numbers

@@ -8,7 +8,7 @@
 import type { Camera } from './camera';
 import { clamp01, easeInQuad } from './ease';
 import { fxShake } from './fx';
-import { reduceMotion } from './motion';
+import { motion } from './motion';
 
 /** The most a shake ever moves the board, pixels, and the size at full trauma before the cap. */
 export const SHAKE_CAP = 10, SHAKE_PX = 14;
@@ -17,7 +17,7 @@ export const SHAKE_DECAY = 1.6;
 
 /** The board's offset at `trauma`, pixels: 0 with reduced motion. */
 export function shakePx(trauma: number): number {
-  if (!(trauma > 0) || reduceMotion()) return 0;
+  if (!(trauma > 0) || motion.reduce()) return 0;
   return Math.min(SHAKE_CAP, easeInQuad(clamp01(trauma)) * SHAKE_PX) * fxShake();
 }
 
@@ -25,7 +25,7 @@ export function shakePx(trauma: number): number {
  *  (between the two rails, with a margin of most of a tile for the building's own height) and
  *  motion is wanted. */
 export function kickShake(trauma: number, k: number, cam: Pick<Camera, 'W' | 'H' | 'hudTop' | 'hudBot' | 'scale'>, x: number, y: number): number {
-  if (reduceMotion()) return 0;
+  if (motion.reduce()) return 0;
   const m = cam.scale * 0.6;
   const on = x >= -m && x <= cam.W + m && y >= cam.hudTop - m && y <= cam.H - cam.hudBot + m;
   return on ? Math.min(1, trauma + k) : trauma;

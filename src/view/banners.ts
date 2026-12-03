@@ -7,7 +7,7 @@
 import { Container, type Text } from 'pixi.js';
 import { clamp01, easeInQuad, easeOutBack } from './ease';
 import type { Frame } from './frame';
-import { reduceMotion } from './motion';
+import { motion } from './motion';
 import { label, liveGraphics, setLabel } from './pen';
 
 /** The three banner lengths, seconds. Short: one beat of the countdown (under its 1 s step, so two
@@ -92,7 +92,7 @@ export class BannerLayer {
     });
     const band = this.band.p.clear();
     const top = f.cam.hudTop + 4, bot = H - f.cam.hudBot - 4;
-    const calm = reduceMotion();
+    const calm = motion.reduce();
     for (const b of this.list) {
       const look = bannerLook(b.t, b.life, calm);
       const base = (b.size || 48) * Math.min(1, W / 420);

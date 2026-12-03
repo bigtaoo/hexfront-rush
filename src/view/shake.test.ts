@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { setFxLevel } from './fx';
-import { setMotionPref } from './motion';
+import { motion } from './motion';
 import { kickShake, SHAKE_CAP, shakePx } from './shake';
 
 // The collapse shake (shake.ts): capped, halved below high quality, off with reduced motion, and
@@ -9,7 +9,7 @@ import { kickShake, SHAKE_CAP, shakePx } from './shake';
 const cam = { W: 390, H: 844, hudTop: 60, hudBot: 120, scale: 50 };
 
 afterEach(() => {
-  setMotionPref(false);
+  motion.setPref(false);
   setFxLevel('high');
 });
 
@@ -34,7 +34,7 @@ describe('screen shake', () => {
   });
 
   it('is nothing with reduced motion, and a collapse adds nothing to it', () => {
-    setMotionPref(true);
+    motion.setPref(true);
     expect(shakePx(1)).toBe(0);
     expect(kickShake(0, 0.75, cam, 200, 400)).toBe(0);
   });

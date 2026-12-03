@@ -15,7 +15,7 @@ import { T } from '../app/i18n';
 import type { Camera } from './camera';
 import { clamp01, easeInQuad, easeOutBack, easeOutQuad } from './ease';
 import type { Frame } from './frame';
-import { reduceMotion } from './motion';
+import { motion } from './motion';
 import { fitWidth, label, liveGraphics, setLabel } from './pen';
 import { UI } from './viewConst';
 
@@ -39,7 +39,7 @@ export const GOLD_SHAKE = 0.4, GOLD_SHAKE_LIGHT = 0.2;
  *  wobble whose size falls off on easeIn, so it settles rather than stopping dead. Nothing with
  *  reduced motion (the red rim says it alone). */
 export function goldShakePx(s: number): number {
-  if (!(s > 0) || reduceMotion()) return 0;
+  if (!(s > 0) || motion.reduce()) return 0;
   return Math.sin(s * 60) * 22 * GOLD_SHAKE * easeInQuad(s / GOLD_SHAKE);
 }
 
@@ -89,7 +89,7 @@ export class GoldSlip {
    *  must not cover (it goes above it instead). */
   draw(f: Frame, shake: number, hintTop: number | null): void {
     this.t += f.dt;
-    const look = slipLook(this.t, reduceMotion());
+    const look = slipLook(this.t, motion.reduce());
     this.root.visible = look.alpha > 0 && !f.ui.covered;
     if (!this.root.visible) return;
     const cam = f.cam, pill = goldPillRect(cam);

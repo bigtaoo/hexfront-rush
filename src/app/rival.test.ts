@@ -1,19 +1,19 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { portrait } from './rival';
-import { setHalfArt } from '../view/art';
+import { atlas } from '../view/art';
 import { PAGES } from '../view/atlasPages';
 
 const href = (svg: string): string => /<image href="([^"]+)"/.exec(svg)?.[1] ?? '';
 
 describe('rival portrait', () => {
-  afterEach(() => setHalfArt(false));
+  afterEach(() => atlas.setHalfArt(false));
 
   it('cuts every style out of a full page by default', () => {
     for (let s = 0; s < 5; s++) expect(PAGES.map((p) => p.url)).toContain(href(portrait(s)));
   });
 
   it('uses the half page with half-size art, at the full page size', () => {
-    setHalfArt(true);
+    atlas.setHalfArt(true);
     for (let s = 0; s < 5; s++) {
       const svg = portrait(s);
       const page = PAGES.find((p) => p.half === href(svg));

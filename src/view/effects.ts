@@ -12,7 +12,7 @@ import { Num, NUM_TEXT } from './digits';
 import { easeOutCubic, easeOutQuad, easeInQuad } from './ease';
 import { AGE_PRI, textW, type LiveBox } from './floatLayout';
 import { emitFx, fxMul, FxLayer } from './fx';
-import { reduceMotion } from './motion';
+import { motion } from './motion';
 import type { FxName } from './fxPresets';
 import { label, liveGraphics, setLabel } from './pen';
 import { COL } from './viewConst';
@@ -248,7 +248,7 @@ export class EffectLayer {
     }
     p.a = 1;
     // rising labels
-    const zoom = f.cam.scale, calm = reduceMotion();
+    const zoom = f.cam.scale, calm = motion.reduce();
     for (const fl of this.floaters) {
       fl.t += dt;
       // it rises fast and settles (still, with reduced motion: it only fades)

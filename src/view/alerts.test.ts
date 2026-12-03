@@ -16,16 +16,13 @@ import {
   slipLook,
 } from './alerts';
 import type { Camera } from './camera';
-import { setMotionPref } from './motion';
+import { motion } from './motion';
 
 // The two screen-space warnings (alerts.ts): the 金币不足 slip on the gold pill and the red edge
 // glow when the castle is hit off screen.
 
 installCanvas();
-// canvasFakes' document has no documentElement, which setMotionPref marks (motion.ts)
-const doc = document as unknown as { documentElement?: unknown };
-doc.documentElement ??= { classList: { toggle: () => true } };
-afterEach(() => setMotionPref(false));
+afterEach(() => motion.setPref(false));
 
 const cam = { W: 390, H: 844, hudTop: 60, hudBot: 120, scale: 50 };
 /** A camera whose view units are screen pixels. */
@@ -49,7 +46,7 @@ describe('gold slip', () => {
     let peak = 0;
     for (let s = 0.01; s < GOLD_SHAKE / 3; s += 0.001) peak = Math.max(peak, Math.abs(goldShakePx(s)));
     expect(peak).toBeLessThan(2); // the last third barely moves
-    setMotionPref(true);
+    motion.setPref(true);
     expect(goldShakePx(0.3)).toBe(0);
   });
 

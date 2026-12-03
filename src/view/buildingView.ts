@@ -15,7 +15,7 @@ import { CART, cartTip } from './bldCart';
 import { DOOR, doorHeld, doorOpen, partFrame } from './bldDoor';
 import { FlagPicture, flagsOf, heldCrouch, PAY_SPOT, payHop, PUSH_S, shotHop, trainHop } from './bldIdle';
 import { SMOKE, smokeGap, smokeLevel } from './bldSmoke';
-import { artH, artSprite, artW, buildingTex, castSprite, setCast, PPU, tex, TILE_FOOT, unitTex } from './art';
+import { artH, artSprite, artW, atlas, PPU, setCast, TILE_FOOT } from './art';
 import { Marks, shadowCtx } from './bodies';
 import type { Camera } from './camera';
 import type { Frame } from './frame';
@@ -132,7 +132,7 @@ function makeBadge(b: Building): Container {
   c.addChild(new Graphics(badgeCtx()));
   if (b.type === 'barracks' && b.unit) {
     // the troop's upper body, cut round
-    const t = unitTex(b.unit, b.team);
+    const t = atlas.unitTex(b.unit, b.team);
     const sp = new Sprite({ texture: t, anchor: { x: 0.5, y: 0.36 } });
     sp.scale.set((BADGE_R * 2.3) / Math.max(1, t.width, t.height * 0.75));
     const mask = new Graphics(portraitMaskCtx());
@@ -287,7 +287,7 @@ export class BuildingView {
   seen = 0;
 
   constructor(b: Building) {
-    const t = buildingTex(b.type, b.team, b.rarity || 0);
+    const t = atlas.buildingTex(b.type, b.team, b.rarity || 0);
     const k = bldScale(b.type, artW(t), artH(t));
     const fl = flagsOf(t.label);
     if (fl.length) {
@@ -317,7 +317,7 @@ export class BuildingView {
     const cyc = b.type === 'barracks' ? 'o' : b.type === 'mine' ? 'p' : '';
     if (cyc) {
       const n = cyc === 'o' ? DOOR.frames : CART.frames;
-      this.partTex = Array.from({ length: n }, (_, i) => tex(`${t.label}_${cyc}${i}`));
+      this.partTex = Array.from({ length: n }, (_, i) => atlas.tex(`${t.label}_${cyc}${i}`));
       if (this.partTex.every((d) => d !== Texture.EMPTY)) {
         // under the hit flash, which flashes the shut door: a ghost of it for a tenth of a second
         this.part = artSprite(this.partTex[0]!, TILE_FOOT);
@@ -329,7 +329,7 @@ export class BuildingView {
     this.bob.addChild(this.flash);
     this.pop.addChild(this.bob);
     if (LOOK_B) {
-      const c = castSprite(t, TILE_FOOT);
+      const c = atlas.castSprite(t, TILE_FOOT);
       setCast(c, k / PPU, k / PPU);
       this.bob.addChildAt(c, 0);
     }
