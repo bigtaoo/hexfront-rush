@@ -1,9 +1,9 @@
 // Test helpers shared by the sim and net suites: a seeded scripted player and a whole-match runner.
 import { Engine } from '../sim/engine';
-import { LocalInput, makeCmd, type Cmd, type PackedCmd } from '../sim/input';
+import { makeCmd, type Cmd, type PackedCmd } from '../sim/input';
+import { LocalInput } from '../sim/localInput';
 import { NTILES } from '../sim/hex';
 import { Prng } from '../sim/prng';
-import { recordChecks } from '../sim/replay';
 import { PHASE_END, TEAM_BLUE, TEAM_RED } from '../sim/rules';
 import { makeConfig, type EngineConfig } from '../sim/setup';
 
@@ -45,7 +45,7 @@ export function playMatch(seed: number, o: MatchOpts = {}): { engine: Engine; lo
   while (e.phase !== PHASE_END) {
     if (bot) input.push(bot(e));
     e.step(input.take(e.tick));
-    recordChecks(e);
+    e.recordChecks();
     if (o.hashEvery && e.tick % o.hashEvery === 0) hashes.push(e.hash());
     if (o.restoreEvery && e.tick % o.restoreEvery === 0) {
       const checks = e.checks;
@@ -66,7 +66,7 @@ export function playOnline(seed: number, ticks = Infinity, hashEvery = 30): { en
   while (e.phase !== PHASE_END && e.tick < ticks) {
     for (const b of bots) input.push(b(e));
     e.step(input.take(e.tick));
-    recordChecks(e);
+    e.recordChecks();
     if (e.tick % hashEvery === 0) checks.push([e.tick, e.hash()]);
   }
   return { engine: e, log: input.log, checks };

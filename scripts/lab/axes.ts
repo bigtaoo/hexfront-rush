@@ -17,7 +17,6 @@
 //   N=4 npm run axes         steadier, slower
 
 import { Engine } from '../../src/sim/engine';
-import { updateProjectiles, updateUnits } from '../../src/sim/troops';
 import { TICK_RATE } from '../../src/sim/fixed';
 import { hexX, hexY, idx, MID_ROW, TILE } from '../../src/sim/hex';
 import { TEAM_BLUE, TEAM_RED, UNIT_KEYS, UNITS, type UnitDef, type UnitKey } from '../../src/sim/rules';
@@ -53,8 +52,8 @@ function fight(aK: UnitKey, aN: number, bK: UnitKey, bN: number, seed: number, s
   place(e, t1, aK, aN, t1 === TEAM_BLUE ? MID_ROW + 2 : MID_ROW - 2);
   place(e, t2, bK, bN, t2 === TEAM_BLUE ? MID_ROW + 2 : MID_ROW - 2);
   for (let t = 0; t < MAX_SECS * TICK_RATE; t++) {
-    updateUnits(e);
-    updateProjectiles(e);
+    e.troops.update();
+    e.projectiles.update();
     e.tick++;
     let a = 0, b = 0;
     for (const u of e.units) if (u.alive) (u.team === t1 ? a++ : b++);

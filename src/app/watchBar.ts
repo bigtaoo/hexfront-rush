@@ -7,7 +7,6 @@
 import { TICK_RATE } from '../sim/fixed';
 import type { Replay } from '../sim/replay';
 import { UNITS } from '../sim/rules';
-import { unitPlan } from '../sim/unitDebug';
 import type { Game } from './game';
 import { BOX, BTN, clock, el } from './replayDom';
 import { downloadRecord, type ReplayRecord } from './replayStore';
@@ -167,7 +166,7 @@ export class WatchBar {
       this.info.textContent = `#${id}: ${u ? 'dead' : 'not on the field'} at t ${e.tick}`;
       return;
     }
-    const p = unitPlan(e, u), tile = e.tiles[u.tile];
+    const p = e.unitDebug.unitPlan(u), tile = e.tiles[u.tile];
     const at = (i: number): string => (i >= 0 && e.tiles[i] ? `${e.tiles[i]!.c},${e.tiles[i]!.r}` : '-');
     const pr = e.probe && e.probe.tick === e.tick - 1 ? e.probe.push.get(u.id) : undefined;
     const v = (a?: [number, number]): string => (a ? `${a[0]},${a[1]}` : '-');

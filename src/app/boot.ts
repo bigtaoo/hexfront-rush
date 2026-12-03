@@ -5,7 +5,8 @@
 import { Application } from 'pixi.js';
 import { relayUrl } from '../net/netClient';
 import type { Platform } from '../platform/types';
-import { checkReplay, runReplay, type Replay } from '../sim/replay';
+import type { Replay } from '../sim/replay';
+import { checkReplay, ReplayRun } from '../sim/replayRun';
 import { artReady, loadArt, setHalfArt, whenArt } from '../view/art';
 import { digitsReady, loadDigits } from '../view/digits';
 import { patchGraphicsDestroy } from '../view/graphicsDestroy';
@@ -144,7 +145,7 @@ export async function boot(platform: Platform, loading = new Loading(platform)):
     replay: () => game.lastReplay,
     watch: (x: unknown) => rec.watchJson(typeof x === 'string' ? (JSON.parse(x) as unknown) : x, 'Hexfront.watch'),
     check: (x: unknown) => checkReplay(parse(x)),
-    runReplay,
+    runReplay: (r: Replay, untilTick?: number) => new ReplayRun(r, untilTick),
     /** The recordings kept in this browser, newest first; record(id) one of them in full. */
     recent: () => rec.store?.list(),
     record: (id: string) => rec.store?.get(id),

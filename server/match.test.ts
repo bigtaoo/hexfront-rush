@@ -14,12 +14,12 @@ import { Engine } from '../src/sim/engine.ts';
 import { TICK_RATE } from '../src/sim/fixed.ts';
 import type { Cmd } from '../src/sim/input.ts';
 import { Prng } from '../src/sim/prng.ts';
-import { runReplay } from '../src/sim/replay.ts';
 import { ENGINE_VERSION } from '../src/sim/rules.ts';
 import { scriptedPlayer } from '../src/test/scriptedPlayer.ts';
 import { Rate } from './lobby.ts';
 import type { ShelfDoc } from './replayShelf.ts';
 import { Room, type Client, type Msg } from './room.ts';
+import { ReplayRun } from '../src/sim/replayRun.ts';
 
 /** game.ts: past this many ticks behind, a client plays up to the clock in one frame. */
 const JUMP_BACKLOG = 150;
@@ -210,7 +210,7 @@ describe('an online match through the relay, start to end', () => {
     expect(r.kept).toHaveLength(1);
     const doc = r.kept[0]!;
     expect(doc.end).toBe('over');
-    const run = runReplay(doc.replay);
+    const run = new ReplayRun(doc.replay);
     expect(run.ok).toBe(true);
     expect(run.engine.result).toEqual(a.eng.result);
   });
@@ -223,7 +223,7 @@ describe('an online match through the relay, start to end', () => {
     expect(b.eng.result).toEqual(a.eng.result);
     expect([a.agree, b.agree]).toEqual([true, true]);
     expect(r.kept).toHaveLength(1);
-    expect(runReplay(r.kept[0]!.replay).ok).toBe(true);
+    expect(new ReplayRun(r.kept[0]!.replay).ok).toBe(true);
     for (const s of r.sides) expect(s.refused).toBe(0);
   });
 });

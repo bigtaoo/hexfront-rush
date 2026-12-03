@@ -9,20 +9,25 @@
 // so the state serialises as plain data. The sim emits events (with fixed-point positions and
 // teams) and the view decides what to draw or play: no effects, strings or audio live here.
 //
-// The class holds the state and the step; the systems live beside it as functions of the engine:
-// economy.ts (gold, map events, quests, buying), combat.ts (buildings, damage, claiming tiles),
-// guard.ts (the castle guards), troops.ts (marching, separation, projectiles) and ai.ts.
+// The class holds the state and the step; each system is a class of its own file, built with the
+// engine and kept on it as a readonly field, and they reach each other through it
+// (e.combat.damage(...)): Economy (economy.ts: gold, map events, quests, buying), Claims
+// (claims.ts: tiles changing hands, the cards on offer), Combat (combat.ts: buildings, damage,
+// claiming tiles), CastleGuard (guard.ts), Troops (troops.ts: marching, separation),
+// Projectiles (projectiles.ts), AiPlayer (ai.ts), Paths (path.ts: the BFS) and UnitDebug
+// (unitDebug.ts, read-only). They hold only the engine and scratch buffers: every bit of state
+// that is hashed or snapshotted lives here, in the fields below.
 
-import { aiUpdate } from './ai';
-import { claimAround, recomputeOffers } from './claims';
-import { cardLayout, type CardLayout } from './cardLayout';
-import { spawnUnit, updateBuildings } from './combat';
-import { tryBuy, updateEconomy, updateQuests } from './economy';
+import { AiPlayer } from './ai';
+import { Claims } from './claims';
+import { CardLayout } from './cardLayout';
+import { Combat } from './combat';
+import { Economy } from './economy';
 import { ticks, TICK_RATE } from './fixed';
 import { hashState } from './hash';
 import { NTILES, worldToTile } from './hex';
-import { distanceField } from './path';
-import type { Cmd } from './input';
+import { distanceField, Paths } from './path';
+import type { Cmd, PackedCmd } from './input';
 import { baseTile, generateMap, type ThemeKey, type Tile } from './map';
 import { Prng, streamSeed } from './prng';
 import { makeConfig, type ConfigInput, type SideSetup } from './setup';
@@ -31,9 +36,11 @@ import {
   PHASE_END, PHASE_INTRO, PHASE_PLAY, TEAM_BLUE, TEAM_NONE, TEAM_RED, TEAMS, UNITS, UNITS_BY_RARITY,
   type BuildingType, type UnitKey,
 } from './rules';
-import { updateProjectiles, updateUnits } from './troops';
-import type { CrowdProbe } from './unitDebug';
-import { guardSpots, updateGuard, type GuardSpots } from './guard';
+import { Projectiles } from './projectiles';
+import { REPLAY_CHECK_EVERY, type Replay } from './replay';
+import { Troops } from './troops';
+import { UnitDebug, type CrowdProbe } from './unitDebug';
+import { CastleGuard, guardSpots, type GuardSpots } from './guard';
 import {
   isDown, type AiState, type Building, type EndReason, type EngineConfig, type Entity, type Guard, type MatchResult,
   type Projectile, type SimEvent, type SimEventType, type TeamState, type Unit,
@@ -74,6 +81,8 @@ export class Engine {
   readonly spots: (GuardSpots | null)[];
   /** The cards each team finds on each tile (static, from the seed: cardLayout.ts). */
   readonly layout: CardLayout;
+  /** Shortest walks between tiles, on the static map (path.ts). */
+  readonly paths: Paths;
   rng: Record<RngKey, Prng>;
   tick = 0;
   phase = PHASE_INTRO;
@@ -93,7 +102,7 @@ export class Engine {
   guards: Guard[] = [];
   questList: number[];
   ai: AiState[];
-  /** Checkpoint hashes a replay stores (replay.ts recordChecks); not part of the state. */
+  /** Checkpoint hashes a replay stores (recordChecks); not part of the state. */
   checks: [number, number][] = [];
   /** What the crowd did to each troop this tick, written only while someone looks (the replay's
    *  debug overlay, `npm run replay`: unitDebug.ts). Never read by the sim and not part of the
@@ -105,6 +114,17 @@ export class Engine {
   /** Ticks of play the match may last (config.limit): then the tiles decide. */
   readonly limitAt: number;
 
+  // The systems: no state of their own (see the header). Field initialisers, so they exist before
+  // the constructor body, which already claims tiles and deals cards.
+  readonly claims = new Claims(this);
+  readonly economy = new Economy(this);
+  readonly combat = new Combat(this);
+  readonly castleGuard = new CastleGuard(this);
+  readonly troops = new Troops(this);
+  readonly projectiles = new Projectiles(this);
+  readonly aiPlayer = new AiPlayer(this);
+  readonly unitDebug = new UnitDebug(this);
+
   /** config: the seed, which teams the built-in AI drives, and each side's setup (setup.ts). */
   constructor(config: ConfigInput) {
     this.config = makeConfig(config);
@@ -113,10 +133,11 @@ export class Engine {
     const seed = this.config.seed;
     const m = generateMap(seed);
     this.tiles = m.tiles;
+    this.paths = new Paths(this.tiles);
     this.themeKey = m.themeKey;
     this.flow = [null, distanceField(this.tiles, baseTile(TEAM_BLUE)), distanceField(this.tiles, baseTile(TEAM_RED))];
     this.spots = [null, guardSpots(this.tiles, TEAM_BLUE), guardSpots(this.tiles, TEAM_RED)];
-    this.layout = cardLayout(this.tiles, seed);
+    this.layout = new CardLayout(this.tiles, seed);
     for (const t of this.tiles) t.event = this.layout.event[t.i];
     this.rng = {
       offer: new Prng(streamSeed(seed, 2)), loot: new Prng(streamSeed(seed, 3)),
@@ -138,7 +159,7 @@ export class Engine {
     }
     this.guards = [null as unknown as Guard, this.makeGuard(TEAM_BLUE), this.makeGuard(TEAM_RED)];
     for (const t of TEAMS) this.startBuildings(t);
-    for (const t of TEAMS) recomputeOffers(this, t);
+    for (const t of TEAMS) this.claims.recomputeOffers(t);
 
     // quests: one shuffled list for both teams, so neither side gets an easier run
     const qs = [0, 1, 2, 3];
@@ -283,7 +304,7 @@ export class Engine {
     this.team[team].open[ti] = 1;
     t.rubble = 0;
     t.owner = team;
-    claimAround(this, team, ti);
+    this.claims.claimAround(team, ti);
     this.blds.push(b);
     this.ents.set(b.id, b);
     return b;
@@ -319,7 +340,7 @@ export class Engine {
     return list[this.rng.loot.int(list.length)];
   }
   spawnUnit(team: number, type: UnitKey, x: number, y: number, barId: number): Unit {
-    return spawnUnit(this, team, type, x, y, barId);
+    return this.combat.spawnUnit(team, type, x, y, barId);
   }
 
   // ---------- commands ----------
@@ -334,7 +355,7 @@ export class Engine {
       return;
     }
     const f = c.flip | 0;
-    if (this.phase === PHASE_PLAY && f >= 0 && f < NTILES && this.team[team].offers[f] >= 0) tryBuy(this, team, f);
+    if (this.phase === PHASE_PLAY && f >= 0 && f < NTILES && this.team[team].offers[f] >= 0) this.economy.tryBuy(team, f);
   }
 
   // ---------- main step ----------
@@ -366,15 +387,15 @@ export class Engine {
     } else if (this.phase === PHASE_PLAY) {
       this.playT++;
       if (this.playT >= this.siegeAt && (this.playT - this.siegeAt) % SIEGE.every === 0) this.emit('siege', { n: this.siegeLevel() });
-      updateEconomy(this);
-      if (this.config.aiRed) aiUpdate(this, TEAM_RED);
-      if (this.config.aiBlue) aiUpdate(this, TEAM_BLUE);
-      for (const t of TEAMS) updateGuard(this, this.guards[t]);
-      updateBuildings(this);
-      updateUnits(this);
-      updateProjectiles(this);
+      this.economy.update();
+      if (this.config.aiRed) this.aiPlayer.update(TEAM_RED);
+      if (this.config.aiBlue) this.aiPlayer.update(TEAM_BLUE);
+      this.castleGuard.update();
+      this.combat.updateBuildings();
+      this.troops.update();
+      this.projectiles.update();
       this.countTiles();
-      updateQuests(this);
+      this.economy.updateQuests();
       // time is up: the side holding more tiles wins, an even split is a draw
       if (this.phase === PHASE_PLAY && this.playT >= this.limitAt) {
         const a = this.team[TEAM_BLUE].tiles, b = this.team[TEAM_RED].tiles;
@@ -398,11 +419,25 @@ export class Engine {
       // and the cards follow the ground, as they do all match (offerable): the loser's board is
       // the winner's colour now, and the victory screen is the last thing a player looks at --
       // a card left standing on it there is the one place the rule would be seen to break.
-      for (const t of TEAMS) recomputeOffers(this, t);
+      for (const t of TEAMS) this.claims.recomputeOffers(t);
     }
     this.countTiles();
     this.result = { winner, reason, blue: this.team[TEAM_BLUE].tiles, red: this.team[TEAM_RED].tiles, tick: this.tick };
     this.emit('end', { winner, reason, blue: this.result.blue, red: this.result.red });
+  }
+
+  // ---------- replays (replay.ts) ----------
+  /** Call after each step to record the checkpoint hashes a replay stores. */
+  recordChecks(): void {
+    if (this.tick > 0 && this.tick % REPLAY_CHECK_EVERY === 0) this.checks.push([this.tick, this.hash()]);
+  }
+
+  /** The match so far as a replay, given the command log that drove it. */
+  makeReplay(log: readonly PackedCmd[]): Replay {
+    return {
+      v: ENGINE_VERSION, config: makeConfig(this.config),
+      log: log.slice(), endTick: this.tick, hash: this.hash(), checks: this.checks.slice(), result: this.result,
+    };
   }
 
   countTiles(): void {

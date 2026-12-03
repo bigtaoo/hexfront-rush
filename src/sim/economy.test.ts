@@ -3,7 +3,7 @@
 // and what flipping a card does — paying, refusing, and claiming the map event under it.
 
 import { describe, expect, it } from 'vitest';
-import { behindBy, cardCost, standingOf, surgePct, tryBuy, updateEconomy } from './economy';
+import { cardCost } from './economy';
 import { Engine } from './engine';
 import { baseTile } from './map';
 import {
@@ -52,7 +52,7 @@ describe('what a card costs', () => {
   it('leaves the castle out: standing is what the team bought', () => {
     // every team starts with a base, and a base must not make the first mine dearer
     const e = fresh();
-    expect(standingOf(e, TEAM_BLUE)).toEqual({ mine: 0, tower: 0, barracks: 0, mystery: 0 });
+    expect(e.economy.standingOf(TEAM_BLUE)).toEqual({ mine: 0, tower: 0, barracks: 0, mystery: 0 });
   });
 });
 
@@ -61,7 +61,7 @@ describe('the income handicap', () => {
   function earn(e: Engine, team: number, n: number): number {
     const every = BUILD.base.incomeEvery!;
     const start = e.team[team]!.gold;
-    for (let k = 0; k < n * every; k++) updateEconomy(e);
+    for (let k = 0; k < n * every; k++) e.economy.update();
     return e.team[team]!.gold - start;
   }
 
@@ -92,7 +92,7 @@ describe('flipping a card', () => {
     const e = fresh();
     const ti = freeTile(e);
     offer(e, TEAM_BLUE, ti, OF_MINE, 100);
-    expect(tryBuy(e, TEAM_BLUE, ti)).toBe(true);
+    expect(e.economy.tryBuy(TEAM_BLUE, ti)).toBe(true);
     expect(e.team[TEAM_BLUE]!.gold).toBe(100 - OFFER_LIST[OF_MINE]!.cost);
     expect(e.ents.get(e.tiles[ti]!.bld)?.team).toBe(TEAM_BLUE);
     expect(e.team[TEAM_BLUE]!.built.mine).toBe(1);
@@ -103,7 +103,7 @@ describe('flipping a card', () => {
     const ti = freeTile(e);
     offer(e, TEAM_BLUE, ti, OF_MINE, OFFER_LIST[OF_MINE]!.cost - 1);
     e.events = [];
-    expect(tryBuy(e, TEAM_BLUE, ti)).toBe(false);
+    expect(e.economy.tryBuy(TEAM_BLUE, ti)).toBe(false);
     expect(e.team[TEAM_BLUE]!.gold).toBe(OFFER_LIST[OF_MINE]!.cost - 1);
     expect(e.tiles[ti]!.bld).toBeFalsy();
     expect(e.events.map((ev) => ev.type)).toContain('needGold');
@@ -114,11 +114,11 @@ describe('flipping a card', () => {
     const ti = freeTile(e);
     e.team[TEAM_BLUE]!.gold = 5000;
     e.team[TEAM_BLUE]!.offers[ti] = -1;
-    expect(tryBuy(e, TEAM_BLUE, ti)).toBe(false);
+    expect(e.economy.tryBuy(TEAM_BLUE, ti)).toBe(false);
     offer(e, TEAM_BLUE, ti, OF_MINE);
-    expect(tryBuy(e, TEAM_BLUE, ti)).toBe(true);
+    expect(e.economy.tryBuy(TEAM_BLUE, ti)).toBe(true);
     offer(e, TEAM_BLUE, ti, OF_MINE);
-    expect(tryBuy(e, TEAM_BLUE, ti)).toBe(false);
+    expect(e.economy.tryBuy(TEAM_BLUE, ti)).toBe(false);
   });
 
   it('hands the map event under the card to whoever flips it, once', () => {
@@ -128,7 +128,7 @@ describe('flipping a card', () => {
     e.tiles[ti]!.event = ev;
     offer(e, TEAM_BLUE, ti, OF_MYST, 1000);
     const before = e.team[TEAM_BLUE]!.gold;
-    expect(tryBuy(e, TEAM_BLUE, ti)).toBe(true);
+    expect(e.economy.tryBuy(TEAM_BLUE, ti)).toBe(true);
     // the card was paid for and the chest paid back (a mystery roll itself never gives gold)
     expect(e.team[TEAM_BLUE]!.gold).toBe(before - OFFER_LIST[OF_MYST]!.cost + EVENT_LIST[ev]!.gold);
     expect(e.tiles[ti]!.event).toBe(0);
@@ -142,11 +142,11 @@ describe('flipping a card', () => {
     for (let k = 0; k < 60 && e.team[TEAM_BLUE]!.built.barracks === 0; k++) {
       ti = freeTile(e, ti + 1);
       offer(e, TEAM_BLUE, ti, OF_MYST);
-      tryBuy(e, TEAM_BLUE, ti);
+      e.economy.tryBuy(TEAM_BLUE, ti);
     }
     expect(e.team[TEAM_BLUE]!.built.barracks).toBeGreaterThan(0);
     expect(e.blds.find((b) => b.tile === ti)?.type).toBe('barracks');
-    expect(standingOf(e, TEAM_BLUE).barracks).toBeGreaterThan(0);
+    expect(e.economy.standingOf(TEAM_BLUE).barracks).toBeGreaterThan(0);
   });
 
   it('the castle tile is never on offer', () => {
@@ -167,49 +167,49 @@ describe('being behind on ground', () => {
     const e = fresh();
     for (const d of [-5, 0, BEHIND_SLACK]) {
       behind(e, d);
-      expect(behindBy(e, TEAM_BLUE)).toBe(0);
-      expect(surgePct(e, TEAM_BLUE)).toBe(0);
+      expect(e.economy.behindBy(TEAM_BLUE)).toBe(0);
+      expect(e.economy.surgePct(TEAM_BLUE)).toBe(0);
     }
     behind(e, BEHIND_SLACK + 4);
-    expect(behindBy(e, TEAM_BLUE)).toBe(4);
+    expect(e.economy.behindBy(TEAM_BLUE)).toBe(4);
   });
 
   it('never pays the side that is ahead', () => {
     const e = fresh();
     behind(e, 12);
-    expect(behindBy(e, TEAM_RED)).toBe(0);
-    expect(surgePct(e, TEAM_RED)).toBe(0);
+    expect(e.economy.behindBy(TEAM_RED)).toBe(0);
+    expect(e.economy.surgePct(TEAM_RED)).toBe(0);
   });
 
   it('opens the outlet by the tile, up to its ceiling', () => {
     const e = fresh();
     behind(e, BEHIND_SLACK + 2);
-    expect(surgePct(e, TEAM_BLUE)).toBe(2 * SURGE_PER_TILE);
+    expect(e.economy.surgePct(TEAM_BLUE)).toBe(2 * SURGE_PER_TILE);
     behind(e, BEHIND_SLACK + 500);
-    expect(surgePct(e, TEAM_BLUE)).toBe(SURGE_MAX);
+    expect(e.economy.surgePct(TEAM_BLUE)).toBe(SURGE_MAX);
   });
 
   it('closes the window as the match runs on, and shuts it for good at the end of it', () => {
     const e = fresh();
     behind(e, BEHIND_SLACK + 500);
     expect(comebackPct(0)).toBe(100);
-    const full = surgePct(e, TEAM_BLUE);
+    const full = e.economy.surgePct(TEAM_BLUE);
     e.playT = Math.trunc(COMEBACK_END / 2);
-    expect(surgePct(e, TEAM_BLUE)).toBeLessThan(full);
-    expect(surgePct(e, TEAM_BLUE)).toBeGreaterThan(0);
+    expect(e.economy.surgePct(TEAM_BLUE)).toBeLessThan(full);
+    expect(e.economy.surgePct(TEAM_BLUE)).toBeGreaterThan(0);
     e.playT = COMEBACK_END;
     expect(comebackPct(e.playT)).toBe(0);
-    expect(surgePct(e, TEAM_BLUE)).toBe(0);
+    expect(e.economy.surgePct(TEAM_BLUE)).toBe(0);
   });
 
   it('pays a mine over the odds but leaves the castle alone', () => {
     const e = fresh();
     const mine = e.addBuilding(TEAM_BLUE, 'mine', freeTile(e), null);
     behind(e, BEHIND_SLACK + 20);
-    const surge = surgePct(e, TEAM_BLUE);
+    const surge = e.economy.surgePct(TEAM_BLUE);
     expect(surge).toBe(SURGE_MAX);
     const n = 20;
-    for (let k = 0; k < n * BUILD.mine.incomeEvery!; k++) updateEconomy(e);
+    for (let k = 0; k < n * BUILD.mine.incomeEvery!; k++) e.economy.update();
     let paid = 0, base = 0;
     for (const ev of e.events) {
       if (ev.type !== 'income' || ev.team !== TEAM_BLUE) continue;

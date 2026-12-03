@@ -3,7 +3,8 @@
 // did not (server/collector.ts onlineDoc); played on to that tick, this engine's hash matches the
 // seat that played it right, and the other seat's client is the one to look at.
 
-import { runReplay, type Replay } from './replay';
+import type { Replay } from './replay';
+import { ReplayRun } from './replayRun';
 import { parseReplay } from './replayShape';
 import { ENGINE_VERSION } from './rules';
 
@@ -31,7 +32,7 @@ export function desyncVerdict(rep: Replay, d: Desync): DesyncVerdict {
   const on = parseReplay({ ...rep, log: [...rep.log, ...(d.log ?? [])], endTick: d.tick, hash: 0, result: null });
   if (!on) return { ...out, note: 'the commands up to it do not read' };
   try {
-    const run = runReplay(on);
+    const run = new ReplayRun(on);
     if (run.firstBad >= 0) return { ...out, note: `already off at the agreed checkpoint ${run.firstBad}` };
     const h = run.engine.hash();
     return { ...out, hash: h, agree: [1, 2].filter((s) => d.h[s - 1] === h) };
