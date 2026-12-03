@@ -5,10 +5,10 @@
 import { TICK_RATE } from '../sim/fixed';
 import { LUNGE_TICKS } from '../sim/rules';
 import { TILE } from '../sim/hex';
-import { sharedCtx, type Pen } from './pen';
+import { Pen } from './pen';
 
 /** A filled circle of radius 1, scaled to size. */
-export const dotCtx = (color: string) => sharedCtx(`dot|${color}`, (p: Pen) => p.circle(0, 0, 1, color));
+export const dotCtx = (color: string) => Pen.shared(`dot|${color}`, (p: Pen) => p.circle(0, 0, 1, color));
 
 /** Frames in the rendered walk cycle (tools/art3d/pose.py WALK) and in the strike (STRIKE). */
 export const WALK_FRAMES = 6;

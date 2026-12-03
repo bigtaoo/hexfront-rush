@@ -1,9 +1,9 @@
 // The small marks drawn in code around the pictures (art.ts): ground shadows, coins, coin timers
 // and hp bars, drawn through a Pen (Marks wraps the one they go through). Still ones go into shared
-// contexts (sharedCtx); timers and bars are drawn into per-view Graphics when they change.
+// contexts (Pen.shared); timers and bars are drawn into per-view Graphics when they change.
 
 import type { GraphicsContext } from 'pixi.js';
-import { Pen, sharedCtx } from './pen';
+import { Pen } from './pen';
 
 export class Marks {
   constructor(private readonly p: Pen) {}
@@ -68,5 +68,5 @@ export class Marks {
 
 /** The ground shadow of half-width `rx` at the origin, shared. */
 export function shadowCtx(rx: number): GraphicsContext {
-  return sharedCtx(`shadow|${rx.toFixed(3)}`, (p) => new Marks(p).shadow(0, 0, rx));
+  return Pen.shared(`shadow|${rx.toFixed(3)}`, (p) => new Marks(p).shadow(0, 0, rx));
 }

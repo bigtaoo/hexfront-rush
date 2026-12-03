@@ -17,6 +17,7 @@ import { TICK_RATE } from '../sim/fixed';
 import type { Engine } from '../sim/engine';
 import type { QuestKind } from '../sim/rules';
 import { Marks } from './bodies';
+import { goldShakePx } from './alerts';
 import { BOTTOM_BTNS_W, BtnRow } from './btnRow';
 import type { Camera } from './camera';
 import { Num, snapPx } from './digits';
@@ -230,7 +231,7 @@ export class Hud {
     // the quest first: the shake below keeps clear of where it ends
     const qRight = this.quest(f, p, gy, gx0);
     const room = shakeRoom(W, gx0, gw, qRight, btns);
-    const shake = !calm && J.goldShake > 0 ? Math.sin(J.goldShake * 60) * Math.min(J.goldShake * 22, room) : 0;
+    const shake = Math.max(-room, Math.min(room, goldShakePx(J.goldShake)));
     const gx = gx0 + shake;
     J.goldAt = { x: gx0 + gfs * 0.8, y: gy };
     const gh = gfs * 1.5;

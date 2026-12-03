@@ -166,10 +166,6 @@ export function liveGraphics(): Live {
   return { g, p: new Pen(g.context) };
 }
 
-// ---------- shared static contexts ----------
-/** Pen.shared under its old name, for the callers outside the HUD (bodies, buildings, ground, units). */
-export const sharedCtx: typeof Pen.shared = (key, draw) => Pen.shared(key, draw);
-
 // ---------- text ----------
 export interface LabelOpts {
   size: number;

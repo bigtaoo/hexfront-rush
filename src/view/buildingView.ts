@@ -20,7 +20,7 @@ import { Marks, shadowCtx } from './bodies';
 import type { Frame } from './frame';
 import { emitFx, fxAmbient, FX_DT_MAX } from './fx';
 import { hitFlash, showFlash } from './hitFlash';
-import { type Live, liveGraphics, sharedCtx } from './pen';
+import { type Live, liveGraphics, Pen } from './pen';
 import { LOOK_B } from './lookB';
 import { COL, RARITY_COLOR, SQUASH } from './viewConst';
 
@@ -117,12 +117,12 @@ export function bldScale(type: string, w: number, h: number): number {
   const base = type === 'base';
   return Math.min(BLD_K, (base ? BASE_W : BLD_W) / w, (base ? BASE_H : BLD_H) / h);
 }
-const badgeCtx = () => sharedCtx('badge', (p) => {
+const badgeCtx = () => Pen.shared('badge', (p) => {
   p.circle(0, 0, BADGE_R + 0.06, 'rgba(24,18,12,0.88)');
   p.circle(0, 0, BADGE_R - 0.005, '#3a3f46');
 });
-const badgeCoinCtx = () => sharedCtx('badge|coin', (p) => new Marks(p).coin(0, 0, 0.17));
-const portraitMaskCtx = () => sharedCtx('badge|mask', (p) => p.circle(0, 0, BADGE_R - 0.01, '#ffffff'));
+const badgeCoinCtx = () => Pen.shared('badge|coin', (p) => new Marks(p).coin(0, 0, 0.17));
+const portraitMaskCtx = () => Pen.shared('badge|mask', (p) => p.circle(0, 0, BADGE_R - 0.01, '#ffffff'));
 
 function makeBadge(b: Building): Container {
   const c = new Container();

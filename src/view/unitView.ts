@@ -15,7 +15,7 @@ import { easeOutQuad } from './ease';
 import { showFlash } from './hitFlash';
 import { motion } from './motion';
 import { CAST, LOOK_B, LOOKB_UNIT_K } from './lookB';
-import { liveGraphics, sharedCtx, type Pen } from './pen';
+import { liveGraphics, Pen } from './pen';
 import {
   awayNext, BACK_FRAMES, fallTag, idleTag, lungeK, LUNGE_S, STRIKE_S, STRIKE_T, TURN_MIN,
   TURN_RATE, turnTag, WALK_FRAMES,
@@ -27,7 +27,7 @@ import {
  *  fat purple or gold crescent (D142). */
 export const RING_RX = 1.05, RING_RY = 0.4, RING_W = 0.05;
 const ringCtx = (color: string, s: number) =>
-  sharedCtx(`rring|${color}|${s.toFixed(3)}`, (p: Pen) => p.ellipse(0, 0, s * RING_RX, s * RING_RY, null, color, RING_W));
+  Pen.shared(`rring|${color}|${s.toFixed(3)}`, (p: Pen) => p.ellipse(0, 0, s * RING_RX, s * RING_RY, null, color, RING_W));
 
 /** The ground point under a troop of size s, below its centre. */
 export const unitFoot = (s: number): number => s * 0.85;
@@ -38,7 +38,7 @@ import { RARITY_COLOR, teamCol, teamDark } from './viewConst';
 /** lookB: the troop stands on a team-coloured base, a flat disc with a darker rim and a thin top
  *  highlight, so its side reads on any ground (also on its own team's land). */
 const baseCtx = (team: number, rx: number) =>
-  sharedCtx(`ubase|${team}|${rx.toFixed(3)}`, (p) => {
+  Pen.shared(`ubase|${team}|${rx.toFixed(3)}`, (p) => {
     p.ellipse(0, 0.105, rx * 1.12, rx * 0.48, 'rgba(30,22,14,0.22)');
     p.ellipse(0, 0.055, rx * 1.02, rx * 0.44, 'rgba(26,18,10,0.4)');
     // the puck's side, then its top: a turned disc of painted wood, not a decal
