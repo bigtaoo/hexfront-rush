@@ -123,6 +123,8 @@ export async function boot(platform: Platform, loading = new Loading(platform)):
   wire(game, platform, (tap) => wireSettings(game, quality, devInfo, tap));
   const untilArt = artGate(game, loading);
   game.toMenu();
+  // a save the host answered with too late for the boot replaces the empty one this session began on
+  platform.onLateSave?.(() => game.onLateSave());
   loading.done();
   // a saved online match rejoins at once (the server forfeits a seat left empty for long), under
   // the loading screen while its art is still on the way
@@ -182,11 +184,15 @@ function artGate(g: Game, loading: Loading): () => Promise<void> {
   let cover: Promise<void> | null = null;
   const untilArt = (): Promise<void> =>
     (cover ??= (loading.cover(),
-    lateArt((f) => loading.set(f)).then(() => {
-      loading.uncover();
-      // a page or the glyphs given up are tried again on the next ask, under a cover of its own
-      cover = null;
-    })));
+    lateArt((f) => loading.set(f))
+      // a throw on the way (none is expected: a page or the glyphs that fail are given up, not
+      // thrown) must not leave the cover up and every match waiting on it for good
+      .catch((err: unknown) => console.warn('[hexfront] late art failed', err))
+      .then(() => {
+        loading.uncover();
+        // a page or the glyphs given up are tried again on the next ask, under a cover of its own
+        cover = null;
+      })));
   let waiting: (() => void) | null = null;
   const gate =
     <A extends unknown[]>(fn: (...a: A) => unknown) =>

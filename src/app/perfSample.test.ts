@@ -48,6 +48,15 @@ describe('PerfSampler', () => {
     expect(out[0]).toMatchObject({ active_ms: WINDOW_MS, frame_count: 1500, frame_time_max_ms: 20 });
   });
 
+  it('keeps a window too short to send for the next one, without the time the page spent away', () => {
+    const { p, out } = sampler();
+    const t = run(p, 0, 20, 251); // 5 s
+    p.flush(t);
+    run(p, t + 60_000, 20, 1251); // back a minute later: 25 s more
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ active_ms: WINDOW_MS, window_ms: WINDOW_MS }); // not 90 s
+  });
+
   it('sends a window cut short only when it holds enough, and counts the faults per window', () => {
     const { p, out } = sampler();
     let t = run(p, 0, 20, 250); // 5 s

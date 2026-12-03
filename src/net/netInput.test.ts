@@ -72,6 +72,21 @@ describe('net input', () => {
     expect(net.delayMs).toBeCloseTo(140, 6);
   });
 
+  it('forgets the send of a command the relay said it dropped, so the next one is timed on its own', () => {
+    const { net, at } = fresh();
+    at(0);
+    net.noteSent();
+    net.dropSent(); // cmd_drop: past CMD_AHEAD
+    at(1000);
+    net.noteSent();
+    at(1050);
+    net.onBatch(batch(9, [[9, [cmd(SEAT)]]]));
+    at(1100);
+    net.take(9);
+    // 100 ms, not the 1100 the dropped one would have claimed
+    expect(net.delayMs).toBeCloseTo(140, 6);
+  });
+
   it('pairs two own commands in one frame with the older send, and spends both', () => {
     const { net, at } = fresh();
     at(0);

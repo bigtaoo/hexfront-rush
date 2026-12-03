@@ -408,6 +408,38 @@ describe('BridgeStore', () => {
     expect(u.f.saved).toEqual([]);
   });
 
+  it('tells the game of a save that answers after it has read, and hands it over in place of the session', async () => {
+    const t = await slowStore({ s: 'cloud', o: 'opt' });
+    const s0 = BridgeStore.create(t.b, ['s', 'o'], (fn) => fn(), () => false, () => {});
+    await ticks();
+    t.timeout();
+    const s = await s0;
+    let told = 0;
+    s.onLate(() => told++);
+    expect(s.adoptLate()).toBe(false); // nothing has come yet
+    expect(s.getItem('s')).toBeNull();
+    s.setItem('s', 'fresh');
+    t.answer(['s', 'o']);
+    await ticks();
+    expect(told).toBe(1);
+    // it waits: nothing of the session goes over it, and the session still reads its own
+    expect(s.held).toBe(true);
+    expect(s.getItem('s')).toBe('fresh');
+    expect(t.f.saved).toEqual([]);
+    // a listener that comes after the answer is told at once
+    let toldLate = 0;
+    s.onLate(() => toldLate++);
+    expect(toldLate).toBe(1);
+    // taken: the cache is the stored save, and the writes go again
+    expect(s.adoptLate()).toBe(true);
+    expect(s.held).toBe(false);
+    expect(s.getItem('s')).toBe('cloud');
+    expect(s.getItem('o')).toBe('opt');
+    s.setItem('s', 'cloud+1');
+    expect(t.f.saved).toEqual([[['s'], ['cloud+1']]]);
+    expect(s.adoptLate()).toBe(false); // once
+  });
+
   it('takes a save that answers past the wait but before the game has read it, as if it came in time', async () => {
     const t = await slowStore({ s: 'cloud' });
     const s0 = BridgeStore.create(t.b, ['s'], (fn) => fn(), () => false, () => {});

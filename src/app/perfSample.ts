@@ -25,6 +25,9 @@ export class PerfSampler {
   private times: number[] = [];
   private last: number | null = null;
   private start: number | null = null;
+  /** When a window too short to send went to the background (flush): the page's time away is
+   *  taken out of its window_ms on the first frame back, as it is out of active_ms. */
+  private hiddenAt: number | null = null;
   private active = 0;
   private faults: Record<PerfFault, number> = { js_error: 0, unhandled_rejection: 0, webgl_context_loss: 0 };
 
@@ -37,6 +40,10 @@ export class PerfSampler {
 
   /** A frame drawn at `now` (ms); `active` while a match is being played on a visible page. */
   frame(now: number, active: boolean): void {
+    if (this.hiddenAt !== null) {
+      if (this.start !== null) this.start += Math.max(0, now - this.hiddenAt);
+      this.hiddenAt = null;
+    }
     if (!active) return void (this.last = null);
     this.start ??= now;
     if (this.last !== null) {
@@ -60,7 +67,8 @@ export class PerfSampler {
   /** The page is going away: what the window holds goes out if it is long enough to mean anything. */
   flush(now: number): void {
     this.gap();
-    if (this.active < MIN_PARTIAL_MS) return;
+    // kept for the next window (the page may come back), less the time it spends away
+    if (this.active < MIN_PARTIAL_MS) return void (this.hiddenAt = now);
     this.send(now);
     this.start = null;
   }

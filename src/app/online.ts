@@ -20,7 +20,7 @@ import type { Status } from '../view/hud';
 import { COL } from '../view/viewConst';
 import { $ } from './dom';
 import { playgamaBuild } from './host';
-import type { Game } from './game';
+import type { AppState, Game } from './game';
 import { T } from './i18n';
 import { matchSecs, ONLINE_TAG } from './telemetry';
 
@@ -45,6 +45,12 @@ interface SavedRoom {
 
 const num = (v: unknown, d = 0): number => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+
+/** Where a player may be when the boot's resume answers and still be taken back into the match:
+ *  the boot itself, the menu, or its how-to; anywhere else they have started something of their own. */
+export function resumeHere(state: AppState): boolean {
+  return state === 'boot' || state === 'menu' || state === 'howto';
+}
 
 export function loadRoom(raw: string | null): SavedRoom | null {
   try {
@@ -250,9 +256,11 @@ export class Online {
         this.net?.onBatch(m as unknown as FrameBatch);
         break;
       case 'conn_resync': {
-        // the boot's resume answered after the player started something else: that is theirs
-        // now, so the seat is given up (the rival wins at once) rather than taken back
-        if (this.resuming && g.mode !== 'demo') {
+        // the boot's resume answered after the player started something else (a match, a
+        // replay, the campaign map, a brief, the board: all of them but the menu itself and its
+        // how-to): that is theirs now, so the seat is given up (the rival wins at once) rather
+        // than taken back. Not g.mode: everything off a match - the map, a brief - is still 'demo'.
+        if (this.resuming && !resumeHere(g.state)) {
           this.client?.send({ t: 'leave' });
           this.drop();
           this.phase = 'off';
@@ -270,6 +278,13 @@ export class Online {
         this.net?.onResync({ ...m, log, curFrame: num(m.curFrame) } as Parameters<NetInput['onResync']>[0]);
         break;
       }
+      case 'cmd_drop':
+        // the relay threw away a command of ours (too many queued ahead, or the seat's share of
+        // the replay used up): the tap does nothing, so it sounds as refused, and its send time
+        // is let go before it can be paired with a later command
+        this.net?.dropSent();
+        g.sound.play('error');
+        break;
       case 'peer_status':
         if (m.seat !== this.seat) this.peerOnline = !!m.online;
         break;

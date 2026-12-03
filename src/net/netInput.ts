@@ -57,6 +57,12 @@ export class NetInput implements InputSource {
     this.sent.push(this.now());
   }
 
+  /** The relay threw away the newest command sent (room.ts `cmd_drop`): it will never land, so
+   *  its send time goes now rather than being paired with the next command that does. */
+  dropSent(): void {
+    this.sent.pop();
+  }
+
   /** The send time to pair with an own command that has just landed: the oldest one still
    *  plausible. Anything older than that never came back and is dropped, not paired. */
   private takeSent(): number | undefined {

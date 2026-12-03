@@ -74,6 +74,12 @@ export interface Platform {
   onHostPause(listener: (paused: boolean) => void): void;
   /** Sends any batched save at once (the page may be on its way out). */
   flush(): void;
+  /** Called once the host's save answered after the game had already started on an empty one
+   *  (playgama/bridgeStore.ts); hosts whose storage answers at once leave it out. */
+  onLateSave?(listener: () => void): void;
+  /** That save takes the place of the session's in `storage` (read the save again after); false
+   *  when there is none. */
+  adoptLateSave?(): boolean;
 }
 
 /** Storage that never throws: falls back to memory when the real one does. */

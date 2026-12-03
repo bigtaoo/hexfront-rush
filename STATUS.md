@@ -8,7 +8,7 @@ The page to read first: what is current, the rules every change keeps, how a ver
 |---|---|
 | Version | **0.5.3** (`package.json`); a build names itself `0.5.3+<commit>` (`scripts/buildId.mjs`). |
 | Engine | **`ENGINE_VERSION` 24** (`src/sim/rules.ts`), since D148: a time limit per map, no rally. |
-| Latest decision | **D161** (a review of 0.5.3: small fixes and 16 more tests; 0.5.3 is D156–D161: Playgama compliance, loading, ads and loss screen, first match, relay hardening), in `DECISIONS.md`. |
+| Latest decision | **D162** (a code review of 0.5.3: the online resume, a Playgama save that answers late, the relay telling a seat of a dropped tap; 0.5.3 is D156–D162: Playgama compliance, loading, ads and loss screen, first match, relay hardening), in `DECISIONS.md`. |
 | Web | `hexfront.gamestao.com`, published by CI from every push to `main` that passes (`.github/workflows/ci.yml`). |
 | Playgama | Sandbox page `playgama.ai/play/qlkukwuoqdopnt`, 0.5.2 / engine 24 since 2026-12-02 (0.5.3 not uploaded yet). Recommended traffic is not on. Moderation needs a person to pass the console's QA tool first. |
 | Online | The relay (`server/relay.ts`) runs where the web build is served. The Playgama build has no relay (online is hidden there unless the page is opened with `?server=`). |

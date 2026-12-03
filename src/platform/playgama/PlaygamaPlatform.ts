@@ -158,6 +158,14 @@ export class PlaygamaPlatform extends WebPlatform implements Platform {
     this.saves?.flush();
   }
 
+  onLateSave(listener: () => void): void {
+    this.saves?.onLate(listener);
+  }
+
+  adoptLateSave(): boolean {
+    return this.saves?.adoptLate() ?? false;
+  }
+
   private mute(): void {
     try {
       this.muteListener?.(this.soundOff || this.hostPaused);

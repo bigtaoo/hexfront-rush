@@ -12,11 +12,12 @@ import type { PlaygamaBridge } from './bridge';
 // nothing the writes stay in the cache (`held`). A read that answers late with nothing stored
 // lets them go. One that answers with a save before the game has looked (boot reads the save only
 // after its code is in, which on a slow line can be after the wait ran out) is taken as if it had
-// come in time; after the game has looked it keeps the writes back for good: the game is already
-// playing from the empty one, and the stored save is still there for the next visit. A read that
-// failed or did not answer is tried again a few times (REREADS, REREAD_MS apart): storage that was
-// down for a moment, or a read the SDK never ends, would otherwise leave a new player's progress
-// unsaved for the whole session.
+// come in time. After the game has looked, the writes stay back and the save waits (`late`): the
+// game is playing from the empty one, and nothing it does can be kept, so it is told (`onLate`)
+// and takes the stored save in place of its own once no match is on (`adoptLate`, game.ts), from
+// where the writes go again. A read that failed or did not answer is tried again a few times
+// (REREADS, REREAD_MS apart): storage that was down for a moment, or a read the SDK never ends,
+// would otherwise leave a new player's progress unsaved for the whole session.
 
 /** Tries after a failed read, and the wait before each. */
 export const REREADS = 2;
@@ -30,6 +31,9 @@ export class BridgeStore implements KeyValueStore {
   private rereads = 0;
   /** Whether the game has read from the cache yet (a late save is taken only before that). */
   private looked = false;
+  /** A save that answered after the game had looked, until the game takes it. */
+  private late: Map<string, string> | null = null;
+  private lateListener: (() => void) | null = null;
 
   private constructor(
     private readonly bridge: Pick<PlaygamaBridge, 'save' | 'load'>,
@@ -73,7 +77,9 @@ export class BridgeStore implements KeyValueStore {
         this.held = false;
         return;
       }
-      console.warn('[hexfront] Bridge storage answered late with a save: it is kept, this session is not written');
+      console.warn('[hexfront] Bridge storage answered late with a save: this session is not written until the game takes it');
+      this.late = got;
+      this.lateListener?.();
       return;
     }
     this.held = false;
@@ -81,7 +87,28 @@ export class BridgeStore implements KeyValueStore {
     this.flush();
   }
 
-  /** One more read, later, while tries are left (one read at a time: the next only once this one ended). */
+  /** Called once a save has answered too late to be read at boot (now, if one already has). */
+  onLate(listener: () => void): void {
+    this.lateListener = listener;
+    if (this.late) listener();
+  }
+
+  /** The late save takes the place of this session's in the cache, and the writes go again (it is
+   *  what the platform holds). False when there is none. The game reads its save again after. */
+  adoptLate(): boolean {
+    const got = this.late;
+    if (!got) return false;
+    this.late = null;
+    this.cache.clear();
+    for (const [k, v] of got) this.cache.set(k, v);
+    this.pending.clear();
+    this.held = false;
+    return true;
+  }
+
+  /** One more read, later, while tries are left. A read that failed asks for the next at once; one
+   *  that timed out is not waited for (an SDK read may never end), so the next goes out beside it,
+   *  and whichever answers first counts (`known`): at most REREADS + 1 reads, of the same storage. */
   private reread(): void {
     if (this.rereads >= REREADS) return;
     this.rereads++;

@@ -4,7 +4,6 @@
 // with the other extras once the tutorial is done, and only on a platform that has a leaderboard
 // (campaignUi.ts menuHidden).
 
-import { updateMenu } from './campaignUi';
 import { $ } from './dom';
 import type { Game } from './game';
 
@@ -22,12 +21,11 @@ export function wireMenuBoard(g: Game): void {
   $('boardBack').addEventListener('click', (e) => {
     // opened from the chapter map: boot's own listener takes the click back there
     if (!g.boardFromMenu) return;
-    // opened from the menu: back to it, and boot's listener never hears this click
+    // opened from the menu: back to it, and boot's listener never hears this click. Not toMenu:
+    // the menu's demo match has played on behind the board and is not started over.
     e.stopImmediatePropagation();
     g.boardFromMenu = false;
     g.sound.play('tap');
-    g.state = 'menu';
-    g.show('menu');
-    updateMenu(g.save, g.online.available());
+    g.menuPanel();
   });
 }

@@ -3,7 +3,7 @@ import type { NetClient, NetMsg } from '../net/netClient';
 import type { Engine } from '../sim/engine';
 import { InputCollector } from '../sim/input';
 import type { Game } from './game';
-import { HELD_MS, loadRoom, Online, ROOM_KEY } from './online';
+import { HELD_MS, loadRoom, Online, resumeHere, ROOM_KEY } from './online';
 
 describe('loadRoom', () => {
   it('reads a saved room', () => {
@@ -185,6 +185,27 @@ describe('resuming at boot', () => {
     // and a room_closed still on its way does not send the solo match to the menu
     (on as unknown as { onMessage: (m: NetMsg) => void }).onMessage({ t: 'room_closed', why: 'left' });
     expect(g.toMenu).not.toHaveBeenCalled();
+  });
+
+  it('gives the seat up on the campaign map, a brief or the board too, which run the menu demo', () => {
+    // before, it went by the mode, and those screens keep the menu's 'demo': the answer pulled the
+    // player out of a brief into the old match
+    for (const state of ['campaign', 'brief'] as const) {
+      const { store } = fakeStorage({ [ROOM_KEY]: room });
+      vi.stubGlobal('sessionStorage', store);
+      const g = fakeGame();
+      const on = new Online(g as unknown as Game, 'ws://relay');
+      const { sent, client } = fakeLink();
+      on.client = client;
+      on.resume();
+      g.state = state; // mode stays 'demo'
+      (on as unknown as { onMessage: (m: NetMsg) => void }).onMessage(resync);
+      expect(g.setupEngine).not.toHaveBeenCalled();
+      expect(sent).toEqual([{ t: 'leave' }]);
+      expect(on.phase).toBe('off');
+    }
+    expect((['boot', 'menu', 'howto'] as const).every((st) => resumeHere(st))).toBe(true);
+    expect(['campaign', 'brief', 'match', 'result', 'online'].some((st) => resumeHere(st as never))).toBe(false);
   });
 
   it('gives the seat up when the player opens the lobby before it answers', () => {

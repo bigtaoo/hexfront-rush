@@ -120,6 +120,9 @@ describe('the commands it stamps', () => {
     expect(mine.map((c) => c[0])).toEqual([...Array(CMD_AHEAD).keys()]); // frames 0, 1, 2, ...
     expect(mine.map((c) => c[2])).toEqual([...Array(CMD_AHEAD).keys()]); // the first ones, in order
     expect(t.room.fb!.log.filter((c) => c[1] === 2)).toEqual([[0, 2, 99, 0, 0, 0]]); // the other seat is not held up
+    // and each one thrown away is said so to its sender, and to nobody else
+    expect(t.a.got.filter((m) => m.t === 'cmd_drop')).toHaveLength(5);
+    expect(t.b.got.some((m) => m.t === 'cmd_drop')).toBe(false);
     // once the clock has caught up, the seat sends again
     const next = t.room.fb!.curFrame + 1;
     t.room.onCmd(1, { t: 'cmd', c: [50, 0, 0, 0] });
@@ -139,6 +142,7 @@ describe('the commands it stamps', () => {
       [0, 1, 1, 0, 0, 0],
       [1, 1, -1, 0, 0, 1], // the forfeit goes, once
     ]);
+    expect(t.a.got.filter((m) => m.t === 'cmd_drop')).toHaveLength(1); // the one past the share
   });
 
   it('takes nothing more once the match is over', () => {
@@ -191,6 +195,18 @@ describe('the hashes the seats report', () => {
     t.room.join(fakeWs().ws);
     expect(() => t.room.onHash(1, { t: 'hash', tick: CHECK_EVERY, h: 5 })).not.toThrow();
     expect(t.room.seats[1]!.lastCheck).toBe(0);
+  });
+
+  it('never takes tick 0 as a checkpoint (no seat has stepped it), and still takes the first real one', () => {
+    const t = started();
+    runTo(t.room, CHECK_EVERY);
+    hash(t.room, 1, 0, 0x11);
+    hash(t.room, 2, 0, 0x11);
+    expect(t.room.checks).toEqual([]);
+    expect(t.room.hashes.size).toBe(0);
+    hash(t.room, 1, CHECK_EVERY, 0x22);
+    hash(t.room, 2, CHECK_EVERY, 0x22);
+    expect(t.room.checks).toEqual([[CHECK_EVERY, 0x22]]);
   });
 
   it('ignores a tick or a hash that is not a whole number', () => {

@@ -28,10 +28,10 @@ import type { DrawUi } from '../view/frame';
 import { Renderer } from '../view/renderer';
 import { Sound } from './audio';
 import type { Board } from '../platform/types';
-import { chapterOfNext, goalTrack, matchConfig, showBoard, showBrief, showChapter, stageOf, updateMenu, type MatchKind } from './campaignUi';
+import { allStars, chapterOfNext, goalTrack, matchConfig, showBoard, showBrief, showChapter, stageOf, updateMenu, type MatchKind } from './campaignUi';
 import { Controls } from './controls';
 import type { DevSwitches } from './dev';
-import { $, show, updateRecord, type Panel } from './dom';
+import { $, show, updateMuteIcon, updateRecord, type Panel } from './dom';
 import { wireMenuBoard } from './menuBoard';
 import { Ads } from './ads';
 import { handleEvents, type Fx } from './events';
@@ -44,7 +44,7 @@ import { matchLabel, Recorder } from './recorder';
 import type { ReplayUpload } from './replayUpload';
 import { showResult } from './result';
 import { bossIntro, isBoss } from './rival';
-import { persist, type Save } from './save';
+import { loadSave, persist, type Save } from './save';
 import { StepLoop } from './stepLoop';
 import { levelTag, matchFacts, matchSecs, matchStars, Telemetry } from './telemetry';
 import { updateTutorial, type Tutorial } from './tutorial';
@@ -205,7 +205,27 @@ export class Game {
   }
 
   // ---------------- flow ----------------
+  /** The host's save answered after this session had started on an empty one (the platform's
+   *  storage: playgama/bridgeStore.ts). Nothing this session does can be kept while it waits, so
+   *  it takes the session's place on the way back to the menu: at once, unless a match, its
+   *  result or the online lobby is on, which keep it until they end. */
+  private lateSave = false;
+  onLateSave(): void {
+    this.lateSave = true;
+    if (this.state !== 'match' && this.state !== 'result' && this.state !== 'online' && this.state !== 'boot') this.toMenu();
+  }
+  /** The late save read in place of the session's: the same object, so every holder of g.save sees it. */
+  private takeLateSave(): void {
+    this.lateSave = false;
+    if (!this.platform.adoptLateSave?.()) return;
+    Object.assign(this.save, loadSave(this.platform.storage));
+    updateMuteIcon(this.save);
+    this.platform.submitScore('stars', allStars(this.save));
+    if (this.save.dailyWins) this.platform.submitScore('daily', this.save.dailyWins);
+  }
+
   toMenu(): void {
+    if (this.lateSave) this.takeLateSave();
     // a solo match left before its end goes as quit
     this.tele.quit();
     this.uploads?.end();
@@ -218,10 +238,17 @@ export class Game {
     this.tut = null;
     // the menu shows a live AI-vs-AI match behind the panel
     this.newDemo();
+    this.menuPanel();
+    this.sound.music('lobby');
+  }
+
+  /** The menu's panel, its record and buttons brought up to date. toMenu's last step, and the
+   *  whole way back from a screen opened over the menu's own demo (the menu's leaderboard). */
+  menuPanel(): void {
+    this.state = 'menu';
     this.show('menu');
     updateRecord(this.save);
     updateMenu(this.save, this.online.available(), this.platform.leaderboardReady());
-    this.sound.music('lobby');
   }
 
   openHowTo(): void {

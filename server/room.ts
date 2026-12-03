@@ -54,7 +54,8 @@ export interface Seat {
   lastFrame: number;
   /** Commands it has sent, its forfeit aside. */
   cmds: number;
-  /** The last checkpoint tick it reported a hash for (0: none yet). */
+  /** The last checkpoint tick it reported a hash for (0: none yet). Tick 0 is never one: a seat
+   *  hashes a tick after stepping it (game.ts), so the first is CHECK_EVERY, as in the replay's checks. */
   lastCheck: number;
 }
 export interface Report {
@@ -185,8 +186,10 @@ export class Room {
     if (!Array.isArray(c) || c.length !== 4 || !c.every((v) => Number.isSafeInteger(v))) return;
     if (c[3]) return this.forfeit(seat);
     const st = this.seats[seat]!;
-    if (st.cmds >= SEAT_CMDS) return;
-    if (this.stamp(seat, c[0], c[1], c[2], 0)) st.cmds++;
+    // a command thrown away is said so to its seat (`cmd_drop`): the client has counted it as
+    // sent, and would otherwise show a tap that did nothing and pair its send time with the next
+    if (st.cmds < SEAT_CMDS && this.stamp(seat, c[0], c[1], c[2], 0)) st.cmds++;
+    else send(st.ws, { t: 'cmd_drop' });
   }
   onHash(seat: number, m: Msg): void {
     if (!this.fb || !Number.isSafeInteger(m.tick) || !Number.isSafeInteger(m.h)) return;
