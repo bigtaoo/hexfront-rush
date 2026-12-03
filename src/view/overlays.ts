@@ -9,7 +9,7 @@ import type { Tile } from '../sim/map';
 import { FP } from '../sim/fixed';
 import { PHASE_PLAY, RARITY, UNITS, type UnitKey } from '../sim/rules';
 import { tex } from './art';
-import { coin } from './bodies';
+import { Marks } from './bodies';
 import type { Frame, Juice } from './frame';
 import { Num, snapPx } from './digits';
 import { fitWidth, label, liveGraphics, setLabel } from './pen';
@@ -314,7 +314,7 @@ export class Overlays {
       const mx = (k.x0 + to.x) / 2 + k.bend, my = Math.min(k.y0, to.y) - 60;
       const x = (1 - e) * (1 - e) * k.x0 + 2 * (1 - e) * e * mx + e * e * to.x;
       const y = (1 - e) * (1 - e) * k.y0 + 2 * (1 - e) * e * my + e * e * to.y;
-      coin(p, x, y, r * (1 + 0.3 * Math.sin(u * Math.PI)));
+      new Marks(p).coin(x, y, r * (1 + 0.3 * Math.sin(u * Math.PI)));
       if (u >= 1) {
         this.juice.goldPop = 1;
         return false;

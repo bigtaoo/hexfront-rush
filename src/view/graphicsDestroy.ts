@@ -6,17 +6,16 @@ import { Graphics, type DestroyOptions, type GraphicsContext } from 'pixi.js';
 // GPU buffers the renderer keeps for it, behind until Pixi's idle sweep: about 500 a stage run,
 // over 1100 alive after a dozen runs (npm run memruns, ref/design/memory-audit.md). This frees the
 // owned context whatever the options. A shared context (passed in, or after clone()) is never
-// owned and stays for its other users.
+// owned and stays for its other users. The prototype carries a mark once patched, so a second
+// call leaves it as it is.
 
-type Patched = { destroy(options?: DestroyOptions): void; _ownedContext: GraphicsContext | null };
-
-let patched = false;
+type Patched = { destroy(options?: DestroyOptions): void; _ownedContext: GraphicsContext | null; _hfGraphicsDestroy?: true };
 
 /** Makes Graphics.destroy free the context it made for itself. Idempotent; call once at boot. */
 export function patchGraphicsDestroy(): void {
-  if (patched) return;
-  patched = true;
   const proto = Graphics.prototype as unknown as Patched;
+  if (proto._hfGraphicsDestroy) return;
+  proto._hfGraphicsDestroy = true;
   const destroy = proto.destroy;
   proto.destroy = function (this: Patched, options?: DestroyOptions) {
     const owned = this._ownedContext;
