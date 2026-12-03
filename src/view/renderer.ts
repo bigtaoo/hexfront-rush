@@ -96,6 +96,8 @@ export class Renderer {
   private eng: Engine | null = null;
   private local = TEAM_BLUE;
   private time = 0;
+  /** Real seconds drawn (0 added while paused), for the sounds' throttles: they are for the ear. */
+  private wallTime = 0;
 
   constructor(private readonly app: Application) {
     if (this.table) this.world.addChild(this.table.root);
@@ -261,7 +263,7 @@ export class Renderer {
   needGold(again: boolean): boolean {
     const J = this.juice;
     J.goldShake = again ? Math.max(J.goldShake, GOLD_SHAKE_LIGHT) : GOLD_SHAKE;
-    return this.goldSlip.show(again, this.time);
+    return this.goldSlip.show(again, this.wallTime);
   }
   /** Whether a hit on the local castle since the last call wants its cue sound (and clears it). */
   takeCastleCue(): boolean {
@@ -327,7 +329,7 @@ export class Renderer {
         }
         if (ok) this.overlays.damageNumber(id, p.x, p.y, amt, mine ? COL.hurt : '#ffffff');
         if (mine && this.eng?.blds.find((b) => b.id === e.id)?.type === 'base') {
-          if (this.castleEdge.hit(this.cam, p.x, p.y, this.time)) this.castleCue = true;
+          if (this.castleEdge.hit(this.cam, p.x, p.y, this.wallTime)) this.castleCue = true;
         }
         break;
       }
@@ -406,10 +408,13 @@ export class Renderer {
     const cam = this.cam, J = this.juice;
     if (cam.W !== this.app.screen.width || cam.H !== this.app.screen.height) this.resize();
     this.time += dt;
+    this.wallTime += wall;
     cam.update(eng, wall, !!ui.demo);
     this.publishRails();
     let sx = 0, sy = 0;
-    if (J.shake > 0) {
+    // a stopped clock (a pause, a replay at speed 0) holds the board at rest, not mid-swing; what
+    // is left of the shake plays on when it runs again
+    if (J.shake > 0 && dt > 0) {
       const k = shakePx(J.shake);
       sx = Math.sin(this.time * 61) * k;
       sy = Math.cos(this.time * 53) * k;
@@ -443,7 +448,7 @@ export class Renderer {
     this.ovBtn.root.visible = !covered;
     if (this.hud.root.visible) this.hud.draw(f);
     this.overlays.draw(f);
-    this.goldSlip.draw(f, J.goldShake, this.overlays.hintTop);
+    this.goldSlip.draw(f, J.goldShake, this.overlays.hintBox);
   }
 
   /** The rails' heights as CSS variables on the page (--hud-top, --hud-bot, px), so a DOM panel can

@@ -2,7 +2,7 @@
 
 import { Container } from 'pixi.js';
 import { T } from '../app/i18n';
-import { goldPillRect, goldShakePx, GOLD_RED, REPEAT_GAP, SLIP_LIFE, SLIP_POP, slipLook } from './alerts';
+import { goldPillRect, goldShakePx, GOLD_RED, REPEAT_GAP, SLIP_LIFE, SLIP_PEAK, SLIP_POP, slipLook, slipTip, type Span } from './alerts';
 import type { Frame } from './frame';
 import { motion } from './motion';
 import { fitWidth, label, liveGraphics, setLabel } from './pen';
@@ -21,7 +21,7 @@ export class GoldSlip {
   }
 
   /** A refused buy. `again`: a repeat inside the window, which keeps the slip up without popping it
-   *  again. Returns whether the quiet repeat sound may play (`now`: the view clock, s). */
+   *  again. Returns whether the quiet repeat sound may play (`now`: real seconds, renderer.ts wallTime). */
   show(again: boolean, now: number): boolean {
     if (!again || this.t >= SLIP_LIFE) this.t = 0;
     else this.t = Math.min(this.t, SLIP_POP);
@@ -36,9 +36,9 @@ export class GoldSlip {
     this.root.visible = false;
   }
 
-  /** `shake`: Juice.goldShake. `hintTop`: the top of the hint slip when it shows, which the slip
-   *  must not cover (it goes above it instead). */
-  draw(f: Frame, shake: number, hintTop: number | null): void {
+  /** `shake`: Juice.goldShake. `hint`: the hint slip's edges when it shows, which the slip must
+   *  not cover (it goes above it instead, alerts.ts slipTip). */
+  draw(f: Frame, shake: number, hint: Span | null): void {
     this.t += f.dt;
     const look = slipLook(this.t, motion.reduce());
     this.root.visible = look.alpha > 0 && !f.ui.covered;
@@ -49,12 +49,9 @@ export class GoldSlip {
     this.text.scale.set(1);
     fitWidth(this.text, cam.W - 40);
     const tw = this.text.width + fs * 1.4, th = fs * 1.9, tail = Math.round(fs * 0.45);
-    // the tail's tip touches the pill's top edge; with the hint up, the slip clears it instead
-    let tipY = pill.y - 1, tailOn = true;
-    if (hintTop !== null && tipY - tail - th < hintTop + th && tipY > hintTop - 4) {
-      tipY = hintTop - 6;
-      tailOn = false;
-    }
+    // the tail's tip touches the pill's top edge; with the hint in the way, the slip clears it instead
+    const at = slipTip(pill.y, (th + 2) * SLIP_PEAK, tail * SLIP_PEAK, hint);
+    const tipY = at.y, tailOn = at.tail;
     const p = this.bg.p.clear();
     const bot = -(tailOn ? tail : 0);
     p.rrect(-tw / 2, bot - th + 2, tw, th, th / 2, 'rgba(0,0,0,0.3)');

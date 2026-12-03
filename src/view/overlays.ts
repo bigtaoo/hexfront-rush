@@ -6,6 +6,7 @@
 import { Container, Sprite } from 'pixi.js';
 import type { Tile } from '../sim/map';
 import { PHASE_PLAY } from '../sim/rules';
+import type { Span } from './alerts';
 import { atlas } from './art';
 import { BannerLayer, type BannerOpts } from './banners';
 import { CardView, type CardPop } from './cardView';
@@ -24,6 +25,8 @@ interface DmgNum {
   x: number;
   y: number;
   t: number;
+  /** Seconds since it was placed (a merge does not reset it): its hold, dmgPri. */
+  age: number;
   /** Seconds left of its fade after the layout sent it off (a newer label wanted its place). */
   out?: number;
   color: string;
@@ -78,6 +81,16 @@ const DMG_LIFT = 0.4, DMG_RISE = 0.33, DMG_H = 0.4, DMG_MIN_PX = 13;
 const DMG_H_MAX = 0.62;
 /** The pop's extra size at the moment of a hit, and how long it takes to settle (seconds). */
 export const DMG_POP_K = 0.4, DMG_POP_S = 0.17;
+/** How long a new damage number holds its place against another target's (seconds). */
+export const DMG_HOLD = 0.45;
+/** A damage number's weight in the float layout (floatLayout.ts), `age` s after it was placed and
+ *  `t` after its last hit. For DMG_HOLD it weighs what a newcomer does, so another target's number
+ *  gives way to it: two targets side by side, both hit, used to knock each other's number off at
+ *  every blow, neither living long enough to add up, a blink each. Then it ages as any label. */
+export function dmgPri(age: number, t: number): number {
+  return age < DMG_HOLD ? 1 : 1 - (AGE_PRI * t) / DMG_LIFE;
+}
+
 /** The fade of a number the float layout sent off to make room (seconds). */
 const DMG_OUT = 0.12;
 
@@ -114,8 +127,9 @@ export class Overlays {
   private banners = new BannerLayer();
   private dmg = new Map<number, DmgNum>();
   private coins: FlyCoin[] = [];
-  /** The hint slip's top edge while it shows (screen px), for what must not cover it. */
-  hintTop: number | null = null;
+  /** The hint slip's edges while it shows (screen px, its rim's shadow included), for what must not cover it. */
+  hintBox: Span | null = null;
+  private readonly hintSpan: Span = { top: 0, bottom: 0 };
   card: CardPop | null = null;
   hint: string | null = null;
   /** The tile the tutorial hand points at. */
@@ -139,7 +153,7 @@ export class Overlays {
     this.guide = null;
     this.goal = null;
     this.card = null;
-    this.hintTop = null;
+    this.hintBox = null;
     this.banners.reset();
     for (const d of this.dmg.values()) d.view.destroy();
     this.dmg.clear();
@@ -179,7 +193,7 @@ export class Overlays {
     if (d) d.view.destroy();
     const view = new Num();
     this.dmgBox.addChild(view);
-    this.dmg.set(id, { v: amount, x, y, t: 0, color, view });
+    this.dmg.set(id, { v: amount, x, y, t: 0, age: 0, color, view });
   }
 
   /** The damage numbers up now, as boxes for the float layout (view units). */
@@ -189,7 +203,7 @@ export class Overlays {
       const look = dmgLook(d.t, scale, motion.reduce());
       const h = look.px / scale;
       out.push({
-        x: d.x, y: d.y - look.lift, w: textW(String(Math.round(d.v)), h), h, pri: 1 - (AGE_PRI * d.t) / DMG_LIFE,
+        x: d.x, y: d.y - look.lift, w: textW(String(Math.round(d.v)), h), h, pri: dmgPri(d.age, d.t),
         evict: () => {
           const e = this.dmg.get(id);
           if (e === d) d.out = DMG_OUT;
@@ -212,6 +226,7 @@ export class Overlays {
     this.dmgBox.visible = !f.ui.covered;
     for (const [id, d] of this.dmg) {
       d.t += dt;
+      d.age += dt;
       if (d.out !== undefined) d.out -= dt;
       if (d.t > DMG_LIFE || (d.out !== undefined && d.out <= 0)) {
         d.view.destroy();
@@ -235,7 +250,7 @@ export class Overlays {
     const showHint = !!this.hint && play;
     this.pill.p.clear();
     this.hintText.visible = showHint;
-    this.hintTop = null;
+    this.hintBox = null;
     if (showHint) {
       const fs = Math.min(18, W / 26);
       setLabel(this.hintText, this.hint!, { size: fs, color: HINT_INK, weight: 900 });
@@ -258,7 +273,9 @@ export class Overlays {
       this.pill.p.rrect(W / 2 - tw / 2, yb - th + 3, tw, th, pr, HINT_RIM);
       this.pill.p.rrect(W / 2 - tw / 2, yb - th, tw, th, pr, HINT_PAPER, `rgba(110,67,32,${a.toFixed(3)})`, 3);
       this.hintText.position.set(W / 2, yb - th / 2 + 1);
-      this.hintTop = yb - th;
+      this.hintSpan.top = yb - th;
+      this.hintSpan.bottom = yb + 3;
+      this.hintBox = this.hintSpan;
     }
     // the card for a barracks / mystery roll
     const cd = this.card;

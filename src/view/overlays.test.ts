@@ -1,11 +1,12 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { Container, type Application } from 'pixi.js';
-import { LANGS, loadLang, setLang } from '../app/i18n';
+import { LANGS, loadLang, setLang, T } from '../app/i18n';
 import { Engine } from '../sim/engine';
 import { TEAM_BLUE, UNITS, type UnitKey } from '../sim/rules';
 import { installCanvas } from '../test/canvasFakes';
 import { Renderer } from './renderer';
-import { cardLook, DMG_LIFE, DMG_POP_K, DMG_POP_S, dmgAlpha, dmgLook, dmgPop, popDecay } from './overlays';
+import { AGE_PRI, placeFloat } from './floatLayout';
+import { cardLook, DMG_HOLD, DMG_LIFE, DMG_POP_K, DMG_POP_S, dmgAlpha, dmgLook, dmgPop, dmgPri, popDecay } from './overlays';
 
 // The screen-space juice drawn headless (canvasFakes.ts). Two things here are laid out in fixed
 // pixels and so are the ones that break: the "new troop" card, whose three lines share the card's
@@ -100,6 +101,37 @@ describe('overlays layout', () => {
     }
     r.hint = null;
   });
+
+  it('keeps the 金币不足 slip off the hint slip through its whole pop, in every language', async () => {
+    const box = (c: Container) => {
+      const b = c.getBounds();
+      return { x0: b.x, x1: b.x + b.width, y0: b.y, y1: b.y + b.height };
+    };
+    const parts = r as unknown as { goldSlip: { root: Container }; overlays: { pill: { g: Container } } };
+    for (const lang of LANGS) {
+      setLang(lang);
+      await loadLang();
+      r.hint = T('tip_event'); // among the longest: two lines on a small phone
+      for (const [w, h] of [[360, 640], [390, 844], [844, 390]] as [number, number][]) {
+        app.screen.width = w;
+        app.screen.height = h;
+        r.draw(eng, 0.5, 1 / 30, { look: true });
+        r.needGold(false);
+        for (let k = 0; k < 20; k++) {
+          r.draw(eng, 0.5, 1 / 60, { look: true });
+          const slip = parts.goldSlip.root, pill = parts.overlays.pill.g;
+          if (!slip.visible || !pill.visible) continue;
+          const a = box(slip), b = box(pill);
+          const apart = a.x1 <= b.x0 || a.x0 >= b.x1 || a.y1 <= b.y0 || a.y0 >= b.y1;
+          const where = `${lang} ${w}x${h} frame ${k}: slip ${a.y0.toFixed(1)}..${a.y1.toFixed(1)} hint ${b.y0.toFixed(1)}..${b.y1.toFixed(1)}`;
+          expect(apart, where).toBe(true);
+        }
+      }
+    }
+    r.hint = null;
+    setLang('en');
+    await loadLang();
+  });
 });
 
 // A damage number belongs to the tile it was dealt on. A besieged castle takes the biggest hits
@@ -191,5 +223,17 @@ describe('the eased screen juice', () => {
     expect(dmgAlpha(DMG_LIFE)).toBe(0);
     // reduced motion: the number stands where it starts
     expect(dmgLook(DMG_LIFE / 2, 120, true).lift).toBe(dmgLook(0, 120, true).lift);
+  });
+
+  it('holds a new damage number against a newcomer of another target for DMG_HOLD, then lets it age', () => {
+    expect(dmgPri(0, 0)).toBe(1);
+    expect(dmgPri(DMG_HOLD - 0.01, DMG_HOLD - 0.01)).toBe(1);
+    expect(dmgPri(DMG_HOLD + 0.1, DMG_HOLD + 0.1)).toBeCloseTo(1 - (AGE_PRI * (DMG_HOLD + 0.1)) / DMG_LIFE, 9);
+    // a merge re-pops it (t back to 0) but does not stretch its hold: past it, a newcomer wins
+    expect(dmgPri(DMG_HOLD + 0.1, 0.05)).toBeLessThan(1);
+    const live = (age: number, t: number) => ({ x: 0, y: 0, w: 0.4, h: 0.4, pri: dmgPri(age, t), evict() {}, refresh() {} });
+    const nb = { x: 0.1, y: 0, w: 0.4, h: 0.4, pri: 1 };
+    expect(placeFloat(nb, [live(0.1, 0.1)], 0).kind).toBe('drop');
+    expect(placeFloat(nb, [live(DMG_HOLD + 0.05, 0.05)], 0).kind).toBe('place');
   });
 });

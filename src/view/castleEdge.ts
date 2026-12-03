@@ -2,7 +2,7 @@
 // with a chevron pointing at it (alerts.ts has the why, the field's edges and the curve).
 
 import { FillGradient } from 'pixi.js';
-import { CASTLE_CUE_GAP, EDGE_LIFE, edgeLook, edgePoint, onField } from './alerts';
+import { CASTLE_CUE_GAP, EDGE_LIFE, edgeLook, edgePoint, edgeRelit, onField } from './alerts';
 import type { Camera } from './camera';
 import type { Frame } from './frame';
 import { liveGraphics } from './pen';
@@ -18,12 +18,13 @@ export class CastleEdge {
   private cueAt = -Infinity;
 
   /** A hit on the local castle at view point (x, y). Glows if the castle is off the field; returns
-   *  whether the cue may sound (off the field and CASTLE_CUE_GAP since the last). */
+   *  whether the cue may sound (off the field and CASTLE_CUE_GAP since the last). `now`: real
+   *  seconds (renderer.ts wallTime), so a fast replay's siege does not beep on and on. */
   hit(cam: Camera, x: number, y: number, now: number): boolean {
     const s = cam.worldToScreen(x, y);
     if (onField(cam, s.x, s.y, -cam.scale * 0.3)) return false;
     this.at = { x, y };
-    this.t = 0;
+    this.t = edgeRelit(this.t);
     if (now - this.cueAt < CASTLE_CUE_GAP) return false;
     this.cueAt = now;
     return true;

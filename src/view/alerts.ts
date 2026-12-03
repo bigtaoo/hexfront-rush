@@ -52,9 +52,28 @@ export const SLIP_LIFE = 1.2;
 const SLIP_IN = 0.12, SLIP_OUT = 0.25;
 /** How long the slip's pop takes, s (a repeat tap keeps the slip up without popping it again). */
 export const SLIP_POP = 0.28;
+/** A box's top and bottom edges, screen px (the hint slip, for the gold slip to clear). */
+export interface Span {
+  top: number;
+  bottom: number;
+}
+/** The least gap between the gold slip and the hint slip, px. */
+const SLIP_GAP = 4;
+/** Where the gold slip's tail tip goes (view y) and whether it has its tail. It stands on the pill's
+ *  top edge (`pillTop`) unless its body (`h` tall over a `tail`, at its biggest pop) would touch
+ *  the hint slip (`hint`); then it goes just above the hint with no tail, still over the bar it is
+ *  about. A two-line German hint on a 360 x 640 phone used to sit under the slip's top edge. */
+export function slipTip(pillTop: number, h: number, tail: number, hint: Span | null): { y: number; tail: boolean } {
+  const y = pillTop - 1;
+  if (hint && y - tail - h < hint.bottom + SLIP_GAP && y > hint.top - SLIP_GAP) return { y: hint.top - SLIP_GAP, tail: false };
+  return { y, tail: true };
+}
+
 /** The least time between two quiet repeat-tap sounds, seconds. */
 export const REPEAT_GAP = 0.45;
 
+/** The slip's biggest pop (slipLook's scale at its height): what its room is measured at. */
+export const SLIP_PEAK = 1.05;
 /** The slip's look `t` s into its life: its opacity and scale. */
 export function slipLook(t: number, calm = false): { alpha: number; scale: number } {
   if (!(t >= 0) || t >= SLIP_LIFE) return { alpha: 0, scale: 1 };
@@ -71,6 +90,13 @@ export const CASTLE_CUE_GAP = 2;
 export function edgeLook(t: number): number {
   if (!(t >= 0) || t >= EDGE_LIFE) return 0;
   return t < EDGE_IN ? easeOutQuad(t / EDGE_IN) : easeInQuad(1 - (t - EDGE_IN) / (EDGE_LIFE - EDGE_IN));
+}
+
+/** The glow's clock after a new hit, from `t` where it was: back to its rise from dark, but a glow
+ *  still lit goes straight to full (a siege's steady blows used to drop it to nothing at each one
+ *  and flicker it back over EDGE_IN), and one still rising keeps rising. */
+export function edgeRelit(t: number): number {
+  return t >= 0 && t < EDGE_LIFE ? Math.min(t, EDGE_IN) : 0;
 }
 
 /** The field: the screen between the two rails, `m` px in from every side. */

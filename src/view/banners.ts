@@ -100,7 +100,10 @@ export class BannerLayer {
       // a long banner (a boss's name in Russian on a phone held upright) shrinks to fit the screen's width
       b.view.scale.set(1);
       const fit = Math.min(1, (W - 24) / Math.max(1, b.view.width));
-      const sc = Math.min(look.scale, (W - 24) / Math.max(1, b.view.width));
+      // the pop rides on the fitted size (it used to be capped by it, and a line that only just fit
+      // lost its overshoot, one shrunk under 0.6 its whole pop); at its height (1.06) it still stays
+      // inside the 12 px margin
+      const sc = look.scale * fit;
       // the room a banner takes, without its pop-in (which would shove the ones below it about),
       // and its band likewise: the band is the banner's place, the words pop inside it
       const fs = base * fit;

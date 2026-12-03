@@ -18,7 +18,7 @@ import { SMOKE, smokeGap, smokeLevel } from './bldSmoke';
 import { artH, artSprite, artW, atlas, PPU, setCast, TILE_FOOT } from './art';
 import { Marks, shadowCtx } from './bodies';
 import type { Frame } from './frame';
-import { emitFx, fxAmbient } from './fx';
+import { emitFx, fxAmbient, FX_DT_MAX } from './fx';
 import { hitFlash, showFlash } from './hitFlash';
 import { type Live, liveGraphics, sharedCtx } from './pen';
 import { LOOK_B } from './lookB';
@@ -301,7 +301,7 @@ export class BuildingView {
   private smoke(f: Frame, k: number): void {
     const lv = smokeLevel(k);
     const amb = fxAmbient();
-    const dt = Math.min(f.dt, 0.1);
+    const dt = Math.min(f.dt, FX_DT_MAX);
     if (!lv || amb <= 0) {
       this.smokeT = -1;
       return;

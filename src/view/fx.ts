@@ -68,6 +68,10 @@ export interface FxOpts {
   dir?: number;
 }
 
+/** The longest step an effect takes in one frame (s), against a stall. A frame's dt is the real
+ *  frame (capped at 0.05 in game.ts) times the sim's pace, up to 0.4 in an 8× replay: a cap of 0.1
+ *  ran the particles at a quarter of the fight's pace there, and they piled up against the cap. */
+export const FX_DT_MAX = 0.5;
 /** Start an effect at a view position, in the layer that drew last (fxRouter.ts). See the file head. */
 export function emitFx(name: FxName, x: number, y: number, o?: FxOpts): void {
   fxRouter.current?.emit(name, x, y, o);
@@ -217,7 +221,7 @@ export class FxLayer {
   update(f: Frame): void {
     fxRouter.focus(this);
     this.last = f;
-    const dt = Math.min(f.dt, 0.1);
+    const dt = Math.min(f.dt, FX_DT_MAX);
     this.theme = f.eng.themeKey;
     if (fxLevel.ambient > 0) this.ambient(f, dt);
     let n = 0;

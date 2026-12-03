@@ -5,13 +5,16 @@ import {
   EDGE_LIFE,
   edgeLook,
   edgePoint,
+  edgeRelit,
   GOLD_SHAKE,
   goldPillRect,
   goldShakePx,
   onField,
   REPEAT_GAP,
   SLIP_LIFE,
+  SLIP_PEAK,
   slipLook,
+  slipTip,
 } from './alerts';
 import type { Camera } from './camera';
 import { CastleEdge } from './castleEdge';
@@ -58,7 +61,20 @@ describe('gold slip', () => {
     expect(slipLook(SLIP_LIFE).alpha).toBe(0);
     const peak = Math.max(...Array.from({ length: 30 }, (_, i) => slipLook(i * 0.01).scale));
     expect(peak).toBeGreaterThan(1);
+    expect(peak).toBeLessThanOrEqual(SLIP_PEAK); // the room slipTip keeps is enough
     for (let t = 0; t < SLIP_LIFE; t += 0.05) expect(slipLook(t, true).scale).toBe(1);
+  });
+
+  it('stands on the pill with its tail, or just above the hint slip when it would touch it', () => {
+    expect(slipTip(700, 30, 8, null)).toEqual({ y: 699, tail: true });
+    // a hint well above the slip's top (699 - 8 - 30 = 661): untouched
+    expect(slipTip(700, 30, 8, { top: 600, bottom: 650 })).toEqual({ y: 699, tail: true });
+    // a two-line hint whose bottom reaches under the slip's top: the slip goes above it, no tail
+    const over = slipTip(700, 30, 8, { top: 620, bottom: 670 });
+    expect(over).toEqual({ y: 616, tail: false });
+    expect(over.y - 30).toBeLessThan(620); // its body ends above the hint's top
+    // a hint below the pill (not the case on screen, but harmless): untouched
+    expect(slipTip(700, 30, 8, { top: 720, bottom: 760 })).toEqual({ y: 699, tail: true });
   });
 
   it('lets the quiet repeat sound play at most once every REPEAT_GAP, never on the first tap', () => {
@@ -79,6 +95,13 @@ describe('castle edge glow', () => {
     expect(edgeLook(EDGE_LIFE / 2)).toBeLessThan(1);
     expect(edgeLook(EDGE_LIFE)).toBe(0);
     expect(edgeLook(-1)).toBe(0);
+  });
+
+  it('stays lit through a siege: a hit on a lit glow takes it to full, never back to dark', () => {
+    expect(edgeRelit(EDGE_LIFE)).toBe(0); // dark: it rises again
+    expect(edgeRelit(0.03)).toBe(0.03); // still rising: it keeps rising
+    expect(edgeLook(edgeRelit(0.5))).toBeCloseTo(1, 9); // fading: straight back to full
+    for (let t = 0; t < EDGE_LIFE; t += 0.05) expect(edgeLook(edgeRelit(t))).toBeGreaterThanOrEqual(edgeLook(t));
   });
 
   it('knows the field from the bars round it', () => {
