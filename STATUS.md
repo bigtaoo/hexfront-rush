@@ -6,11 +6,11 @@ The page to read first: what is current, the rules every change keeps, how a ver
 
 | | |
 |---|---|
-| Version | **0.5.3** (`package.json`); a build names itself `0.5.3+<commit>` (`scripts/buildId.mjs`). |
+| Version | **0.5.4** (`package.json`); a build names itself `0.5.4+<commit>` (`scripts/buildId.mjs`). |
 | Engine | **`ENGINE_VERSION` 24** (`src/sim/rules.ts`), since D148: a time limit per map, no rally. |
 | Latest decision | **D163** (the whole-UI fix: panels, the match HUD, effects and their clock, reduce motion; every feature a class of its own, one class per file), in `DECISIONS.md`. 0.5.3 is D156–D162: Playgama compliance, loading, ads and loss screen, first match, relay hardening. |
 | Web | `hexfront.gamestao.com`, published by CI from every push to `main` that passes (`.github/workflows/ci.yml`). |
-| Playgama | Sandbox page `playgama.ai/play/qlkukwuoqdopnt`, 0.5.3 / engine 24 since 2026-12-03T09:36Z (archive `cmx7cz1e616dqiq0hmtjnwra8`). Recommended traffic is not on. Moderation needs a person to pass the console's QA tool first. |
+| Playgama | Sandbox page `playgama.ai/play/qlkukwuoqdopnt`, 0.5.3 / engine 24 since 2026-12-03T09:36Z (archive `cmx7cz1e616dqiq0hmtjnwra8`). Recommended traffic is not on. 0.5.4 (D163) is built (`npm run build:playgama`) but not uploaded: the Playgama connector was signed in to another organization (HTTP 403), and the upload is on hold. Moderation needs a person to pass the console's QA tool first. |
 | Online | The relay (`server/relay.ts`) runs where the web build is served. The Playgama build has no relay (online is hidden there unless the page is opened with `?server=`). |
 | Replay collector | Built and tested (`server/collect.ts`, `server/deploy/`), **not deployed**; the Playgama build sends no replays. |
 
