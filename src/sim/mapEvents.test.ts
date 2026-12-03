@@ -2,8 +2,8 @@
 // claimed once by the first team to flip the card on their tile.
 
 import { describe, expect, it } from 'vitest';
-import { cardLayout, mirrorTile, zoneOf } from './cardLayout';
-import { cardCost, tryBuy } from './economy';
+import { CardLayout, mirrorTile, zoneOf } from './cardLayout';
+import { cardCost } from './economy';
 import { Engine } from './engine';
 import { hexDist, MID_ROW, NTILES } from './hex';
 import { baseTile, generateMap } from './map';
@@ -12,7 +12,7 @@ import { EV_CAMP, EV_CHEST, EVENT_LAYOUT, EVENT_LIST, OF_MYST, PHASE_PLAY, TEAM_
 const SEEDS = Array.from({ length: 60 }, (_, k) => 17 + k * 7919);
 const eventsOf = (seed: number) => {
   const map = generateMap(seed);
-  return { map, ev: cardLayout(map.tiles, seed).event };
+  return { map, ev: new CardLayout(map.tiles, seed).event };
 };
 
 describe('map event layout', () => {
@@ -74,7 +74,7 @@ describe('claiming a map event', () => {
     const ti = ringTile(e, EV_CHEST, (oi) => oi !== OF_MYST);
     const T = e.team[TEAM_BLUE]!;
     const before = T.gold, cost = cardCost(T.offers[ti]!);
-    expect(tryBuy(e, TEAM_BLUE, ti)).toBe(true);
+    expect(e.economy.tryBuy(TEAM_BLUE, ti)).toBe(true);
     expect(e.tiles[ti]!.event).toBe(0);
     expect(T.gold).toBe(before - cost + EVENT_LIST[EV_CHEST]!.gold);
     const got = e.events.filter((v) => v.type === 'mapEvent');
@@ -88,7 +88,7 @@ describe('claiming a map event', () => {
     const e = playing(33);
     const ti = ringTile(e, EV_CAMP, (oi) => oi === OF_MYST);
     const n0 = e.units.length;
-    expect(tryBuy(e, TEAM_BLUE, ti)).toBe(true);
+    expect(e.economy.tryBuy(TEAM_BLUE, ti)).toBe(true);
     const ev = e.events.find((v) => v.type === 'mapEvent')!;
     expect(ev.n).toBe(EVENT_LIST[EV_CAMP]!.troops);
     const camp = e.units.slice(n0).filter((u) => u.type === ev.unit && u.team === TEAM_BLUE);

@@ -7,9 +7,9 @@
 import { STAGES_PER_CHAPTER, type Stage } from './campaign';
 import type { MatchKind } from './campaignUi';
 import { T } from './i18n';
-import type { Renderer } from '../view/renderer';
+import type { BannerOpts } from '../view/overlays';
 import { FRAMES, PAGES } from '../view/atlasPages';
-import { halfArt, pageIn, pageReady, whenPage } from '../view/art';
+import { atlas } from '../view/art';
 
 /** The portraits: each style's own wooden toy from the units' atlas (the Tripo figures the board
  *  uses), stood on a red disc. An icon here was the one flat drawing on a screen of toys. */
@@ -37,7 +37,7 @@ export const portrait = (style: number, figure = true): string => {
   const k = f ? Math.min(26 / f.w, 29 / f.h) : 0;
   const box = f ? `x="${(3 + (26 - f.w * k) / 2).toFixed(2)}" y="${(1 + (29 - f.h * k) / 2).toFixed(2)}" width="${(f.w * k).toFixed(2)}" height="${(f.h * k).toFixed(2)}"` : '';
   const fig = f && page
-    ? `<svg ${box} viewBox="${f.x} ${f.y} ${f.w} ${f.h}"><image href="${halfArt() && page.half ? page.half : page.url}" width="${page.data.meta.size.w}" height="${page.data.meta.size.h}"/></svg>`
+    ? `<svg ${box} viewBox="${f.x} ${f.y} ${f.w} ${f.h}"><image href="${atlas.halfArt() && page.half ? page.half : page.url}" width="${page.data.meta.size.w}" height="${page.data.meta.size.h}"/></svg>`
     : '';
   return `<svg class="face" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#c8402a" stroke="#6b1d0c" stroke-width="2"/><circle cx="16" cy="16" r="12" fill="#e8674a"/>${fig}</svg>`;
 };
@@ -56,13 +56,13 @@ export function fillRivalCard(el: HTMLElement, style: number, boss: boolean): vo
   el.classList.toggle('boss', boss);
   const rec = faceOf(style);
   el.dataset.face = String(style);
-  el.innerHTML = `<div class="pic">${portrait(style, !rec || pageIn(rec.page))}${boss ? CROWN : ''}</div><div class="who"><b></b><span></span><i></i></div>`;
-  if (rec && !pageReady(rec.page)) {
+  el.innerHTML = `<div class="pic">${portrait(style, !rec || atlas.pageIn(rec.page))}${boss ? CROWN : ''}</div><div class="who"><b></b><span></span><i></i></div>`;
+  if (rec && !atlas.pageReady(rec.page)) {
     // its own page, not every late one: the small troops' page is in well before the big ones'
-    void whenPage(rec.page).then(() => {
+    void atlas.whenPage(rec.page).then(() => {
       const face = el.querySelector('.pic > .face');
       // the card may show another rival by then, and a page given up keeps the disc alone
-      if (face && el.dataset.face === String(style) && pageIn(rec.page)) face.outerHTML = portrait(style);
+      if (face && el.dataset.face === String(style) && atlas.pageIn(rec.page)) face.outerHTML = portrait(style);
     });
   }
   el.querySelector('b')!.textContent = rivalName(style);
@@ -70,7 +70,8 @@ export function fillRivalCard(el: HTMLElement, style: number, boss: boolean): vo
   el.querySelector('i')!.textContent = T('quote', { q: T(`rv_q${style}`) });
 }
 
-/** A boss stage's opening banner, over the countdown: "Boss · <name>". */
-export function bossIntro(r: Renderer, st: Stage): void {
-  r.banner(`${T('boss')} · ${rivalName(rivalStyle(st))}`, { size: 44, life: 3.2, color: '#ffd76a', y: 0.3, band: 'rgba(107,29,12,0.7)' });
+/** A boss stage's opening banner, over the countdown: "Boss · <name>", and its look; the
+ *  arguments of Renderer.banner. */
+export function bossBanner(st: Stage): [string, BannerOpts] {
+  return [`${T('boss')} · ${rivalName(rivalStyle(st))}`, { size: 44, life: 3.2, color: '#ffd76a', y: 0.3, band: 'rgba(107,29,12,0.7)' }];
 }

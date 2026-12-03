@@ -165,4 +165,20 @@ export default {
   sureTap: "Onaylamak için tekrar dokun", briefTwists: "Bu bölüm", briefGoals: "Yıldız hedefleri",
   // screen-reader names of the icon buttons (aria-label)
   aSound: "Ses", aPause: "Duraklat", aLeave: "Maçtan çık", aSpeed: "Tekrar hızı", aPrevCh: "Önceki bölüm", aNextCh: "Sonraki bölüm",
+  // ui-fix A
+  optLang: "Dil",
+  langAuto: "Otomatik",
+  optCalm: "Hareketi azalt",
+  bestBefore: "Önceki en iyi",
+  how1h: "Kart çevir",
+  how2h: "İnşa et",
+  how3h: "Etrafa bak",
+  how4h: "Kale ve birlikler",
+  how5h: "Nasıl kazanılır",
+  codeLabel: "Oda kodu",
+  aStage: "Aşama {n}, 3 yıldızdan {s}",
+  aAch: "Başarımlar {n}/{t}",
+  // ui-fix B
+  hudTroops: "Birlikler", hudLand: "Toprak",
+  questS_mines: "Madenler", questS_barracks: "Kışlalar", questS_towers: "Kuleler", questS_tiles: "Kareler",
 } as Record<string, string>;

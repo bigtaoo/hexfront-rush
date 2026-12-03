@@ -16,7 +16,7 @@ import en from './lang/en';
 import { freshSave, type Save } from './save';
 import { Telemetry } from './telemetry';
 import { HINT_MINE } from './hints';
-import { guideGoal, guideTarget, MIN_READ, STEP_GIVE_UP, TUTORIAL_SEED, updateTutorial, type Tutorial } from './tutorial';
+import { MIN_READ, STEP_GIVE_UP, Tutorial, TUTORIAL_SEED } from './tutorial';
 
 /** The tutorial's own match, played to the moment the player may tap. */
 function tutorialEngine(): Engine {
@@ -25,12 +25,13 @@ function tutorialEngine(): Engine {
   return e;
 }
 
-/** Everything updateTutorial touches, and a count of the saves it asked for. */
-function fake(e: Engine, tut: Tutorial | null, save: Save = freshSave()) {
+/** Everything a Tutorial touches, and a count of the saves it asked for; holding a tutorial at
+ *  `step`, or none (null). */
+function fake(e: Engine, step: number | null, save: Save = freshSave()) {
   const g = {
     eng: e,
     save,
-    tut,
+    tut: null as Tutorial | null,
     localTeam: TEAM_BLUE,
     renderer: { hint: null as string | null, guide: null as unknown, goal: null as unknown },
     saves: 0,
@@ -45,14 +46,22 @@ function fake(e: Engine, tut: Tutorial | null, save: Save = freshSave()) {
       g.data.push(d);
     }),
   };
-  return g as typeof g & Game;
+  const game = g as typeof g & Game;
+  if (step !== null) game.tut = new Tutorial(game, step);
+  return game;
 }
+
+/** A tutorial at `step` on `e`, for where its hand points. */
+const guide = (e: Engine, step: number): Tutorial => new Tutorial(fake(e, null), step);
+
+/** One frame of the tutorial `g` holds, if it still holds one. */
+const tick = (g: Game, dt: number): void => g.tut?.update(dt);
 
 describe('where the hand points', () => {
   it('points at the gold mine first, one the player can pay for', () => {
     // the order chtip_greenfield gives: mines first, then barracks
     const e = tutorialEngine();
-    const t = guideTarget(e, TEAM_BLUE, 0);
+    const t = guide(e, 0).target();
     expect(t).not.toBeNull();
     const oi = e.team[TEAM_BLUE]!.offers[e.tiles.indexOf(t!)]!;
     expect(OFFER_LIST[oi]!.kind).toBe('mine');
@@ -61,7 +70,7 @@ describe('where the hand points', () => {
 
   it('points at a barracks in step 1', () => {
     const e = tutorialEngine();
-    const bar = guideTarget(e, TEAM_BLUE, 1)!;
+    const bar = guide(e, 1).target()!;
     expect(OFFER_LIST[e.team[TEAM_BLUE]!.offers[e.tiles.indexOf(bar)]!]!.kind).toBe('barracks');
   });
 
@@ -69,10 +78,10 @@ describe('where the hand points', () => {
     // the event sits out in the open: a tap on it does nothing, and the hand used to tap it (D142)
     const e = tutorialEngine();
     const tm = e.team[TEAM_BLUE]!;
-    const goal = guideGoal(e, TEAM_BLUE, 2)!;
+    const goal = guide(e, 2).goal()!;
     expect(goal.event).toBeTruthy();
     expect(tm.offers[goal.i]).toBeLessThan(0);
-    const tap = guideTarget(e, TEAM_BLUE, 2)!;
+    const tap = guide(e, 2).target()!;
     expect(tap).not.toBe(goal);
     expect(tm.offers[tap.i]).toBeGreaterThanOrEqual(0);
     // of every card the player could flip, it is the one nearest the event
@@ -81,32 +90,32 @@ describe('where the hand points', () => {
       const oi = tm.offers[t.i]!;
       if (oi >= 0 && !t.bld && cardCost(oi) <= tm.gold) expect(d(t)).toBeGreaterThanOrEqual(d(tap));
     }
-    expect(guideGoal(e, TEAM_BLUE, 1)).toBeNull();
+    expect(guide(e, 1).goal()).toBeNull();
   });
 
   it('taps nothing the player cannot pay for, in any step', () => {
     const e = tutorialEngine();
     e.team[TEAM_BLUE]!.gold = 15; // below the cheapest card
-    for (const step of [0, 1, 2]) expect(guideTarget(e, TEAM_BLUE, step), `step ${step}`).toBeNull();
+    for (const step of [0, 1, 2]) expect(guide(e, step).target(), `step ${step}`).toBeNull();
     // the goal is a place, not a tap: it stays marked
-    expect(guideGoal(e, TEAM_BLUE, 2)).not.toBeNull();
+    expect(guide(e, 2).goal()).not.toBeNull();
   });
 
   it('has nothing to point at past the last step', () => {
-    expect(guideTarget(tutorialEngine(), TEAM_BLUE, 3)).toBeNull();
+    expect(guide(tutorialEngine(), 3).target()).toBeNull();
   });
 });
 
 /** `secs` of frames. */
 const run = (g: Game, secs: number): void => {
-  for (let i = 0; i < Math.round(secs * 60) && g.tut; i++) updateTutorial(g, 1 / 60);
+  for (let i = 0; i < Math.round(secs * 60) && g.tut; i++) tick(g, 1 / 60);
 };
 
 describe('the steps', () => {
   it('asks for the mine, then the barracks, each moving on when it is built', () => {
     const e = tutorialEngine();
-    const tut: Tutorial = { step: 0, t: 0 };
-    const g = fake(e, tut);
+    const g = fake(e, 0);
+    const tut = g.tut!;
     const b = e.team[TEAM_BLUE]!.built;
     run(g, 1);
     expect(g.renderer.hint).toBe(en.tip_mine);
@@ -131,16 +140,16 @@ describe('the steps', () => {
 
   it('leaves the barracks lesson up long enough to read, even when it is already built', () => {
     const e = tutorialEngine();
-    const tut: Tutorial = { step: 0, t: 0 };
-    const g = fake(e, tut);
+    const g = fake(e, 0);
+    const tut = g.tut!;
     // the player built the barracks before the mine: building the mine meets step 0 and step 1 at once
     e.team[TEAM_BLUE]!.built.barracks = 1;
     run(g, 1);
     e.team[TEAM_BLUE]!.built.mine = 1;
-    while (tut.step === 0) updateTutorial(g, 1 / 60);
+    while (tut.step === 0) tick(g, 1 / 60);
     let secs = 0;
     while (tut.step === 1 && secs < 30) {
-      updateTutorial(g, 1 / 60);
+      tick(g, 1 / 60);
       secs += 1 / 60;
       expect(g.renderer.hint).toBe(en.tip_barracks);
     }
@@ -149,20 +158,20 @@ describe('the steps', () => {
 
   it('gives way to a player who builds other things, not to a clock alone', () => {
     const e = tutorialEngine();
-    const tut: Tutorial = { step: 1, t: 0 };
-    const g = fake(e, tut);
+    const g = fake(e, 1);
+    const tut = g.tut!;
     run(g, STEP_GIVE_UP[1] + 5);
     expect(tut.step).toBe(1);
     // flipping a mystery is playing, just not as told: the line steps aside after its time
     e.team[TEAM_BLUE]!.built.mystery = 1;
-    updateTutorial(g, 1 / 60);
+    tick(g, 1 / 60);
     expect(tut.step).toBe(2);
   });
 
   it('keeps the barracks lesson for a player who built the mine as told and then waits', () => {
     const e = tutorialEngine();
-    const tut: Tutorial = { step: 0, t: 0 };
-    const g = fake(e, tut);
+    const g = fake(e, 0);
+    const tut = g.tut!;
     const b = e.team[TEAM_BLUE]!.built;
     b.mine = 1;
     run(g, MIN_READ + 0.1);
@@ -173,27 +182,27 @@ describe('the steps', () => {
     expect(g.renderer.hint).toBe(en.tip_barracks);
     // a card of their own in this step, though, and the line steps aside
     b.tower = 1;
-    updateTutorial(g, 1 / 60);
+    tick(g, 1 / 60);
     expect(tut.step).toBe(2);
   });
 
   it('moves on from the event step with the next card flipped', () => {
     const e = tutorialEngine();
-    const tut: Tutorial = { step: 2, t: 0 };
-    const g = fake(e, tut);
+    const g = fake(e, 2);
+    const tut = g.tut!;
     run(g, 1);
     expect(g.renderer.hint).toBe(en.tip_event);
     expect(g.renderer.goal).not.toBeNull();
     run(g, 5);
     expect(tut.step).toBe(2);
     e.team[TEAM_BLUE]!.built.mine = 1;
-    updateTutorial(g, 1 / 60);
+    tick(g, 1 / 60);
     expect(tut.step).toBe(3);
   });
 
   it('does not hold the last steps for ever', () => {
     const e = tutorialEngine();
-    const g = fake(e, { step: 2, t: 0 });
+    const g = fake(e, 2);
     run(g, STEP_GIVE_UP[2] + 0.1);
     expect(g.tut!.step).toBe(3);
     run(g, STEP_GIVE_UP[3] + 0.1);
@@ -205,7 +214,7 @@ describe('the steps', () => {
 
   it('is done for good after the last step, and says so in the save', () => {
     const e = tutorialEngine();
-    const g = fake(e, { step: 3, t: 0 });
+    const g = fake(e, 3);
     run(g, 1);
     expect(g.tut).not.toBeNull();
     e.team[TEAM_BLUE]!.built.mine = 1;
@@ -222,9 +231,9 @@ describe('the steps', () => {
 
   it('says nothing before the match has begun', () => {
     const e = new Engine({ seed: TUTORIAL_SEED, aiBlue: false, aiRed: false });
-    const tut: Tutorial = { step: 0, t: 0 };
-    const g = fake(e, tut);
-    updateTutorial(g, 1);
+    const g = fake(e, 0);
+    const tut = g.tut!;
+    tick(g, 1);
     expect(g.renderer.hint).toBeNull();
     expect(tut.t).toBe(0);
   });

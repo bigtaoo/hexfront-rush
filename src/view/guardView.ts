@@ -3,10 +3,12 @@
 // card, so it keeps its own view here instead of going through UnitView.
 
 import { Container, Graphics, Sprite } from 'pixi.js';
-import { GUARD, HIT_FLASH } from '../sim/rules';
-import { artH, artSprite, castSprite, guardAnim, guardBack, guardSix, guardTex, PPU, setCast } from './art';
-import { hpBar, shadowCtx } from './bodies';
+import { GUARD } from '../sim/rules';
+import { artH, artSprite, atlas, PPU, setCast } from './art';
+import { Marks, shadowCtx } from './bodies';
+import { easeOutQuad } from './ease';
 import { type Frame } from './frame';
+import { hitFlash, showFlash } from './hitFlash';
 import { type Live, liveGraphics } from './pen';
 import { CAST, LOOK_B } from './lookB';
 import {
@@ -41,13 +43,13 @@ export class GuardView {
   private hpOwn = false;
 
   constructor() {
-    this.body = artSprite(guardTex(0), GUARD_FOOT);
-    this.flash = artSprite(guardTex(0), GUARD_FOOT);
+    this.body = artSprite(atlas.guardTex(0), GUARD_FOOT);
+    this.flash = artSprite(atlas.guardTex(0), GUARD_FOOT);
     this.flash.blendMode = 'add';
     this.shadow.position.set(0, GUARD_FOOT);
     this.root.addChild(this.shadow, this.body, this.flash, this.hp.g);
     if (LOOK_B) {
-      this.cast = castSprite(guardTex(0), GUARD_FOOT);
+      this.cast = atlas.castSprite(atlas.guardTex(0), GUARD_FOOT);
       this.root.addChildAt(this.cast, 0);
     }
   }
@@ -79,11 +81,11 @@ export class GuardView {
     if (g.team !== this.team) {
       this.team = g.team;
       this.kTag = ' ';
-      this.anim = guardAnim(g.team);
-      this.six = guardSix(g.team);
-      this.backs = guardBack(g.team);
+      this.anim = atlas.guardAnim(g.team);
+      this.six = atlas.guardSix(g.team);
+      this.backs = atlas.guardBack(g.team);
       this.awayCur = false;
-      const t = guardTex(g.team);
+      const t = atlas.guardTex(g.team);
       this.body.texture = t;
       this.flash.texture = t;
       if (this.cast) this.cast.texture = t;
@@ -154,16 +156,14 @@ export class GuardView {
     this.flash.scale.set(kx, ky);
     this.flash.rotation = rot;
     if (this.cast) setCast(this.cast, kx, ky);
-    const fl = Math.max(0, HIT_FLASH - (f.eng.tick - g.hitT)) / HIT_FLASH;
-    this.flash.visible = fl > 0;
-    this.flash.alpha = 0.85 * fl;
+    showFlash(this.flash, hitFlash(f.eng.tick, g.hitT, f.alpha), 0.85);
     const top = GUARD_FOOT - bob - this.h;
     const own = g.team === f.local;
     const hq = Math.round((1000 * g.hp) / g.maxhp);
     if (hq !== this.hpQ || own !== this.hpOwn) {
       this.hpQ = hq;
       this.hpOwn = own;
-      hpBar(this.hp.p.clear(), 0, 0, 0.75, Math.max(0, g.hp / g.maxhp), own);
+      new Marks(this.hp.p.clear()).hpBar(0, 0, 0.75, Math.max(0, g.hp / g.maxhp), own);
     }
     this.hp.g.position.set(0, top - 0.08);
     this.hp.g.visible = true;
@@ -177,7 +177,7 @@ export class GuardView {
   private show(tag: string): void {
     if (tag === this.kTag) return;
     this.kTag = tag;
-    const t = guardTex(this.team, tag);
+    const t = atlas.guardTex(this.team, tag);
     this.body.texture = t;
     this.flash.texture = t;
     if (this.cast) this.cast.texture = t;
@@ -229,7 +229,7 @@ export class GuardView {
       this.show(fallTag(k));
       this.body.rotation = 0;
     } else {
-      this.body.rotation = -face * 1.35 * (1 - (1 - k) * (1 - k));
+      this.body.rotation = -face * 1.35 * easeOutQuad(k);
     }
     this.body.position.set(0, GUARD_FOOT);
     this.body.scale.set((face * GUARD_K) / PPU, GUARD_K / PPU);

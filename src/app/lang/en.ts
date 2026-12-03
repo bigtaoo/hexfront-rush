@@ -155,4 +155,20 @@ export default {
   sureTap: "Tap again to confirm", briefTwists: "This stage", briefGoals: "Stars to win",
   // screen-reader names of the icon buttons (aria-label)
   aSound: "Sound", aPause: "Pause", aLeave: "Leave match", aSpeed: "Replay speed", aPrevCh: "Previous chapter", aNextCh: "Next chapter",
+  // ui-fix A
+  optLang: "Language",
+  langAuto: "Automatic",
+  optCalm: "Reduce motion",
+  bestBefore: "Best before",
+  how1h: "Flip cards",
+  how2h: "Build",
+  how3h: "Look around",
+  how4h: "Castle and troops",
+  how5h: "How to win",
+  codeLabel: "Room code",
+  aStage: "Stage {n}, {s} of 3 stars",
+  aAch: "Achievements {n}/{t}",
+  // ui-fix B
+  hudTroops: "Troops", hudLand: "Land",
+  questS_mines: "Gold mines", questS_barracks: "Barracks", questS_towers: "Watchtowers", questS_tiles: "Tiles",
 } as Record<string, string>;

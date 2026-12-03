@@ -2,7 +2,7 @@
 //
 // Only English is bundled with the game: it is the fallback for any key a table lacks, and the
 // other twelve tables are separate chunks the boot fetches for the one language the player gets
-// (`loadLang`, alongside the atlas and the font). Shipping all thirteen put about 40 KB gzipped of
+// (`i18n.load`, alongside the atlas and the font). Shipping all thirteen put about 40 KB gzipped of
 // strings nobody reads into every first load. i18n.test.ts imports them all and holds them to the
 // English table's keys and placeholders, so a lazy table is never a surprise.
 
@@ -11,7 +11,7 @@ import en from './lang/en';
 export type Table = Record<string, string>;
 
 /** The twelve tables that are fetched; English is already here. */
-const LOADERS: Record<string, () => Promise<{ default: Table }>> = {
+const LOADERS: Readonly<Record<string, () => Promise<{ default: Table }>>> = {
   zh: () => import('./lang/zh'),
   ru: () => import('./lang/ru'),
   es: () => import('./lang/es'),
@@ -27,39 +27,58 @@ const LOADERS: Record<string, () => Promise<{ default: Table }>> = {
 };
 export const LANGS = ['en', ...Object.keys(LOADERS)] as const;
 export type Lang = (typeof LANGS)[number];
-export let LANG: Lang = 'en';
-/** The table in use: English until `loadLang` has the player's. */
-let table: Table = en;
-
-/** Picks a table by an ISO 639-1 code; anything unknown falls back to English. The strings only
- *  change once `loadLang` resolves. */
-export function setLang(code: string): void {
-  LANG = (LANGS as readonly string[]).includes(code) ? (code as Lang) : 'en';
-}
-/** Fetches the chosen language's chunk. A chunk that never arrives leaves the game in English,
- *  which is a worse first screen than the player's own language but still a playable one. */
-export async function loadLang(): Promise<void> {
-  const load = LOADERS[LANG];
-  if (!load) {
-    table = en;
-    return;
-  }
-  try {
-    table = (await load()).default;
-  } catch {
-    table = en;
-  }
-}
 
 /** Lilita One (public/fonts) has no CJK, no Hangul, no Cyrillic and lacks Turkish's ş ğ İ and
  *  Polish's ą ć ę ł ń ś ź ż: those languages draw in the system font at a real heavy weight, rather
  *  than mixing two fonts in one word. */
 const SYSTEM_FONT: readonly string[] = ['zh', 'ja', 'ko', 'ru', 'tr', 'pl'];
-export const systemFont = (): boolean => SYSTEM_FONT.includes(LANG);
 
-/** The string for key in the current language, with {name} placeholders filled in. */
-export function T(key: string, vars?: Record<string, string | number>): string {
-  let s = table[key] ?? en[key] ?? key;
-  if (vars) for (const k of Object.keys(vars)) s = s.replace('{' + k + '}', String(vars[k]));
-  return s;
+/** The language in use and its table (one shared instance, `i18n`). */
+export class I18n {
+  /** The language picked; its strings only change once `load` resolves. */
+  lang: Lang = 'en';
+  /** The table in use: English until `load` has the player's. */
+  private table: Table = en;
+
+  /** Picks a table by an ISO 639-1 code; anything unknown falls back to English. */
+  set(code: string): void {
+    this.lang = (LANGS as readonly string[]).includes(code) ? (code as Lang) : 'en';
+  }
+
+  /** Fetches the chosen language's chunk. A chunk that never arrives leaves the game in English,
+   *  which is a worse first screen than the player's own language but still a playable one. A
+   *  language picked again before its chunk came (settings.ts) leaves the table to the later pick:
+   *  a slow Japanese chunk landing after English was picked put Japanese words under an English page. */
+  async load(): Promise<void> {
+    const lang = this.lang;
+    const load = LOADERS[lang];
+    if (!load) {
+      this.table = en;
+      return;
+    }
+    let table: Table = en;
+    try {
+      table = (await load()).default;
+    } catch {
+      /* English, as at the start */
+    }
+    if (this.lang === lang) this.table = table;
+  }
+
+  systemFont(): boolean {
+    return SYSTEM_FONT.includes(this.lang);
+  }
+
+  /** The string for key in the current language, with {name} placeholders filled in. */
+  t(key: string, vars?: Record<string, string | number>): string {
+    let s = this.table[key] ?? en[key] ?? key;
+    if (vars) for (const k of Object.keys(vars)) s = s.replace('{' + k + '}', String(vars[k]));
+    return s;
+  }
 }
+
+export const i18n = new I18n();
+export const T = i18n.t.bind(i18n);
+export const setLang = i18n.set.bind(i18n);
+export const loadLang = i18n.load.bind(i18n);
+export const systemFont = i18n.systemFont.bind(i18n);

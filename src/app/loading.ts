@@ -43,8 +43,11 @@ export class Loading {
     if (bar) {
       // the bar's own animation is the stand-in for not knowing; from here it knows
       bar.style.animation = 'none';
-      bar.style.marginLeft = '0';
-      bar.style.width = `${(v * 100).toFixed(1)}%`;
+      bar.style.width = '100%';
+      bar.style.transform = 'none';
+      // clipped, not resized: a clip is drawn without laying the screen out again, and unlike a
+      // scaleX it keeps the fill's rounded ends round (scaled, a 6% fill had square ones)
+      bar.style.clipPath = barClip(v);
     }
     if (this.reporting) this.platform?.loadingProgress?.(v * 100);
   }
@@ -73,3 +76,8 @@ export class Loading {
     this.root?.classList.add('hidden');
   }
 }
+
+/** The loading bar's fill at `v` (0..1): the full bar clipped from the right, its end rounded as
+ *  the groove is (index.html #loading .bar i: border-radius 6px). */
+export const barClip = (v: number): string => `inset(0 ${(100 - Math.min(1, Math.max(0, v)) * 100).toFixed(1)}% 0 0 round 6px)`;
+

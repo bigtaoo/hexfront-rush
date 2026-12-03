@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Loading, STAGES } from './loading';
+import { barClip, Loading, STAGES } from './loading';
 
 const told = () => {
   const got: number[] = [];
@@ -28,5 +28,12 @@ describe('the loading bar', () => {
     const v = [STAGES.bridge, STAGES.code, STAGES.art, STAGES.menu];
     expect([...v].sort((a, b) => a - b)).toEqual(v);
     expect(STAGES.menu).toBe(1);
+  });
+
+  it('fills by a clip from the right that keeps the end round, never past either end', () => {
+    expect(barClip(0.06)).toBe('inset(0 94.0% 0 0 round 6px)');
+    expect(barClip(1)).toBe('inset(0 0.0% 0 0 round 6px)');
+    expect(barClip(-1)).toBe('inset(0 100.0% 0 0 round 6px)');
+    expect(barClip(2)).toBe('inset(0 0.0% 0 0 round 6px)');
   });
 });

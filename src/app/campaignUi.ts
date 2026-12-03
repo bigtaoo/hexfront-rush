@@ -6,7 +6,7 @@
 import { makeConfig, STD_LIMIT, STD_SIEGE, sideSetup, type ConfigInput, type SideSetup } from '../sim/setup';
 import {
   CHAPTERS, EVENTS_ON_MAP, GOAL_EVENTS, GOAL_PAR, GOAL_WIN, SKIRMISH, STAGE_COUNT, STAGES_PER_CHAPTER, chapterStars, dailyStage, dayNumber, goalsMet,
-  hardOpen, hardStage, nextStage, stageAt, stageConfig, stageLabel, stageOpen, totalStars, type Stage,
+  hardOpen, hardStage, nextStage, stageAt, stageConfig, stageLabel, stageOpen, starCount, totalStars, type Stage,
 } from './campaign';
 import { ACHIEVEMENTS, achCount } from './achievements';
 import { $ } from './dom';
@@ -14,6 +14,7 @@ import { fillRivalCard, rivalStyle } from './rival';
 import { T } from './i18n';
 import type { Board, ScoreRow } from '../platform/types';
 import type { Save } from './save';
+import type { Status } from '../view/hud';
 
 /** A campaign stage (hard: the hard campaign's), a quick match or the day's challenge. */
 export type MatchKind = { kind: 'stage'; id: number; hard?: boolean } | { kind: 'quick' } | { kind: 'daily'; day: number };
@@ -149,12 +150,14 @@ const LOCK = '<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="
 const starsHtml = (goals: number) => GOALS.map((b) => `<span class="${goals & b ? '' : 'off'}">★</span>`).join('');
 
 /** The in-match line on a stage or the daily challenge: the chests taken toward the second
- *  star (green once there) and the par. None in a quick match. */
-export function goalTrack(m: MatchKind, taken: number): { text: string; color?: string } | null {
+ *  star (good news once there: view/hud.ts draws it in the leaf green) and the par; `count` is the
+ *  chests' number, which pops on the HUD as it changes. None in a quick match. */
+export function goalTrack(m: MatchKind, taken: number): Status | null {
   const st = stageOf(m);
   if (!st) return null;
   const n = Math.ceil(EVENTS_ON_MAP / 2);
-  return { text: T('goalTrack', { a: Math.min(taken, n), n, t: fmtTime(st.par) }), color: taken >= n ? '#86efac' : undefined };
+  const a = Math.min(taken, n);
+  return { text: T('goalTrack', { a, n, t: fmtTime(st.par) }), count: a, ...(taken >= n ? { tone: 'good' as const } : {}) };
 }
 
 // ---------------- the screens ----------------
@@ -202,7 +205,17 @@ export function updateMenu(save: Save, onlineOk: boolean, boardOk?: boolean): vo
   const alive = save.streak > 0 && save.streakDay >= today - 1;
   const streak = alive ? `<span class="tag">${FLAME}${save.streak}</span>` : '';
   $('dailyBtn').innerHTML = `${T('daily')} <span class="st">${starsHtml(done)}</span>${streak}`;
-  $('achN').textContent = `${achCount(save.ach)}/${ACHIEVEMENTS.length}`;
+  const n = achCount(save.ach);
+  $('achN').textContent = `${n}/${ACHIEVEMENTS.length}`;
+  // the medal button's name carries its count, as the eye reads it
+  $('achBtn').setAttribute('aria-label', T('aAch', { n, t: ACHIEVEMENTS.length }));
+}
+
+/** A tab row's chosen tab: lit, and said to be the selected one (index.html role="tab"). */
+export function tabOn(id: string, on: boolean): void {
+  const el = $(id);
+  el.classList.toggle('on', on);
+  el.setAttribute('aria-selected', String(on));
 }
 
 /** The chapter map: chapter ch's seven stages, open or locked, with their stars, on Normal or
@@ -211,8 +224,8 @@ export function showChapter(save: Save, ch: number, hard: boolean, pick: (id: nu
   const c = CHAPTERS[ch]!;
   const goals = goalsOf(save, hard);
   $('modeTabs').classList.toggle('hidden', !((save.stages[0] ?? 0) & GOAL_WIN));
-  $('modeNormal').classList.toggle('on', !hard);
-  $('modeHard').classList.toggle('on', hard);
+  tabOn('modeNormal', !hard);
+  tabOn('modeHard', hard);
   $('chName').textContent = T('chapterN', { n: ch + 1, name: T(`ch_${c.key}`) });
   // the star gold, the count in the card's brown ink
   $('chStars').innerHTML = `<span class="g">★</span> ${chapterStars(goals, ch)}/${STAGES_PER_CHAPTER * 3}`;
@@ -230,6 +243,8 @@ export function showChapter(save: Save, ch: number, hard: boolean, pick: (id: nu
     b.disabled = !open;
     // a locked stage keeps its number beside the padlock, so the chapter still reads 1 to 7
     b.innerHTML = `<span class="n">${open ? '' : LOCK}${stageLabel(id)}</span><span class="st">${starsHtml(goals[id] ?? 0)}</span>`;
+    // a screen reader hears the stage and its stars ("Stage 1-3, 2 of 3 stars"), not three ★
+    b.setAttribute('aria-label', T('aStage', { n: stageLabel(id), s: starCount(goals[id] ?? 0) }));
     if (open) {
       b.addEventListener('click', () => pick(id));
       last = b;
@@ -244,8 +259,8 @@ export function showChapter(save: Save, ch: number, hard: boolean, pick: (id: nu
  *  The stars board scores in stars, the daily one in challenges won. */
 export function showBoard(rows: ScoreRow[] | null, board: Board, fromMenu = false): void {
   $('boardSub').textContent = T(board === 'stars' ? 'boardSub' : 'boardSubDaily');
-  $('boardStars').classList.toggle('on', board === 'stars');
-  $('boardDaily').classList.toggle('on', board === 'daily');
+  tabOn('boardStars', board === 'stars');
+  tabOn('boardDaily', board === 'daily');
   const list = $('boardList');
   list.textContent = '';
   const note = (key: string) => {
@@ -346,6 +361,8 @@ export function showStars(m: MatchKind, got: { now: number; before: number } | n
   if (!got || !st) return;
   box.innerHTML = GOALS.map((b) => {
     const cls = got.now & b ? (got.before & b ? 'on' : 'on new') : got.before & b ? 'had' : '';
-    return `<div class="${cls}"><b>★</b>${goalText(b, st, taken)}</div>`;
+    // a star from an earlier run, not this one: a pale gold star in a gold rim that says so (index.html .had)
+    const best = cls === 'had' ? `<i class="best">${T('bestBefore')}</i>` : '';
+    return `<div class="${cls}"><b>★</b>${goalText(b, st, taken)}${best}</div>`;
   }).join('');
 }

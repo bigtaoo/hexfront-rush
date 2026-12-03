@@ -1,6 +1,6 @@
 # Hexfront Rush — where things stand
 
-The page to read first: what is current, the rules every change keeps, how a version goes out, and which document says what. As of 2026-12-02.
+The page to read first: what is current, the rules every change keeps, how a version goes out, and which document says what. As of 2026-12-03.
 
 ## Now
 
@@ -8,7 +8,7 @@ The page to read first: what is current, the rules every change keeps, how a ver
 |---|---|
 | Version | **0.5.3** (`package.json`); a build names itself `0.5.3+<commit>` (`scripts/buildId.mjs`). |
 | Engine | **`ENGINE_VERSION` 24** (`src/sim/rules.ts`), since D148: a time limit per map, no rally. |
-| Latest decision | **D162** (a code review of 0.5.3: the online resume, a Playgama save that answers late, the relay telling a seat of a dropped tap; 0.5.3 is D156–D162: Playgama compliance, loading, ads and loss screen, first match, relay hardening), in `DECISIONS.md`. |
+| Latest decision | **D163** (the whole-UI fix: panels, the match HUD, effects and their clock, reduce motion; every feature a class of its own, one class per file), in `DECISIONS.md`. 0.5.3 is D156–D162: Playgama compliance, loading, ads and loss screen, first match, relay hardening. |
 | Web | `hexfront.gamestao.com`, published by CI from every push to `main` that passes (`.github/workflows/ci.yml`). |
 | Playgama | Sandbox page `playgama.ai/play/qlkukwuoqdopnt`, 0.5.3 / engine 24 since 2026-12-03T09:36Z (archive `cmx7cz1e616dqiq0hmtjnwra8`). Recommended traffic is not on. Moderation needs a person to pass the console's QA tool first. |
 | Online | The relay (`server/relay.ts`) runs where the web build is served. The Playgama build has no relay (online is hidden there unless the page is opened with `?server=`). |
@@ -16,13 +16,15 @@ The page to read first: what is current, the rules every change keeps, how a ver
 
 ## Rules every change keeps
 
-- **`npm run check` passes before every commit.** It runs both typechecks (the browser code, and the erasable TypeScript that Node runs: relay, collector, scripts), every test, and the file-length check. CI runs the same.
+- **`npm run check` passes before every commit.** It runs both typechecks (the browser code, and the erasable TypeScript that Node runs: relay, collector, scripts), every test, the file-length check and the class check. CI runs the same.
 - **No file under `src/`, `scripts/` or `server/` is over 500 lines**, test files included. Split a file by what it does instead of raising the limit.
+- **Each feature is a class of its own, one class per file.** No partial classes (a top-level function taking an instance of a project class), no module-level `let`. `npm run check:classes` enforces it; see `ENGINE.md`, **Classes**.
 - **The sim is deterministic.** `src/sim/` uses integers only, with no DOM, clock or `Math.random`; `determinismLint.test.ts` enforces it. `hashState` (`src/sim/hash.ts`) throws on a float, and on `undefined` in tests and the dev build (a shipped build hashes it like null and warns once), so either one fails loudly instead of desyncing two phones.
 - **A change that alters a replay's outcome bumps `ENGINE_VERSION`.** Then regenerate `src/sim/golden.json` (`UPDATE_GOLDEN=1 npx vitest run src/sim/golden.test.ts` prints the new values). Campaign calibration (`npm run campaigntune`) and balance runs from an older engine no longer count, so rerun them. A replay from another engine version is skipped by `npm run replays`, not played wrong.
 - **Face-down cards stay hidden.** Nothing hints at what is under a card, and the AI sees only its own face-up cards. Planning comes from what is visible on the map (events). See `GAMEPLAY.md`.
 - **The relay is untrusted ground.** It stamps one command per seat per frame and caps each seat's commands. It takes only checkpoint hashes the clock has reached. It limits each address's sockets and rooms and each socket's message rate. Rooms nobody joins close after 10 minutes. See `ENGINE.md`, **Lockstep netcode**.
 - **On Playgama, keep data in the Bridge's storage only.** No `localStorage` or `sessionStorage` on the portal. The Bridge's mock and the QA tool report the platform as `web`, so a check must look for the Bridge itself (`playgamaBuild()` in `src/app/host.ts`).
+- **Views animate on the dt they are handed** (it follows the sim's pace and is 0 while paused), with easing from `src/view/ease.ts`. Shake, bounce and slide obey `motion.reduce()` (`src/view/motion.ts`); fades and colour changes stay.
 - **The 13 language files (`src/app/lang/*.ts`) move together.** A new key goes into every file, right after the keys of its own group.
 - **Art is built by script in Blender** (`tools/art3d`), by the rules in `art/STYLE.md`. After a model changes, run `audit.py <name>@all` on every frame before packing the atlas.
 - **Every design decision gets a numbered entry in `DECISIONS.md`**, with what was changed, where, and why.
@@ -73,6 +75,7 @@ The hosted replay collector, if it is ever turned on:
 | [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) | Font, sound and music licences, Playgama Bridge. | current |
 | [COUNTERPLAY.md](COUNTERPLAY.md) | The fairness and counterplay proposal (v3.2–v4.2, 2026-11-12 to 11-14). | **archived**: numbers from engine 14 |
 | [UI-AUDIT.md](UI-AUDIT.md) | The UI audit of 2026-11-15, with notes to 2026-11-24. | **archived**: the screens have changed since |
+| [UI-FIX-PLAN.md](UI-FIX-PLAN.md) | The plan of the whole-UI fix of 2026-12-03, in three workstreams (D163). | **archived**: done, D163 says what shipped |
 
 ## Lab scripts
 

@@ -72,11 +72,9 @@ export function birthAt(age: number, delay = 0): BirthAt {
   return { phase: 'done', t: 1, arc: 0 };
 }
 
-let TEX: Texture | null = null;
 /** One soft warm disc, stretched to whatever size a glow needs: a gradient survives any stretch
  *  (the same trick light.ts uses for the grain and the falloff). */
 function glowTex(): Texture {
-  if (TEX) return TEX;
   const N = 128, cv = document.createElement('canvas');
   cv.width = cv.height = N;
   const c = cv.getContext('2d')!;
@@ -86,7 +84,7 @@ function glowTex(): Texture {
   g.addColorStop(1, 'rgba(253,190,96,0)');
   c.fillStyle = g;
   c.fillRect(0, 0, N, N);
-  return (TEX = Texture.from(cv));
+  return Texture.from(cv);
 }
 
 interface Live1 {
@@ -122,6 +120,8 @@ export class BirthFx {
   private n = 0;
   /** This frame's seconds (0 while paused), for what is shed per second rather than per frame. */
   private dt = 0;
+  /** The glow's disc, drawn once and shared by every glow. */
+  private static glow: Texture | null = null;
 
   constructor() {
     this.under.addChild(this.groundPen.g);
@@ -267,7 +267,7 @@ export class BirthFx {
     const pool = this.pools[layer]!, i = this.used[layer]!++;
     let s = pool[i];
     if (!s) {
-      s = new Sprite(glowTex());
+      s = new Sprite((BirthFx.glow ??= glowTex()));
       s.anchor.set(0.5);
       s.blendMode = 'add';
       pool.push(s);

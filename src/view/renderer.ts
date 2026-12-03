@@ -7,10 +7,14 @@
 // The world container carries the camera (zoom and offset, plus the screen shake); under it the
 // layers go ground, its litter (decor.ts), offer cards, tap marker, y-sorted sprites, the clouds'
 // shadows (ambient.ts), projectiles and effects, and the birds and motes over all of it. Over it,
-// in screen pixels: the overview button, the HUD and the overlays.
+// in screen pixels: the overview button, the castle's edge glow (alerts.ts), the HUD, the overlays
+// and the 金币不足 slip on the gold pill.
 
 import { Container, type Application } from 'pixi.js';
 import { T } from '../app/i18n';
+import { GOLD_SHAKE, GOLD_SHAKE_LIGHT } from './alerts';
+import { CastleEdge } from './castleEdge';
+import { GoldSlip } from './goldSlip';
 import type { Engine } from '../sim/engine';
 import { FP } from '../sim/fixed';
 import type { Tile } from '../sim/map';
@@ -19,7 +23,8 @@ import type { BurstKind, SimEvent } from '../sim/types';
 import { AmbientLayer } from './ambient';
 import { Camera } from './camera';
 import { DebugLayer } from './debugLayer';
-import { EffectLayer } from './effects';
+import { EffectLayer, floatBox } from './effects';
+import { placeFloat, textW, type FloatBox, type LiveBox } from './floatLayout';
 import { emitFx } from './fx';
 import type { FxName } from './fxPresets';
 import { Juice, type DrawUi, type Frame, type Vis } from './frame';
@@ -30,8 +35,9 @@ import { Hud, type Status } from './hud';
 import { LightLayer } from './light';
 import { LOOK_B } from './lookB';
 import { OfferLayer } from './offers';
-import { Overlays, type BannerOpts, type CardPop } from './overlays';
+import { dmgLook, Overlays, type BannerOpts, type CardPop } from './overlays';
 import { setDigitDensity } from './digits';
+import { kickShake, SHAKE_DECAY, shakePx } from './shake';
 import { SpriteLayer } from './sprites';
 import { TableLayer } from './table';
 import { COL, teamLight, type Pt } from './viewConst';
@@ -73,6 +79,14 @@ export class Renderer {
   private hud = new Hud(this.juice);
   private light = LOOK_B ? new LightLayer() : null;
   private overlays = new Overlays(this.juice);
+  private goldSlip = new GoldSlip();
+  private castleEdge = new CastleEdge();
+  /** A hit on the local castle off screen asked for its cue (events.ts plays it). */
+  private castleCue = false;
+  /** The surge rate last called out (a payout says it only when it changes). */
+  private lastSurge = 0;
+  /** The rails' heights last published to the page as CSS variables. */
+  private cssRails = '';
   /** The replay's debug overlay (debugLayer.ts), off unless app/watchCtl.ts turns it on. */
   readonly debug = new DebugLayer();
   /** Set by the app: a troop of `team` just reached the board. The sim says a troop exists the
@@ -82,6 +96,9 @@ export class Renderer {
   private eng: Engine | null = null;
   private local = TEAM_BLUE;
   private time = 0;
+  /** The `wall` seconds drawn (none while a solo game is paused; an online one runs on), for the
+   *  sounds' throttles: they are for the ear, not the sim's pace. */
+  private wallTime = 0;
 
   constructor(private readonly app: Application) {
     if (this.table) this.world.addChild(this.table.root);
@@ -92,7 +109,7 @@ export class Renderer {
       this.effects.burst(x, y, COL.coin, 6);
       this.onLand?.(team);
     };
-    app.stage.addChild(this.world, this.ovBtn.root, this.hud.root, this.overlays.root);
+    app.stage.addChild(this.world, this.ovBtn.root, this.castleEdge.root, this.hud.root, this.overlays.root, this.goldSlip.root);
     if (this.light) {
       // the sand's grain lies on the ground, over it and under everything that stands on it
       this.world.addChildAt(this.light.grain, this.world.getChildIndex(this.ground.root) + 1);
@@ -167,6 +184,10 @@ export class Renderer {
    *  out for good, with no panning. */
   reset(): void {
     this.income = null;
+    this.lastSurge = 0;
+    this.castleCue = false;
+    this.goldSlip.reset();
+    this.castleEdge.reset();
     this.overlays.reset();
     this.effects.reset();
     this.offers.reset();
@@ -228,16 +249,54 @@ export class Renderer {
     const k = this.income;
     if (!k) return;
     this.income = null;
-    const fx = this.effects;
-    fx.floater(k.x, k.y - 0.9, k.surge > 0 ? `+${k.total} +${k.surge}%` : '+' + k.total, k.surge > 0 ? COL.surge : COL.coin);
+    // No number: the castle pays every 3 s and the gold pill already counts it up as the coins land,
+    // so a "+20" over the castle every 3 s was the busiest label on the board saying the least. A
+    // surge is still called out, once, when it starts or changes rate: the outlet has to be seen.
+    if (k.surge > 0 && k.surge !== this.lastSurge) this.floater(k.x, k.y - 0.9, `+${k.surge}%`, COL.surge, 2);
+    this.lastSurge = k.surge;
     // one stream, its weight told by how many coins are in it rather than by how many mines paid
     this.coinFly(k.x, k.y, Math.max(1, Math.min(COIN_MAX, Math.round(k.total / COIN_PER))));
     emitFx('glint', k.x, k.y); // the mine that paid catches the light
   }
-  needGold(x: number, y: number): void {
-    const p = this.cam.view(x, y);
-    this.effects.floater(p.x, p.y - 0.6, T('needGold'), COL.hurt);
-    this.juice.goldShake = 0.4;
+  /** A buy refused for want of gold: the slip on the gold pill, and the pill's shake. `again`: a
+   *  repeat tap inside the slip's window, which only gives a lighter shake. Returns whether the
+   *  quiet repeat sound may play (throttled). */
+  needGold(again: boolean): boolean {
+    const J = this.juice;
+    J.goldShake = again ? Math.max(J.goldShake, GOLD_SHAKE_LIGHT) : GOLD_SHAKE;
+    return this.goldSlip.show(again, this.wallTime);
+  }
+  /** Whether a hit on the local castle since the last call wants its cue sound (and clears it). */
+  takeCastleCue(): boolean {
+    const c = this.castleCue;
+    this.castleCue = false;
+    return c;
+  }
+
+  /** Floats a word at a view point, wherever the float layout finds it room (or nowhere). */
+  private floater(x: number, y: number, text: string, color: string, pri = 2): void {
+    const at = this.placeLabel({ x, y, ...floatBox(text), pri, key: text });
+    if (at !== null) this.effects.floater(x, y + at, text, color, pri);
+  }
+  /** Finds `nb` room among the labels up now: the shift to draw it at (view units), or null when it
+   *  is merged into the same words already up or gives way. `step` 0 keeps it where it is; `self`:
+   *  the target a damage number is for. */
+  private placeLabel(nb: FloatBox, step?: number, self?: number): number | null {
+    const live: LiveBox[] = [];
+    this.effects.floatBoxes(live);
+    this.overlays.floatBoxes(live, this.cam.scale, self);
+    const r = placeFloat(nb, live, step);
+    if (r.kind === 'merge') r.into.refresh();
+    if (r.kind !== 'place') return null;
+    for (const b of r.evict) b.evict();
+    return r.dy;
+  }
+
+  /** Room for a damage number of `v` for target `id` at view point (x, y). It stays on its own tile
+   *  (overlays.ts dmgLook), so it is never shifted up into the row above: it has its place or not. */
+  private placeDmg(id: number, x: number, y: number, v: number): boolean {
+    const look = dmgLook(0, this.cam.scale), h = look.px / this.cam.scale;
+    return this.placeLabel({ x, y: y - look.lift, w: textW(String(Math.round(v)), h), h, pri: 1 }, 0, id) !== null;
   }
 
   /** Visual reaction to one sim event (sound and UI flow stay in the app). */
@@ -267,9 +326,19 @@ export class Renderer {
       case 'unitDown':
         if (p) emitFx('fall', p.x, p.y);
         break;
-      case 'dmg':
-        if (p) this.overlays.damageNumber(e.id ?? 0, p.x, p.y, e.amount ?? 0, mine ? COL.hurt : '#ffffff');
+      case 'dmg': {
+        if (!p) break;
+        const id = e.id ?? 0, amt = e.amount ?? 0, col = mine ? COL.hurt : '#ffffff';
+        // it adds to its target's number up now, or to the one waiting for room; else it takes its
+        // place, or waits for one (overlays.ts QueuedDmg) rather than going unseen
+        const ov = this.overlays;
+        if (ov.merging(id) || (!ov.queued(id) && this.placeDmg(id, p.x, p.y, amt))) ov.damageNumber(id, p.x, p.y, amt, col);
+        else ov.enqueue(id, p.x, p.y, amt, col);
+        if (mine && this.eng?.blds.find((b) => b.id === e.id)?.type === 'base') {
+          if (this.castleEdge.hit(this.cam, p.x, p.y, this.wallTime)) this.castleCue = true;
+        }
         break;
+      }
       case 'income':
         // One event per mine, all on the same tick: a board with seven mines threw seven green
         // numbers and seven streams of coins at once, every one of them saying what the gold pill
@@ -295,9 +364,9 @@ export class Renderer {
         // what was under the card, now that the sim has said (offers.ts: the flip itself looks the same for all)
         if (e.kind === 'chest' || e.kind === 'hoard') emitFx('treasure', p.x, p.y, { scale: e.kind === 'hoard' ? 1.2 : 1 });
         else if (e.kind === 'camp' || e.kind === 'warband') emitFx('camp', p.x, p.y, { team: e.team });
-        if (!mine) fx.floater(p.x, p.y - 0.6, T('ev_taken'), COL.hurt);
+        if (!mine) this.floater(p.x, p.y - 0.6, T('ev_taken'), COL.hurt);
         else if (e.gold) {
-          fx.floater(p.x, p.y - 0.6, T('ev_gold', { g: e.gold }), COL.coin);
+          this.floater(p.x, p.y - 0.6, T('ev_gold', { g: e.gold }), COL.coin);
           this.coinFly(p.x, p.y, e.gold >= 100 ? 9 : 5);
         }
         break;
@@ -306,7 +375,7 @@ export class Renderer {
         break;
       case 'mysteryNothing':
         if (p) emitFx('nothing', p.x, p.y);
-        if (mine && p) fx.floater(p.x, p.y - 0.6, T('nothing'), '#e5e7eb');
+        if (mine && p) this.floater(p.x, p.y - 0.6, T('nothing'), '#e5e7eb');
         break;
       case 'mysteryWin':
         if (p) emitFx('mysteryWin', p.x, p.y);
@@ -317,35 +386,45 @@ export class Renderer {
         if (p) emitFx('built', p.x, p.y, { team: e.team });
         break;
       case 'bldDown':
-        this.juice.shake += mine ? 0.75 : 0.55;
+        if (p) {
+          const s = this.cam.worldToScreen(p.x, p.y);
+          this.juice.shake = kickShake(this.juice.shake, mine ? 0.75 : 0.55, this.cam, s.x, s.y);
+        }
         if (p) emitFx('collapse', p.x, p.y, { scale: e.kind === 'base' ? 1.5 : 1 });
         break;
       case 'guardDown':
         if (p) emitFx('fall', p.x, p.y, { scale: 1.4 });
-        if (p) fx.floater(p.x, p.y - 0.8, T(mine ? 'guardDown' : 'guardBeaten'), mine ? COL.hurt : COL.coin);
+        if (p) this.floater(p.x, p.y - 0.8, T(mine ? 'guardDown' : 'guardBeaten'), mine ? COL.hurt : COL.coin, 3);
         break;
       case 'guardBack':
-        if (mine && p) fx.floater(p.x, p.y - 0.8, T('guardBack'), '#bbf7d0');
+        if (mine && p) this.floater(p.x, p.y - 0.8, T('guardBack'), '#bbf7d0');
         break;
     }
   }
 
   // ---------- frame ----------
-  /** alpha: 0..1 between the last two ticks; dt: real seconds (0 while paused); ui.demo: the
-   *  menu's AI match, shown whole. */
-  draw(eng: Engine, alpha: number, dt: number, ui: DrawUi = {}): void {
+  /** alpha: 0..1 between the last two ticks; wall: real seconds since the last frame (0 while
+   *  paused), which the camera glides on; ui.demo: the menu's AI match, shown whole. clock.pace: the
+   *  sim's pace (tickLoop.ts simPace), which the effects' clock runs at, so a 4× replay's damage
+   *  numbers live as many ticks as at 1× instead of piling up; clock.paused: a match paused by the
+   *  player, whose top bar stays up. */
+  draw(eng: Engine, alpha: number, wall: number, ui: DrawUi = {}, clock: { pace?: number; paused?: boolean } = {}): void {
+    const dt = wall * (clock.pace ?? 1);
     if (eng !== this.eng) this.setView(eng, this.local);
     const cam = this.cam, J = this.juice;
     if (cam.W !== this.app.screen.width || cam.H !== this.app.screen.height) this.resize();
     this.time += dt;
-    cam.update(eng, dt, !!ui.demo);
+    this.wallTime += wall;
+    cam.update(eng, wall, !!ui.demo);
+    this.publishRails();
     let sx = 0, sy = 0;
-    if (J.shake > 0) {
-      J.shake = Math.min(1, J.shake);
-      const k = J.shake * J.shake * 14;
+    // a stopped clock (a pause, a replay at speed 0) holds the board at rest, not mid-swing; what
+    // is left of the shake plays on when it runs again
+    if (J.shake > 0 && dt > 0) {
+      const k = shakePx(J.shake);
       sx = Math.sin(this.time * 61) * k;
       sy = Math.cos(this.time * 53) * k;
-      J.shake = Math.max(0, J.shake - dt * 1.6);
+      J.shake = Math.max(0, Math.min(1, J.shake) - dt * SHAKE_DECAY);
     }
     const s = cam.scale;
     const ex = cam.ox + sx, ey = cam.oy + sy;
@@ -356,6 +435,7 @@ export class Renderer {
     setDigitDensity(this.app.renderer.resolution);
     const f: Frame = { eng, alpha, dt, time: this.time, ui, cam, vis, local: this.local };
     this.flushIncome();
+    this.overlays.flushQueue(dt, (id, q) => this.placeDmg(id, q.x, q.y, q.v));
     this.ground.update(eng, dt);
     this.decor.update(eng);
     this.offers.draw(f);
@@ -364,17 +444,38 @@ export class Renderer {
     this.ambient.update(f);
     this.debug.draw(f);
     this.ovBtn.draw(f, ui.look ?? false);
+    this.castleEdge.draw(f);
     // Behind the menu the match is a backdrop: no bars, no hand (the menu has its own buttons).
     // A panel over a match is the same backdrop: the result card used to come up with the clock,
-    // "wave in 15s", the gold pill and the quest box still lit around it.
+    // "wave in 15s", the gold pill and the quest box still lit around it. The pause menu is the one
+    // panel that keeps them: a player pausing to think wants the clock and the score, and the veil
+    // (index.html #pause) starts under the top bar (--hud-top, published below).
     const covered = !!ui.covered;
-    this.hud.root.visible = !ui.demo && !covered;
+    this.hud.root.visible = !ui.demo && (!covered || !!clock.paused);
     this.ovBtn.root.visible = !covered;
     if (this.hud.root.visible) this.hud.draw(f);
+    else J.goldPill = null;
     this.overlays.draw(f);
+    this.goldSlip.draw(f, J.goldPill, this.overlays.hintBox);
+  }
+
+  /** The rails' heights as CSS variables on the page (--hud-top, --hud-bot, px), so a DOM panel can
+   *  leave a rail uncovered. Written only when they change. */
+  private publishRails(): void {
+    // headless tests fake a document with no root element
+    const st = typeof document === 'undefined' ? undefined : document.documentElement?.style;
+    if (!st) return;
+    const top = Math.round(this.cam.hudTop), bot = Math.round(this.cam.hudBot);
+    const key = `${top}|${bot}`;
+    if (key === this.cssRails) return;
+    this.cssRails = key;
+    st.setProperty('--hud-top', `${top}px`);
+    st.setProperty('--hud-bot', `${bot}px`);
   }
 
   destroy(): void {
+    this.goldSlip.destroy();
+    this.castleEdge.destroy();
     this.overlays.destroy();
     this.hud.destroy();
     this.ovBtn.destroy();

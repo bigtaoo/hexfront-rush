@@ -1,0 +1,67 @@
+// The screens opened over the menu's demo match: the menu itself, how to play, the campaign's
+// chapter map, a leaderboard and a stage's brief. Each writes its words first and shows its panel
+// after, so the fits dom.ts show() runs (the wooden buttons' words, the menu's tools row and
+// corners) measure the words the player will read: shown first, the menu's main button was
+// measured with the last screen's title in it and a long German or Polish one crossed its rim.
+// Words that change while a panel is up (a leaderboard's rows coming in) are fitted again then.
+
+import type { Board } from '../platform/types';
+import { showBoard, showBrief, showChapter, updateMenu, type MatchKind } from './campaignUi';
+import { $, openPanel, refit, updateRecord } from './dom';
+import type { Game } from './game';
+import { levelTag } from './telemetry';
+
+/** The screens over the menu, kept by the game (`game.screens`). */
+export class Screens {
+  constructor(private readonly g: Game) {}
+
+  /** The menu's panel, its record and buttons brought up to date. toMenu's last step, and the
+   *  whole way back from a screen opened over the menu's own demo (the menu's leaderboard). */
+  menu(): void {
+    const g = this.g;
+    g.state = 'menu';
+    updateRecord(g.save);
+    updateMenu(g.save, g.online.available(), g.platform.leaderboardReady());
+    g.show('menu');
+  }
+
+  howTo(): void {
+    this.g.state = 'howto';
+    this.g.show('howto');
+  }
+
+  campaign(ch: number): void {
+    const g = this.g;
+    g.state = 'campaign';
+    g.chapter = ch;
+    showChapter(g.save, ch, g.hardMode, (id) => this.brief(g.hardMode ? { kind: 'stage', id, hard: true } : { kind: 'stage', id }));
+    $('boardBtn').classList.toggle('hidden', !g.platform.leaderboardReady());
+    g.show('campaign');
+  }
+
+  /** A leaderboard (the campaign's stars, the daily challenges won), read when opened. */
+  board(board: Board): void {
+    const g = this.g;
+    g.state = 'campaign';
+    g.board = board;
+    showBoard(null, board, g.boardFromMenu);
+    g.show('board');
+    void g.platform.topScores(board).then((rows) => {
+      if (openPanel() !== 'board' || g.board !== board) return;
+      showBoard(rows, board, g.boardFromMenu);
+      refit('board');
+    });
+  }
+
+  /** The brief before a stage or the daily challenge; its button starts the match. */
+  brief(m: Exclude<MatchKind, { kind: 'quick' }>): void {
+    const g = this.g;
+    g.sound.play('tap');
+    g.state = 'brief';
+    g.match = m;
+    showBrief(g.save, m);
+    g.tele.briefOpen(levelTag(m));
+    g.ads.showBrief(true);
+    g.show('brief');
+  }
+}

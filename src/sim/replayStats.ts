@@ -4,7 +4,9 @@
 // barracks train. Ported in spirit from Potion Siege's replayStats (D:\fang src/sim/replayStats.ts).
 
 import type { Engine } from './engine';
-import { runReplay, type Replay } from './replay';
+import type { Cmd } from './input';
+import type { Replay } from './replay';
+import { ReplayRun } from './replayRun';
 import { ENGINE_VERSION, TEAMS, UNIT_CAP, type OfferKind, type UnitKey } from './rules';
 import type { EndReason } from './types';
 import { TICK_RATE } from './fixed';
@@ -126,56 +128,70 @@ const newSeat = (): Seat => ({
   snapTiles: -1, snapFlips: 0, snapBar: [0, 0, 0, 0], snapUnits: -1, snapGold: -1, minBaseHp: 100, fullPopTicks: 0, baseId: 0,
 });
 
-/** The engine's events of one tick, into the seats. */
-function onTick(e: Engine, seats: Seat[]): void {
-  for (const ev of e.events) {
-    const st = ev.team === 1 || ev.team === 2 ? seats[ev.team]! : null;
-    if (!st) continue;
-    switch (ev.type) {
-      case 'needGold':
-        st.needGold++;
-        break;
-      case 'mysteryNothing':
-        st.mysteryNothing++;
-        break;
-      case 'mysteryWin':
-        st.mysteryWin++;
-        st.rarity[ev.rarity ?? 0]!++;
-        break;
-      case 'barracks':
-        st.rarity[ev.rarity ?? 0]!++;
-        break;
-      case 'spawn':
-        if (ev.unit) add(st.trained, ev.unit);
-        break;
-      case 'mapEvent':
-        st.events++;
-        break;
-      case 'quest':
-        st.quests++;
-        break;
-      default:
-        break;
+/** One replay's seats as it plays: index 1 and 2 are the teams. */
+class SeatTally {
+  readonly seats: Seat[] = [newSeat(), newSeat(), newSeat()];
+
+  /** The engine's events of one tick, into the seats. */
+  onTick(e: Engine): void {
+    const seats = this.seats;
+    for (const ev of e.events) {
+      const st = ev.team === 1 || ev.team === 2 ? seats[ev.team]! : null;
+      if (!st) continue;
+      switch (ev.type) {
+        case 'needGold':
+          st.needGold++;
+          break;
+        case 'mysteryNothing':
+          st.mysteryNothing++;
+          break;
+        case 'mysteryWin':
+          st.mysteryWin++;
+          st.rarity[ev.rarity ?? 0]!++;
+          break;
+        case 'barracks':
+          st.rarity[ev.rarity ?? 0]!++;
+          break;
+        case 'spawn':
+          if (ev.unit) add(st.trained, ev.unit);
+          break;
+        case 'mapEvent':
+          st.events++;
+          break;
+        case 'quest':
+          st.quests++;
+          break;
+        default:
+          break;
+      }
+    }
+    for (const t of TEAMS) {
+      const st = seats[t]!;
+      const team = e.team[t]!;
+      st.peakUnits = Math.max(st.peakUnits, team.units);
+      if (team.units >= UNIT_CAP) st.fullPopTicks++;
+      if (!st.baseId) st.baseId = e.blds.find((b) => b.type === 'base' && b.team === t)?.id ?? 0;
+      const b = st.baseId ? e.ent(st.baseId) : null;
+      if (b && b.kind === 'bld' && b.maxhp > 0) st.minBaseHp = Math.min(st.minBaseHp, Math.round((100 * Math.max(0, b.hp)) / b.maxhp));
+      // a castle that fell is gone from e.ents on the very tick it died, so its last reading would
+      // otherwise be whatever it had a tick earlier: the one castle that reached 0 must read 0
+      else if (st.baseId) st.minBaseHp = 0;
+      if (st.snapTiles < 0 && e.elapsed() >= SNAP_TICKS) {
+        st.snapTiles = team.tiles;
+        st.snapFlips = st.flips;
+        st.snapBar = st.rarity.slice();
+        st.snapUnits = team.units;
+        st.snapGold = team.gold;
+      }
     }
   }
-  for (const t of TEAMS) {
-    const st = seats[t]!;
-    const team = e.team[t]!;
-    st.peakUnits = Math.max(st.peakUnits, team.units);
-    if (team.units >= UNIT_CAP) st.fullPopTicks++;
-    if (!st.baseId) st.baseId = e.blds.find((b) => b.type === 'base' && b.team === t)?.id ?? 0;
-    const b = st.baseId ? e.ent(st.baseId) : null;
-    if (b && b.kind === 'bld' && b.maxhp > 0) st.minBaseHp = Math.min(st.minBaseHp, Math.round((100 * Math.max(0, b.hp)) / b.maxhp));
-    // a castle that fell is gone from e.ents on the very tick it died, so its last reading would
-    // otherwise be whatever it had a tick earlier: the one castle that reached 0 must read 0
-    else if (st.baseId) st.minBaseHp = 0;
-    if (st.snapTiles < 0 && e.elapsed() >= SNAP_TICKS) {
-      st.snapTiles = team.tiles;
-      st.snapFlips = st.flips;
-      st.snapBar = st.rarity.slice();
-      st.snapUnits = team.units;
-      st.snapGold = team.gold;
-    }
+
+  /** A command about to be applied: a flip counts, and the first one's time. */
+  beforeCommand(e: Engine, c: Cmd): void {
+    const st = c.owner === 1 || c.owner === 2 ? this.seats[c.owner]! : null;
+    if (!st || c.flip < 0) return;
+    st.flips++;
+    if (st.firstFlip < 0) st.firstFlip = e.elapsed();
   }
 }
 
@@ -186,17 +202,11 @@ export function addReplay(s: ReplayStats, r: Replay): 'ok' | 'old' | 'desync' {
     s.oldVersion++;
     return 'old';
   }
-  const seats = [newSeat(), newSeat(), newSeat()];
+  const tally = new SeatTally();
+  const seats = tally.seats;
   let engine: Engine;
   try {
-    const run = runReplay(r, undefined, (e) => onTick(e, seats), {
-      beforeCommand: (e, c) => {
-        const st = c.owner === 1 || c.owner === 2 ? seats[c.owner]! : null;
-        if (!st || c.flip < 0) return;
-        st.flips++;
-        if (st.firstFlip < 0) st.firstFlip = e.elapsed();
-      },
-    });
+    const run = new ReplayRun(r, undefined, (e) => tally.onTick(e), { beforeCommand: (e, c) => tally.beforeCommand(e, c) });
     if (!run.ok) throw new Error('desync');
     engine = run.engine;
   } catch {

@@ -155,4 +155,20 @@ export default {
   sureTap: "Tocca di nuovo per confermare", briefTwists: "Questo livello", briefGoals: "Stelle da vincere",
   // screen-reader names of the icon buttons (aria-label)
   aSound: "Audio", aPause: "Pausa", aLeave: "Esci dalla partita", aSpeed: "Velocità replay", aPrevCh: "Capitolo precedente", aNextCh: "Capitolo successivo",
+  // ui-fix A
+  optLang: "Lingua",
+  langAuto: "Automatica",
+  optCalm: "Riduci animazioni",
+  bestBefore: "Record precedente",
+  how1h: "Gira le carte",
+  how2h: "Costruisci",
+  how3h: "Guardati intorno",
+  how4h: "Castello e truppe",
+  how5h: "Come vincere",
+  codeLabel: "Codice stanza",
+  aStage: "Livello {n}, {s} stelle su 3",
+  aAch: "Obiettivi {n}/{t}",
+  // ui-fix B
+  hudTroops: "Truppe", hudLand: "Territorio",
+  questS_mines: "Miniere", questS_barracks: "Caserme", questS_towers: "Torri", questS_tiles: "Caselle",
 } as Record<string, string>;

@@ -3,24 +3,24 @@
 // the paved yard / low stone walls that mark out every tile with a building. Split out of
 // sprites.ts, which draws everything else that stands on the field and keeps the y-sorting.
 //
-// Only WallLayer and BuildingView leave this file; the badge is private to it.
+// The walls round the built tiles are wallLayer.ts. Only BuildingView leaves this file (with the
+// badge's measures, which its tests check); the badge itself is private to it.
 
 import { Container, Graphics, type Mesh, Sprite, Texture } from 'pixi.js';
-import type { Engine } from '../sim/engine';
 import { TICK_RATE, ticks } from '../sim/fixed';
-import { BUILD, HIT_FLASH, UNITS } from '../sim/rules';
+import { BUILD, UNITS } from '../sim/rules';
 import type { Building } from '../sim/types';
 import { BIRTH } from './birth';
 import { CART, cartTip } from './bldCart';
 import { DOOR, doorHeld, doorOpen, partFrame } from './bldDoor';
 import { FlagPicture, flagsOf, heldCrouch, PAY_SPOT, payHop, PUSH_S, shotHop, trainHop } from './bldIdle';
 import { SMOKE, smokeGap, smokeLevel } from './bldSmoke';
-import { artH, artSprite, artW, buildingTex, castSprite, setCast, PPU, tex, TILE_FOOT, unitTex } from './art';
-import { coin, hpBar, shadowCtx } from './bodies';
-import type { Camera } from './camera';
+import { artH, artSprite, artW, atlas, PPU, setCast, TILE_FOOT } from './art';
+import { Marks, shadowCtx } from './bodies';
 import type { Frame } from './frame';
-import { emitFx, fxAmbient } from './fx';
-import { type Live, liveGraphics, Pen, sharedCtx } from './pen';
+import { emitFx, fxAmbient, FX_DT_MAX } from './fx';
+import { hitFlash, showFlash } from './hitFlash';
+import { type Live, liveGraphics, Pen } from './pen';
 import { LOOK_B } from './lookB';
 import { COL, RARITY_COLOR, SQUASH } from './viewConst';
 
@@ -117,12 +117,12 @@ export function bldScale(type: string, w: number, h: number): number {
   const base = type === 'base';
   return Math.min(BLD_K, (base ? BASE_W : BLD_W) / w, (base ? BASE_H : BLD_H) / h);
 }
-const badgeCtx = () => sharedCtx('badge', (p) => {
+const badgeCtx = () => Pen.shared('badge', (p) => {
   p.circle(0, 0, BADGE_R + 0.06, 'rgba(24,18,12,0.88)');
   p.circle(0, 0, BADGE_R - 0.005, '#3a3f46');
 });
-const badgeCoinCtx = () => sharedCtx('badge|coin', (p) => coin(p, 0, 0, 0.17));
-const portraitMaskCtx = () => sharedCtx('badge|mask', (p) => p.circle(0, 0, BADGE_R - 0.01, '#ffffff'));
+const badgeCoinCtx = () => Pen.shared('badge|coin', (p) => new Marks(p).coin(0, 0, 0.17));
+const portraitMaskCtx = () => Pen.shared('badge|mask', (p) => p.circle(0, 0, BADGE_R - 0.01, '#ffffff'));
 
 function makeBadge(b: Building): Container {
   const c = new Container();
@@ -131,7 +131,7 @@ function makeBadge(b: Building): Container {
   c.addChild(new Graphics(badgeCtx()));
   if (b.type === 'barracks' && b.unit) {
     // the troop's upper body, cut round
-    const t = unitTex(b.unit, b.team);
+    const t = atlas.unitTex(b.unit, b.team);
     const sp = new Sprite({ texture: t, anchor: { x: 0.5, y: 0.36 } });
     sp.scale.set((BADGE_R * 2.3) / Math.max(1, t.width, t.height * 0.75));
     const mask = new Graphics(portraitMaskCtx());
@@ -143,99 +143,6 @@ function makeBadge(b: Building): Container {
 
 /** Steps a badge ring fills in (under 1.5 px of arc each on a 3x phone): redrawn only on a new one. */
 const RING_STEPS = 96;
-/** The badge's ring, filled to k (0..1, clamped by the caller), around that building's badge. */
-function badgeRing(p: Pen, type: string, k: number, color: string): void {
-  const at = badgeSpot(type);
-  if (k > 0.001) p.arc(at.x, at.y, BADGE_R + 0.025, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2, color, 0.055);
-}
-
-/** Low stone walls along every edge of a tile with a building on it (an edge two such tiles share
- *  is drawn once): built ground reads as a walled yard, an offer's tile stays open. */
-export class WallLayer {
-  readonly g = new Graphics();
-  private p = new Pen(this.g.context);
-  /** The built tiles the walls were drawn for, and how many: compared in place every frame.
-   *  The joined string this used to be was an allocation per frame, for all the frames where
-   *  nothing was built at all. */
-  private built: number[] = [];
-  private builtN = -1;
-  /** Per tile, each side's neighbour (-1 on the map's rim) and the side's two corners. */
-  private sides: { j: number; ax: number; ay: number; bx: number; by: number }[][] = [];
-
-  build(eng: Engine, cam: Camera): void {
-    this.builtN = -1;
-    this.p.clear();
-    const R = 0.97;
-    this.sides = eng.tiles.map((t) => {
-      const v = cam.tv[t.i]!;
-      const out: { j: number; ax: number; ay: number; bx: number; by: number }[] = [];
-      for (let k = 0; k < 6; k++) {
-        // pointy-top hex: side k faces 60k degrees, between the corners at 60k -/+ 30
-        const ang = (60 * k * Math.PI) / 180;
-        const mx = v.x + Math.cos(ang) * 1.732, my = v.y + Math.sin(ang) * 1.732 * SQUASH;
-        const j = t.nb.find((nb) => {
-          const w = cam.tv[nb]!;
-          return Math.abs(w.x - mx) < 0.1 && Math.abs(w.y - my) < 0.1;
-        }) ?? -1;
-        const a0 = ang - Math.PI / 6, a1 = ang + Math.PI / 6;
-        out.push({ j, ax: v.x + Math.cos(a0) * R, ay: v.y + Math.sin(a0) * R * SQUASH,
-                   bx: v.x + Math.cos(a1) * R, by: v.y + Math.sin(a1) * R * SQUASH });
-      }
-      return out;
-    });
-  }
-
-  update(eng: Engine): void {
-    let n = 0, same = this.builtN >= 0;
-    for (const t of eng.tiles) {
-      if (!t.bld) continue;
-      if (same && this.built[n] !== t.i) same = false;
-      this.built[n++] = t.i;
-    }
-    if (same && n === this.builtN) return;
-    this.builtN = n;
-    const segs: number[][] = [];
-    for (const t of eng.tiles) {
-      if (!t.bld) continue;
-      for (const s of this.sides[t.i] ?? []) {
-        // Nothing at all on an edge two built tiles share. This used to draw it once (from the
-        // higher index of the pair), which walls each tile off inside its own box; the reference
-        // (D:/new/ref IMG_3660) walls the PERIMETER of the whole built block and leaves its
-        // interior edges bare, so a group of buildings reads as one walled compound. D113.
-        if (s.j >= 0 && eng.tiles[s.j]!.bld) continue;
-        segs.push([s.ax, s.ay, s.bx, s.by]);
-      }
-    }
-    const p = this.p.clear();
-    if (LOOK_B) {
-      // lookB: a stone kerb around the built block, standing on the ground it encloses.
-      // The kerb is right and it is measured: the reference's build plot (D:/new/ref, IMG_3660) is
-      // edged with exactly this -- a near-black outline (34,34,34), a grey face (133,131,128) and a
-      // lit top (181..197) -- and it is the strongest piece of structure anywhere on its board.
-      //
-      // AND THERE IS NO PAVING UNDER IT. Two earlier cuts argued about what colour the paved yard
-      // should be -- (236,227,207) at half alpha, then mid grey at 0.46 -- and neither asked
-      // whether the reference has one. Zoomed in on IMG_3660 it does not: the ground inside the
-      // walls is the plain territory colour, the same red as outside, with the hex grid still
-      // running through it. The wash cost two things. It is where our board's near-grey pixels came
-      // from -- 4.6% of the board under saturation 0.25 against the reference's 2.5%, and the
-      // reference's own forest board has essentially nothing desaturated on it (its 5th percentile
-      // of saturation is 0.46) -- and it is a second lid over the one area of ground the player
-      // cares most about. What makes the plot a place is the wall, not a stain under it. D113.
-      const HB = 0.07;
-      for (const s of segs) p.line([s[0]!, s[1]! + HB * 0.5, s[2]!, s[3]! + HB * 0.5], 'rgba(34,34,34,0.9)', 0.22, 'round');
-      for (const s of segs) p.line([s[0]!, s[1]! + HB, s[2]!, s[3]! + HB], '#858380', 0.15, 'round');
-      for (const s of segs) p.line([s[0]!, s[1]!, s[2]!, s[3]!], '#c5c5c2', 0.13, 'round');
-      return;
-    }
-    const H = 0.06;
-    // outline, then the wall's face, then its top, each over all walls so the joins run on
-    for (const s of segs) p.line([s[0]!, s[1]! + H * 0.5, s[2]!, s[3]! + H * 0.5], 'rgba(52,44,34,0.85)', 0.19, 'round');
-    for (const s of segs) p.line([s[0]!, s[1]! + H, s[2]!, s[3]! + H], '#837d71', 0.12, 'round');
-    for (const s of segs) p.line([s[0]!, s[1]!, s[2]!, s[3]!], '#cdc7b8', 0.11, 'round');
-  }
-}
-
 export class BuildingView {
   readonly root = new Container();
   private pop = new Container();
@@ -286,7 +193,7 @@ export class BuildingView {
   seen = 0;
 
   constructor(b: Building) {
-    const t = buildingTex(b.type, b.team, b.rarity || 0);
+    const t = atlas.buildingTex(b.type, b.team, b.rarity || 0);
     const k = bldScale(b.type, artW(t), artH(t));
     const fl = flagsOf(t.label);
     if (fl.length) {
@@ -303,7 +210,6 @@ export class BuildingView {
     this.body.scale.set(k / PPU);
     this.flash.scale.set(k / PPU);
     this.flash.blendMode = 'add';
-    this.flash.alpha = 0.6;
     this.top = TILE_FOOT - artH(t) * k;
     this.wide = artW(t) * k;
     this.tall = artH(t) * k;
@@ -317,7 +223,7 @@ export class BuildingView {
     const cyc = b.type === 'barracks' ? 'o' : b.type === 'mine' ? 'p' : '';
     if (cyc) {
       const n = cyc === 'o' ? DOOR.frames : CART.frames;
-      this.partTex = Array.from({ length: n }, (_, i) => tex(`${t.label}_${cyc}${i}`));
+      this.partTex = Array.from({ length: n }, (_, i) => atlas.tex(`${t.label}_${cyc}${i}`));
       if (this.partTex.every((d) => d !== Texture.EMPTY)) {
         // under the hit flash, which flashes the shut door: a ghost of it for a tenth of a second
         this.part = artSprite(this.partTex[0]!, TILE_FOOT);
@@ -329,7 +235,7 @@ export class BuildingView {
     this.bob.addChild(this.flash);
     this.pop.addChild(this.bob);
     if (LOOK_B) {
-      const c = castSprite(t, TILE_FOOT);
+      const c = atlas.castSprite(t, TILE_FOOT);
       setCast(c, k / PPU, k / PPU);
       this.bob.addChildAt(c, 0);
     }
@@ -350,7 +256,7 @@ export class BuildingView {
     // grows out of the ground: wider than tall at first, a little overshoot, then still
     const k0 = 0.6 + 0.4 * pop + (pop < 1 ? Math.sin(pop * Math.PI) * 0.15 : 0);
     this.pop.scale.set(pop < 1 ? k0 * 1.08 : 1, k0);
-    this.flash.visible = eng.tick - b.hitT < HIT_FLASH;
+    showFlash(this.flash, hitFlash(eng.tick, b.hitT, f.alpha), 0.6);
     this.idle(b, f);
     // the moving parts: the badge's ring, the castle's coin timer, redrawn only when they move (a
     // Graphics rebuilt every frame was a geometry upload per building per frame)
@@ -379,7 +285,9 @@ export class BuildingView {
     if (step !== this.ring.step || color !== this.ring.color) {
       this.ring = { step, color };
       const p = this.dyn.p.clear();
-      if (step > 0) badgeRing(p, b.type, step / RING_STEPS, color);
+      // the ring round the badge, filled to step / RING_STEPS from twelve o'clock
+      const at = badgeSpot(b.type), a0 = -Math.PI / 2;
+      if (step > 0) p.arc(at.x, at.y, BADGE_R + 0.025, a0, a0 + (step / RING_STEPS) * Math.PI * 2, color, 0.055);
     }
     const k = b.hp / b.maxhp;
     const own = b.team === f.local;
@@ -393,7 +301,7 @@ export class BuildingView {
   private smoke(f: Frame, k: number): void {
     const lv = smokeLevel(k);
     const amb = fxAmbient();
-    const dt = Math.min(f.dt, 0.1);
+    const dt = Math.min(f.dt, FX_DT_MAX);
     if (!lv || amb <= 0) {
       this.smokeT = -1;
       return;
@@ -494,7 +402,7 @@ export class BuildingView {
       this.hpQ = hq;
       this.hpOwn = own;
       const q = this.hp.p.clear();
-      if (b.hp < b.maxhp) hpBar(q, 0, this.top - 0.1, b.type === 'base' ? 1.3 : 0.9, Math.max(0, k), own);
+      if (b.hp < b.maxhp) new Marks(q).hpBar(0, this.top - 0.1, b.type === 'base' ? 1.3 : 0.9, Math.max(0, k), own);
     }
   }
 }

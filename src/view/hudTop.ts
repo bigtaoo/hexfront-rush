@@ -19,9 +19,15 @@
 //   sheen runs along the bar;
 // - the last ten seconds strike once a second, in red: the number and the plaque's rim.
 // The battery saver (fx.ts fxMul 0.35, the lowest tier) keeps the beat and the flash, which say something, and
-// drops the sparks, the halo and the sheen, which only decorate.
+// drops the sparks, the halo and the sheen, which only decorate. Reduced motion (motion.ts) keeps
+// the colours and the lights too and drops what moves: no pops, no sparks, no sheen, the clock does
+// not swell on its beat and the split lands where it is going instead of gliding there.
+//
+// WHAT EACH PART COUNTS, SAID IN PICTURES (ui-fix B): a helmet chip under each badge (troops) and a
+// tile with a pennant at each end of the bar (land held), in the offers' own cream stamp, and the
+// first match also hangs a word under each for a few seconds (hudIntro.ts).
 
-import { Container, type Text } from 'pixi.js';
+import { Container, Graphics, type Text } from 'pixi.js';
 import { T } from '../app/i18n';
 import { enemyOf, PHASE_PLAY, siegeLevel, siegePct, unitCap } from '../sim/rules';
 import type { Engine } from '../sim/engine';
@@ -29,8 +35,13 @@ import type { Num } from './digits';
 import { snapPx } from './digits';
 import { fxAmbient, fxMul } from './fx';
 import type { Frame } from './frame';
-import { beat, BAR_RIM, clockText, FLASH_S, glide, lastFlash, LAST_S, PLAQUE_BEZEL, popScale, Sparks, timeClock, topLayout, type TopLayout } from './hudFx';
-import { fitWidth, grad, liveGraphics, type LabelOpts, type Paint, type Pen } from './pen';
+import { beat, BAR_RIM, clockText, FLASH_S, glide, lastFlash, LAST_S, PLAQUE_BEZEL, timeClock, topLayout, type TopLayout } from './hudFx';
+import { IntroTags, OVERVIEW_CLEAR } from './hudIntro';
+import { motion } from './motion';
+import { Pop } from './pop';
+import { Sparks } from './sparks';
+import { hudGlyph } from './stamp';
+import { fitAtLeast, fitWidth, grad, HUD_MIN_PX, liveGraphics, type LabelOpts, type Paint, type Pen } from './pen';
 import { CHROME, COL, teamCol, teamDark, teamLight, UI } from './viewConst';
 
 /** The HUD's named text and number slots (hud.ts), which this bar draws its words and numbers in. */
@@ -50,41 +61,18 @@ const HALO = 'rgba(255,236,170,';
 const POP_UP = 0.12, POP_DOWN = -0.05;
 /** A tile count's pop. */
 const POP_TILES = 0.22;
-/** The plaque's label is left out below this font size, px. */
-const LABEL_MIN = 7;
+/** A badge's helmet chip: its radius over the badge's, and the least it is drawn at (below it the
+ *  mark cannot be told from a dot, and it is left out). */
+export const CHIP_K = 0.42, CHIP_MIN = 4;
+/** The glyphs' own vertical middles (offers.ts draws them about the origin, not centred on it). */
+const HELM_MID = -0.095, TILE_MID = -0.02;
+/** The land mark's height over the bar's, and where its centre sits in from the bar's end. */
+const TILE_K = 1.2, TILE_IN = 0.6;
 /** The clock turns red for its last seconds (and strikes on each, hudFx.ts beat). */
 const HOT_COL_S = 10;
 
 /** A side's fill, top to bottom: light, its own colour, dark. */
 const teamGrad = (team: number) => grad([[0, teamLight(team)], [0.42, teamCol(team)], [1, teamDark(team)]]);
-
-/** A badge drawn at the origin: a polished ring round a glossy team-coloured disc, lit from above. */
-function badge(p: Pen, r: number, team: number): void {
-  p.circle(0, 2.5, r + RING, 'rgba(10,5,2,0.55)');
-  p.circle(0, 0, r + RING, grad(CHROME.frame), CHROME.line, 2);
-  p.circle(0, 0, r, teamGrad(team), CHROME.line, 1.5);
-  // a gloss over the disc's top, like the page's chips
-  p.ellipse(0, -r * 0.48, r * 0.66, r * 0.36, grad(CHROME.gloss));
-}
-
-/** One side's pops: what it showed last and how long ago it last changed. */
-class Pop {
-  last: number | null = null;
-  age = Infinity;
-  amp = 0;
-  /** Takes the value now shown; sets a pop off when it changed. */
-  see(v: number, up: number, down: number): void {
-    if (this.last !== null && v !== this.last) {
-      this.age = 0;
-      this.amp = v > this.last ? up : down;
-    }
-    this.last = v;
-  }
-  tick(dt: number): number {
-    this.age += Math.max(0, dt);
-    return popScale(this.age, this.amp);
-  }
-}
 
 export class TopBar {
   /** Under the texts: the badges (static, each on its own so it can pop), then the plaque frame,
@@ -92,6 +80,15 @@ export class TopBar {
   readonly root = new Container();
   private badgeA = liveGraphics();
   private badgeB = liveGraphics();
+  /** Each badge with its helmet chip, scaled together when it pops. */
+  private boxA = new Container();
+  private boxB = new Container();
+  private helmA = new Graphics(hudGlyph('helm'));
+  private helmB = new Graphics(hudGlyph('helm'));
+  /** The land marks at the bar's two ends. */
+  private landA = new Graphics(hudGlyph('tile'));
+  private landB = new Graphics(hudGlyph('tile'));
+  private intro = new IntroTags();
   private frame = liveGraphics();
   private fill = liveGraphics();
   private fillMask = liveGraphics();
@@ -106,10 +103,26 @@ export class TopBar {
   private k = 0.5;
   private sparks = new Sparks();
 
+  /** A badge drawn at the origin: a polished ring round a glossy team-coloured disc, lit from above,
+   *  and (cr > 0) a dark chip of radius cr hung on its bottom edge for the helmet (TopBar.helmA/B). */
+  private badge(p: Pen, r: number, team: number, cr: number): void {
+    p.circle(0, 2.5, r + RING, 'rgba(10,5,2,0.55)');
+    p.circle(0, 0, r + RING, grad(CHROME.frame), CHROME.line, 2);
+    p.circle(0, 0, r, teamGrad(team), CHROME.line, 1.5);
+    // a gloss over the disc's top, like the page's chips
+    p.ellipse(0, -r * 0.48, r * 0.66, r * 0.36, grad(CHROME.gloss));
+    if (cr > 0) {
+      p.circle(0, r * 0.95, cr + 1.5, grad(CHROME.frame), CHROME.line, 1.2);
+      p.circle(0, r * 0.95, cr, grad(CHROME.slot));
+    }
+  }
+
   constructor() {
     this.fillBox.addChild(this.fill.g);
     this.fillBox.mask = this.fillMask.g;
-    this.root.addChild(this.badgeA.g, this.badgeB.g, this.frame.g, this.fillBox, this.fillMask.g, this.over.g);
+    this.boxA.addChild(this.badgeA.g, this.helmA);
+    this.boxB.addChild(this.badgeB.g, this.helmB);
+    this.root.addChild(this.boxA, this.boxB, this.frame.g, this.fillBox, this.fillMask.g, this.over.g, this.landA, this.landB);
   }
 
   /** What the bar lays out by; redrawn when the screen or the side changes. */
@@ -118,12 +131,23 @@ export class TopBar {
     if (this.L && key === this.key) return this.L;
     this.key = key;
     const L = (this.L = topLayout(W, top));
-    badge(this.badgeA.p.clear(), L.r, me);
-    badge(this.badgeB.p.clear(), L.r, enemyOf(me));
-    this.badgeA.g.position.set(L.la, L.by);
-    this.badgeB.g.position.set(L.ra, L.by);
+    const cr = CHIP_K * L.r, chip = cr >= CHIP_MIN;
+    this.badge(this.badgeA.p.clear(), L.r, me, chip ? cr : 0);
+    this.badge(this.badgeB.p.clear(), L.r, enemyOf(me), chip ? cr : 0);
+    this.boxA.position.set(L.la, L.by);
+    this.boxB.position.set(L.ra, L.by);
+    for (const h of [this.helmA, this.helmB]) {
+      h.visible = chip;
+      h.scale.set(cr * 1.8);
+      h.position.set(0, L.r * 0.95 - HELM_MID * cr * 1.8);
+    }
     const b = L.bar, R = b.h * 0.42;
     this.fillMask.p.clear().rrect(b.x, b.y, b.w, b.h, R, '#ffffff');
+    const tk = b.h * TILE_K, ty = b.y + b.h / 2 - TILE_MID * tk;
+    this.landA.scale.set(tk);
+    this.landB.scale.set(tk);
+    this.landA.position.set(b.x + b.h * TILE_IN, ty);
+    this.landB.position.set(b.x + b.w - b.h * TILE_IN, ty);
     return L;
   }
 
@@ -140,10 +164,12 @@ export class TopBar {
       for (const p of [...this.units, ...this.tiles]) p.last = null;
       this.k = target;
       this.sparks.clear();
+      this.intro.reset();
     }
+    const calm = motion.reduce();
     // the battery saver is the tier with no decoration (fx.ts fxAmbient, as the board's AmbientLayer
     // reads it); low keeps the decorations at fewer sparks
-    const amb = fxAmbient() > 0 ? 1 : 0, mul = amb > 0 ? fxMul() : 0;
+    const amb = fxAmbient() > 0 ? 1 : 0, mul = amb > 0 && !calm ? fxMul() : 0;
 
     // the match as of its last playing tick: the limit falls a whole number of siege steps past the
     // siege, so the bell's own tick is also a step, and the cap and the surcharge would tick up
@@ -154,8 +180,8 @@ export class TopBar {
     this.units[0]!.see(Tme.units, POP_UP, POP_DOWN);
     this.units[1]!.see(Tfoe.units, POP_UP, POP_DOWN);
     const ka = this.units[0]!.tick(dt), kb = this.units[1]!.tick(dt);
-    this.badgeA.g.scale.set(ka);
-    this.badgeB.g.scale.set(kb);
+    this.boxA.scale.set(ka);
+    this.boxB.scale.set(kb);
     const nfs = L.r * 0.95;
     const side = (key: string, n: number, x: number, k: number) => {
       s.num(key, String(n), x, L.by, { size: nfs, color: n >= cap ? CAP_COL : '#fff', weight: 900 }).scale.set(k);
@@ -176,36 +202,48 @@ export class TopBar {
     const padX = ph * 0.45, gap = ph * 0.34;
     const col = c.s <= HOT_COL_S ? COL.hurt : c.left <= LAST_S ? COL.coin : UI.cream;
     const ck = s.num('clock', clockText(c.s), 0, my, { size: ph * 0.88, color: col, weight: 900 });
-    // the label only where it can be read: on a portal's thumbnail-sized preview the time stands alone
-    const withLb = ph * 0.48 >= LABEL_MIN;
-    const lb = s.text('tleft', T('timeLeft'), 0, my, { size: ph * 0.48, color: UI.dim, weight: 800, align: 'left' }, withLb);
-    if (withLb) fitWidth(lb, Math.max(1, P.w - 2 * padX - ck.width - 2 * gap - 1));
+    // The label is never drawn under HUD_MIN_PX (12 px on the smallest phone): where the plaque is
+    // too low for that, or there is no room for it at that size, the time stands alone. Before, it
+    // shrank with the rail to 8 px and then with fitWidth to half that.
+    const lfs = Math.max(HUD_MIN_PX, ph * 0.48);
+    const lb = s.text('tleft', T('timeLeft'), 0, my, { size: lfs, color: UI.dim, weight: 800, align: 'left' });
+    let withLb = lfs <= ph * 0.9 && fitAtLeast(lb, P.w - 2 * padX - ck.width - 2 * gap - 1);
+    // the siege surcharge, when there is one, beside the plaque: it is news and the label is not,
+    // so where both will not fit at 12 px the label gives the surcharge its room
+    const siege = siegeLevel(lastT, eng.siegeAt);
+    const sfs = Math.max(HUD_MIN_PX, ph * 0.5);
+    const sg = s.text('siege', siege ? T('siegeTag', { n: siegePct(lastT, eng.siegeAt) - 100 }) : '', 0, my, { size: sfs, color: COL.hurt, weight: 800, stroke: 'rgba(0,0,0,0.45)', align: 'left' }, !!siege);
+    const plaqueW = (lbOn: boolean) => Math.min(P.w, 2 * padX + (lbOn ? lb.width + 2 * gap + 1 : 0) + ck.width);
+    const sgRoom = (lbOn: boolean) => L.ra - L.r - RING - 6 - (cx + plaqueW(lbOn) / 2 + PLAQUE_BEZEL + 8);
+    if (siege && withLb && !fitAtLeast(sg, sgRoom(true))) withLb = false;
+    if (siege && !withLb && !fitAtLeast(sg, sgRoom(false))) fitWidth(sg, Math.max(1, sgRoom(false)));
+    lb.visible = withLb;
     const lw = withLb ? lb.width + 2 * gap + 1 : 0;
-    const pw = Math.min(P.w, 2 * padX + lw + ck.width);
+    const pw = plaqueW(withLb);
     const px = cx - pw / 2;
     lb.position.set(px + padX, my);
     const divX = withLb ? px + padX + lb.width + gap : -1;
     ck.position.set(snapPx(px + padX + lw + ck.width / 2), snapPx(my));
-    ck.scale.set(1 + 0.12 * hit);
+    ck.scale.set(calm ? 1 : 1 + 0.12 * hit);
     this.plaque(px, py, pw, ph, divX, hit, fl, amb);
-    // the siege surcharge, when there is one, beside the plaque
-    const siege = siegeLevel(lastT, eng.siegeAt);
-    const sx = px + pw + PLAQUE_BEZEL + 8;
-    const sg = s.text('siege', siege ? T('siegeTag', { n: siegePct(lastT, eng.siegeAt) - 100 }) : '', sx, my, { size: Math.max(10, ph * 0.5), color: COL.hurt, weight: 800, stroke: 'rgba(0,0,0,0.45)', align: 'left' }, !!siege);
-    if (siege) fitWidth(sg, Math.max(1, L.ra - L.r - RING - 6 - sx));
+    sg.position.set(px + pw + PLAQUE_BEZEL + 8, my);
 
     // ---- the tug bar: tiles held, own side from the left
     const k0 = this.k;
-    this.k = glide(this.k, target, dt, 7);
+    this.k = calm ? target : glide(this.k, target, dt, 7);
     const push = dt > 0 ? (this.k - k0) / dt : 0;
     const B = L.bar;
-    this.bar(me, foe, push, fl, c.sinceLast / FLASH_S, amb, dt, mul);
+    this.bar(me, foe, push, fl, c.sinceLast / FLASH_S, calm ? 0 : amb, dt, mul);
     this.tiles[0]!.see(a, POP_TILES, 0);
     this.tiles[1]!.see(b, POP_TILES, 0);
     const ta = this.tiles[0]!.tick(dt), tb = this.tiles[1]!.tick(dt);
-    const tfs = B.h * 0.86, ty = B.y + B.h / 2 + 0.5;
-    s.num('tugA', String(a), B.x + B.h * 0.5, ty, { size: tfs, color: '#fff', weight: 900, align: 'left' }).scale.set(ta);
-    s.num('tugB', String(b), B.x + B.w - B.h * 0.5, ty, { size: tfs, color: '#fff', weight: 900, align: 'right' }).scale.set(tb);
+    // 12 px at least wherever the bar is a real bar (on a preview panel's sliver it follows the bar)
+    const tfs = B.h >= HUD_MIN_PX ? Math.max(HUD_MIN_PX, B.h * 0.86) : B.h * 0.86, ty = B.y + B.h / 2 + 0.5;
+    const tin = B.h * (TILE_IN + TILE_K * 0.36) + 3;
+    s.num('tugA', String(a), B.x + tin, ty, { size: tfs, color: '#fff', weight: 900, align: 'left' }).scale.set(ta);
+    s.num('tugB', String(b), B.x + B.w - tin, ty, { size: tfs, color: '#fff', weight: 900, align: 'right' }).scale.set(tb);
+    // the first match's words under the badges and the bar (hudIntro.ts)
+    this.intro.draw(this.over.p, s, L, W, top, dt, playing, f.cam.canZoom ? OVERVIEW_CLEAR : 4);
   }
 
   /** The plaque round the clock: the gold pill's polished frame round a dark sunk slot, a thin rule

@@ -18,17 +18,15 @@
 //
 // Event names are fixed; what varies goes in the data, short values only. Nothing in it names or
 // traces a player: no id, no URL, no stack, no free text. The frame times go out separately
-// (perfSample.ts, performance_sample).
+// (perfSample.ts, performance_sample). The page's own listeners (first_tap, page_hidden, the faults
+// for performance_sample) are wired by PageTelemetry (pageTelemetry.ts).
 
 import type { LevelTag, TrackData } from '../platform/types';
-import type { Engine } from '../sim/engine';
 import { TICK_RATE } from '../sim/fixed';
 import { SKIRMISH_LEVELS, dayNumber, goalsMet, stageLabel, starCount } from './campaign';
 import { reliefSteps, stageOf, type MatchKind } from './campaignUi';
 import type { Save } from './save';
 import type { ConfigInput } from '../sim/setup';
-import type { Game } from './game';
-import { PerfSampler } from './perfSample';
 
 /** The package version without its commit ('0.5.2'): the build id is one value per commit. */
 export const GAME_VERSION = (typeof __HF_BUILD__ === 'string' ? __HF_BUILD__ : 'test').split('+')[0]!;
@@ -87,7 +85,7 @@ export function countSession(save: Save, now = Date.now()): void {
 }
 
 /** The match clock as the HUD shows it, in whole seconds (pauses do not count). */
-export const matchSecs = (eng: Engine) => (): number => Math.floor(eng.elapsed() / TICK_RATE);
+export const matchSecs = (eng: { elapsed(): number }) => (): number => Math.floor(eng.elapsed() / TICK_RATE);
 
 export type Outcome = 'won' | 'lost' | 'draw';
 
@@ -225,40 +223,4 @@ export class Telemetry {
     const stars = outcome === 'quit' ? 0 : o.stars(outcome === 'won');
     this.send('match_end', { world: o.tag.world, level: o.tag.level, outcome, reason, duration_sec: o.secs(), game_version: GAME_VERSION, stars, ...o.facts });
   }
-}
-
-/** The screen the player is on, as the events name it. */
-export function screenOf(g: Game): string {
-  if (g.state !== 'match') return g.state;
-  if (g.mode === 'watch') return 'replay';
-  return g.userPause ? 'pause' : 'match';
-}
-
-/** page_hidden for the game as it stands. */
-export function pageHidden(g: Game): void {
-  g.tele.hidden(screenOf(g), g.tut ? g.tut.step : -1);
-}
-
-/** The page's listeners for the events above and for performance_sample. Returns the hook each
- *  drawn frame calls with its time, and the one a fault caught in a frame calls (it never reaches
- *  the window's error event: the frame loop catches it, faultGuard.ts). */
-export function wireTelemetry(g: Game, fps: () => number, doc: Document = document, win: Window = window): { frame: (now: number) => void; fault: () => void } {
-  const perf = new PerfSampler((data) => g.platform.track('performance_sample', data), fps, GAME_VERSION);
-  win.addEventListener('error', () => perf.fault('js_error'));
-  win.addEventListener('unhandledrejection', () => perf.fault('unhandled_rejection'));
-  g.app.canvas.addEventListener('webglcontextlost', () => perf.fault('webgl_context_loss'));
-  countSession(g.save);
-  g.persist();
-  doc.getElementById('briefBack')?.addEventListener('click', () => g.tele.briefBack());
-  doc.addEventListener('pointerdown', () => g.tele.tap(screenOf(g)), { capture: true, passive: true });
-  doc.addEventListener('visibilitychange', () => {
-    if (!doc.hidden) return;
-    perf.flush(performance.now());
-    pageHidden(g);
-  });
-  // a match being played, by the player (not a replay), on a visible page, with nothing paused
-  return {
-    frame: (now) => perf.frame(now, g.state === 'match' && g.mode !== 'watch' && !g.paused && !doc.hidden),
-    fault: () => perf.fault('js_error'),
-  };
 }

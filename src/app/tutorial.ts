@@ -7,9 +7,10 @@
 // plays their own way is not held by a line they have chosen to ignore.
 // It is always played on TUTORIAL_SEED: the same map and the same cards (cardLayout.ts), with a
 // mine, a barracks and a mystery among the six cards around the castle, as on every map.
+// Game holds one (Game.tut) while the tutorial runs, and steps it each frame (update); it lets go of
+// it when the last step is over.
 
 import { cardCost } from '../sim/economy';
-import type { Engine } from '../sim/engine';
 import { NTILES } from '../sim/hex';
 import { baseTile, type Tile } from '../sim/map';
 import { OFFER_LIST, PHASE_PLAY } from '../sim/rules';
@@ -30,68 +31,11 @@ export const MIN_READ = 3;
  *  mine step 0 asked for does not count), and the line is all they have to go on. */
 export const STEP_GIVE_UP = [25, 25, 20, 12] as const;
 
-export interface Tutorial {
-  step: number;
-  /** Seconds in this step. */
-  t: number;
-  /** Cards the player had flipped when this step opened (built.* summed): step 2 and 3 move on
-   *  with the next one. Absent: none counted yet (a step that opens counts them). */
-  base?: number;
-}
-
-/** The map event step 2 is about: the one nearest the own castle, or null when none is left. */
-export function guideGoal(eng: Engine, me: number, step: number): Tile | null {
-  if (step !== 2) return null;
-  const home = eng.tiles[baseTile(me)]!;
-  let best: Tile | null = null;
-  let bd = Infinity;
-  for (const t of eng.tiles) {
-    if (!t.event) continue;
-    const d = (t.x - home.x) ** 2 + (t.y - home.y) ** 2;
-    if (d < bd) {
-      bd = d;
-      best = t;
-    }
-  }
-  return best;
-}
-
 /** Each step's line. */
 const STEP_KEYS = ['tip_mine', 'tip_barracks', 'tip_event', 'tip_win'] as const;
 
 /** The kind of card a step asks for (its hand looks for one), or null: any card. */
 const STEP_KIND: readonly (string | null)[] = ['mine', 'barracks', null, null];
-
-/** Where the hand points: a card the player can flip right now, or nowhere.
- *
- *  The hand TAPS, so it may only ever tap something a tap would do: a card on the player's own
- *  frontier that their gold pays for. It used to point at the nearest card even when the player
- *  could not pay for any (a tap on it does nothing), and in step 2 at the map event itself, which
- *  sits out in the open, several tiles from anything the player can flip -- the player was shown a
- *  tap that could not work. Now step 0 takes a gold mine and step 1 a barracks, nearest the own
- *  castle (where the camera opens); step 2 takes the card nearest the event, the first paving stone of the
- *  way there, and the event itself is marked by `guideGoal` without a hand on it. With no gold for
- *  any of them the hand goes, and the hint line goes on teaching. */
-export function guideTarget(eng: Engine, me: number, step: number): Tile | null {
-  const tm = eng.team[me]!;
-  const to = step === 2 ? guideGoal(eng, me, step) : step < 2 ? eng.tiles[baseTile(me)]! : null;
-  if (!to) return null;
-  let best: Tile | null = null;
-  let bd = Infinity;
-  for (let i = 0; i < NTILES; i++) {
-    const oi = tm.offers[i]!;
-    if (oi < 0 || cardCost(oi) > tm.gold) continue;
-    const t = eng.tiles[i]!;
-    const kind = STEP_KIND[step];
-    if (t.bld || (kind && OFFER_LIST[oi]!.kind !== kind)) continue;
-    const d = (t.x - to.x) ** 2 + (t.y - to.y) ** 2;
-    if (d < bd) {
-      bd = d;
-      best = t;
-    }
-  }
-  return best;
-}
 
 /** Whether the player has done what `step` asks: the mine, the barracks, a card flipped since the
  *  step opened (the way to the event, and after it the next move of their own). */
@@ -101,40 +45,107 @@ export function stepDone(step: number, built: { mine: number; barracks: number }
   return flipped > base;
 }
 
-export function updateTutorial(g: Game, dt: number): void {
-  const tut = g.tut;
-  const eng = g.eng;
-  if (!tut || eng.phase !== PHASE_PLAY) return;
-  g.tele.tutorial(tut.step);
-  const b = eng.team[g.localTeam]!.built;
-  const total = b.mine + b.tower + b.barracks + b.mystery;
-  tut.base ??= total;
-  tut.t += dt;
-  const R = g.renderer;
-  R.guide = guideTarget(eng, g.localTeam, tut.step);
-  R.goal = guideGoal(eng, g.localTeam, tut.step);
-  // step 2 with no event left on the map has nothing to show: it is done
-  const nothing = tut.step === 2 && !R.goal;
-  R.hint = nothing ? null : T(STEP_KEYS[tut.step]!);
-  const done = nothing || stepDone(tut.step, b, total, tut.base);
-  // steps 0 and 1 give way only to a player who has flipped a card in them; 2 and 3 to anyone
-  const gaveUp = tut.t > STEP_GIVE_UP[tut.step]! && (tut.step >= 2 || total > tut.base);
-  if (!(tut.t > MIN_READ && done) && !gaveUp && !nothing) return;
-  // a step with nothing to show was neither done nor given way: the funnel says it was skipped
-  g.tele.stepEnd(nothing ? 'skipped' : done);
-  if (tut.step === 0 && b.mine > 0) {
-    // the mine has been taught: the first-time hint that would say it again is not needed
-    g.save.hints |= HINT_MINE;
+export class Tutorial {
+  /** Seconds in this step. */
+  t = 0;
+  /** Cards the player had flipped when this step opened (built.* summed): step 2 and 3 move on
+   *  with the next one. Absent: none counted yet (a step that opens counts them). */
+  base?: number;
+
+  constructor(
+    private readonly g: Game,
+    public step = 0,
+  ) {}
+
+  /** The map event step 2 is about: the one nearest the own castle, or null when none is left. */
+  goal(): Tile | null {
+    if (this.step !== 2) return null;
+    const eng = this.g.eng;
+    const home = eng.tiles[baseTile(this.g.localTeam)]!;
+    let best: Tile | null = null;
+    let bd = Infinity;
+    for (const t of eng.tiles) {
+      if (!t.event) continue;
+      const d = (t.x - home.x) ** 2 + (t.y - home.y) ** 2;
+      if (d < bd) {
+        bd = d;
+        best = t;
+      }
+    }
+    return best;
   }
-  if (tut.step < STEP_KEYS.length - 1) {
-    Object.assign(tut, { step: tut.step + 1, t: 0, base: total });
-    return;
+
+  /** Where the hand points: a card the player can flip right now, or nowhere.
+   *
+   *  The hand TAPS, so it may only ever tap something a tap would do: a card on the player's own
+   *  frontier that their gold pays for. It used to point at the nearest card even when the player
+   *  could not pay for any (a tap on it does nothing), and in step 2 at the map event itself, which
+   *  sits out in the open, several tiles from anything the player can flip -- the player was shown a
+   *  tap that could not work. Now step 0 takes a gold mine and step 1 a barracks, nearest the own
+   *  castle (where the camera opens); step 2 takes the card nearest the event, the first paving stone of the
+   *  way there, and the event itself is marked by `goal` without a hand on it. With no gold for
+   *  any of them the hand goes, and the hint line goes on teaching. */
+  target(): Tile | null {
+    const { eng, localTeam: me } = this.g;
+    const step = this.step;
+    const tm = eng.team[me]!;
+    const to = step === 2 ? this.goal() : step < 2 ? eng.tiles[baseTile(me)]! : null;
+    if (!to) return null;
+    let best: Tile | null = null;
+    let bd = Infinity;
+    for (let i = 0; i < NTILES; i++) {
+      const oi = tm.offers[i]!;
+      if (oi < 0 || cardCost(oi) > tm.gold) continue;
+      const t = eng.tiles[i]!;
+      const kind = STEP_KIND[step];
+      if (t.bld || (kind && OFFER_LIST[oi]!.kind !== kind)) continue;
+      const d = (t.x - to.x) ** 2 + (t.y - to.y) ** 2;
+      if (d < bd) {
+        bd = d;
+        best = t;
+      }
+    }
+    return best;
   }
-  R.hint = null;
-  R.guide = null;
-  R.goal = null;
-  g.save.tutorialDone = true;
-  g.persist();
-  g.tut = null;
-  g.tele.tutorialDone('steps');
+
+  /** One frame: the line, the hand and the mark for this step, and the next step when it is due. */
+  update(dt: number): void {
+    const g = this.g;
+    const eng = g.eng;
+    if (eng.phase !== PHASE_PLAY) return;
+    g.tele.tutorial(this.step);
+    const b = eng.team[g.localTeam]!.built;
+    const total = b.mine + b.tower + b.barracks + b.mystery;
+    this.base ??= total;
+    this.t += dt;
+    const R = g.renderer;
+    R.guide = this.target();
+    R.goal = this.goal();
+    // step 2 with no event left on the map has nothing to show: it is done
+    const nothing = this.step === 2 && !R.goal;
+    R.hint = nothing ? null : T(STEP_KEYS[this.step]!);
+    const done = nothing || stepDone(this.step, b, total, this.base);
+    // steps 0 and 1 give way only to a player who has flipped a card in them; 2 and 3 to anyone
+    const gaveUp = this.t > STEP_GIVE_UP[this.step]! && (this.step >= 2 || total > this.base);
+    if (!(this.t > MIN_READ && done) && !gaveUp && !nothing) return;
+    // a step with nothing to show was neither done nor given way: the funnel says it was skipped
+    g.tele.stepEnd(nothing ? 'skipped' : done);
+    if (this.step === 0 && b.mine > 0) {
+      // the mine has been taught: the first-time hint that would say it again is not needed
+      g.save.hints |= HINT_MINE;
+    }
+    if (this.step < STEP_KEYS.length - 1) {
+      this.step++;
+      this.t = 0;
+      this.base = total;
+      return;
+    }
+    R.hint = null;
+    R.guide = null;
+    R.goal = null;
+    g.save.tutorialDone = true;
+    g.persist();
+    g.tut = null;
+    g.tele.tutorialDone('steps');
+  }
 }

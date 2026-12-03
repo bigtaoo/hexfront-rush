@@ -3,57 +3,45 @@
 // card popup and the big banners (countdown, FIGHT!, results). After Potion Siege's fly.ts and
 // floaters and Holy Kicker's merged numbers and onboarding finger.
 
-import { Container, Sprite, type Text } from 'pixi.js';
-import { T } from '../app/i18n';
+import { Container, Sprite } from 'pixi.js';
 import type { Tile } from '../sim/map';
-import { FP } from '../sim/fixed';
-import { PHASE_PLAY, RARITY, UNITS, type UnitKey } from '../sim/rules';
-import { tex } from './art';
-import { coin } from './bodies';
+import { PHASE_PLAY } from '../sim/rules';
+import type { Span } from './alerts';
+import { atlas } from './art';
+import { BannerLayer, type BannerOpts } from './banners';
+import { CardView, type CardPop } from './cardView';
+import { Marks } from './bodies';
+import { easeInQuad, easeOutCubic } from './ease';
+import { AGE_PRI, textW, type LiveBox } from './floatLayout';
 import type { Frame, Juice } from './frame';
 import { Num, snapPx } from './digits';
-import { fitWidth, label, liveGraphics, setLabel } from './pen';
-import { UnitView } from './unitView';
-import { RARITY_COLOR, UI } from './viewConst';
+import { motion } from './motion';
+import { label, liveGraphics, setLabel } from './pen';
 
-export interface BannerOpts {
-  size?: number;
-  life?: number;
-  color?: string;
-  /** Fraction of the screen height of the text's middle (default 0.42). */
-  y?: number;
-  /** A full-width band behind the text. */
-  band?: string;
-  /** A thin rule along the band's two edges. A side's own colour belongs here, not in `band`:
-   *  the fight banner used to wash the whole screen in team blue at 0.55, which over a pale board
-   *  composited to a flat lavender bar across the middle of it -- a colour in nothing else the game
-   *  draws, and read as a glitch rather than as "your side". The band stays the panels' wood, which
-   *  is also what white text reads best on. */
-  bandEdge?: string;
-  stroke?: string;
-}
-interface Banner extends BannerOpts {
-  text: string;
-  t: number;
-  life: number;
-  view: Text;
-}
-export interface CardPop {
-  unit: UnitKey;
-  rarity: number;
-  /** What came: a barracks that keeps training them (0), or n troops at once. */
-  n?: number;
-  t: number;
-  life: number;
-}
+export type { BannerOpts } from './banners';
+export type { CardPop } from './cardView';
 interface DmgNum {
   v: number;
   x: number;
   y: number;
   t: number;
-  pop: number;
+  /** Seconds since it was placed (a merge does not reset it): its hold, dmgPri. */
+  age: number;
+  /** Seconds left of its fade after the layout sent it off (a newer label wanted its place). */
+  out?: number;
   color: string;
   view: Num;
+}
+
+/** A hit whose number found no room when it came (another target's new number held the spot): it
+ *  waits for room, adding up the target's later hits, instead of never being shown. */
+export interface QueuedDmg {
+  v: number;
+  x: number;
+  y: number;
+  color: string;
+  /** Seconds it has waited. */
+  t: number;
 }
 interface FlyCoin {
   x0: number;
@@ -63,65 +51,31 @@ interface FlyCoin {
   life: number;
 }
 
-class CardView {
-  readonly root = new Container();
-  private bg = liveGraphics();
-  private unit = new UnitView();
-  private fig = new Container();
-  private name = label('', { size: 17, color: '#ffffff', weight: 900, align: 'left' });
-  private rar = label('', { size: 14, color: '#ffffff', weight: 900, align: 'left' });
-  private what = label('', { size: 13, color: UI.dim, weight: 800, align: 'left' });
-  private key = '';
-
-  constructor() {
-    this.fig.addChild(this.unit.root);
-    this.fig.scale.set(34);
-    this.root.addChild(this.bg.g, this.fig, this.name, this.rar, this.what);
-  }
-  show(cd: CardPop, team: number, x: number, y: number, k: number): void {
-    const cw = 200, ch = 92;
-    this.root.alpha = Math.max(0, k);
-    this.root.position.set(x, y);
-    const key = `${cd.unit}|${cd.rarity}|${team}|${cd.n ?? 0}`;
-    if (key !== this.key) {
-      this.key = key;
-      const rc = RARITY_COLOR[cd.rarity] ?? '#ffffff';
-      // The pop is a wooden token like everything else on the rails (viewConst UI), not a panel of
-      // its own: its own dark brown and a bare 3 px rarity ring read as a cold hole punched in the
-      // board for the two seconds it hangs there. So the rail's wood with the warm rim every token
-      // carries, and the rarity colour kept as a line INSIDE it -- still the first thing the eye
-      // gets off the card, without the card leaving the set.
-      this.bg.p.clear()
-        .rrect(0, 0, cw, ch, 14, UI.rail, UI.tokenRim, 3)
-        .rrect(3.5, 3.5, cw - 7, ch - 7, 11, null, rc, 2);
-      const def = UNITS[cd.unit];
-      this.unit.update({
-        type: cd.unit, team, s: def.size / FP, face: 1, lunge: false, bob: 0, flash: 0,
-        hp: 1, own: true, id: 1, rarity: def.rarity, time: 0,
-      });
-      // the picture, shadow and all, fits the card's left square
-      const b = this.unit.root.getLocalBounds();
-      const fk = Math.min(72 / Math.max(0.01, b.width), 76 / Math.max(0.01, b.height));
-      this.fig.scale.set(fk);
-      this.fig.position.set(44 - (b.x + b.width / 2) * fk, ch / 2 - (b.y + b.height / 2) * fk);
-      // the three lines live in the card's right half: a long troop name (Portuguese's
-      // "Mago da Tempestade", French's "Colosse de pierre") ran off the card and over the field
-      const room = cw - 88 - 10;
-      setLabel(this.name, T('u_' + cd.unit), { size: 17, color: '#ffffff', weight: 900, align: 'left' });
-      fitWidth(this.name, room);
-      this.name.position.set(88, 24);
-      setLabel(this.rar, T('r_' + RARITY[cd.rarity]), { size: 14, color: rc, weight: 900, align: 'left' });
-      fitWidth(this.rar, room);
-      this.rar.position.set(88, 48);
-      setLabel(this.what, cd.n ? T('squad', { n: cd.n }) : T('barracks'), { size: 13, color: UI.dim, weight: 800, align: 'left' });
-      fitWidth(this.what, room);
-      this.what.position.set(88, 70);
-    }
-  }
-}
-
 /** The hint slip's paper, ink and wooden rim (the panels' own colours, index.html). */
 const HINT_PAPER = '#fff6e2', HINT_INK = '#3b2412', HINT_RIM = '#6e4320';
+
+/** How the gold pill's pop settles: a land (1) in 0.2 s, a spend's dip (-0.5) in 0.125 s, each on
+ *  easeOut (fast first, then softly home), from wherever it stands now. */
+export function popDecay(v: number, dt: number): number {
+  if (v > 0) {
+    const u = Math.min(1, 1 - Math.sqrt(Math.min(1, v)) + dt * 5);
+    return (1 - u) * (1 - u);
+  }
+  if (v < 0) {
+    const u = Math.min(1, 1 - Math.sqrt(Math.min(1, -v / 0.5)) + dt * 8);
+    return u >= 1 ? 0 : -0.5 * (1 - u) * (1 - u);
+  }
+  return 0;
+}
+
+/** The card popup's presence `t` s into a life of `life` s: in over 0.2 s on easeOut, out over the
+ *  last 0.25 s on easeIn. It is the card's opacity and how far its slide in has got. */
+export function cardLook(t: number, life: number): number {
+  return easeOutCubic(t * 5) * (1 - easeInQuad(1 - (life - t) * 4));
+}
+
+/** How soon a second hit on a target must come to add to its number rather than start a new one. */
+const MERGE_S = 0.4;
 
 /** A damage number's life (seconds); it fades out over the last third of it. */
 export const DMG_LIFE = 0.9;
@@ -136,14 +90,45 @@ const DMG_LIFT = 0.4, DMG_RISE = 0.33, DMG_H = 0.4, DMG_MIN_PX = 13;
  *  board drawn small, but on the overview scale (about 15 px a tile) that floor alone was two
  *  thirds of a tile and walked back into the row above; the cap wins over it. */
 const DMG_H_MAX = 0.62;
-/** The pop's extra size at the moment of a hit, and the pixel height of a number. */
-export const DMG_POP_K = 0.4;
+/** The pop's extra size at the moment of a hit, and how long it takes to settle (seconds). */
+export const DMG_POP_K = 0.4, DMG_POP_S = 0.17;
+/** How long a new damage number holds its place against another target's (seconds). */
+export const DMG_HOLD = 0.45;
+/** A damage number's weight in the float layout (floatLayout.ts), `age` s after it was placed and
+ *  `t` after its last hit, against a newcomer for the same target (`own`) or another. For DMG_HOLD
+ *  it weighs what another target's newcomer does, so that one waits (Overlays.enqueue): two targets
+ *  side by side, both hit, used to knock each other's number off at every blow, neither living
+ *  long enough to add up, a blink each. Its own target's next number, past MERGE_S, always takes
+ *  its place (the hold is longer than MERGE_S, and would have dropped that hit); and past DMG_HOLD
+ *  it ages as any label. */
+export function dmgPri(age: number, t: number, own = false): number {
+  return age < DMG_HOLD && !own ? 1 : 1 - (AGE_PRI * t) / DMG_LIFE;
+}
+/** The longest a queued number waits for room (seconds). Another target's hold lets it in within
+ *  DMG_HOLD; only a word (a weightier label) can keep it out longer, and a number that late would
+ *  no longer say which blow it was. */
+export const QUEUE_MAX = 1;
+
+/** The fade of a number the float layout sent off to make room (seconds). */
+const DMG_OUT = 0.12;
+
+/** A damage number's extra size `age` s after its hit (or the merge that re-popped it): it lands
+ *  big and settles on easeOut. Nothing with reduced motion. */
+export function dmgPop(age: number, calm = false): number {
+  return calm ? 0 : DMG_POP_K * (1 - easeOutCubic(age / DMG_POP_S));
+}
+
+/** A damage number's opacity `age` s in: whole, then gone over the last third on easeIn. */
+export function dmgAlpha(age: number): number {
+  return 1 - easeInQuad((age - DMG_LIFE * (2 / 3)) / (DMG_LIFE / 3));
+}
 
 /** How far above its target a damage number floats, and how tall it is drawn, `age` seconds
- *  after the hit on a camera of `scale` pixels per view unit. */
-export function dmgLook(age: number, scale: number): { lift: number; px: number } {
+ *  after the hit on a camera of `scale` pixels per view unit. The rise slows on easeOut, as the
+ *  floaters' does; with reduced motion it holds at the lift. */
+export function dmgLook(age: number, scale: number, calm = false): { lift: number; px: number } {
   return {
-    lift: DMG_LIFT + Math.min(Math.max(age, 0), DMG_LIFE) * DMG_RISE,
+    lift: DMG_LIFT + (calm ? 0 : easeOutCubic(age / DMG_LIFE) * DMG_LIFE * DMG_RISE),
     px: Math.min(Math.max(DMG_MIN_PX, scale * DMG_H), scale * DMG_H_MAX),
   };
 }
@@ -153,15 +138,17 @@ export class Overlays {
   private dmgBox = new Container();
   private coinG = liveGraphics();
   private ringG = liveGraphics();
-  private hand = new Sprite(tex('hand'));
+  private hand = new Sprite(atlas.tex('hand'));
   private pill = liveGraphics();
   private hintText = label('', { size: 16, color: HINT_INK, weight: 900 });
   private cardView = new CardView();
-  private bandG = liveGraphics();
-  private bannerBox = new Container();
+  private banners = new BannerLayer();
   private dmg = new Map<number, DmgNum>();
+  private queue = new Map<number, QueuedDmg>();
   private coins: FlyCoin[] = [];
-  private banners: Banner[] = [];
+  /** The hint slip's edges while it shows (screen px, its rim's shadow included), for what must not cover it. */
+  hintBox: Span | null = null;
+  private readonly hintSpan: Span = { top: 0, bottom: 0 };
   card: CardPop | null = null;
   hint: string | null = null;
   /** The tile the tutorial hand points at. */
@@ -177,7 +164,7 @@ export class Overlays {
     // sit UNDER the hint line, the tutorial hand and the pick-up card, any of which could eat it at
     // the exact moment a fight turned. The tug band and the banner stay above everything, as they
     // always have: they are the match talking, not the field.
-    this.root.addChild(this.cardView.root, this.pill.g, this.hintText, this.hand, this.ringG.g, this.dmgBox, this.coinG.g, this.bandG.g, this.bannerBox);
+    this.root.addChild(this.cardView.root, this.pill.g, this.hintText, this.hand, this.ringG.g, this.dmgBox, this.coinG.g, this.banners.band.g, this.banners.box);
   }
 
   reset(): void {
@@ -185,17 +172,16 @@ export class Overlays {
     this.guide = null;
     this.goal = null;
     this.card = null;
-    for (const b of this.banners) b.view.destroy();
-    this.banners = [];
+    this.hintBox = null;
+    this.banners.reset();
     for (const d of this.dmg.values()) d.view.destroy();
     this.dmg.clear();
+    this.queue.clear();
     this.coins = [];
   }
 
   banner(text: string, opts: BannerOpts = {}): void {
-    const view = label(text, { size: 48, color: '#ffffff', weight: 900 });
-    this.bannerBox.addChild(view);
-    this.banners.push({ ...opts, text, t: 0, life: opts.life ?? 1.4, view });
+    this.banners.add(text, opts);
   }
 
   /** `n` coins fly from a screen point to the gold pill; it pops as each lands. */
@@ -208,28 +194,76 @@ export class Overlays {
     }
   }
 
-  /** A damage number at a view point; hits on the same target within 0.4 s add up and re-pop. */
+  /** Whether a hit on `id` now adds to the number already up for it (and so needs no new place). */
+  merging(id: number): boolean {
+    const d = this.dmg.get(id);
+    return !!d && d.t < MERGE_S && d.out === undefined;
+  }
+
+  /** A damage number at a view point; hits on the same target within MERGE_S add up and re-pop. */
   damageNumber(id: number, x: number, y: number, amount: number, color: string): void {
     const d = this.dmg.get(id);
-    if (d && d.t < 0.4) {
+    if (d && this.merging(id)) {
       d.v += amount;
       d.t = 0;
       d.x = x;
       d.y = y;
-      d.pop = 1;
       return;
     }
     if (d) d.view.destroy();
     const view = new Num();
     this.dmgBox.addChild(view);
-    this.dmg.set(id, { v: amount, x, y, t: 0, pop: 1, color, view });
+    this.dmg.set(id, { v: amount, x, y, t: 0, age: 0, color, view });
+  }
+
+  /** Whether `id` has a number waiting for room (its new hits add to it rather than being placed). */
+  queued(id: number): boolean {
+    return this.queue.has(id);
+  }
+
+  /** A hit on `id` whose number found no room: it waits (QueuedDmg), adding to one already waiting. */
+  enqueue(id: number, x: number, y: number, amount: number, color: string): void {
+    const q = this.queue.get(id);
+    if (!q) this.queue.set(id, { v: amount, x, y, color, t: 0 });
+    else Object.assign(q, { v: q.v + amount, x, y, color });
+  }
+
+  /** Each frame, before the draw: the waiting numbers that `place` finds room for go up, oldest
+   *  first; one that has waited QUEUE_MAX gives up. */
+  flushQueue(dt: number, place: (id: number, q: QueuedDmg) => boolean): void {
+    for (const [id, q] of this.queue) {
+      q.t += dt;
+      if (place(id, q)) {
+        this.queue.delete(id);
+        this.damageNumber(id, q.x, q.y, q.v, q.color);
+      } else if (q.t > QUEUE_MAX) this.queue.delete(id);
+    }
+  }
+
+  /** The damage numbers up now, as boxes for the float layout (view units); `self`: the target the
+   *  newcomer is for, whose own number does not hold against it (dmgPri). */
+  floatBoxes(out: LiveBox[], scale: number, self = -1): void {
+    for (const [id, d] of this.dmg) {
+      if (d.out !== undefined) continue;
+      const look = dmgLook(d.t, scale, motion.reduce());
+      const h = look.px / scale;
+      out.push({
+        x: d.x, y: d.y - look.lift, w: textW(String(Math.round(d.v)), h), h, pri: dmgPri(d.age, d.t, id === self),
+        evict: () => {
+          const e = this.dmg.get(id);
+          if (e === d) d.out = DMG_OUT;
+        },
+        refresh: () => {},
+      });
+    }
   }
 
   draw(f: Frame): void {
     const dt = f.dt, cam = f.cam, J = this.juice;
     const W = cam.W, H = cam.H;
     const play = f.eng.phase === PHASE_PLAY && !f.ui.covered;
-    J.goldPop = J.goldPop > 0 ? Math.max(0, J.goldPop - dt * 5) : Math.min(0, Math.max(-0.5, J.goldPop + dt * 4));
+    const calm = motion.reduce();
+    J.goldPop = calm ? 0 : popDecay(J.goldPop, dt);
     if (J.goldShake > 0) J.goldShake = Math.max(0, J.goldShake - dt);
     // damage numbers
     // under a panel they are match furniture like the bars: they age out of sight rather
@@ -237,13 +271,14 @@ export class Overlays {
     this.dmgBox.visible = !f.ui.covered;
     for (const [id, d] of this.dmg) {
       d.t += dt;
-      d.pop = Math.max(0, d.pop - dt * 6);
-      if (d.t > DMG_LIFE) {
+      d.age += dt;
+      if (d.out !== undefined) d.out -= dt;
+      if (d.t > DMG_LIFE || (d.out !== undefined && d.out <= 0)) {
         d.view.destroy();
         this.dmg.delete(id);
         continue;
       }
-      const look = dmgLook(d.t, cam.scale);
+      const look = dmgLook(d.t, cam.scale, calm);
       const p = cam.worldToScreen(d.x, d.y - look.lift);
       // this layer is over the HUD: a fight at the field's top edge floated its numbers onto the
       // clock and the tug bar, so a number shows only over the field
@@ -251,8 +286,8 @@ export class Overlays {
       if (!d.view.visible) continue;
       d.view.set(String(Math.round(d.v)), { h: look.px, tint: d.color });
       d.view.position.set(snapPx(p.x), snapPx(p.y));
-      d.view.scale.set(1 + DMG_POP_K * d.pop);
-      d.view.alpha = d.t > 0.6 ? (0.9 - d.t) / 0.3 : 1;
+      d.view.scale.set(1 + dmgPop(d.t, calm));
+      d.view.alpha = dmgAlpha(d.t) * (d.out === undefined ? 1 : Math.max(0, d.out / DMG_OUT));
     }
     this.flyCoins(f);
     this.drawGuide(f, play);
@@ -260,6 +295,7 @@ export class Overlays {
     const showHint = !!this.hint && play;
     this.pill.p.clear();
     this.hintText.visible = showHint;
+    this.hintBox = null;
     if (showHint) {
       const fs = Math.min(18, W / 26);
       setLabel(this.hintText, this.hint!, { size: fs, color: HINT_INK, weight: 900 });
@@ -282,6 +318,9 @@ export class Overlays {
       this.pill.p.rrect(W / 2 - tw / 2, yb - th + 3, tw, th, pr, HINT_RIM);
       this.pill.p.rrect(W / 2 - tw / 2, yb - th, tw, th, pr, HINT_PAPER, `rgba(110,67,32,${a.toFixed(3)})`, 3);
       this.hintText.position.set(W / 2, yb - th / 2 + 1);
+      this.hintSpan.top = yb - th;
+      this.hintSpan.bottom = yb + 3;
+      this.hintBox = this.hintSpan;
     }
     // the card for a barracks / mystery roll
     const cd = this.card;
@@ -289,13 +328,15 @@ export class Overlays {
       cd.t += dt;
       if (cd.t >= cd.life) this.card = null;
       else {
-        const k = Math.min(1, cd.t * 5) * Math.min(1, (cd.life - cd.t) * 4);
+        const k = cardLook(cd.t, cd.life);
         // a landscape phone has no height for the card above the banners' row: it sits top left
-        this.cardView.show(cd, f.local, this.cardLeft(f) ? 14 : W / 2 - 100, cam.hudTop + 14 - (1 - k) * 30, k);
+        this.cardView.show(cd, f.local, this.cardLeft(f) ? 14 : W / 2 - 100, cam.hudTop + 14 - (calm ? 0 : (1 - k) * 30), k);
       }
     }
     this.cardView.root.visible = !!this.card;
-    this.drawBanners(f);
+    // what a banner must clear: the card popup (on a landscape phone 0.32 of the height is inside
+    // it, and "Lucky!" comes with the card)
+    this.banners.draw(f, this.card && !this.cardLeft(f) ? [[0, cam.hudTop + 14 + 92 + 4]] : []);
   }
 
   private flyCoins(f: Frame): void {
@@ -310,11 +351,11 @@ export class Overlays {
     this.coins = this.coins.filter((k) => {
       k.t += f.dt;
       if (k.t < 0) return true;
-      const u = Math.min(1, k.t / k.life), e = u * u;
+      const u = Math.min(1, k.t / k.life), e = easeInQuad(u);
       const mx = (k.x0 + to.x) / 2 + k.bend, my = Math.min(k.y0, to.y) - 60;
       const x = (1 - e) * (1 - e) * k.x0 + 2 * (1 - e) * e * mx + e * e * to.x;
       const y = (1 - e) * (1 - e) * k.y0 + 2 * (1 - e) * e * my + e * e * to.y;
-      coin(p, x, y, r * (1 + 0.3 * Math.sin(u * Math.PI)));
+      new Marks(p).coin(x, y, r * (1 + 0.3 * Math.sin(u * Math.PI)));
       if (u >= 1) {
         this.juice.goldPop = 1;
         return false;
@@ -359,58 +400,6 @@ export class Overlays {
   /** On a short landscape screen the card popup goes top left instead of top centre. */
   private cardLeft(f: Frame): boolean {
     return f.cam.H < 560 && f.cam.W > f.cam.H * 1.25;
-  }
-
-  private drawBanners(f: Frame): void {
-    const W = f.cam.W, H = f.cam.H, dt = f.dt;
-    for (const b of this.banners) b.t += dt;
-    this.banners = this.banners.filter((b) => {
-      if (b.t < b.life) return true;
-      b.view.destroy();
-      return false;
-    });
-    const band = this.bandG.p.clear();
-    // what a banner must clear: the card popup (on a landscape phone 0.32 of the height is inside
-    // it, and "Lucky!" comes with the card), then the banners placed before it (a siege note and
-    // a map event at once wrote one on top of the other)
-    const taken: [number, number][] = this.card && !this.cardLeft(f) ? [[0, f.cam.hudTop + 14 + 92 + 4]] : [];
-    const top = f.cam.hudTop + 4, bot = H - f.cam.hudBot - 4;
-    for (const b of this.banners) {
-      const k = b.t / b.life;
-      const pop = b.t < 0.18 ? 0.6 + (b.t / 0.18) * 0.55 : b.t < 0.3 ? 1.15 - ((b.t - 0.18) / 0.12) * 0.15 : 1;
-      const alpha = k > 0.8 ? (1 - k) / 0.2 : 1;
-      const base = (b.size || 48) * Math.min(1, W / 420);
-      setLabel(b.view, b.text, { size: base, color: b.color || '#ffffff', weight: 900, stroke: b.stroke || 'rgba(0,0,0,0.65)' });
-      // a long banner (a boss's name in Russian on a phone held upright) shrinks to fit the screen's width
-      b.view.scale.set(1);
-      const sc = Math.min(pop, (W - 24) / Math.max(1, b.view.width));
-      const fs = base * sc;
-      // the room a banner takes, without its pop-in (which would shove the ones below it about)
-      const half = base * Math.min(1, sc / pop) * 0.85;
-      let cy = H * (b.y || 0.42);
-      for (let k2 = 0; k2 < 3; k2++) {
-        const o = taken.find(([a, z]) => cy + half > a && cy - half < z);
-        if (!o) break;
-        cy = o[1] + half;
-      }
-      // it never leaves the play area for the bars (crowded, it overlaps instead)
-      cy = Math.max(top + half, Math.min(bot - half, cy));
-      taken.push([cy - half, cy + half]);
-      if (b.band) {
-        const by = cy - fs * 0.85, bh = fs * 1.7;
-        band.a = alpha;
-        band.rect(0, by, W, bh, b.band);
-        if (b.bandEdge) {
-          const e = Math.max(2, fs * 0.05);
-          band.rect(0, by, W, e, b.bandEdge);
-          band.rect(0, by + bh - e, W, e, b.bandEdge);
-        }
-        band.a = 1;
-      }
-      b.view.position.set(W / 2, cy);
-      b.view.scale.set(sc);
-      b.view.alpha = alpha;
-    }
   }
 
   destroy(): void {

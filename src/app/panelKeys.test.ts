@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PANEL_KEYS, backKey, escAllowed, focusTarget, panelButton } from './panelKeys';
+import { PANEL_KEYS, backKey, escAllowed, focusTarget, panelButton, ringStep } from './panelKeys';
 
 const all = () => true;
 const only = (...ids: string[]) => (id: string) => ids.includes(id);
@@ -59,5 +59,23 @@ describe('panel keys', () => {
     expect(escAllowed()).toBe(true);
     expect(backKey()).toBe('Escape');
     expect(panelButton('brief', 'Backspace', all)).toBeNull();
+  });
+});
+
+describe('the focus trap’s ring', () => {
+  it('goes round, forward and back', () => {
+    expect(ringStep(3, 0, false)).toBe(1);
+    expect(ringStep(3, 2, false)).toBe(0);
+    expect(ringStep(3, 0, true)).toBe(2);
+    expect(ringStep(3, 2, true)).toBe(1);
+  });
+
+  it('comes in from outside at the first stop, or the last going back', () => {
+    expect(ringStep(4, -1, false)).toBe(0);
+    expect(ringStep(4, -1, true)).toBe(3);
+  });
+
+  it('has nowhere to go on a panel with nothing to reach', () => {
+    expect(ringStep(0, -1, false)).toBe(-1);
   });
 });

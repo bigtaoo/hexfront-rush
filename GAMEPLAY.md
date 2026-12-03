@@ -126,7 +126,7 @@ Events stand on the map from the start, face up for both players: the one thing 
 - **Top:**
   - Tile tug-of-war bar, blue vs red, with counts.
   - The time left on this map, counting down to the limit (gold in its last minute, red and beating each second in its last 10 s, with a soft beep at 1:00 and on each of the last 5 s; D148/D150) and, in a siege, the siege tag.
-  - Units alive for each side.
+  - Units alive for each side, under a helmet badge; a flag tile at each end of the tug-of-war bar. In the very first match "Troops" and "Land" labels hang under them for a few seconds, once ever (save `hudSeen`).
 - **Bottom:**
   - Gold.
   - Current mini quest. Completing it pays bonus gold and the next one comes at once: three listed ones first (shuffled out of four), then mines, barracks and watchtowers in turn for the rest of the match, each counting from the moment it was handed out. Claiming tiles is only ever one of the listed three — a side that is behind could never finish it, and the panel would sit there for the rest of the match.
@@ -157,7 +157,7 @@ Events stand on the map from the start, face up for both players: the one thing 
 - **Loss-streak relief** (`reliefSteps`, campaignUi.ts): a normal campaign stage lost twice in a row gives its rival 8 % less income, one step more for each further loss there, three steps at most (76 % of its income). A win there ends it, and so does a loss on another stage (that one starts its own count). The brief says so first ("Your rival is a little weaker this time") and its income line gives the eased number; the match opens with the same line. The Hard campaign, the daily and the quick match never ease.
 - **Daily challenge:** the same for everyone that day (seed from the date), a twist by day of the week, the rival's style by date; its own three stars and a win streak.
 - **Calibration:** `npm run campaign` plays each stage with the standard AI standing in for the player (`HARD=1` for the hard campaign); `npm run campaigntune -- <chapter>` sets the rivals' incomes for a falling win-rate curve (DECISIONS.md).
-- **Settings** (the menu's gear, `src/app/settings.ts`, kept in the save): sound effects and music (a switch and a volume slider each, 0–100 % in steps of 5, heard while dragged; the gain is the square of the slider so its middle sounds about half as loud; the slider greys out while its switch is off), vibration (only where the browser can vibrate), graphics (Auto: the frame governor starts on the device's level and steps down when frames drop; High: the top level, never stepped down; Battery saver: the saver level, 30 fps), and the replay sharing switch with its privacy link (where replays are collected). On a short screen the graphics label sits beside its tabs.
+- **Settings** (the menu's gear, `src/app/settings.ts`, kept in the save): sound effects and music (a switch and a volume slider each, 0–100 % in steps of 5, heard while dragged; the gain is the square of the slider so its middle sounds about half as loud; the slider greys out while its switch is off), vibration (only where the browser can vibrate), graphics (Auto: the frame governor starts on the device's level and steps down when frames drop; High: the top level, never stepped down; Battery saver: the saver level, 30 fps), reduce motion (follows the system setting until switched; no shake, bounce or slide, fades stay), language (Auto follows the browser), and the replay sharing switch with its privacy link (where replays are collected). On a short screen the graphics label sits beside its tabs.
 - **Vibration** (`src/app/haptics.ts`, `navigator.vibrate`: Android browsers, not iOS): in matches the player plays (solo, online), never in replays or the menu demo: a legendary barracks of theirs (a triple pulse), one of their buildings lost, their castle hit (a tick, at most every 0.8 s), the end (a win pattern or one long buzz). Off while paused. Turning the switch on buzzes once.
 
 ## Onboarding
@@ -225,7 +225,8 @@ Ported from Holy Kicker.
 - Hit flash is a white overlay.
 - Trauma screen shake on building loss.
 - Damage numbers on guards, troops and buildings; hits within 0.4 s merge and re-pop.
-- Coins fly from mines, map events and quests into the gold pill, which pops as they land and shakes red when the player can't afford something.
+- Coins fly from mines, map events and quests into the gold pill, which pops as they land and shakes red when the player can't afford something; a "Not enough gold" slip hangs from the pill (D163).
+- Reduce motion (settings, or the system preference) drops shake, bounce and slide; fades and colour changes stay.
 - Results reveal one item after another, and the score counts up.
 
 ## Dev switches (localhost only)

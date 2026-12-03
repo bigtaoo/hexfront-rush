@@ -155,4 +155,20 @@ export default {
   sureTap: "Ketuk lagi untuk konfirmasi", briefTwists: "Tahap ini", briefGoals: "Raih bintang",
   // screen-reader names of the icon buttons (aria-label)
   aSound: "Suara", aPause: "Jeda", aLeave: "Keluar dari laga", aSpeed: "Kecepatan tayangan ulang", aPrevCh: "Bab sebelumnya", aNextCh: "Bab berikutnya",
+  // ui-fix A
+  optLang: "Bahasa",
+  langAuto: "Otomatis",
+  optCalm: "Kurangi animasi",
+  bestBefore: "Terbaik sebelumnya",
+  how1h: "Buka kartu",
+  how2h: "Bangun",
+  how3h: "Lihat peta",
+  how4h: "Kastel dan pasukan",
+  how5h: "Cara menang",
+  codeLabel: "Kode ruang",
+  aStage: "Tahap {n}, {s} dari 3 bintang",
+  aAch: "Pencapaian {n}/{t}",
+  // ui-fix B
+  hudTroops: "Pasukan", hudLand: "Wilayah",
+  questS_mines: "Tambang", questS_barracks: "Barak", questS_towers: "Menara", questS_tiles: "Petak",
 } as Record<string, string>;

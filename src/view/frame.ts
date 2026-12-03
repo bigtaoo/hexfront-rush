@@ -38,6 +38,16 @@ export interface Frame {
 
 export const inView = (v: Vis, x: number, y: number): boolean => x >= v.x0 && x <= v.x1 && y >= v.y0 && y <= v.y1;
 
+/** The gold pill as the HUD drew it this frame, screen pixels: its box (shake included) and the
+ *  font size of its number. */
+export interface GoldPill {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  fs: number;
+}
+
 /** Screen juice shared by the HUD and the overlays. */
 export class Juice {
   /** Counter pop when coins land (>0) or gold is spent (<0). */
@@ -47,6 +57,10 @@ export class Juice {
   lastGold: number | null = null;
   /** Where flying coins land (the coin on the gold pill), screen pixels. */
   goldAt: Pt | null = null;
+  /** The gold pill as drawn this frame (hud.ts), null while the HUD is hidden: the 金币不足 slip
+   *  stands on it, so the two never part, wherever the HUD moves the pill or however far it lets
+   *  it shake. */
+  goldPill: GoldPill | null = null;
   /** Screen trauma 0..1; the offset grows with its square. */
   shake = 0;
 
@@ -55,6 +69,7 @@ export class Juice {
     this.goldShake = 0;
     this.lastGold = null;
     this.goldAt = null;
+    this.goldPill = null;
     this.shake = 0;
   }
 }

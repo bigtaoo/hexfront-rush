@@ -16,6 +16,7 @@
 // purpose: a few percent of a picture's height, and a flag's tip moves a tenth of the flag.
 
 import { Mesh, MeshGeometry, type Texture } from 'pixi.js';
+import { smoothstep } from './ease';
 
 /** A flag in a building picture, in that frame's texture pixels: the pole it hangs off (x), how
  *  far out its tip goes (x), and the rows the cloth spans next to the pole. Measured off the atlas
@@ -199,7 +200,7 @@ export function trainHop(left: number | null, since: number | null, crouched = 1
   }
   if (left !== null && left >= 0 && left < HOP.crouchS) {
     const k = 1 - left / HOP.crouchS;
-    return -HOP.crouch * k * k * (3 - 2 * k);
+    return -HOP.crouch * smoothstep(k);
   }
   return 0;
 }
@@ -214,7 +215,7 @@ export function heldCrouch(waited: number): number {
   if (waited <= 0) return 1;
   if (waited >= RELAX_S) return 0;
   const k = waited / RELAX_S;
-  return 1 - k * k * (3 - 2 * k);
+  return 1 - smoothstep(k);
 }
 
 /** A tower `t` s after it shot. */

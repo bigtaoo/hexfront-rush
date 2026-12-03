@@ -9,45 +9,49 @@
 // The player has no avatar. Their one move is tapping a card (an offer next to their ground) to
 // flip it; dragging, the mouse wheel, the arrow keys and the overview only move the camera.
 //
-// Replays: every match records checkpoint hashes as it goes (recordChecks); its end leaves
+// Replays: every match records checkpoint hashes as it goes (Engine.recordChecks); its end leaves
 // lastReplay, every match is kept on this machine (recorder.ts), a solo match goes to the relay's
 // collector too (replayUpload.ts), and watch() shows any replay again with a ReplayInput in place
 // of the player (watchCtl.ts: pause, step, seek and the debug overlay on a local host).
 
 import type { Application, Ticker } from 'pixi.js';
-import { catchUpRate } from '../net/netInput';
 import type { Platform } from '../platform/types';
 import { Engine } from '../sim/engine';
 import { TICK_RATE } from '../sim/fixed';
-import { InputCollector, LocalInput, type Cmd, type InputSource, type PackedCmd } from '../sim/input';
-import { ReplayInput, recordChecks, type Replay } from '../sim/replay';
+import { InputCollector, type Cmd, type InputSource, type PackedCmd } from '../sim/input';
+import { LocalInput } from '../sim/localInput';
+import { ReplayInput, type Replay } from '../sim/replay';
 import { ENGINE_VERSION, PHASE_END, PHASE_INTRO, PHASE_PLAY, TEAM_BLUE, TEAM_RED } from '../sim/rules';
 import type { ConfigInput } from '../sim/setup';
 import type { MatchResult } from '../sim/types';
 import type { DrawUi } from '../view/frame';
+import { hudIntro } from '../view/introSeen';
 import { Renderer } from '../view/renderer';
 import { Sound } from './audio';
 import type { Board } from '../platform/types';
-import { allStars, chapterOfNext, goalTrack, matchConfig, showBoard, showBrief, showChapter, stageOf, updateMenu, type MatchKind } from './campaignUi';
+import { allStars, chapterOfNext, goalTrack, matchConfig, stageOf, type MatchKind } from './campaignUi';
 import { Controls } from './controls';
 import type { DevSwitches } from './dev';
-import { $, show, updateMuteIcon, updateRecord, type Panel } from './dom';
-import { wireMenuBoard } from './menuBoard';
+import { $, show, updateMuteIcon, type Panel } from './dom';
+import { IntroFlag } from './introFlag';
+import { MenuBoard } from './menuBoard';
 import { Ads } from './ads';
-import { handleEvents, type Fx } from './events';
-import { faultHandler } from './faultGuard';
+import { MatchEvents, type Fx } from './events';
+import { FaultGuard } from './faultGuard';
 import { Hints } from './hints';
 import { T } from './i18n';
 import { MatchStats } from './matchStats';
 import { JUMP_BACKLOG, Online } from './online';
 import { matchLabel, Recorder } from './recorder';
 import type { ReplayUpload } from './replayUpload';
-import { showResult } from './result';
-import { bossIntro, isBoss } from './rival';
+import { ResultPanel } from './result';
+import { Screens } from './screens';
+import { bossBanner, isBoss } from './rival';
 import { loadSave, persist, type Save } from './save';
 import { StepLoop } from './stepLoop';
+import { simPace } from './tickLoop';
 import { levelTag, matchFacts, matchSecs, matchStars, Telemetry } from './telemetry';
-import { updateTutorial, type Tutorial } from './tutorial';
+import { Tutorial } from './tutorial';
 
 export type AppState = 'boot' | 'menu' | 'howto' | 'online' | 'campaign' | 'brief' | 'match' | 'result';
 /** solo: against the AI; online: 1v1 through the relay; demo: the AI match behind the menu;
@@ -73,7 +77,15 @@ export class Game {
   readonly loop = new StepLoop();
   readonly ui: DrawUi & { goldFlash: number } = { goldFlash: 0, demo: false };
   /** A frame threw: reported, whatever ran ended, the menu afresh (faultGuard.ts). */
-  readonly fault: (err: unknown) => void;
+  readonly fault: FaultGuard;
+  /** The menu's panels: menu, how-to, campaign map, leaderboard, stage brief (screens.ts). */
+  readonly screens = new Screens(this);
+  /** The results panel (result.ts). */
+  readonly result = new ResultPanel(this);
+  /** The menu's leaderboard button and its backdrop (menuBoard.ts), wired in the constructor. */
+  readonly menuBoard = new MenuBoard(this);
+  /** The first match's HUD labels, seen once ever: kept in the save (introFlag.ts). */
+  private readonly introFlag: IntroFlag;
 
   eng!: Engine;
   state: AppState = 'boot';
@@ -120,6 +132,7 @@ export class Game {
   private hostPaused = false;
   /** The ads and the head start they pay for (ads.ts). */
   readonly ads = new Ads(this);
+  private readonly matchEvents = new MatchEvents(this);
   hostMuted = false;
   private readySent = false;
   /** How long the menu's demo match has stood finished (seconds). */
@@ -147,8 +160,10 @@ export class Game {
     };
     this.online = new Online(this);
     this.controls = new Controls(this);
-    wireMenuBoard(this);
-    this.fault = faultHandler(() => this.toMenu());
+    this.menuBoard.wire();
+    this.introFlag = new IntroFlag(hudIntro, this.save, () => this.persist());
+    this.introFlag.wire();
+    this.fault = new FaultGuard(() => this.toMenu());
   }
 
   persist(): void {
@@ -204,6 +219,8 @@ export class Game {
     this.lateSave = false;
     if (!this.platform.adoptLateSave?.()) return;
     Object.assign(this.save, loadSave(this.platform.storage));
+    // the labels' flag was read from the save the session began on
+    this.introFlag.wire();
     updateMuteIcon(this.save);
     this.platform.submitScore('stars', allStars(this.save));
     if (this.save.dailyWins) this.platform.submitScore('daily', this.save.dailyWins);
@@ -227,18 +244,9 @@ export class Game {
     this.sound.music('lobby');
   }
 
-  /** The menu's panel, its record and buttons brought up to date. toMenu's last step, and the
-   *  whole way back from a screen opened over the menu's own demo (the menu's leaderboard). */
+  /** The menu's panel (screens.ts); menuBoard.ts comes back to it from the menu's leaderboard. */
   menuPanel(): void {
-    this.state = 'menu';
-    this.show('menu');
-    updateRecord(this.save);
-    updateMenu(this.save, this.online.available(), this.platform.leaderboardReady());
-  }
-
-  openHowTo(): void {
-    this.state = 'howto';
-    this.show('howto');
+    this.screens.menu();
   }
 
   /** The menu's main button: the first time straight into the first stage (the tutorial: its
@@ -248,37 +256,12 @@ export class Game {
     this.sound.unlock();
     this.sound.play('tap');
     if (!this.save.tutorialDone) return this.beginMatch({ kind: 'stage', id: 0 });
-    this.openCampaign(chapterOfNext(this.save));
+    this.screens.campaign(chapterOfNext(this.save));
   }
 
-  openCampaign(ch: number): void {
-    this.state = 'campaign';
-    this.chapter = ch;
-    showChapter(this.save, ch, this.hardMode, (id) => this.openBrief(this.hardMode ? { kind: 'stage', id, hard: true } : { kind: 'stage', id }));
-    $('boardBtn').classList.toggle('hidden', !this.platform.leaderboardReady());
-    this.show('campaign');
-  }
-
-  /** A leaderboard (the campaign's stars, the daily challenges won), read when opened. */
+  /** A leaderboard (screens.ts), the one last shown unless told. */
   openBoard(board: Board = this.board): void {
-    this.state = 'campaign';
-    this.board = board;
-    this.show('board');
-    showBoard(null, board, this.boardFromMenu);
-    void this.platform.topScores(board).then((rows) => {
-      if (!$('board').classList.contains('hidden') && this.board === board) showBoard(rows, board, this.boardFromMenu);
-    });
-  }
-
-  /** The brief before a stage or the daily challenge; its button starts the match. */
-  openBrief(m: Exclude<MatchKind, { kind: 'quick' }>): void {
-    this.sound.play('tap');
-    this.state = 'brief';
-    this.match = m;
-    showBrief(this.save, m);
-    this.tele.briefOpen(levelTag(m));
-    this.ads.showBrief(true);
-    this.show('brief');
+    this.screens.board(board);
   }
 
   beginMatch(m: MatchKind = this.match): void {
@@ -298,10 +281,10 @@ export class Game {
     this.show(null);
     if (!this.dev.autoplay) this.uploads?.start(this.eng, input.log, TEAM_BLUE);
     this.recorder.start(this.eng, input.log, { mode: 'solo', label: matchLabel(m), team: TEAM_BLUE });
-    this.tut = tutorial ? { step: 0, t: 0 } : null;
+    this.tut = tutorial ? new Tutorial(this) : null;
     // a boss opens with its banner and its own music (rival.ts)
     this.sound.music(isBoss(m) ? 'boss' : 'battle');
-    if (isBoss(m)) bossIntro(this.renderer, stageOf(m)!);
+    if (isBoss(m)) this.renderer.banner(...bossBanner(stageOf(m)!));
     const secs = matchSecs(this.eng);
     const facts = matchFacts(m, this.save, config, headStart);
     this.platform.level('level_started', this.tele.start(levelTag(m, tutorial), secs, facts, matchStars(m, this.stats, TEAM_BLUE, secs)));
@@ -340,7 +323,7 @@ export class Game {
 
   /** The results panel; `res` null for a replay cut short (result.ts). */
   showResult(res: MatchResult | null): void {
-    showResult(this, res);
+    this.result.show(res);
   }
 
   /** What the results' "watch replay" shows: the replay being watched, else the last match. */
@@ -416,9 +399,9 @@ export class Game {
   simStep(cmds: Cmd[], fx: Fx): void {
     const eng = this.eng;
     eng.step(cmds);
-    recordChecks(eng);
+    eng.recordChecks();
     this.stats.step(eng, this.localTeam);
-    handleEvents(this, eng, fx);
+    this.matchEvents.handle(eng, fx);
     this.onTick?.(eng);
     if (this.mode === 'online' && eng.tick % HASH_EVERY === 0) this.online.sendHash(eng);
   }
@@ -440,8 +423,7 @@ export class Game {
         this.renderer.reset();
       }
     }
-    const watch = this.mode === 'watch' ? this.watchSpeed : 1;
-    const rate = TICK_RATE * this.dev.speed * watch * catchUpRate(this.backlog());
+    const rate = TICK_RATE * simPace(this.mode, this.watchSpeed, this.dev.speed, this.backlog());
     return this.loop.run(dt * rate, () => {
       this.input?.push(this.collector.drain());
       const cmds = this.source.take(this.eng.tick);
@@ -461,19 +443,19 @@ export class Game {
     const active = this.state === 'match' || this.state === 'result' || this.mode === 'demo';
     // online the sim cannot pause: the rival keeps playing, so it always follows the relay
     const run = active && (online || !this.paused);
+    const pace = run ? simPace(this.mode, this.watchSpeed, this.dev.speed, this.backlog()) : 1;
     let alpha = 1;
     if (run) {
       if (this.mode === 'demo' && this.eng.phase === PHASE_END) {
-        // the castle has just fallen: let the blow land and the smoke clear before the next map,
-        // instead of cutting to a different field in the middle of the explosion
+        // the castle has just fallen: the blow lands and the smoke clears before the next map
         this.demoEnd += dt;
         if (this.demoEnd >= DEMO_HOLD) this.newDemo();
       }
       alpha = this.advance(online ? realDt : dt);
-      updateTutorial(this, dt);
+      this.tut?.update(dt);
       this.hints.update(this, dt);
-      if (this.needGoldT > 0) this.needGoldT -= dt;
-      if (this.ui.goldFlash > 0) this.ui.goldFlash -= dt;
+      if (this.needGoldT > 0) this.needGoldT -= dt * pace;
+      if (this.ui.goldFlash > 0) this.ui.goldFlash -= dt * pace;
       if (this.pendingResult > 0) {
         this.pendingResult -= dt;
         if (this.pendingResult <= 0 && this.state === 'match' && this.eng.result) this.showResult(this.eng.result);
@@ -489,7 +471,7 @@ export class Game {
     else if (this.mode === 'watch' && this.state === 'match') this.renderer.status = { text: T('watching') };
     else if (this.mode === 'solo' && this.state === 'match') this.renderer.status = this.tut ? null : goalTrack(this.match, this.stats.taken(this.localTeam));
     this.controls.keyPan(realDt);
-    this.renderer.draw(this.eng, alpha, this.paused && !online ? 0 : dt, this.ui);
+    this.renderer.draw(this.eng, alpha, this.paused && !online ? 0 : dt, this.ui, { pace, paused: this.paused && this.state === 'match' });
     this.sound.update(dt);
     if (!this.readySent && this.state === 'menu') {
       this.readySent = true;

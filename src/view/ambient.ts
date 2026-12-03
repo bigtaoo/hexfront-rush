@@ -14,7 +14,7 @@
 import { Container, FillGradient, Graphics, GraphicsContext } from 'pixi.js';
 import type { ThemeKey } from '../sim/map';
 import type { Frame } from './frame';
-import { fxAmbient } from './fx';
+import { fxAmbient, FX_DT_MAX } from './fx';
 import { liveGraphics } from './pen';
 import type { Pt } from './viewConst';
 
@@ -73,10 +73,8 @@ const MOTE: Record<ThemeKey, { col: string; r: number; vx: number; vy: number; w
 
 const rnd = (a: number, b: number): number => a + Math.random() * (b - a);
 
-/** One cloud's shadow, drawn once and shared: a few soft blots on a unit radius. */
-let cloudCtx: GraphicsContext | null = null;
+/** One cloud's shadow: a few soft blots on a unit radius. */
 function cloudShape(): GraphicsContext {
-  if (cloudCtx) return cloudCtx;
   const soft = new FillGradient({
     type: 'radial',
     center: { x: 0.5, y: 0.5 },
@@ -90,7 +88,7 @@ function cloudShape(): GraphicsContext {
     ],
     textureSpace: 'local',
   });
-  const c = (cloudCtx = new GraphicsContext());
+  const c = new GraphicsContext();
   // three overlapping blots read as one cloud, not as a disc
   for (const [x, y, rx, ry] of [[0, 0, 1, 0.62], [-0.55, 0.12, 0.62, 0.42], [0.6, 0.08, 0.66, 0.44]] as const) {
     c.ellipse(x, y, rx, ry).fill(soft);
@@ -111,11 +109,13 @@ export class AmbientLayer {
   /** The board's extent in view units, from the tile positions it was last laid out for. */
   private box = { x0: 0, x1: 0, y0: 0, y1: 0 };
   private tv: Pt[] | null = null;
+  /** The cloud's shadow, drawn once and shared by every cloud. */
+  private static cloud: GraphicsContext | null = null;
 
   constructor() {
     this.high.addChild(this.air.g);
     for (let i = 0; i < CLOUD_N; i++) {
-      const g = new Graphics(cloudShape());
+      const g = new Graphics((AmbientLayer.cloud ??= cloudShape()));
       this.low.addChild(g);
       this.clouds.push({ g, x: 0, y: 0, r: 1 });
     }
@@ -148,7 +148,7 @@ export class AmbientLayer {
     this.low.visible = this.high.visible = amb > 0;
     if (f.cam.tv !== this.tv) this.lay(f.cam.tv);
     if (amb <= 0) return;
-    const dt = Math.min(f.dt, 0.1), b = this.box;
+    const dt = Math.min(f.dt, FX_DT_MAX), b = this.box;
     // ---- the clouds: across with the wind, back in at the windward edge once wholly off the board
     for (const c of this.clouds) {
       c.x += WIND.x * dt;
