@@ -13,56 +13,59 @@ import { T } from './i18n';
 import { MEDAL } from './result';
 import type { Save } from './save';
 
-export function wirePause(g: Game, tap: () => void): void {
-  const S = g.sound;
-  $('pauseBtn').addEventListener('click', (e) => {
-    e.stopPropagation();
-    tap();
-    g.setUserPause(true);
-  });
-  $('pResume').addEventListener('click', () => {
-    tap();
-    g.setUserPause(false);
-  });
-  // Restart and Menu throw the match away, so each asks for a second tap: the first one turns the
-  // button into "Tap again to confirm" for a few seconds (a stray tap on a phone lost a whole match)
-  armed(tap, 'pRestart', 'restart', () => {
-    // the match left counts as quit; the new one starts the platform's gameplay again
-    g.uploads?.end();
-    g.beginMatch();
-  });
-  armed(tap, 'pMenu', 'menu', () => g.toMenu());
+/** The pause menu's buttons and the others that came with it, wired once at boot (`new PauseMenu(...)`). */
+export class PauseMenu {
+  constructor(g: Game, tap: () => void) {
+    const S = g.sound;
+    $('pauseBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      tap();
+      g.setUserPause(true);
+    });
+    $('pResume').addEventListener('click', () => {
+      tap();
+      g.setUserPause(false);
+    });
+    // Restart and Menu throw the match away, so each asks for a second tap: the first one turns the
+    // button into "Tap again to confirm" for a few seconds (a stray tap on a phone lost a whole match)
+    armed(tap, 'pRestart', 'restart', () => {
+      // the match left counts as quit; the new one starts the platform's gameplay again
+      g.uploads?.end();
+      g.beginMatch();
+    });
+    armed(tap, 'pMenu', 'menu', () => g.toMenu());
 
-  $('musicBtn').addEventListener('click', (e) => {
-    e.stopPropagation();
-    S.unlock();
-    g.save.musicOff = !g.save.musicOff;
-    updateMuteIcon(g.save);
-    S.applyMute();
-    g.persist();
-  });
+    $('musicBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      S.unlock();
+      g.save.musicOff = !g.save.musicOff;
+      updateMuteIcon(g.save);
+      S.applyMute();
+      g.persist();
+    });
 
-  $('boardStars').addEventListener('click', () => {
-    tap();
-    g.openBoard('stars');
-  });
-  $('boardDaily').addEventListener('click', () => {
-    tap();
-    g.openBoard('daily');
-  });
+    $('boardStars').addEventListener('click', () => {
+      tap();
+      g.openBoard('stars');
+    });
+    $('boardDaily').addEventListener('click', () => {
+      tap();
+      g.openBoard('daily');
+    });
 
-  $('achBtn').addEventListener('click', () => {
-    tap();
-    g.state = 'campaign';
-    showAchievements(g.save);
-    g.show('ach');
-  });
-  $('achBack').addEventListener('click', () => {
-    tap();
-    g.state = 'menu';
-    g.show('menu');
-    updateMenu(g.save, g.online.available());
-  });
+    $('achBtn').addEventListener('click', () => {
+      tap();
+      g.state = 'campaign';
+      showAchievements(g.save);
+      g.show('ach');
+    });
+    $('achBack').addEventListener('click', () => {
+      tap();
+      g.state = 'menu';
+      g.show('menu');
+      updateMenu(g.save, g.online.available());
+    });
+  }
 }
 
 /** How long a destructive pause button stays armed after its first tap (ms). */

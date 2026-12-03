@@ -43,8 +43,8 @@ import { MatchStats } from './matchStats';
 import { JUMP_BACKLOG, Online } from './online';
 import { matchLabel, Recorder } from './recorder';
 import type { ReplayUpload } from './replayUpload';
-import { showResult } from './result';
-import { menuPanel, openBoard, openCampaign } from './screens';
+import { ResultPanel } from './result';
+import { Screens } from './screens';
 import { bossBanner, isBoss } from './rival';
 import { loadSave, persist, type Save } from './save';
 import { StepLoop } from './stepLoop';
@@ -76,6 +76,10 @@ export class Game {
   readonly ui: DrawUi & { goldFlash: number } = { goldFlash: 0, demo: false };
   /** A frame threw: reported, whatever ran ended, the menu afresh (faultGuard.ts). */
   readonly fault: FaultGuard;
+  /** The menu's panels: menu, how-to, campaign map, leaderboard, stage brief (screens.ts). */
+  readonly screens = new Screens(this);
+  /** The results panel (result.ts). */
+  readonly result = new ResultPanel(this);
 
   eng!: Engine;
   state: AppState = 'boot';
@@ -231,7 +235,7 @@ export class Game {
 
   /** The menu's panel (screens.ts); menuBoard.ts comes back to it from the menu's leaderboard. */
   menuPanel(): void {
-    menuPanel(this);
+    this.screens.menu();
   }
 
   /** The menu's main button: the first time straight into the first stage (the tutorial: its
@@ -241,12 +245,12 @@ export class Game {
     this.sound.unlock();
     this.sound.play('tap');
     if (!this.save.tutorialDone) return this.beginMatch({ kind: 'stage', id: 0 });
-    openCampaign(this, chapterOfNext(this.save));
+    this.screens.campaign(chapterOfNext(this.save));
   }
 
   /** A leaderboard (screens.ts), the one last shown unless told. */
   openBoard(board: Board = this.board): void {
-    openBoard(this, board);
+    this.screens.board(board);
   }
 
   beginMatch(m: MatchKind = this.match): void {
@@ -308,7 +312,7 @@ export class Game {
 
   /** The results panel; `res` null for a replay cut short (result.ts). */
   showResult(res: MatchResult | null): void {
-    showResult(this, res);
+    this.result.show(res);
   }
 
   /** What the results' "watch replay" shows: the replay being watched, else the last match. */

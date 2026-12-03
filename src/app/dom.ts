@@ -19,9 +19,8 @@ export function $<E extends HTMLElement = HTMLElement>(id: string): E {
 export type Panel = 'menu' | 'howto' | 'result' | 'online' | 'campaign' | 'brief' | 'board' | 'pause' | 'ach' | 'settings';
 const PANELS: readonly Panel[] = ['menu', 'howto', 'result', 'online', 'campaign', 'brief', 'board', 'pause', 'ach', 'settings'];
 
-let current: Panel | null = null;
 /** The panel up now (null: none). */
-export const openPanel = (): Panel | null => current;
+export const openPanel = (): Panel | null => panels.current;
 /** Whether the loading screen is up (the start, or a match waiting for its art: boot.ts artGate). */
 export const covered = (): boolean => typeof document !== 'undefined' && document.getElementById('loading')?.classList.contains('hidden') === false;
 
@@ -33,97 +32,107 @@ export const scrollsUnder = (t: EventTarget | null): boolean => {
   return typeof el?.closest === 'function' && el.closest('.scroll') != null;
 };
 
-/** Shows one panel (null: none, the match is on); the leave button shows during an online match
- *  and a replay, the speed button during a replay, the pause button during a solo match. The
- *  sound switch shows in a match and on the menu; the music switch only on the menu (the pause
- *  menu has both, and their volumes, on its own card). On the other panels both stay off the screen (the settings hold them): a corner token sat
- *  over a panel's own bottom button on a short phone. The music switch no longer takes the pause
- *  button's place either: a quick double tap on pause turned the music off. */
-export function show(id: Panel | null, leave: boolean, watch: boolean, pause: boolean): void {
-  current = id;
-  // a button armed for a second tap (pauseMenu.ts) forgets it once the panels change
-  for (const el of document.querySelectorAll<HTMLElement>('.armed')) {
-    el.classList.remove('armed');
-    el.textContent = T(el.getAttribute('data-t') ?? '');
-  }
-  for (const p of PANELS) if (p !== id) panelOut($(p));
-  // the quick match's difficulty tray is open only while it is being asked for (boot.ts)
-  $('quickPop').classList.add('hidden');
-  $('quickBtn').setAttribute('aria-expanded', 'false');
-  $('leaveBtn').classList.toggle('hidden', !(id === null && leave));
-  $('speedBtn').classList.toggle('hidden', !(id === null && watch));
-  $('pauseBtn').classList.toggle('hidden', !(id === null && pause));
-  // the pause menu holds its own sound switches now (index.html #pauseSound), so the corner one
-  // is the menu's and the match's only
-  $('muteBtn').classList.toggle('hidden', !(id === null || id === 'menu'));
-  $('musicBtn').classList.toggle('hidden', id !== 'menu');
-  lendSound(id);
-  // measured before the panel moves: the fit and the corner check read the boxes at rest
-  if (id) panelIn($(id));
-  refit(id);
-  if (id) panelMotion($(id));
-  settleFocus(id);
-}
-
-/** The two sound rows (index.html #soundRows: the switch, the slider) are one set of controls
- *  with two homes: the top of the settings, and the pause card under its buttons, where the corner
- *  switch is hidden and the music had no switch at all. They move to whichever of the two is
- *  shown; on any other panel they stay where they were, out of sight. */
-function lendSound(id: Panel | null): void {
-  const rows = document.getElementById('soundRows');
-  const home = id === 'pause' ? document.getElementById('pauseSound') : id === 'settings' ? $('settings').querySelector('.opts') : null;
-  if (rows && home && rows.parentElement !== home) home.prepend(rows);
-}
-
-/** The panel's way in: a fade over ENTER_MS with its contents rising a little; the way out: a
- *  quicker fade, and only then display: none. A panel on its way out takes no taps and no keys
- *  (.leaving: index.html, panelKeys.ts usableButton). With reduced motion only the fades play. */
 const ENTER_MS = 200, EXIT_MS = 150;
-const going = new Map<HTMLElement, Animation>();
-const entering = new Set<HTMLElement>();
 
-function panelIn(el: HTMLElement): void {
-  const out = going.get(el);
-  if (out) {
-    going.delete(el);
-    out.cancel();
-    el.classList.remove('leaving');
+/** The panels' flow: which one is up, and each one's way in and out (one shared instance). */
+class Panels {
+  current: Panel | null = null;
+  /** The panels on their way out, by the fade taking them; and those shown but not yet moving. */
+  private readonly going = new Map<HTMLElement, Animation>();
+  private readonly entering = new Set<HTMLElement>();
+
+  /** Shows one panel (null: none, the match is on); the leave button shows during an online match
+   *  and a replay, the speed button during a replay, the pause button during a solo match. The
+   *  sound switch shows in a match and on the menu; the music switch only on the menu (the pause
+   *  menu has both, and their volumes, on its own card). On the other panels both stay off the screen (the settings hold them): a corner token sat
+   *  over a panel's own bottom button on a short phone. The music switch no longer takes the pause
+   *  button's place either: a quick double tap on pause turned the music off. */
+  show(id: Panel | null, leave: boolean, watch: boolean, pause: boolean): void {
+    this.current = id;
+    // a button armed for a second tap (pauseMenu.ts) forgets it once the panels change
+    for (const el of document.querySelectorAll<HTMLElement>('.armed')) {
+      el.classList.remove('armed');
+      el.textContent = T(el.getAttribute('data-t') ?? '');
+    }
+    for (const p of PANELS) if (p !== id) this.panelOut($(p));
+    // the quick match's difficulty tray is open only while it is being asked for (boot.ts)
+    $('quickPop').classList.add('hidden');
+    $('quickBtn').setAttribute('aria-expanded', 'false');
+    $('leaveBtn').classList.toggle('hidden', !(id === null && leave));
+    $('speedBtn').classList.toggle('hidden', !(id === null && watch));
+    $('pauseBtn').classList.toggle('hidden', !(id === null && pause));
+    // the pause menu holds its own sound switches now (index.html #pauseSound), so the corner one
+    // is the menu's and the match's only
+    $('muteBtn').classList.toggle('hidden', !(id === null || id === 'menu'));
+    $('musicBtn').classList.toggle('hidden', id !== 'menu');
+    this.lendSound(id);
+    // measured before the panel moves: the fit and the corner check read the boxes at rest
+    if (id) this.panelIn($(id));
+    refit(id);
+    if (id) this.panelMotion($(id));
+    settleFocus(id);
   }
-  // already up and staying up (a panel shown again over itself): nothing comes in
-  if (!el.classList.contains('hidden') && !out) return;
-  el.classList.remove('hidden');
-  entering.add(el);
-}
 
-function panelMotion(el: HTMLElement): void {
-  if (!entering.delete(el)) return;
-  const calm = motion.reduce();
-  play(el, enterFrames(true), ENTER_MS);
-  // the results bring their own pieces in one by one (result.ts reveal)
-  if (!calm && el.id !== 'result') for (const c of el.children) play(c, riseFrames(), ENTER_MS);
-}
-
-function panelOut(el: HTMLElement): void {
-  entering.delete(el);
-  if (el.classList.contains('hidden') || going.has(el)) return;
-  const a = play(el, exitFrames(), EXIT_MS, 0, { fill: 'forwards' });
-  if (!a) {
-    el.classList.add('hidden');
-    return;
+  /** The two sound rows (index.html #soundRows: the switch, the slider) are one set of controls
+   *  with two homes: the top of the settings, and the pause card under its buttons, where the corner
+   *  switch is hidden and the music had no switch at all. They move to whichever of the two is
+   *  shown; on any other panel they stay where they were, out of sight. */
+  private lendSound(id: Panel | null): void {
+    const rows = document.getElementById('soundRows');
+    const home = id === 'pause' ? document.getElementById('pauseSound') : id === 'settings' ? $('settings').querySelector('.opts') : null;
+    if (rows && home && rows.parentElement !== home) home.prepend(rows);
   }
-  el.classList.add('leaving');
-  going.set(el, a);
-  const end = () => {
-    if (going.get(el) !== a) return;
-    going.delete(el);
-    el.classList.add('hidden');
-    el.classList.remove('leaving');
-    a.cancel();
-  };
-  a.addEventListener('finish', end);
-  // a page in the background may hold its animations back; the panel still goes
-  setTimeout(end, EXIT_MS + 80);
+
+  /** The panel's way in: a fade over ENTER_MS with its contents rising a little; the way out: a
+   *  quicker fade, and only then display: none. A panel on its way out takes no taps and no keys
+   *  (.leaving: index.html, panelKeys.ts usableButton). With reduced motion only the fades play. */
+  private panelIn(el: HTMLElement): void {
+    const out = this.going.get(el);
+    if (out) {
+      this.going.delete(el);
+      out.cancel();
+      el.classList.remove('leaving');
+    }
+    // already up and staying up (a panel shown again over itself): nothing comes in
+    if (!el.classList.contains('hidden') && !out) return;
+    el.classList.remove('hidden');
+    this.entering.add(el);
+  }
+
+  private panelMotion(el: HTMLElement): void {
+    if (!this.entering.delete(el)) return;
+    const calm = motion.reduce();
+    play(el, enterFrames(true), ENTER_MS);
+    // the results bring their own pieces in one by one (result.ts reveal)
+    if (!calm && el.id !== 'result') for (const c of el.children) play(c, riseFrames(), ENTER_MS);
+  }
+
+  private panelOut(el: HTMLElement): void {
+    this.entering.delete(el);
+    if (el.classList.contains('hidden') || this.going.has(el)) return;
+    const a = play(el, exitFrames(), EXIT_MS, 0, { fill: 'forwards' });
+    if (!a) {
+      el.classList.add('hidden');
+      return;
+    }
+    el.classList.add('leaving');
+    this.going.set(el, a);
+    const end = () => {
+      if (this.going.get(el) !== a) return;
+      this.going.delete(el);
+      el.classList.add('hidden');
+      el.classList.remove('leaving');
+      a.cancel();
+    };
+    a.addEventListener('finish', end);
+    // a page in the background may hold its animations back; the panel still goes
+    setTimeout(end, EXIT_MS + 80);
+  }
 }
+
+const panels = new Panels();
+/** Shows one panel (null: none, the match is on): Panels.show. */
+export const show = panels.show.bind(panels);
 
 /** The menu's tools row -- the difficulty, the medals and the gear -- is held on one line (the
  *  gear on a row of its own looked lost). Four long difficulty words carry that row off both

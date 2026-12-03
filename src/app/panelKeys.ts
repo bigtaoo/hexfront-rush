@@ -75,22 +75,6 @@ export function keyboardFocused(t: EventTarget | null): t is HTMLElement {
   }
 }
 
-let byKey = false;
-/** The last thing the player did was a key (true) or a tap / click (false). */
-export function noteInput(key: boolean): void {
-  byKey = key;
-}
-
-/** On a panel change: drop the focus left behind, and after a key put it on the new panel's main button. */
-export function settleFocus(panel: Panel | null): void {
-  const a = document.activeElement;
-  const host = panel ? document.getElementById(panel) : null;
-  if (a instanceof HTMLElement && a !== document.body && !(host && host.contains(a))) a.blur();
-  if (!panel || !byKey || (host && host.contains(document.activeElement))) return;
-  const id = focusTarget(panel, usableButton);
-  if (id) document.getElementById(id)?.focus();
-}
-
 /** Tab on a panel that covers the game (every one but the lobby: index.html role="dialog"
  *  aria-modal="true") goes round that panel's own controls and the corner buttons on the screen,
  *  never out to the board under it or the browser's address bar: a keyboard player who tabbed off
@@ -113,16 +97,43 @@ function tabStops(panel: HTMLElement): HTMLElement[] {
   );
 }
 
-/** Keeps Tab inside the panel up now (boot.ts installs it with dom.ts openPanel). */
-export function installFocusTrap(open: () => Panel | null): void {
-  document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey) return;
-    const id = open();
-    const panel = id && id !== 'menu' ? document.getElementById(id) : null;
-    if (!panel || panel.getAttribute('aria-modal') !== 'true') return;
-    const stops = tabStops(panel);
-    const next = stops[ringStep(stops.length, stops.indexOf(document.activeElement as HTMLElement), e.shiftKey)];
-    e.preventDefault();
-    next?.focus();
-  });
+/** Where focus goes as panels change: after a key, on the new panel's main button and kept inside
+ *  it (one shared instance, `panelFocus`). */
+export class PanelFocus {
+  /** The last thing the player did was a key (true) or a tap / click (false). */
+  private byKey = false;
+
+  note(key: boolean): void {
+    this.byKey = key;
+  }
+
+  /** On a panel change: drop the focus left behind, and after a key put it on the new panel's main button. */
+  settle(panel: Panel | null): void {
+    const a = document.activeElement;
+    const host = panel ? document.getElementById(panel) : null;
+    if (a instanceof HTMLElement && a !== document.body && !(host && host.contains(a))) a.blur();
+    if (!panel || !this.byKey || (host && host.contains(document.activeElement))) return;
+    const id = focusTarget(panel, usableButton);
+    if (id) document.getElementById(id)?.focus();
+  }
+
+  /** Keeps Tab inside the panel up now (boot.ts installs it with dom.ts openPanel). */
+  trap(open: () => Panel | null): void {
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey) return;
+      const id = open();
+      const panel = id && id !== 'menu' ? document.getElementById(id) : null;
+      if (!panel || panel.getAttribute('aria-modal') !== 'true') return;
+      const stops = tabStops(panel);
+      const next = stops[ringStep(stops.length, stops.indexOf(document.activeElement as HTMLElement), e.shiftKey)];
+      e.preventDefault();
+      next?.focus();
+    });
+  }
 }
+
+export const panelFocus = new PanelFocus();
+/** The last input was a key (true) or a tap (false): PanelFocus.note. */
+export const noteInput = panelFocus.note.bind(panelFocus);
+/** PanelFocus.settle. */
+export const settleFocus = panelFocus.settle.bind(panelFocus);

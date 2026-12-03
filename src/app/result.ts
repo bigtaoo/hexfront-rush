@@ -19,91 +19,119 @@ import type { SideStats } from './matchStats';
 import { wonMatch } from './outcome';
 import { settleFocus } from './panelKeys';
 
-/** The panel for `res` (null: a replay cut short, the page was hidden or left). */
-export function showResult(g: Game, res: MatchResult | null): void {
-  g.state = 'result';
-  const me = g.localTeam, foe = enemyOf(me), save = g.save, m = g.match, st = g.stats;
-  // an even split at the time limit is a win for both sides (outcome.ts)
-  const won = !!res && wonMatch(res.winner, me);
-  const lost = !!res && res.winner === foe;
-  const solo = g.mode === 'solo' && !!res;
-  const counted = g.mode === 'solo' || g.mode === 'online';
-  // whole seconds as the clock showed them (hud.ts floors): rounding put the card a second past
-  // the clock, and a par could fail with the clock still on it
-  const secs = Math.floor(g.eng.elapsed() / TICK_RATE);
-  let got: ReturnType<typeof recordGoals> = null;
-  let best: { had: number; now: number } | null = null;
-  let fresh: string[] = [];
-  if (counted) {
-    if (won) save.wins++;
-    else if (lost) save.losses++;
-    else save.draws++;
-    const daily = save.dailyWins;
-    if (solo) got = recordGoals(m, save, won, st.taken(me), st.eventsTotal, secs);
-    if (solo && m.kind === 'stage') {
-      const times = bestOf(save, m.hard);
-      while (times.length <= m.id) times.push(0);
-      const had = times[m.id]!;
-      if (won && (!had || secs < had)) times[m.id] = secs;
-      best = { had, now: times[m.id]! };
+/** The results panel, kept by the game (`game.result`). */
+export class ResultPanel {
+  /** Which reveal is the latest: an older one's timer leaves the panel to it. */
+  private revealing = 0;
+
+  constructor(private readonly g: Game) {}
+
+  /** The panel for `res` (null: a replay cut short, the page was hidden or left). */
+  show(res: MatchResult | null): void {
+    const g = this.g;
+    g.state = 'result';
+    const me = g.localTeam, foe = enemyOf(me), save = g.save, m = g.match, st = g.stats;
+    // an even split at the time limit is a win for both sides (outcome.ts)
+    const won = !!res && wonMatch(res.winner, me);
+    const lost = !!res && res.winner === foe;
+    const solo = g.mode === 'solo' && !!res;
+    const counted = g.mode === 'solo' || g.mode === 'online';
+    // whole seconds as the clock showed them (hud.ts floors): rounding put the card a second past
+    // the clock, and a par could fail with the clock still on it
+    const secs = Math.floor(g.eng.elapsed() / TICK_RATE);
+    let got: ReturnType<typeof recordGoals> = null;
+    let best: { had: number; now: number } | null = null;
+    let fresh: string[] = [];
+    if (counted) {
+      if (won) save.wins++;
+      else if (lost) save.losses++;
+      else save.draws++;
+      const daily = save.dailyWins;
+      if (solo) got = recordGoals(m, save, won, st.taken(me), st.eventsTotal, secs);
+      if (solo && m.kind === 'stage') {
+        const times = bestOf(save, m.hard);
+        while (times.length <= m.id) times.push(0);
+        const had = times[m.id]!;
+        if (won && (!had || secs < had)) times[m.id] = secs;
+        best = { had, now: times[m.id]! };
+      }
+      if (solo) {
+        const mine = st.side(g.eng, me);
+        const a = achievementsMet({
+          match: m, won, skirmish: save.skirmish, taken: mine.events, total: st.eventsTotal, secs, peak: mine.peak, legend: st.legend,
+          stages: save.stages, hard: save.hard, streak: save.streak,
+        });
+        fresh = newOnes(a, save.ach);
+        save.ach |= a;
+      }
+      g.persist();
+      if (got && m.kind === 'stage' && got.now & ~got.before) g.platform.submitScore('stars', allStars(save));
+      if (save.dailyWins > daily) g.platform.submitScore('daily', save.dailyWins);
     }
-    if (solo) {
-      const mine = st.side(g.eng, me);
-      const a = achievementsMet({
-        match: m, won, skirmish: save.skirmish, taken: mine.events, total: st.eventsTotal, secs, peak: mine.peak, legend: st.legend,
-        stages: save.stages, hard: save.hard, streak: save.streak,
-      });
-      fresh = newOnes(a, save.ach);
-      save.ach |= a;
-    }
-    g.persist();
-    if (got && m.kind === 'stage' && got.now & ~got.before) g.platform.submitScore('stars', allStars(save));
-    if (save.dailyWins > daily) g.platform.submitScore('daily', save.dailyWins);
+    showStars(m, got, won && solo, lost && solo, save, st.taken(me));
+    // a loss says what lost it, from this match's numbers; the general tip stays where none stands out
+    const why = lost && solo ? lossReason(st.side(g.eng, me), st.side(g.eng, foe)) : null;
+    if (why) $('resTip').textContent = T(why.key, why.vars);
+    g.ads.showRetry(lost && solo, true);
+    $('againBtn').textContent = T(got && !won ? 'retry' : 'playAgain');
+    const title = $('resultTitle');
+    title.textContent = !res ? T('replayOver') : won ? T('victory') : lost ? T('defeat') : T('draw');
+    title.className = won ? 'win' : lost ? 'lose' : 'draw';
+    const reason = !res ? null : res.reason;
+    $('resultReason').textContent =
+      reason === null ? '' : reason === 'base' ? T('baseDestroyed') : reason === 'forfeit' ? (won ? T('rivalLeft') : T('youLeft')) : res!.winner === TEAM_NONE ? T('timeTie') : T('timeUp');
+    $('watchBtn').classList.toggle('hidden', !g.replayToWatch());
+    // the team's colour by class: an inline background took the chip's gloss (--gloss) with it
+    $('chipMe').className = `chip ${me === TEAM_BLUE ? 'b' : 'r'}`;
+    $('chipFoe').className = `chip ${me === TEAM_BLUE ? 'r' : 'b'}`;
+
+    const time = $('resTime');
+    const parts = res ? [T('resTime', { t: fmtTime(secs) })] : [];
+    if (best && won && best.now === secs && best.had !== secs) parts.push(T('newBest'));
+    else if (best?.now) parts.push(T('bestTime', { t: fmtTime(best.now) }));
+    time.textContent = parts.join(' · ');
+    time.classList.toggle('hidden', !res);
+    statsTable(st.side(g.eng, me), st.side(g.eng, foe), me);
+    const ach = $('resAch');
+    ach.innerHTML = fresh.map(() => `<div>${MEDAL}<span>${T('achNew')}: <b></b></span></div>`).join('');
+    ach.querySelectorAll('b').forEach((b, i) => (b.textContent = T(`ach_${fresh[i]}`)));
+    ach.classList.toggle('hidden', !fresh.length);
+
+    // one main button: "Next stage" after a stage won (then "Play again" is plain wood), otherwise
+    // "Retry" / "Play again"; two green buttons side by side left the eye nowhere to go
+    $('againBtn').classList.toggle('wood', !$('nextBtn').classList.contains('hidden'));
+    updateRecord(save);
+    g.show('result');
+    const still = () => g.state === 'result';
+    this.reveal($('result'), motion.reduce(), still);
+    const blue = res ? res.blue : g.eng.team[TEAM_BLUE]!.tiles;
+    const red = res ? res.red : g.eng.team[TEAM_RED]!.tiles;
+    countUp($('resMe'), me === TEAM_BLUE ? blue : red, chipAt('#chipMe'), still);
+    countUp($('resFoe'), me === TEAM_BLUE ? red : blue, chipAt('#chipFoe'), still);
+    const tag = counted ? g.tele.end(won ? 'won' : lost ? 'lost' : 'draw', res?.reason ?? 'none') : undefined;
+    if (counted) g.platform.level(won ? 'level_completed' : 'level_failed', tag);
+    // the break after this match is tagged as this match was (the tutorial as the tutorial)
+    g.ads.matchOver(tag);
   }
-  showStars(m, got, won && solo, lost && solo, save, st.taken(me));
-  // a loss says what lost it, from this match's numbers; the general tip stays where none stands out
-  const why = lost && solo ? lossReason(st.side(g.eng, me), st.side(g.eng, foe)) : null;
-  if (why) $('resTip').textContent = T(why.key, why.vars);
-  g.ads.showRetry(lost && solo, true);
-  $('againBtn').textContent = T(got && !won ? 'retry' : 'playAgain');
-  const title = $('resultTitle');
-  title.textContent = !res ? T('replayOver') : won ? T('victory') : lost ? T('defeat') : T('draw');
-  title.className = won ? 'win' : lost ? 'lose' : 'draw';
-  const reason = !res ? null : res.reason;
-  $('resultReason').textContent =
-    reason === null ? '' : reason === 'base' ? T('baseDestroyed') : reason === 'forfeit' ? (won ? T('rivalLeft') : T('youLeft')) : res!.winner === TEAM_NONE ? T('timeTie') : T('timeUp');
-  $('watchBtn').classList.toggle('hidden', !g.replayToWatch());
-  // the team's colour by class: an inline background took the chip's gloss (--gloss) with it
-  $('chipMe').className = `chip ${me === TEAM_BLUE ? 'b' : 'r'}`;
-  $('chipFoe').className = `chip ${me === TEAM_BLUE ? 'r' : 'b'}`;
 
-  const time = $('resTime');
-  const parts = res ? [T('resTime', { t: fmtTime(secs) })] : [];
-  if (best && won && best.now === secs && best.had !== secs) parts.push(T('newBest'));
-  else if (best?.now) parts.push(T('bestTime', { t: fmtTime(best.now) }));
-  time.textContent = parts.join(' · ');
-  time.classList.toggle('hidden', !res);
-  statsTable(st.side(g.eng, me), st.side(g.eng, foe), me);
-  const ach = $('resAch');
-  ach.innerHTML = fresh.map(() => `<div>${MEDAL}<span>${T('achNew')}: <b></b></span></div>`).join('');
-  ach.querySelectorAll('b').forEach((b, i) => (b.textContent = T(`ach_${fresh[i]}`)));
-  ach.classList.toggle('hidden', !fresh.length);
-
-  // one main button: "Next stage" after a stage won (then "Play again" is plain wood), otherwise
-  // "Retry" / "Play again"; two green buttons side by side left the eye nowhere to go
-  $('againBtn').classList.toggle('wood', !$('nextBtn').classList.contains('hidden'));
-  updateRecord(save);
-  g.show('result');
-  const still = () => g.state === 'result';
-  reveal($('result'), motion.reduce(), still);
-  const blue = res ? res.blue : g.eng.team[TEAM_BLUE]!.tiles;
-  const red = res ? res.red : g.eng.team[TEAM_RED]!.tiles;
-  countUp($('resMe'), me === TEAM_BLUE ? blue : red, chipAt('#chipMe'), still);
-  countUp($('resFoe'), me === TEAM_BLUE ? red : blue, chipAt('#chipFoe'), still);
-  const tag = counted ? g.tele.end(won ? 'won' : lost ? 'lost' : 'draw', res?.reason ?? 'none') : undefined;
-  if (counted) g.platform.level(won ? 'level_completed' : 'level_failed', tag);
-  // the break after this match is tagged as this match was (the tutorial as the tutorial)
-  g.ads.matchOver(tag);
+  /** The results' entrance (anim.ts popFrames). With reduced motion the card only fades in, and the
+   *  buttons still wait out HOLD_MS. Once it is over a key's focus goes to the main button. */
+  private reveal(panel: HTMLElement, calm: boolean, still: () => boolean): void {
+    panel.dataset.revealing = '';
+    if (calm) play(panel.querySelector('.card')!, popFrames(true), 200);
+    else {
+      for (const [sel, at] of REVEAL) {
+        for (const el of panel.querySelectorAll<HTMLElement>(sel)) if (el.getClientRects().length) play(el, popFrames(false, sel === '.card' ? 0.85 : 0.4), POP_MS, at);
+      }
+      for (const b of panel.querySelectorAll('.stars .new b')) play(b, popFrames(false), NEW_STAR[1], NEW_STAR[0]);
+    }
+    const mine = ++this.revealing;
+    setTimeout(() => {
+      if (mine !== this.revealing) return;
+      delete panel.dataset.revealing;
+      if (still()) settleFocus('result');
+    }, revealEnd(calm));
+  }
 }
 
 /** The results come in a piece at a time, top to bottom: [selector, start ms]. The whole card is
@@ -130,25 +158,6 @@ export function revealEnd(calm: boolean): number {
   return Math.max(HOLD_MS, last);
 }
 
-let revealing = 0;
-/** The results' entrance (anim.ts popFrames). With reduced motion the card only fades in, and the
- *  buttons still wait out HOLD_MS. Once it is over a key's focus goes to the main button. */
-function reveal(panel: HTMLElement, calm: boolean, still: () => boolean): void {
-  panel.dataset.revealing = '';
-  if (calm) play(panel.querySelector('.card')!, popFrames(true), 200);
-  else {
-    for (const [sel, at] of REVEAL) {
-      for (const el of panel.querySelectorAll<HTMLElement>(sel)) if (el.getClientRects().length) play(el, popFrames(false, sel === '.card' ? 0.85 : 0.4), POP_MS, at);
-    }
-    for (const b of panel.querySelectorAll('.stars .new b')) play(b, popFrames(false), NEW_STAR[1], NEW_STAR[0]);
-  }
-  const mine = ++revealing;
-  setTimeout(() => {
-    if (mine !== revealing) return;
-    delete panel.dataset.revealing;
-    if (still()) settleFocus('result');
-  }, revealEnd(calm));
-}
 
 /** A medal (a painted wooden toy, public/ui/icons/; no emoji: Playgama 4.3.2): a ribbon and a gold disc with a star. */
 export const MEDAL =

@@ -620,8 +620,10 @@
   .goals li.off::before { color: #9a7046; }
   .tip { font-size: var(--fs-s); margin: 4px auto 10px; max-width: 30em; line-height: 1.35; }
   .panel > .tip { text-shadow: 0 1px 0 var(--ink), 0 0 6px rgba(0,0,0,.6); }
-  .stars { display: flex; gap: 18px; justify-content: center; }
-  .stars div { display: flex; flex-direction: column; align-items: center; font-size: var(--fs-xs); min-width: 80px; text-shadow: 0 1px 0 var(--ink); }
+  /* the three columns and the gaps between them narrow with a narrow phone: at 360 px wide, three
+     columns of 80 px came out six pixels wider than the results card once "best before" shows */
+  .stars { display: flex; gap: clamp(8px, 3vw, 18px); justify-content: center; }
+  .stars div { display: flex; flex-direction: column; align-items: center; font-size: var(--fs-xs); min-width: clamp(72px, 22vw, 80px); text-shadow: 0 1px 0 var(--ink); }
   .stars b { font-size: clamp(40px, 9vmin, 60px); font-weight: 400; line-height: 1; color: rgba(255,255,255,.2); }
   .stars .had b { color: rgba(242,176,30,.5); }
   .stars .on b { color: var(--star); -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; text-shadow: 0 3px 0 var(--ink); }
