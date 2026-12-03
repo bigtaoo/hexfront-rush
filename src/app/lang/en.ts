@@ -168,4 +168,7 @@ export default {
   codeLabel: "Room code",
   aStage: "Stage {n}, {s} of 3 stars",
   aAch: "Achievements {n}/{t}",
+  // ui-fix B
+  hudTroops: "Troops", hudLand: "Land",
+  questS_mines: "Gold mines", questS_barracks: "Barracks", questS_towers: "Watchtowers", questS_tiles: "Tiles",
 } as Record<string, string>;

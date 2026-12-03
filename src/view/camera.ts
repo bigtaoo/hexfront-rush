@@ -8,6 +8,7 @@ import type { Engine } from '../sim/engine';
 import { FP, ticks } from '../sim/fixed';
 import { baseTile } from '../sim/map';
 import { enemyOf, INTRO_TICKS, PHASE_INTRO, TEAM_BLUE, TEAM_RED } from '../sim/rules';
+import { smoothstep } from './ease';
 import { LOOK_B, LOOKB_VIEW } from './lookB';
 import { MAP_X0, MAP_X1, MAP_Y0, MAP_Y1, SQRT3, SQUASH, VIEW_FLIP_Y, VIEW_HEXES, VIEW_ROWS, type Pt } from './viewConst';
 
@@ -33,6 +34,94 @@ const BAR_SHARE = 0.38;
  *  to more board instead: about 13 rows at 1280x720 and 20 of the 25 at 1920x1080, a troop still
  *  ~45 px tall. No phone reaches it (390x844 upright draws 53 px), so a phone is untouched. */
 export const MAX_CELL_PX = 60;
+
+/** A screen rectangle (px): something the menu draws over its backdrop. */
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+/** The two HUD rails held sideways are sized by the screen's HEIGHT (ui-fix B): the portrait shares
+ *  (0.072 / 0.088 of the height, capped at 68 / 78) were set for a tall phone, and on a 1280x720
+ *  monitor they gave 52 / 63 px rails whose numbers read like a phone's on a screen twice its size.
+ *  Sideways the shares are larger and the caps higher, so 1280x720 gets 65 / 76 px and 1920x1080
+ *  84 / 96; a phone held sideways (390 high) still gets the 48 / 54 floor, which is what it had. */
+export function railHeights(W: number, H: number): { top: number; bot: number } {
+  const wide = W > H;
+  return {
+    top: Math.max(48, Math.min(wide ? 84 : 68, H * (wide ? 0.09 : 0.072))),
+    bot: Math.max(54, Math.min(wide ? 96 : 78, H * (wide ? 0.105 : 0.088))),
+  };
+}
+
+/** How much of a castle the menu's backdrop keeps in frame, out from its tile's centre (view
+ *  units): its picture (buildingView.ts BASE_W x BASE_H, standing at TILE_FOOT) with its badge and
+ *  shadow, and a little air. */
+export const CASTLE_KEEP = { x: 1.05, up: 1.6, down: 0.8 } as const;
+/** The share of the screen's height left clear above and below the two castles. */
+const FRAME_PAD = 0.05;
+/** How far the castles' frame may slide the board sideways (a share of the screen's width), and in
+ *  how many steps each way it is tried. */
+const SLIDE_MAX = 0.36, SLIDE_STEPS = 18;
+/** A castle's on-screen box at a given frame. */
+export function castleBox(c: Pt, W: number, H: number, f: { scale: number; x: number; y: number }): Rect {
+  const sx = W / 2 + (c.x - f.x) * f.scale, sy = H / 2 + (c.y - f.y) * f.scale;
+  return { x: sx - CASTLE_KEEP.x * f.scale, y: sy - CASTLE_KEEP.up * f.scale, w: 2 * CASTLE_KEEP.x * f.scale, h: (CASTLE_KEEP.up + CASTLE_KEEP.down) * f.scale };
+}
+const overlaps = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+/** The menu's backdrop on a screen lying down (ui-fix B): a frame that has both castles in it, clear
+ *  of what the menu draws over them (`avoid`). The cover zoom alone filled the screen with board but
+ *  cut a 16:9 frame to the middle of the column, so the lobby of a game about taking the other
+ *  castle showed neither. The board is a tall column, so the frame is set by the height: as close
+ *  as both castles allow (never closer than `cap`), then, if a button sits on one, a little further
+ *  out and/or slid sideways until none does, to where they have the most air round them. Null
+ *  upright or on a frame too small to be worth it, where the cover zoom stays. */
+export function castleFrame(W: number, H: number, castles: Pt[], avoid: Rect[], cap: number): { scale: number; x: number; y: number } | null {
+  if (W < H * 1.2 || H < 480 || castles.length < 2) return null;
+  let top = Infinity, bot = -Infinity, cx = 0;
+  for (const c of castles) {
+    top = Math.min(top, c.y - CASTLE_KEEP.up);
+    bot = Math.max(bot, c.y + CASTLE_KEEP.down);
+    cx += c.x / castles.length;
+  }
+  const cy = (top + bot) / 2;
+  const s0 = Math.min(cap, (H * (1 - 2 * FRAME_PAD)) / (bot - top));
+  const clear = (f: { scale: number; x: number; y: number }): boolean =>
+    castles.every((c) => {
+      const b = castleBox(c, W, H, f);
+      return b.x >= 0 && b.y >= 0 && b.x + b.w <= W && b.y + b.h <= H && !avoid.some((r) => overlaps(b, r));
+    });
+  // sideways room: from each castle to the screen's sides and to any part of the menu level with it
+  const room = (f: { scale: number; x: number; y: number }): number => {
+    let m = Infinity;
+    for (const c of castles) {
+      const b = castleBox(c, W, H, f);
+      m = Math.min(m, b.x, W - b.x - b.w);
+      for (const r of avoid) if (r.y < b.y + b.h && b.y < r.y + r.h) m = Math.min(m, Math.max(r.x - b.x - b.w, b.x - r.x - r.w));
+    }
+    return m;
+  };
+  for (let s = s0; s >= s0 * 0.6; s *= 0.94) {
+    // of the slides that clear, the one with the most air round the castles: in the middle of the
+    // empty part of the screen, not hard against the menu at the first offset that cleared it
+    let best: { scale: number; x: number; y: number } | null = null, bestRoom = -Infinity;
+    for (let i = 0; i <= 2 * SLIDE_STEPS; i++) {
+      const k = (i - SLIDE_STEPS) * (SLIDE_MAX / SLIDE_STEPS);
+      const f = { scale: s, x: cx - (k * W) / s, y: cy };
+      if (!clear(f)) continue;
+      // a hair's preference for the middle, so equal room keeps the board centred
+      const r = room(f) - Math.abs(k) * 1e-3;
+      if (r > bestRoom) {
+        best = f;
+        bestRoom = r;
+      }
+    }
+    if (best) return best;
+  }
+  // nothing clears the buttons: both castles on screen, the buttons over them
+  return { scale: s0, x: cx, y: cy };
+}
 
 /** Something that moves in the sim: its position now and a tick ago (FP). */
 export interface Mobile {
@@ -73,6 +162,10 @@ export class Camera {
   flip = false;
   /** Per tile view position. */
   tv: Pt[] = [];
+  /** What the menu draws over its backdrop (screen px; app/menuBoard.ts measures it). */
+  demoAvoid: Rect[] = [];
+  /** The menu's backdrop frame while it has both castles in it (castleFrame); null = the cover zoom. */
+  private frame: { scale: number; x: number; y: number } | null = null;
 
   setView(eng: Engine, local: number): void {
     this.local = local || TEAM_BLUE;
@@ -131,7 +224,7 @@ export class Camera {
   resize(W: number, H: number): void {
     this.W = W;
     this.H = H;
-    const top = Math.max(48, Math.min(68, H * 0.072)), bot = Math.max(54, Math.min(78, H * 0.088));
+    const { top, bot } = railHeights(W, H);
     // A thumbnail-sized frame (a portal's preview panel, a window dragged nearly shut) is shorter
     // than the two bars together. Taken as they are, the play area between them comes out negative
     // and so does every scale drawn from it: the board would be drawn mirrored and inside out, and
@@ -158,9 +251,9 @@ export class Camera {
    *  also fills its screen: the map is a tall column, so at the demo zoom alone the table took half
    *  of a 16:9 opening frame. */
   private zoomScale(): number {
-    const k = this.zoomK, e = k * k * (3 - 2 * k);
-    const s = this.playScale * Math.pow(this.fitScale / this.playScale, e);
-    return this.demo ? Math.max(s, this.coverScale) : s;
+    const s = this.playScale * Math.pow(this.fitScale / this.playScale, smoothstep(this.zoomK));
+    if (!this.demo) return s;
+    return this.frame ? this.frame.scale : Math.max(s, this.coverScale);
   }
   private setScale(sc: number): void {
     this.scale = sc;
@@ -185,7 +278,8 @@ export class Camera {
   }
   /** Clamp a camera centre to the map and derive the screen offsets from it. */
   placeCamera(x: number, y: number): void {
-    ({ x, y } = this.clamp(this.scale, x, y));
+    // the castles' frame may slide the board off its middle, past where the clamp would stop it
+    if (!(this.demo && this.frame)) ({ x, y } = this.clamp(this.scale, x, y));
     this.cam = { x, y };
     this.ox = this.W / 2 - x * this.scale;
     this.oy = this.bandCY - y * this.scale;
@@ -228,6 +322,11 @@ export class Camera {
     if (!n) return { x: (MAP_X0 + MAP_X1) / 2, y: (MAP_Y0 + MAP_Y1) / 2 };
     return this.view(sx / n, sy / n);
   }
+  /** The menu's backdrop frame on this screen, from the two castles' tiles (see castleFrame). */
+  private castleFrame(): { scale: number; x: number; y: number } | null {
+    const a = this.tv[baseTile(TEAM_BLUE)], b = this.tv[baseTile(TEAM_RED)];
+    return a && b ? castleFrame(this.W, this.H, [a, b], this.demoAvoid, this.coverScale) : null;
+  }
   /** Drag the map by a screen-pixel delta: the camera follows the finger 1:1. */
   panBy(dx: number, dy: number): void {
     if (!this.cam || this.fitAll) return;
@@ -235,11 +334,19 @@ export class Camera {
     this.camGoal = { x: this.cam.x, y: this.cam.y };
   }
   update(eng: Engine, dt: number, demo: boolean): void {
+    const was = this.frame;
+    this.frame = demo ? this.castleFrame() : null;
     if (demo !== this.demo) {
       this.demo = demo;
       this.overview = false;
       this.zoomK = demo ? DEMO_ZOOM : 0;
       this.setScale(this.zoomScale());
+    } else if (demo && (this.frame || was) && this.cam) {
+      // the menu's buttons moved (it rose into place, a panel opened) or the frame came or went:
+      // glide to the new one rather than jump
+      const want = this.zoomScale(), k = 1 - Math.exp(-dt * 4);
+      const sc = Math.abs(want - this.scale) < 0.01 ? want : this.scale + (want - this.scale) * k;
+      if (sc !== this.scale) this.setScale(sc);
     }
     if (!demo) {
       const want = this.overview ? 1 : 0;
@@ -249,12 +356,12 @@ export class Camera {
         this.setScale(this.zoomScale());
       }
     }
-    const g = demo ? this.demoGoal(eng) : this.goal(eng);
+    const g = this.frame ?? (demo ? this.demoGoal(eng) : this.goal(eng));
     if (!this.cam) {
       this.placeCamera(g.x, g.y);
       return;
     }
-    const k = 1 - Math.exp(-dt * (demo ? 0.6 : eng.phase === PHASE_INTRO ? 2.2 : 5));
+    const k = 1 - Math.exp(-dt * (this.frame ? 4 : demo ? 0.6 : eng.phase === PHASE_INTRO ? 2.2 : 5));
     this.placeCamera(this.cam.x + (g.x - this.cam.x) * k, this.cam.y + (g.y - this.cam.y) * k);
   }
 

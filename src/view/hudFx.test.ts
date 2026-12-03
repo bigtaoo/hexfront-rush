@@ -4,7 +4,9 @@ import { Engine } from '../sim/engine';
 import { TICK_RATE } from '../sim/fixed';
 import { TEAM_BLUE } from '../sim/rules';
 import { installCanvas } from '../test/canvasFakes';
-import { badgeR, BAR_RIM, beat, clockCue, clockText, COUNT_S, FLASH_S, glide, HOT_SECONDS, LAST_S, lastFlash, PLAQUE_BEZEL, POP_S, popScale, SPARK_CAP, Sparks, timeClock, topLayout, TUG_MAX } from './hudFx';
+import { badgeR, BAR_RIM, beat, clockCue, clockText, COUNT_S, FLASH_S, glide, GOLD_RIM_S, goldRim, HOT_SECONDS, INTRO_IN, INTRO_OUT, INTRO_S, introAlpha, LAST_S, lastFlash, PLAQUE_BEZEL, POP_S, popScale, QUEST_FLASH_S, questFlash, timeClock, topLayout, TUG_MAX } from './hudFx';
+import { Roll, ROLL_S } from './roll';
+import { SPARK_CAP, Sparks } from './sparks';
 import { Renderer } from './renderer';
 
 // The top bar's layout and motion (D144), headless: where its parts sit on every screen the game is
@@ -13,9 +15,9 @@ import { Renderer } from './renderer';
 
 installCanvas();
 
-/** The rail heights camera.ts hands out (48..68), and the squeezed one of a portal's 320x180
+/** The rail heights camera.ts hands out (48..68 upright, up to 84 lying down), and the squeezed one of a portal's 320x180
  *  preview panel (32.2) with a little to spare below it. */
-const TOPS = [30, 32.2, 48, 51.8, 60.8, 68];
+const TOPS = [30, 32.2, 48, 51.8, 60.8, 64.8, 68, 84];
 const WIDTHS = [240, 320, 390, 844, 1280, 1920, 2560];
 
 describe('top bar layout', () => {
@@ -206,5 +208,85 @@ describe('the top bar in a match', () => {
     r.draw(next, 0, 1 / 60);
     expect(top.sparks.list.length).toBe(0);
     r.destroy();
+  });
+});
+
+describe("the bottom bar's motion (ui-fix B)", () => {
+  it('rolls a number to its new value in a quarter second, never backwards', () => {
+    const r = new Roll();
+    r.set(100);
+    expect(r.tick(1 / 60)).toBe(100);
+    r.set(160);
+    let last = 100;
+    for (let t = 0; t < ROLL_S - 1e-6; t += 1 / 60) {
+      const v = r.tick(1 / 60);
+      expect(v).toBeGreaterThanOrEqual(last);
+      last = v;
+    }
+    r.tick(1 / 60);
+    expect(r.v).toBe(160);
+    expect(r.moving).toBe(false);
+    // a new target mid-roll starts from where it is drawn
+    r.set(40);
+    r.tick(ROLL_S / 2);
+    const mid = r.v;
+    expect(mid).toBeLessThan(160);
+    r.set(0);
+    expect(r.tick(0)).toBe(mid);
+    // paused it holds; a snap lands at once
+    r.tick(0);
+    expect(r.v).toBe(mid);
+    r.set(77, true);
+    expect(r.v).toBe(77);
+  });
+
+  it('fades the quest light and the gold rim out instead of switching them off', () => {
+    expect(questFlash(-1)).toBe(0);
+    expect(questFlash(0)).toBe(1);
+    expect(questFlash(QUEST_FLASH_S)).toBe(0);
+    let prev = 1;
+    for (let a = 0.05; a < QUEST_FLASH_S; a += 0.05) {
+      const v = questFlash(a);
+      expect(v).toBeLessThan(prev);
+      expect(v).toBeGreaterThan(0);
+      prev = v;
+    }
+    expect(goldRim(0)).toBe(0);
+    expect(goldRim(GOLD_RIM_S)).toBe(1);
+    expect(goldRim(GOLD_RIM_S / 2)).toBeGreaterThan(0.5);
+    expect(goldRim(GOLD_RIM_S / 2)).toBeLessThan(1);
+  });
+
+  it('brings the first-match labels in, holds them, and takes them out', () => {
+    expect(introAlpha(0)).toBe(0);
+    expect(introAlpha(INTRO_IN / 2)).toBeGreaterThan(0);
+    expect(introAlpha(INTRO_IN / 2)).toBeLessThan(1);
+    expect(introAlpha(INTRO_S / 2)).toBe(1);
+    expect(introAlpha(INTRO_S - INTRO_OUT / 2)).toBeLessThan(1);
+    expect(introAlpha(INTRO_S)).toBe(0);
+  });
+
+  it('keeps the top bar still with reduced motion on: no sparks, no pops, the split snapped', () => {
+    // the OS asking for it (motion.ts reads matchMedia, and keeps the query it got: hence the getter)
+    let calm = true;
+    const g = globalThis as { matchMedia?: unknown };
+    const had = g.matchMedia;
+    g.matchMedia = () => ({ get matches() { return calm; } });
+    try {
+      const app = { stage: new Container(), screen: { width: 390, height: 844 }, renderer: { background: { color: 0 }, resolution: 2 } };
+      const r = new Renderer(app as unknown as Application);
+      const eng = new Engine({ seed: 5, aiBlue: false, aiRed: false });
+      r.setView(eng, TEAM_BLUE);
+      r.draw(eng, 0, 1 / 30);
+      const top = (r as unknown as { hud: { top: { k: number; sparks: Sparks } } }).hud.top;
+      top.k = 0.05;
+      for (let i = 0; i < 30; i++) r.draw(eng, 0, 1 / 60);
+      expect(top.k).not.toBe(0.05);
+      expect(top.sparks.list.length).toBe(0);
+      r.destroy();
+    } finally {
+      calm = false;
+      g.matchMedia = had;
+    }
   });
 });

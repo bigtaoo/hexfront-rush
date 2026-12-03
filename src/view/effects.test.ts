@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { PROJ } from '../sim/rules';
 import type { Projectile } from '../sim/types';
-import { flightHeight, hurryOldest, launchPoint } from './effects';
+import { installCanvas } from '../test/canvasFakes';
+import { EffectLayer, flightHeight, floatBox, floaterAlpha, hurryOldest, launchPoint } from './effects';
+import type { LiveBox } from './floatLayout';
+import { setFxLevel } from './fx';
 
 // A big fight used to put six rising labels over the board at once -- damage, gold, "taken", a
 // guard going down -- and none of them could be read. The field now carries a few at a time, and
@@ -83,5 +86,58 @@ describe('where a muzzle flash goes (D140)', () => {
     const l = launchPoint(pr, 1);
     expect(l.x).toBeCloseTo(0, 10);
     expect(l.y).toBeCloseTo(0, 10);
+  });
+});
+
+describe('a label\'s fade', () => {
+  it('holds for the first half of its life and fades on easeIn after', () => {
+    expect(floaterAlpha(0, 1.2, null)).toBe(1);
+    expect(floaterAlpha(0.6, 1.2, null)).toBe(1);
+    // easeIn: half way through the fade still more than half there
+    expect(floaterAlpha(0.9, 1.2, null)).toBeGreaterThan(0.5);
+    expect(floaterAlpha(1.2, 1.2, null)).toBe(0);
+  });
+
+  it('runs out with its hurried exit, smoothly', () => {
+    expect(floaterAlpha(0.1, 1.2, 0.22)).toBeCloseTo(1, 9);
+    expect(floaterAlpha(0.1, 1.2, 0.11)).toBeGreaterThan(0.5);
+    expect(floaterAlpha(0.1, 1.2, 0)).toBe(0);
+  });
+});
+
+describe('a burst of dots', () => {
+  installCanvas();
+  afterEach(() => setFxLevel('high'));
+  const count = (level: 'high' | 'low' | 'saver', n: number) => {
+    setFxLevel(level);
+    const fx = new EffectLayer();
+    fx.burst(0, 0, '#fff', n);
+    return (fx as unknown as { parts: unknown[] }).parts.length;
+  };
+
+  it('is scaled by the quality level like every picture effect', () => {
+    expect(count('high', 20)).toBe(20);
+    expect(count('low', 20)).toBe(Math.round(20 * 0.6));
+    expect(count('saver', 20)).toBe(Math.round(20 * 0.35));
+  });
+});
+
+describe('a label\'s box for the layout', () => {
+  it('is wider for longer words and keyed by them', () => {
+    installCanvas();
+    const fx = new EffectLayer();
+    fx.floater(1, 2, '+5', '#fff');
+    fx.floater(1, 2, 'Guard down!', '#fff', 3);
+    const out: LiveBox[] = [];
+    fx.floatBoxes(out);
+    expect(out.map((b) => b.key)).toEqual(['+5', 'Guard down!']);
+    expect(out[1]!.w).toBeGreaterThan(out[0]!.w);
+    expect(out[1]!.pri).toBe(3);
+    expect(floatBox('+5').h).toBe(out[0]!.h);
+    // sent off: it no longer stands in anyone's way
+    out[0]!.evict();
+    const again: LiveBox[] = [];
+    fx.floatBoxes(again);
+    expect(again.map((b) => b.key)).toEqual(['Guard down!']);
   });
 });

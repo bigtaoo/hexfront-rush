@@ -19,6 +19,9 @@ export const COL = {
   coin: '#fde047', hurt: '#fca5a5',
   // the trailing side's two outlets: a cut price and a mine paying over the odds
   rebate: '#86efac', surge: '#4ade80',
+  // good news said in words (the chests' star won): the page's own leaf green (index.html --leaf-hi),
+  // so the HUD's green and the lobby's play card are one colour
+  leaf: '#8fd35c',
 } as const;
 
 /** A card's rarity colour: common, rare, epic, legendary. It used to sit in the sim's rules table,

@@ -178,4 +178,7 @@ export default {
   codeLabel: "Código da sala",
   aStage: "Fase {n}, {s} de 3 estrelas",
   aAch: "Conquistas {n}/{t}",
+  // ui-fix B
+  hudTroops: "Tropas", hudLand: "Território",
+  questS_mines: "Minas", questS_barracks: "Quartéis", questS_towers: "Torres", questS_tiles: "Casas",
 } as Record<string, string>;

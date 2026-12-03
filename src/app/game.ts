@@ -15,7 +15,6 @@
 // of the player (watchCtl.ts: pause, step, seek and the debug overlay on a local host).
 
 import type { Application, Ticker } from 'pixi.js';
-import { catchUpRate } from '../net/netInput';
 import type { Platform } from '../platform/types';
 import { Engine } from '../sim/engine';
 import { TICK_RATE } from '../sim/fixed';
@@ -35,7 +34,7 @@ import type { DevSwitches } from './dev';
 import { $, show, updateMuteIcon, type Panel } from './dom';
 import { wireMenuBoard } from './menuBoard';
 import { Ads } from './ads';
-import { handleEvents, type Fx } from './events';
+import { MatchEvents, type Fx } from './events';
 import { FaultGuard } from './faultGuard';
 import { Hints } from './hints';
 import { T } from './i18n';
@@ -48,6 +47,7 @@ import { Screens } from './screens';
 import { bossBanner, isBoss } from './rival';
 import { loadSave, persist, type Save } from './save';
 import { StepLoop } from './stepLoop';
+import { simPace } from './tickLoop';
 import { levelTag, matchFacts, matchSecs, matchStars, Telemetry } from './telemetry';
 import { Tutorial } from './tutorial';
 
@@ -126,6 +126,7 @@ export class Game {
   private hostPaused = false;
   /** The ads and the head start they pay for (ads.ts). */
   readonly ads = new Ads(this);
+  private readonly matchEvents = new MatchEvents(this);
   hostMuted = false;
   private readySent = false;
   /** How long the menu's demo match has stood finished (seconds). */
@@ -390,7 +391,7 @@ export class Game {
     eng.step(cmds);
     eng.recordChecks();
     this.stats.step(eng, this.localTeam);
-    handleEvents(this, eng, fx);
+    this.matchEvents.handle(eng, fx);
     this.onTick?.(eng);
     if (this.mode === 'online' && eng.tick % HASH_EVERY === 0) this.online.sendHash(eng);
   }
@@ -412,8 +413,7 @@ export class Game {
         this.renderer.reset();
       }
     }
-    const watch = this.mode === 'watch' ? this.watchSpeed : 1;
-    const rate = TICK_RATE * this.dev.speed * watch * catchUpRate(this.backlog());
+    const rate = TICK_RATE * simPace(this.mode, this.watchSpeed, this.dev.speed, this.backlog());
     return this.loop.run(dt * rate, () => {
       this.input?.push(this.collector.drain());
       const cmds = this.source.take(this.eng.tick);
@@ -433,19 +433,19 @@ export class Game {
     const active = this.state === 'match' || this.state === 'result' || this.mode === 'demo';
     // online the sim cannot pause: the rival keeps playing, so it always follows the relay
     const run = active && (online || !this.paused);
+    const pace = run ? simPace(this.mode, this.watchSpeed, this.dev.speed, this.backlog()) : 1;
     let alpha = 1;
     if (run) {
       if (this.mode === 'demo' && this.eng.phase === PHASE_END) {
-        // the castle has just fallen: let the blow land and the smoke clear before the next map,
-        // instead of cutting to a different field in the middle of the explosion
+        // the castle has just fallen: the blow lands and the smoke clears before the next map
         this.demoEnd += dt;
         if (this.demoEnd >= DEMO_HOLD) this.newDemo();
       }
       alpha = this.advance(online ? realDt : dt);
       this.tut?.update(dt);
       this.hints.update(this, dt);
-      if (this.needGoldT > 0) this.needGoldT -= dt;
-      if (this.ui.goldFlash > 0) this.ui.goldFlash -= dt;
+      if (this.needGoldT > 0) this.needGoldT -= dt * pace;
+      if (this.ui.goldFlash > 0) this.ui.goldFlash -= dt * pace;
       if (this.pendingResult > 0) {
         this.pendingResult -= dt;
         if (this.pendingResult <= 0 && this.state === 'match' && this.eng.result) this.showResult(this.eng.result);
@@ -461,7 +461,7 @@ export class Game {
     else if (this.mode === 'watch' && this.state === 'match') this.renderer.status = { text: T('watching') };
     else if (this.mode === 'solo' && this.state === 'match') this.renderer.status = this.tut ? null : goalTrack(this.match, this.stats.taken(this.localTeam));
     this.controls.keyPan(realDt);
-    this.renderer.draw(this.eng, alpha, this.paused && !online ? 0 : dt, this.ui);
+    this.renderer.draw(this.eng, alpha, this.paused && !online ? 0 : dt, this.ui, { pace, paused: this.paused && this.state === 'match' });
     this.sound.update(dt);
     if (!this.readySent && this.state === 'menu') {
       this.readySent = true;

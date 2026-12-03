@@ -14,7 +14,7 @@
 import { Container, FillGradient, Graphics, GraphicsContext } from 'pixi.js';
 import type { ThemeKey } from '../sim/map';
 import type { Frame } from './frame';
-import { fxAmbient } from './fx';
+import { fxAmbient, FX_DT_MAX } from './fx';
 import { liveGraphics } from './pen';
 import type { Pt } from './viewConst';
 
@@ -148,7 +148,7 @@ export class AmbientLayer {
     this.low.visible = this.high.visible = amb > 0;
     if (f.cam.tv !== this.tv) this.lay(f.cam.tv);
     if (amb <= 0) return;
-    const dt = Math.min(f.dt, 0.1), b = this.box;
+    const dt = Math.min(f.dt, FX_DT_MAX), b = this.box;
     // ---- the clouds: across with the wind, back in at the windward edge once wholly off the board
     for (const c of this.clouds) {
       c.x += WIND.x * dt;

@@ -178,4 +178,7 @@ export default {
   codeLabel: "Oda kodu",
   aStage: "Aşama {n}, 3 yıldızdan {s}",
   aAch: "Başarımlar {n}/{t}",
+  // ui-fix B
+  hudTroops: "Birlikler", hudLand: "Toprak",
+  questS_mines: "Madenler", questS_barracks: "Kışlalar", questS_towers: "Kuleler", questS_tiles: "Kareler",
 } as Record<string, string>;

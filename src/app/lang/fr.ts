@@ -178,4 +178,7 @@ export default {
   codeLabel: "Code du salon",
   aStage: "Étape {n}, {s} étoiles sur 3",
   aAch: "Succès {n}/{t}",
+  // ui-fix B
+  hudTroops: "Troupes", hudLand: "Territoire",
+  questS_mines: "Mines d'or", questS_barracks: "Casernes", questS_towers: "Tours", questS_tiles: "Cases",
 } as Record<string, string>;

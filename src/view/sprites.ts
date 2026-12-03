@@ -4,59 +4,22 @@
 // on their foot; timers, bars and shadows are Graphics. Each view keeps its objects between
 // frames, is hidden while off screen and is destroyed when its entity is gone.
 
-import { Container, Graphics, Sprite } from 'pixi.js';
+import { Container } from 'pixi.js';
 import type { Engine } from '../sim/engine';
 import { FP } from '../sim/fixed';
-import { EVENT_LIST, HIT_FLASH, LUNGE_TICKS, TEAM_BLUE, TEAMS, UNITS } from '../sim/rules';
-import { artH, artSprite, atlas, TILE_FOOT } from './art';
+import { LUNGE_TICKS, TEAM_BLUE, TEAMS, UNITS } from '../sim/rules';
+import { artSprite, atlas, TILE_FOOT } from './art';
 import { BIRTH_MAX, BirthFx, unitAge } from './birth';
 import { GuardView } from './guardView';
-import { shadowCtx } from './bodies';
-import { BuildingView, WallLayer } from './buildingView';
+import { hitFlash } from './hitFlash';
+import { BuildingView } from './buildingView';
+import { EventView } from './eventView';
+import { WallLayer } from './wallLayer';
 import { obstacleGroup } from './obstacleView';
 import type { Camera } from './camera';
 import { inView, type Frame } from './frame';
 import { type UnitLook, UnitView } from './unitView';
-import { DEATH_S, dotCtx, screenVy, walkPhase } from './gait';
-
-/** A map event waiting on its tile. On free ground it stands full size; once the local team has a
- *  card on the tile it shrinks to a badge on the card's top right corner (sprites draw above the
- *  cards, so it never hides the card's price). */
-class EventView {
-  readonly root = new Container();
-  private body: Sprite;
-  private shadow = new Graphics(shadowCtx(0.45));
-  private spark = new Graphics(dotCtx('rgba(255,255,255,0.9)'));
-  private top: number;
-
-  constructor(readonly ev: number) {
-    const t = atlas.eventTex(EVENT_LIST[ev]!.key);
-    this.body = artSprite(t, TILE_FOOT);
-    this.top = TILE_FOOT - artH(t);
-    this.shadow.position.set(0, TILE_FOOT - 0.06);
-    this.root.addChild(this.shadow, this.body, this.spark);
-  }
-  update(i: number, time: number, vx: number, vy: number, badge: boolean): void {
-    const bob = Math.sin(time * 3 + i) * 0.04 - 0.04;
-    this.root.position.set(badge ? vx + 0.32 : vx, badge ? vy - 0.75 : vy + 0.01);
-    this.root.scale.set(badge ? 0.5 : 1);
-    this.root.zIndex = vy + 0.01;
-    this.shadow.visible = !badge;
-    this.body.position.set(0, TILE_FOOT + bob);
-    const sp = (Math.sin(time * 5 + i) + 1) / 2;
-    this.spark.position.set(0.3, this.top + bob + 0.15);
-    this.spark.scale.set(0.05 + sp * 0.04);
-  }
-}
-
-
-/** One troop's look, filled in afresh for each troop drawn. A single object kept between frames
- *  rather than a literal per troop per frame; UnitView reads it and keeps nothing. */
-const LOOK: UnitLook = {
-  type: 'militia', team: 0, s: 1, face: 1, lunge: false, bob: 0, step: 0, phase: -1, age: 0,
-  ranged: false, cd: 0,
-  flash: 0, hp: 1, own: false, id: 0, rarity: 0, time: 0,
-};
+import { DEATH_S, screenVy, walkPhase } from './gait';
 
 export class SpriteLayer {
   readonly root = new Container({ sortableChildren: true });
@@ -71,6 +34,13 @@ export class SpriteLayer {
    *  containers either side of this layer. */
   readonly birth = new BirthFx();
   private frame = 0;
+  /** One troop's look, filled in afresh for each troop drawn. A single object kept between frames
+   *  rather than a literal per troop per frame; UnitView reads it and keeps nothing. */
+  private readonly look: UnitLook = {
+    type: 'militia', team: 0, s: 1, face: 1, lunge: false, bob: 0, step: 0, phase: -1, age: 0,
+    ranged: false, cd: 0,
+    flash: 0, hp: 1, own: false, id: 0, rarity: 0, time: 0,
+  };
 
   /** New match or new side: the static obstacles, and nothing else yet. */
   build(eng: Engine, cam: Camera): void {
@@ -106,7 +76,7 @@ export class SpriteLayer {
 
   draw(f: Frame): void {
     const eng = f.eng, cam = f.cam, vis = f.vis;
-    const n = ++this.frame;
+    const n = ++this.frame, look = this.look;
     this.birth.begin(f.dt);
     this.walls.update(eng);
     for (const t of eng.tiles) {
@@ -191,38 +161,38 @@ export class SpriteLayer {
       // forgotten. The breath is drawn now (unitView.ts idleTag, tools/art3d/pose.py `breathe`);
       // this sine is what a troop with no rendered frames gets instead
       const idle = moving ? 0 : 0.012 * Math.sin(f.time * 1.1 + u.id * 0.7);
-      LOOK.type = u.type;
-      LOOK.team = u.team;
-      LOOK.s = def.size / FP;
-      LOOK.face = u.face || (u.team === TEAM_BLUE ? 1 : -1);
-      LOOK.lunge = eng.tick - u.lungeT < LUNGE_TICKS;
-      LOOK.bob = Math.abs(step) * 0.06 + idle;
-      LOOK.step = step;
-      LOOK.phase = ph;
+      look.type = u.type;
+      look.team = u.team;
+      look.s = def.size / FP;
+      look.face = u.face || (u.team === TEAM_BLUE ? 1 : -1);
+      look.lunge = eng.tick - u.lungeT < LUNGE_TICKS;
+      look.bob = Math.abs(step) * 0.06 + idle;
+      look.step = step;
+      look.phase = ph;
       // up the screen is away from us: engine.ts stamps px/py at the top of every tick, so which
       // way a piece is walking in depth is already here and the sim needs no third facing. On
       // the red side the board is drawn upside down, and so is depth (gait.ts screenVy)
-      LOOK.vy = screenVy(u.x - u.px, u.y - u.py, cam.flip);
+      look.vy = screenVy(u.x - u.px, u.y - u.py, cam.flip);
       // a newborn troop is still in the air: birth.ts draws the light carrying it, and hands back
       // the age of the piece itself -- below zero while there is no piece to draw yet
       const age = unitAge(eng.tick, u.bornT, f.alpha);
       // the orb leaves the barracks door, so the fly needs the door. `live`, not `ent`: a barracks
       // that has just been destroyed has no doorway for anything to come out of
       const bar = u.bar ? eng.live(u.bar) : null;
-      LOOK.age = age < BIRTH_MAX ? this.birth.step(u, age, p, bar && cam.view(bar.x, bar.y)) : age;
-      if (LOOK.age < 0) {
+      look.age = age < BIRTH_MAX ? this.birth.step(u, age, p, bar && cam.view(bar.x, bar.y)) : age;
+      if (look.age < 0) {
         uv.root.visible = false;
         continue;
       }
-      LOOK.ranged = !!def.ranged;
-      LOOK.cd = u.cd;
-      LOOK.flash = Math.max(0, HIT_FLASH - (eng.tick - u.hitT)) / HIT_FLASH;
-      LOOK.hp = u.hp / u.maxhp;
-      LOOK.own = u.team === f.local;
-      LOOK.id = u.id;
-      LOOK.rarity = def.rarity;
-      LOOK.time = f.time;
-      uv.update(LOOK);
+      look.ranged = !!def.ranged;
+      look.cd = u.cd;
+      look.flash = hitFlash(eng.tick, u.hitT, f.alpha);
+      look.hp = u.hp / u.maxhp;
+      look.own = u.team === f.local;
+      look.id = u.id;
+      look.rarity = def.rarity;
+      look.time = f.time;
+      uv.update(look);
     }
     for (const [id, uv] of this.units) {
       if (uv.seen === n) continue;

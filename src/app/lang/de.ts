@@ -178,4 +178,7 @@ export default {
   codeLabel: "Raumcode",
   aStage: "Stufe {n}, {s} von 3 Sternen",
   aAch: "Erfolge {n}/{t}",
+  // ui-fix B
+  hudTroops: "Truppen", hudLand: "Gebiet",
+  questS_mines: "Goldminen", questS_barracks: "Kasernen", questS_towers: "Wachtürme", questS_tiles: "Felder",
 } as Record<string, string>;

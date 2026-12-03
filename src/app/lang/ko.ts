@@ -168,4 +168,7 @@ export default {
   codeLabel: "방 코드",
   aStage: "스테이지 {n}, 별 {s}/3",
   aAch: "업적 {n}/{t}",
+  // ui-fix B
+  hudTroops: "병력", hudLand: "영토",
+  questS_mines: "금광", questS_barracks: "병영", questS_towers: "망루", questS_tiles: "타일",
 } as Record<string, string>;

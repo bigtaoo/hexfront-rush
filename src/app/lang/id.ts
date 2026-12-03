@@ -168,4 +168,7 @@ export default {
   codeLabel: "Kode ruang",
   aStage: "Tahap {n}, {s} dari 3 bintang",
   aAch: "Pencapaian {n}/{t}",
+  // ui-fix B
+  hudTroops: "Pasukan", hudLand: "Wilayah",
+  questS_mines: "Tambang", questS_barracks: "Barak", questS_towers: "Menara", questS_tiles: "Petak",
 } as Record<string, string>;

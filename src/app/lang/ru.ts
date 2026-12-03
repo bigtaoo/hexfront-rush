@@ -178,4 +178,7 @@ export default {
   codeLabel: "Код комнаты",
   aStage: "Этап {n}, звёзд: {s} из 3",
   aAch: "Достижения {n}/{t}",
+  // ui-fix B
+  hudTroops: "Войска", hudLand: "Земли",
+  questS_mines: "Рудники", questS_barracks: "Казармы", questS_towers: "Башни", questS_tiles: "Клетки",
 } as Record<string, string>;

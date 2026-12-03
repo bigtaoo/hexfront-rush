@@ -25,56 +25,33 @@
 // layer, is dropped. The sheet (14 KB) is loaded when a layer is made, so boot does not wait on
 // it; a failed load is tried again at the next layer or reset (a new match), not never.
 //
+// One class to a file: the sheet is fxSheet.ts, the quality level's budget fxLevel.ts and the
+// routing of emits to a layer fxRouter.ts, each one shared instance; this file is the layer.
+//
 // CHECKING ONE BY EYE. In a dev build `window.hfFx('treasure', tile)` fires any preset at a
 // tile's centre (`hfFx()` lists them), and `hfFx.count` is the live particle count.
 
-import { Assets, Particle, ParticleContainer, Spritesheet, Texture, type SpritesheetData } from 'pixi.js';
-import fxJson from '../assets/fx.json';
-import fxUrl from '../assets/fx.webp?url';
+import { Particle, ParticleContainer, Texture } from 'pixi.js';
 import { EVENT_LIST, TEAM_BLUE } from '../sim/rules';
 import { inView, type Frame } from './frame';
+import { fxLevel } from './fxLevel';
 import { AMBIENT, DUST, FX, MINOR, type FxName, type Preset } from './fxPresets';
+import { fxRouter } from './fxRouter';
+import { fxSheet } from './fxSheet';
 import { COL, SQUASH, teamLight, teamSpark } from './viewConst';
 
-let frames: Record<string, Texture> | null = null;
-let loading: Promise<void> | null = null;
+/** Loads the particle sheet (fxSheet.ts); resolves once its frames are there. */
+export const loadFx = (): Promise<void> => fxSheet.load();
 
-export function loadFx(): Promise<void> {
-  if (frames) return Promise.resolve();
-  loading ??= (async () => {
-    // mipmapped: at the overview zoom a 64 px puff is drawn a dozen pixels across
-    const tex = await Assets.load<Texture>({ src: fxUrl, data: { autoGenerateMipmaps: true } });
-    frames = await new Spritesheet(tex, fxJson as unknown as SpritesheetData).parse();
-  })().finally(() => {
-    loading = null; // a failure may be tried again; a success has set frames
-  });
-  return loading;
-}
-
-/** Starts the sheet loading if it is not there yet (in the browser only: the tests run in node). */
-function ensureFx(): void {
-  if (frames || typeof window === 'undefined') return;
-  loadFx().catch((err: unknown) => console.warn('fx sheet failed to load; effects are off until the next match', err));
-}
-
-/** How much the layer may carry, by quality level (quality.ts LEVELS names). The cap counts live
- *  particles; `mul` scales every emit's count; `ambient` scales how often the decorations breathe
- *  (0: never -- the battery saver keeps only what tells the player something happened). `minor` is
- *  where the fight's effects (fxPresets MINOR) stop: a hit happens thousands of times a match, and
- *  the rest of the cap is kept for what happens a few times a minute (D138). */
-const LEVEL: Record<string, { cap: number; mul: number; ambient: number; minor: number }> = {
-  high: { cap: 450, mul: 1, ambient: 1, minor: 280 },
-  low: { cap: 220, mul: 0.6, ambient: 0.5, minor: 120 },
-  saver: { cap: 90, mul: 0.35, ambient: 0, minor: 40 },
-};
+// The quality level's share of the effects (fxLevel.ts), for the views that only read it.
 /** The level's count multiplier (effects.ts scales its trail rates by it). */
-export const fxMul = (): number => level.mul;
+export const fxMul = (): number => fxLevel.mul;
 /** The level's share of decoration (0 on the battery saver: buildingView's flags stand still). */
-export const fxAmbient = (): number => level.ambient;
-let level = LEVEL.high!;
-export function setFxLevel(name: string): void {
-  level = LEVEL[name] ?? LEVEL.high!;
-}
+export const fxAmbient = (): number => fxLevel.ambient;
+/** The level's share of screen shake. */
+export const fxShake = (): number => fxLevel.shake;
+/** Sets the level by its quality.ts name (an unknown name is high). */
+export const setFxLevel = (name: string): void => fxLevel.set(name);
 
 export interface FxOpts {
   /** Whose: 'team', 'teamLight' and 'teamSpark' colours in a preset become this side's. */
@@ -91,12 +68,13 @@ export interface FxOpts {
   dir?: number;
 }
 
-/** Every live layer, and the one emits go to (the last made or updated). */
-const alive: FxLayer[] = [];
-let current: FxLayer | null = null;
-/** Start an effect at a view position. See the file head. */
+/** The longest step an effect takes in one frame (s), against a stall. A frame's dt is the real
+ *  frame (capped at 0.05 in game.ts) times the sim's pace, up to 0.4 in an 8× replay: a cap of 0.1
+ *  ran the particles at a quarter of the fight's pace there, and they piled up against the cap. */
+export const FX_DT_MAX = 0.5;
+/** Start an effect at a view position, in the layer that drew last (fxRouter.ts). See the file head. */
 export function emitFx(name: FxName, x: number, y: number, o?: FxOpts): void {
-  current?.emit(name, x, y, o);
+  fxRouter.current?.emit(name, x, y, o);
 }
 
 const hexCache = new Map<string, number>();
@@ -161,9 +139,8 @@ export class FxLayer {
     this.glow = mk();
     this.glow.blendMode = 'add';
     this.layers = [this.ground, this.air, this.glow];
-    alive.push(this);
-    current = this;
-    ensureFx();
+    fxRouter.add(this);
+    fxSheet.ensure();
     // no window under the tests (node): no console to hook into
     if (import.meta.env.DEV && typeof window !== 'undefined') devHook();
   }
@@ -174,18 +151,18 @@ export class FxLayer {
   }
 
   emit(name: FxName, x: number, y: number, o: FxOpts = {}): void {
-    if (!frames) return;
+    if (!fxSheet.frames) return;
     const list: readonly Preset[] = FX[name];
     if (!list) return;
     // off screen it is not seen, and a fight off to one side must not fill the layer
     if (this.last && !inView(this.last.vis, x, y)) return;
-    const cap = MINOR.has(name) ? level.minor : level.cap;
+    const cap = MINOR.has(name) ? fxLevel.minor : fxLevel.cap;
     const k = o.scale ?? 1;
     for (const pre of list) {
       if (pre.chance !== undefined && Math.random() > pre.chance) continue;
       const n0 = typeof pre.n === 'number' ? pre.n : rnd(pre.n);
       // a preset's single piece (a hex glow, a ring) is never thinned out: it IS the effect
-      const n = n0 <= 1 ? 1 : Math.max(1, Math.round(n0 * level.mul * (o.count ?? 1)));
+      const n = n0 <= 1 ? 1 : Math.max(1, Math.round(n0 * fxLevel.mul * (o.count ?? 1)));
       for (let i = 0; i < n; i++) {
         if (this.live.length >= cap) return;
         this.spawn(pre, x, y, k, o);
@@ -194,7 +171,7 @@ export class FxLayer {
   }
 
   private spawn(pre: Preset, x0: number, y0: number, k: number, o: FxOpts): void {
-    const tex = frames![pre.tex[(Math.random() * pre.tex.length) | 0]!] ?? Texture.EMPTY;
+    const tex = fxSheet.frames![pre.tex[(Math.random() * pre.tex.length) | 0]!] ?? Texture.EMPTY;
     const layer = pre.layer === 'ground' ? 0 : pre.layer === 'air' ? 1 : 2;
     const cols = o.colors ?? pre.colors;
     let col = cols[(Math.random() * cols.length) | 0]!;
@@ -242,11 +219,11 @@ export class FxLayer {
 
   /** Advance and lay out every particle, and let the decorations breathe. */
   update(f: Frame): void {
-    current = this;
+    fxRouter.focus(this);
     this.last = f;
-    const dt = Math.min(f.dt, 0.1);
+    const dt = Math.min(f.dt, FX_DT_MAX);
     this.theme = f.eng.themeKey;
-    if (level.ambient > 0) this.ambient(f, dt);
+    if (fxLevel.ambient > 0) this.ambient(f, dt);
     let n = 0;
     const arr = this.live;
     for (let i = 0; i < arr.length; i++) {
@@ -302,7 +279,7 @@ export class FxLayer {
       const kind = ambientKind(t.obst, t.bld ? 0 : t.event, theme);
       if (!kind) continue;
       const src = AMBIENT[kind]!;
-      const left = (this.amb[i] = this.amb[i]! - dt * level.ambient);
+      const left = (this.amb[i] = this.amb[i]! - dt * fxLevel.ambient);
       if (left > 0) continue;
       this.amb[i] = rnd(src.every);
       const v = f.cam.tv[i];
@@ -318,7 +295,7 @@ export class FxLayer {
   }
 
   reset(): void {
-    ensureFx();
+    fxSheet.ensure();
     for (const e of this.live) {
       this.layers[e.layer]!.removeParticle(e.p);
       this.pool.push(e.p);
@@ -331,9 +308,7 @@ export class FxLayer {
 
   destroy(): void {
     this.reset();
-    const i = alive.indexOf(this);
-    if (i >= 0) alive.splice(i, 1);
-    if (current === this) current = alive[alive.length - 1] ?? null;
+    fxRouter.remove(this);
     for (const l of this.layers) l.destroy();
   }
 }
@@ -352,16 +327,16 @@ export function ambientKind(obst: string, event: number, theme: string): string 
   return '';
 }
 
-/** window.hfFx (dev builds only, see the file head). It follows `current`, so a renderer rebuilt
+/** window.hfFx (dev builds only, see the file head). It follows fxRouter's current layer, so a renderer rebuilt
  *  after a hot reload is the one it fires into. */
 function devHook(): void {
   const w = window as unknown as Record<string, unknown>;
   const fn = (name?: FxName, tile?: number, o?: FxOpts): string[] | void => {
     if (!name) return Object.keys(FX);
-    const f = current?.last;
+    const f = fxRouter.current?.last;
     const v = f ? f.cam.tv[tile ?? 0] : null;
     if (v) emitFx(name, v.x, v.y, o);
   };
-  Object.defineProperty(fn, 'count', { get: () => current?.count ?? 0 });
+  Object.defineProperty(fn, 'count', { get: () => fxRouter.current?.count ?? 0 });
   w.hfFx = fn;
 }

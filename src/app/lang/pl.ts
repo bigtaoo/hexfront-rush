@@ -168,4 +168,7 @@ export default {
   codeLabel: "Kod pokoju",
   aStage: "Etap {n}, gwiazdki: {s} z 3",
   aAch: "Osiągnięcia {n}/{t}",
+  // ui-fix B
+  hudTroops: "Wojsko", hudLand: "Teren",
+  questS_mines: "Kopalnie", questS_barracks: "Koszary", questS_towers: "Wieże", questS_tiles: "Pola",
 } as Record<string, string>;

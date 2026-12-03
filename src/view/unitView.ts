@@ -11,8 +11,11 @@ import { type UnitKey } from '../sim/rules';
 import { artH, artSprite, atlas, PPU, setCast } from './art';
 import { BIRTH } from './birth';
 import { Marks, shadowCtx } from './bodies';
+import { easeOutQuad } from './ease';
+import { showFlash } from './hitFlash';
+import { motion } from './motion';
 import { CAST, LOOK_B, LOOKB_UNIT_K } from './lookB';
-import { liveGraphics, sharedCtx, type Pen } from './pen';
+import { liveGraphics, Pen } from './pen';
 import {
   awayNext, BACK_FRAMES, fallTag, idleTag, lungeK, LUNGE_S, STRIKE_S, STRIKE_T, TURN_MIN,
   TURN_RATE, turnTag, WALK_FRAMES,
@@ -24,7 +27,7 @@ import {
  *  fat purple or gold crescent (D142). */
 export const RING_RX = 1.05, RING_RY = 0.4, RING_W = 0.05;
 const ringCtx = (color: string, s: number) =>
-  sharedCtx(`rring|${color}|${s.toFixed(3)}`, (p: Pen) => p.ellipse(0, 0, s * RING_RX, s * RING_RY, null, color, RING_W));
+  Pen.shared(`rring|${color}|${s.toFixed(3)}`, (p: Pen) => p.ellipse(0, 0, s * RING_RX, s * RING_RY, null, color, RING_W));
 
 /** The ground point under a troop of size s, below its centre. */
 export const unitFoot = (s: number): number => s * 0.85;
@@ -35,7 +38,7 @@ import { RARITY_COLOR, teamCol, teamDark } from './viewConst';
 /** lookB: the troop stands on a team-coloured base, a flat disc with a darker rim and a thin top
  *  highlight, so its side reads on any ground (also on its own team's land). */
 const baseCtx = (team: number, rx: number) =>
-  sharedCtx(`ubase|${team}|${rx.toFixed(3)}`, (p) => {
+  Pen.shared(`ubase|${team}|${rx.toFixed(3)}`, (p) => {
     p.ellipse(0, 0.105, rx * 1.12, rx * 0.48, 'rgba(30,22,14,0.22)');
     p.ellipse(0, 0.055, rx * 1.02, rx * 0.44, 'rgba(26,18,10,0.4)');
     // the puck's side, then its top: a turned disc of painted wood, not a decal
@@ -239,7 +242,7 @@ export class UnitView {
       }
     }
     // a blow knocks it back on its foot; the white flash carries the hit, the shape does not
-    if (u.flash > 0) {
+    if (u.flash > 0 && !motion.reduce()) {
       bx -= face * 0.07 * u.flash;
       rot -= face * 0.13 * u.flash;
     }
@@ -291,8 +294,7 @@ export class UnitView {
       setCast(this.cast, kx * cs, ky * cs);
       this.cast.alpha = CAST.alpha * alpha * cs;
     }
-    this.flash.visible = u.flash > 0;
-    if (u.flash > 0) this.flash.alpha = 0.85 * u.flash;
+    showFlash(this.flash, u.flash, 0.85);
     // the bar rides over the picture's top (drawn at 0, moved, so a hovering drake does not redraw it)
     this.hp.g.position.set(0, foot - lift - this.h - 0.1);
     const hq = u.hp < 1 ? Math.round(u.hp * 1000) : -1;
@@ -354,7 +356,7 @@ export class UnitView {
    *  the sheet of paper again. That is still the fallback for a troop with no frames in the
    *  atlas (?only3's stand-ins). */
   dieFrame(k: number, face: number): void {
-    const e = 1 - (1 - k) * (1 - k);
+    const e = easeOutQuad(k);
     const fade = k < 0.45 ? 1 : 1 - (k - 0.45) / 0.55;
     this.flash.visible = false;
     this.hp.g.visible = false;

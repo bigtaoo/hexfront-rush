@@ -168,4 +168,7 @@ export default {
   codeLabel: "Codice stanza",
   aStage: "Livello {n}, {s} stelle su 3",
   aAch: "Obiettivi {n}/{t}",
+  // ui-fix B
+  hudTroops: "Truppe", hudLand: "Territorio",
+  questS_mines: "Miniere", questS_barracks: "Caserme", questS_towers: "Torri", questS_tiles: "Caselle",
 } as Record<string, string>;

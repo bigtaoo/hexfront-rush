@@ -16,94 +16,20 @@
 // with the camera; its glyphs are still spaced on whole device pixels, so they all share one
 // offset instead of each landing somewhere else inside a pixel.
 
-import { Assets, Container, Rectangle, Sprite, Texture } from 'pixi.js';
-import digitsJson from '../assets/digits.json';
-import digitsUrl from '../assets/digits.webp?url';
+import { Container, Sprite } from 'pixi.js';
+import { digitSheet, META, NAMES, SIZES, tier } from './digitSheet';
 
-/** What tools/art/digits.py wrote about the glyphs it drew, next to the frames themselves. */
-interface DigitsMeta {
-  /** Glyph heights in the sheet, texture pixels (digits.py SIZES), ascending. */
-  sizes: number[];
-  /** Per size: the middle of a digit's face, as a share of the glyph's height (where a number is
-   *  anchored). It is not the same at every size: under about 25 px the outline and the drop
-   *  shadow keep their 2 and 1 pixels and the face gives way instead. */
-  mids: number[];
-  /** Per size: how much of a glyph's height its neighbours cover, so their outlines merge into one rim. */
-  overlaps: number[];
-}
-const META = (digitsJson as unknown as { meta: DigitsMeta }).meta;
-const SIZES = META.sizes;
-
-const NAMES: Record<string, string> = { '+': 'plus', '-': 'minus', ':': 'colon', '/': 'slash', '%': 'pct', x: 'x' };
-for (let d = 0; d <= 9; d++) NAMES[String(d)] = String(d);
 /** What a number may hold; other text stays a Text. */
 export const NUM_TEXT = /^[0-9+\-:/%x]+$/;
 
-type SheetFrame = { frame: { x: number; y: number; w: number; h: number } };
-/** Every glyph, there from the start on a stand-in source and switched to the sheet when it is in
- *  (loadDigits): the sheet comes in behind the menu (boot.ts), and a number made before it is laid
- *  out at its glyphs' real sizes and shows once the picture arrives (`dynamic`: a sprite follows its
- *  texture's change of source, as the atlas's late pages do, art.ts). */
-const frames: Record<string, Texture> = {};
-for (const [name, f] of Object.entries((digitsJson as unknown as { frames: Record<string, SheetFrame> }).frames)) {
-  const r = f.frame;
-  frames[name] = new Texture({ source: Texture.EMPTY.source, label: name, frame: new Rectangle(r.x, r.y, r.w, r.h), orig: new Rectangle(0, 0, r.w, r.h), dynamic: true });
-}
-let loading: Promise<void> | null = null;
-let ready = false;
-let failed = false;
-/** Device pixels per screen pixel (the renderer's resolution), set each frame by the renderer. */
-let density = 1;
-
-/** A sheet not in after this long is given up for now (art.ts STALL_MS: a dropped line). */
-const SHEET_WAIT_MS = 20_000;
-const fetchSheet = (): Promise<Texture> => {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  return Promise.race([
-    Assets.load<Texture>({ src: digitsUrl, data: { autoGenerateMipmaps: false } }),
-    new Promise<never>((_, no) => (timer = setTimeout(() => no(new Error('digits: no answer')), SHEET_WAIT_MS))),
-  ]).finally(() => clearTimeout(timer));
-};
-
-/** The glyph sheet, once (a second call gets the same wait). It gets a second try (like an atlas
- *  page, art.ts); a sheet that fails both leaves the numbers blank rather than hold a match back,
- *  until the next call, which tries afresh (the line may be back). */
-export function loadDigits(): Promise<void> {
-  if (failed) {
-    failed = false;
-    ready = false;
-    loading = null;
-  }
-  // Assets forgets a failed load, so the second try is a fresh request
-  loading ??= fetchSheet()
-    .catch(fetchSheet)
-    .then((tex) => {
-      for (const t of Object.values(frames)) {
-        t.source = tex.source;
-        t.update();
-      }
-    })
-    .catch((err: unknown) => {
-      failed = true;
-      console.error('[hexfront] digits', err);
-    })
-    .finally(() => {
-      ready = true;
-    });
-  return loading;
-}
+/** The glyph sheet, once (digitSheet.ts DigitSheet.load). */
+export const loadDigits = (): Promise<void> => digitSheet.load();
 
 /** Whether the glyph sheet is in (one given up is not: the next loadDigits tries it again). */
-export const digitsReady = (): boolean => ready && !failed;
+export const digitsReady = (): boolean => digitSheet.ready;
 
 export function setDigitDensity(d: number): void {
-  density = d;
-}
-
-/** The index of the smallest sheet height at least `px` device pixels tall (the largest past it). */
-function tier(px: number): number {
-  for (let i = 0; i < SIZES.length; i++) if (SIZES[i]! >= px) return i;
-  return SIZES.length - 1;
+  digitSheet.density = d;
 }
 
 /** The sheet height a number `px` device pixels tall is drawn from. */
@@ -114,13 +40,7 @@ export function digitSize(px: number): number {
 /** A screen coordinate moved to the nearest whole device pixel, so what is drawn there keeps its
  *  hard edges instead of being spread over two pixels. For screen-space numbers (hud.ts,
  *  overlays.ts); a number on the board moves with the camera and cannot be pinned to the grid. */
-export function snapPx(v: number): number {
-  return Math.round(v * density) / density;
-}
-
-function glyph(size: number, ch: string): Texture {
-  return frames[`d${size}_${NAMES[ch]}`] ?? Texture.EMPTY;
-}
+export const snapPx = (v: number): number => digitSheet.snap(v);
 
 export interface NumOpts {
   /** The number's height in its parent's units (about a Text's font size). */
@@ -152,7 +72,7 @@ export class Num extends Container {
 
   set(text: string, o: NumOpts): void {
     // device pixels per unit of the parent this number sits in
-    const dev = (o.screen ?? 1) * density;
+    const dev = (o.screen ?? 1) * digitSheet.density;
     const need = o.h * dev;
     let ti = tier(need);
     let h = o.h;
@@ -191,7 +111,7 @@ export class Num extends Container {
         this.glyphs.push(s);
         this.addChild(s);
       }
-      s.texture = glyph(size, ch);
+      s.texture = digitSheet.glyph(size, ch);
       s.visible = true;
       s.scale.set(k);
       if (o.tint !== undefined) s.tint = o.tint;

@@ -32,6 +32,18 @@ export function grad(stops: readonly (readonly [number, string])[], dir: 'v' | '
 }
 
 export class Pen {
+  private static readonly ctxs = new Map<string, GraphicsContext>();
+  /** A context drawn once and shared by every Graphics that shows it (keyed by what it draws). */
+  static shared(key: string, draw: (p: Pen) => void): GraphicsContext {
+    let ctx = Pen.ctxs.get(key);
+    if (!ctx) {
+      ctx = new GraphicsContext();
+      draw(new Pen(ctx));
+      Pen.ctxs.set(key, ctx);
+    }
+    return ctx;
+  }
+
   /** Alpha multiplier for what is drawn next. */
   a = 1;
   constructor(readonly g: GraphicsContext) {}
@@ -154,19 +166,6 @@ export function liveGraphics(): Live {
   return { g, p: new Pen(g.context) };
 }
 
-// ---------- shared static contexts ----------
-const shared = new Map<string, GraphicsContext>();
-/** A context drawn once and shared by every Graphics that shows it (keyed by what it draws). */
-export function sharedCtx(key: string, draw: (p: Pen) => void): GraphicsContext {
-  let ctx = shared.get(key);
-  if (!ctx) {
-    ctx = new GraphicsContext();
-    draw(new Pen(ctx));
-    shared.set(key, ctx);
-  }
-  return ctx;
-}
-
 // ---------- text ----------
 export interface LabelOpts {
   size: number;
@@ -198,6 +197,20 @@ export function label(text: string, o: LabelOpts): Text {
 export function fitWidth(t: Text, room: number): void {
   t.scale.set(1);
   if (room > 0 && t.width > room) t.scale.set(Math.max(0.45, room / t.width));
+}
+/** The smallest type the match HUD draws, px (ui-fix B): on a 360x640 phone anything smaller is
+ *  guessed at rather than read. */
+export const HUD_MIN_PX = 12;
+/** fitWidth with a floor: shrinks `t` to `room` only as far as `min` px of type. False (and the
+ *  label at full size) when it cannot fit that large: the caller hides it or says it shorter. */
+export function fitAtLeast(t: Text, room: number, min = HUD_MIN_PX): boolean {
+  t.scale.set(1);
+  if (!(room > 0)) return false;
+  if (t.width <= room) return true;
+  const k = room / t.width, size = Number(t.style.fontSize) || 0;
+  if (size * k < min - 1e-6) return false;
+  t.scale.set(k);
+  return true;
 }
 /** Restyle a label only when something changed (Pixi re-rasterises a Text on every style write). */
 export function setLabel(t: Text, text: string, o: LabelOpts): void {

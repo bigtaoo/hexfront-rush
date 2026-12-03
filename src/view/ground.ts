@@ -14,7 +14,7 @@ import { hexDist } from '../sim/hex';
 import { baseTile, type ThemeKey, type Tile } from '../sim/map';
 import { GUARD, TEAM_BLUE, TEAM_RED, TEAMS } from '../sim/rules';
 import type { Camera } from './camera';
-import { hexPts, Pen, sharedCtx } from './pen';
+import { hexPts, Pen } from './pen';
 import { LOOK_B } from './lookB';
 import { SKINS, skinFor, type MapSkin } from './skins';
 
@@ -310,7 +310,7 @@ function lowerRim(r: number, w: number): number[] {
   return [o[6]!, o[7]!, o[4]!, o[5]!, o[2]!, o[3]!, i[2]!, i[3]!, i[4]!, i[5]!, i[6]!, i[7]!];
 }
 function tileCtx(side: string, top: string, obst: boolean, grid: string | null, water: boolean) {
-  return sharedCtx(`tile|${side}|${top}|${obst ? 1 : 0}|${grid ?? '-'}|${water ? 1 : 0}`, (p) => {
+  return Pen.shared(`tile|${side}|${top}|${obst ? 1 : 0}|${grid ?? '-'}|${water ? 1 : 0}`, (p) => {
     p.hex(0, SIDE_H, TILE_R, side);
     p.hex(0, 0, TILE_R, top);
     if (water) {

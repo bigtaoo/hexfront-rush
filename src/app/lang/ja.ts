@@ -168,4 +168,7 @@ export default {
   codeLabel: "ルームコード",
   aStage: "ステージ {n}、星 {s}/3",
   aAch: "実績 {n}/{t}",
+  // ui-fix B
+  hudTroops: "兵力", hudLand: "領地",
+  questS_mines: "金鉱", questS_barracks: "兵舎", questS_towers: "物見塔", questS_tiles: "マス",
 } as Record<string, string>;

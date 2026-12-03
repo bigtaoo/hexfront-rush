@@ -178,4 +178,7 @@ export default {
   codeLabel: "房间码",
   aStage: "第 {n} 关，{s}/3 星",
   aAch: "成就 {n}/{t}",
+  // ui-fix B
+  hudTroops: "兵力", hudLand: "领地",
+  questS_mines: "金矿", questS_barracks: "兵营", questS_towers: "哨塔", questS_tiles: "领地格",
 } as Record<string, string>;
