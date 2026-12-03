@@ -74,6 +74,13 @@ export function statusCount(s: Status): number | null {
 /** The gold pill's slot width for a number `numW` wide at font size `gfs`: the coin, the number at
  *  its biggest pop and a margin. */
 export const goldSlotW = (gfs: number, numW: number): number => gfs * 1.55 + numW * GOLD_POP_MAX + gfs * 0.5;
+/** What the round buttons take of the bottom bar's right end (index.html: pause 68 px and mute
+ *  10 px in, each 50 px across), px. */
+export const BOTTOM_BTNS_W = 118;
+/** The gold pill's left edge on a screen `W` wide: centred, unless its frame would then touch the
+ *  pause button (a 360 px phone with three digits, any phone with four), then just left of it. */
+export const goldSlotX = (W: number, gw: number): number =>
+  Math.max(8, Math.min(W / 2 - gw / 2, W - BOTTOM_BTNS_W - 4 - BEZEL - gw));
 
 export class Hud {
   readonly root = new Container();
@@ -211,8 +218,8 @@ export class Hud {
     this.gw = fresh || calm || this.gw <= 0 ? need : Math.max(need, glide(this.gw, need, dt, 10));
     const gw = this.gw;
     const shake = !calm && J.goldShake > 0 ? Math.sin(J.goldShake * 60) * J.goldShake * 22 : 0;
-    const gx = W / 2 - gw / 2 + shake;
-    J.goldAt = { x: W / 2 - gw / 2 + gfs * 0.8, y: gy };
+    const gx0 = goldSlotX(W, gw), gx = gx0 + shake;
+    J.goldAt = { x: gx0 + gfs * 0.8, y: gy };
     const gh = gfs * 1.5;
     this.bezel(p, gx, gy - gfs * 0.75, gw, gh, gfs * 0.75);
     p.rrect(gx, gy - gfs * 0.75, gw, gh, gfs * 0.75, grad(CHROME.slot), CHROME.line, 1.5);
@@ -226,7 +233,7 @@ export class Hud {
     new Marks(p).coin(gx + gfs * 0.8, gy, gfs * 0.52 * pk);
     gt.position.set(snapPx(gx + gfs * 1.55), snapPx(gy + 1));
 
-    this.quest(f, p, gy, gw);
+    this.quest(f, p, gy, gx0);
     this.statusLine(p, W, bt, cam.hudBot, dt, calm);
   }
 
@@ -234,12 +241,12 @@ export class Hud {
    *  two equally loud slots for two very unequal things: what you spend and what you may do next.
    *  It is dark leather now, the lobby's own corner material (index.html .tok), and lights green
    *  for the moment it is finished. */
-  private quest(f: Frame, p: Pen, gy: number, gw: number): void {
-    const eng = f.eng, cam = f.cam, me = f.local, Tme = eng.team[me]!, dt = f.dt, W = cam.W;
+  private quest(f: Frame, p: Pen, gy: number, gx: number): void {
+    const eng = f.eng, cam = f.cam, me = f.local, Tme = eng.team[me]!, dt = f.dt;
     const calm = motion.reduce();
     const qp = eng.economy.questOf(me);
-    const qx = 8, qw = Math.min(W / 2 - gw / 2 - qx - 8 - BEZEL, Math.max(240, cam.hudBot * 4.2));
-    if (!(qw > 90)) {
+    const qx = 8, qw = Math.min(gx - qx - 8 - BEZEL, Math.max(240, cam.hudBot * 4.2));
+    if (!(qw > 80)) {
       for (const k of ['quest', 'qprog', 'qreward']) this.hide(k);
       this.qIcon.visible = false;
       return;
@@ -269,9 +276,13 @@ export class Hud {
     }
     const pbw = qw - 20 - qfs * 3.5, pbh = qfs * 0.8, pby = gy + qfs * 0.35;
     p.rrect(qx + 10, pby, pbw, pbh, pbh / 2, 'rgba(18,10,3,0.6)', CHROME.line, 1);
-    const pfw = Math.max(pbh, pbw * fill);
-    p.rrect(qx + 10, pby, pfw, pbh, pbh / 2, grad(QUEST_FILL));
-    p.rrect(qx + 10 + pbh * 0.3, pby + 1, Math.max(0, pfw - pbh * 0.6), pbh * 0.38, pbh * 0.19, grad(CHROME.gloss));
+    // nothing done yet is an empty bar: the round nub a bar's fill never went under read as a
+    // stray green light beside the 0
+    if (pbw * fill > 0.5) {
+      const pfw = Math.max(pbh, pbw * fill);
+      p.rrect(qx + 10, pby, pfw, pbh, pbh / 2, grad(QUEST_FILL));
+      p.rrect(qx + 10 + pbh * 0.3, pby + 1, Math.max(0, pfw - pbh * 0.6), pbh * 0.38, pbh * 0.19, grad(CHROME.gloss));
+    }
     new Marks(p).coin(qx + qw - qfs * 2.6, gy + qfs * 0.75, qfs * 0.45);
     // what to build, as a mark and then in words
     const ty = gy - qfs * 0.75, ik = qfs * 1.25;

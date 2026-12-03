@@ -4,7 +4,7 @@ import { Engine } from '../sim/engine';
 import { PHASE_PLAY, TEAM_BLUE } from '../sim/rules';
 import { installCanvas } from '../test/canvasFakes';
 import { type Num } from './digits';
-import { goldSlotW, GOLD_POP_MAX } from './hud';
+import { BOTTOM_BTNS_W, goldSlotW, goldSlotX, GOLD_POP_MAX } from './hud';
 import { INTRO_S } from './hudFx';
 import { hudIntro } from './hudIntro';
 import { HUD_MIN_PX } from './pen';
@@ -150,11 +150,40 @@ describe('hud layout', () => {
         const hud = (r as unknown as { hud: { gw: number; nums: Map<string, Num> } }).hud;
         const n = hud.nums.get('gold')!;
         expect(n.scale.x).toBeCloseTo(GOLD_POP_MAX, 5);
-        const right = n.x + n.numW * n.scale.x, slotRight = w / 2 + hud.gw / 2;
+        const right = n.x + n.numW * n.scale.x, slotRight = goldSlotX(w, hud.gw) + hud.gw;
         expect(right, `${w}x${h} ${gold}`).toBeLessThanOrEqual(slotRight);
         expect(hud.gw).toBeGreaterThanOrEqual(goldSlotW(1, 0));
+        // and its frame stays clear of the pause button
+        expect(slotRight + 3, `${w}x${h} ${gold}`).toBeLessThanOrEqual(w - BOTTOM_BTNS_W);
       }
     }
+    r.destroy();
+  });
+
+  it('keeps the gold pill centred where it can, and off the round buttons where it cannot', () => {
+    // a 390 px phone: room either side, so centred
+    expect(goldSlotX(390, 127)).toBeCloseTo(390 / 2 - 127 / 2, 6);
+    expect(goldSlotX(1280, 200)).toBeCloseTo(540, 6);
+    // a 360 px phone: centred it touched the pause button; it moves just left of it
+    const x = goldSlotX(360, 127);
+    expect(x).toBeLessThan(360 / 2 - 127 / 2);
+    expect(x + 127 + 3).toBeLessThanOrEqual(360 - BOTTOM_BTNS_W);
+    // and never off the left edge, even where nothing fits
+    expect(goldSlotX(200, 150)).toBe(8);
+  });
+
+  it('still shows the quest beside three digits of gold on a 360 x 640 phone', () => {
+    const r = new Renderer(app as unknown as Application);
+    app.screen.width = 360;
+    app.screen.height = 640;
+    const eng = new Engine({ seed: 5, aiBlue: true, aiRed: true });
+    r.setView(eng, TEAM_BLUE);
+    eng.team[TEAM_BLUE]!.gold = 250;
+    r.draw(eng, 0.5, 0, { look: true });
+    const hud = (r as unknown as { hud: { gw: number; texts: Map<string, Text> } }).hud;
+    const q = hud.texts.get('quest')!;
+    expect(q.visible).toBe(true);
+    expect(q.getBounds().x + q.getBounds().width).toBeLessThanOrEqual(goldSlotX(360, hud.gw) - 3);
     r.destroy();
   });
 
