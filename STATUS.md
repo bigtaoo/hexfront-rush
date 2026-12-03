@@ -10,7 +10,7 @@ The page to read first: what is current, the rules every change keeps, how a ver
 | Engine | **`ENGINE_VERSION` 24** (`src/sim/rules.ts`), since D148: a time limit per map, no rally. |
 | Latest decision | **D162** (a code review of 0.5.3: the online resume, a Playgama save that answers late, the relay telling a seat of a dropped tap; 0.5.3 is D156–D162: Playgama compliance, loading, ads and loss screen, first match, relay hardening), in `DECISIONS.md`. |
 | Web | `hexfront.gamestao.com`, published by CI from every push to `main` that passes (`.github/workflows/ci.yml`). |
-| Playgama | Sandbox page `playgama.ai/play/qlkukwuoqdopnt`, 0.5.2 / engine 24 since 2026-12-02 (0.5.3 not uploaded yet). Recommended traffic is not on. Moderation needs a person to pass the console's QA tool first. |
+| Playgama | Sandbox page `playgama.ai/play/qlkukwuoqdopnt`, 0.5.3 / engine 24 since 2026-12-03T09:36Z (archive `cmx7cz1e616dqiq0hmtjnwra8`). Recommended traffic is not on. Moderation needs a person to pass the console's QA tool first. |
 | Online | The relay (`server/relay.ts`) runs where the web build is served. The Playgama build has no relay (online is hidden there unless the page is opened with `?server=`). |
 | Replay collector | Built and tested (`server/collect.ts`, `server/deploy/`), **not deployed**; the Playgama build sends no replays. |
 
@@ -44,7 +44,7 @@ The Playgama build is done by hand:
    - PUT the zip to the URL it returns (`Content-Type: application/zip`).
    - `confirm_archive_upload`.
    - Poll `get_archive_status` until the state is `PASSED`. That takes about 60–90 s; processing finishes first, then the Bridge SDK is found.
-6. Publish the sandbox: `get_sandbox_state` with the archive id, then `publish_sandbox`.
+6. Publish the sandbox: `get_qualification_state` with the archive id (check `publish.allowed`), then `publish_for_qualification`; follow it in `get_publications` until `PUBLISHED`.
    - **Publishing is public and cannot be undone. It needs the owner's explicit yes each time.**
    - The update note is 80–500 characters, Latin letters only, with no links.
 7. Leave these to the owner in the console:
