@@ -50,10 +50,7 @@ class Panels {
   show(id: Panel | null, leave: boolean, watch: boolean, pause: boolean): void {
     this.current = id;
     // a button armed for a second tap (pauseMenu.ts) forgets it once the panels change
-    for (const el of document.querySelectorAll<HTMLElement>('.armed')) {
-      el.classList.remove('armed');
-      el.textContent = T(el.getAttribute('data-t') ?? '');
-    }
+    disarm();
     for (const p of PANELS) if (p !== id) this.panelOut($(p));
     // the quick match's difficulty tray is open only while it is being asked for (boot.ts)
     $('quickPop').classList.add('hidden');
@@ -133,6 +130,16 @@ class Panels {
 const panels = new Panels();
 /** Shows one panel (null: none, the match is on): Panels.show. */
 export const show = panels.show.bind(panels);
+
+/** Disarms every button armed for a second tap (pauseMenu.ts) but `except`: each says its own word
+ *  (its data-t) again. Arming one disarms the others, so Restart and Menu never both ask at once. */
+export function disarm(except: HTMLElement | null = null): void {
+  for (const el of document.querySelectorAll<HTMLElement>('.armed')) {
+    if (el === except) continue;
+    el.classList.remove('armed');
+    el.textContent = T(el.getAttribute('data-t') ?? '');
+  }
+}
 
 /** The menu's tools row -- the difficulty, the medals and the gear -- is held on one line (the
  *  gear on a row of its own looked lost). Four long difficulty words carry that row off both

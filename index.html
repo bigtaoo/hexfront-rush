@@ -303,10 +303,11 @@
   .medal, .gear, .ic { object-fit: contain; }
   .medal { width: 1.6em; height: 1.6em; flex: none; }
   .card .stars div { text-shadow: none; }
-  /* unearned: a solid walnut that reads (3.4 : 1); won in an earlier run: a hollow gold outline with
-     "best before" under it, neither a star won now (filled, inked) nor one never won */
-  .card .stars b { color: #9a7046; }
-  .card .stars .had b { color: transparent; -webkit-text-stroke: 2px var(--gold-rim); }
+  /* three ranks, loudest first: won now (full gold, inked); won in an earlier run (a pale gold fill
+     inside a gold rim, "best before" under it); never won (a lighter walnut, still 3 : 1 on the
+     parchment). A solid walnut for the never-won one outshone the hollow "had" star beside it */
+  .card .stars b { color: #9c7a57; }
+  .card .stars .had b { color: rgba(242, 176, 30, .55); -webkit-text-stroke: 2px var(--gold-rim); }
   .stars .best { display: block; font-style: normal; font-size: var(--fs-xs); color: var(--gold-rim); }
   /* the pause menu */
   .card.narrow { max-width: 340px; display: flex; flex-direction: column; align-items: center; gap: 14px; }

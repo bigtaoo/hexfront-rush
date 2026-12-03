@@ -358,7 +358,7 @@ export function showStars(m: MatchKind, got: { now: number; before: number } | n
   if (!got || !st) return;
   box.innerHTML = GOALS.map((b) => {
     const cls = got.now & b ? (got.before & b ? 'on' : 'on new') : got.before & b ? 'had' : '';
-    // a star from an earlier run, not this one: a hollow gold star that says so (index.html .best)
+    // a star from an earlier run, not this one: a pale gold star in a gold rim that says so (index.html .had)
     const best = cls === 'had' ? `<i class="best">${T('bestBefore')}</i>` : '';
     return `<div class="${cls}"><b>★</b>${goalText(b, st, taken)}${best}</div>`;
   }).join('');

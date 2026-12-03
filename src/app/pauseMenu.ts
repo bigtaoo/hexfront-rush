@@ -7,7 +7,7 @@ import { achProgress } from './achProgress';
 import { ACHIEVEMENTS, achCount } from './achievements';
 import { dayNumber } from './campaign';
 import { updateMenu } from './campaignUi';
-import { $, openPanel, refit, updateMuteIcon } from './dom';
+import { $, disarm, openPanel, refit, updateMuteIcon } from './dom';
 import type { Game } from './game';
 import { T } from './i18n';
 import { MEDAL } from './result';
@@ -72,7 +72,7 @@ export class PauseMenu {
 const ARM_MS = 3000;
 
 /** A button that acts on its second tap: the first one arms it (class "armed", its text asks for
- *  the second tap) until ARM_MS pass or a panel changes (dom.ts show disarms every armed button). */
+ *  the second tap) until ARM_MS pass, another one is armed, or a panel changes (dom.ts disarm). */
 function armed(tap: () => void, id: string, key: string, act: () => void): void {
   const el = $(id);
   let timer = 0;
@@ -86,6 +86,8 @@ function armed(tap: () => void, id: string, key: string, act: () => void): void 
     tap();
     clearTimeout(timer);
     if (!el.classList.contains('armed')) {
+      // only one asks at a time: Menu armed after Restart puts Restart's word back
+      disarm(el);
       el.classList.add('armed');
       say(T('sureTap'));
       timer = window.setTimeout(() => {
