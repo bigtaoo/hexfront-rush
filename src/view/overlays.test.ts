@@ -5,7 +5,7 @@ import { Engine } from '../sim/engine';
 import { TEAM_BLUE, UNITS, type UnitKey } from '../sim/rules';
 import { installCanvas } from '../test/canvasFakes';
 import { Renderer } from './renderer';
-import { DMG_LIFE, DMG_POP_K, dmgLook } from './overlays';
+import { cardLook, DMG_LIFE, DMG_POP_K, DMG_POP_S, dmgAlpha, dmgLook, dmgPop, popDecay } from './overlays';
 
 // The screen-space juice drawn headless (canvasFakes.ts). Two things here are laid out in fixed
 // pixels and so are the ones that break: the "new troop" card, whose three lines share the card's
@@ -114,11 +114,12 @@ describe('damage numbers', () => {
   const SCALE = 120;
 
   /** The top edge of the number, in view units above its target. The pop is drawn as Overlays
-   *  draws it: full at the hit (or at a merge, which resets the age too) and gone 1/6 s later. */
+   *  draws it (dmgPop): full at the hit (or at a merge, which resets the age too), settling on
+   *  easeOut over DMG_POP_S. It was a straight line down over 1/6 s; the eased one is never bigger
+   *  at any age, so the constraint below holds as before and is now checked against the real curve. */
   const topEdge = (age: number, scale: number) => {
     const look = dmgLook(age, scale);
-    const pop = Math.max(0, 1 - age * 6);
-    return -look.lift - ((look.px / scale) * (1 + DMG_POP_K * pop)) / 2;
+    return -look.lift - ((look.px / scale) * (1 + dmgPop(age))) / 2;
   };
 
   it('stays clear of the offer cards in the row above, at every zoom and all through its life', () => {
@@ -144,5 +145,51 @@ describe('damage numbers', () => {
     expect(dmgLook(0, SCALE).px).toBe(SCALE * 0.4);
     // zoomed further out the floor would be two thirds of a tile; the cap wins
     for (const scale of [8, 12, 15.3]) expect(dmgLook(0, scale).px / scale).toBeLessThanOrEqual(0.62);
+  });
+});
+
+describe('the eased screen juice', () => {
+  it('settles the gold pill\'s pop in about 0.2 s, never overshooting, from either side', () => {
+    let up = 1, down = -0.5;
+    const ups = [up], downs = [down];
+    for (let i = 0; i < 20; i++) {
+      up = popDecay(up, 1 / 60);
+      down = popDecay(down, 1 / 60);
+      ups.push(up);
+      downs.push(down);
+    }
+    for (let i = 1; i < ups.length; i++) {
+      expect(ups[i]).toBeLessThanOrEqual(ups[i - 1]!);
+      expect(ups[i]).toBeGreaterThanOrEqual(0);
+      expect(downs[i]).toBeGreaterThanOrEqual(downs[i - 1]!);
+      expect(downs[i]).toBeLessThanOrEqual(0);
+    }
+    expect(ups[12]).toBe(0); // 0.2 s
+    expect(downs[8]).toBe(0); // 0.13 s
+    // easeOut (quadratic): over half of it gone in the first third
+    expect(ups[4]!).toBeLessThan(0.5);
+    // the same curve whatever the frame rate
+    expect(popDecay(popDecay(1, 0.05), 0.05)).toBeCloseTo(popDecay(1, 0.1), 9);
+  });
+
+  it('slides the troop card in on easeOut and out on easeIn', () => {
+    expect(cardLook(0, 2)).toBe(0);
+    expect(cardLook(0.2, 2)).toBeCloseTo(1, 9);
+    expect(cardLook(0.05, 2)).toBeGreaterThan(0.5);
+    expect(cardLook(1, 2)).toBe(1);
+    expect(cardLook(2 - 0.125, 2)).toBeGreaterThan(0.5);
+    expect(cardLook(2, 2)).toBe(0);
+  });
+
+  it('pops a damage number on easeOut, none with reduced motion, and fades it at the end', () => {
+    expect(dmgPop(0)).toBeCloseTo(DMG_POP_K, 9);
+    expect(dmgPop(DMG_POP_S)).toBe(0);
+    expect(dmgPop(DMG_POP_S / 3)).toBeLessThan(DMG_POP_K / 2);
+    expect(dmgPop(0, true)).toBe(0);
+    expect(dmgAlpha(0)).toBe(1);
+    expect(dmgAlpha((DMG_LIFE * 2) / 3)).toBe(1);
+    expect(dmgAlpha(DMG_LIFE)).toBe(0);
+    // reduced motion: the number stands where it starts
+    expect(dmgLook(DMG_LIFE / 2, 120, true).lift).toBe(dmgLook(0, 120, true).lift);
   });
 });

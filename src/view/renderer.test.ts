@@ -7,6 +7,8 @@ import { Container, type Application } from 'pixi.js';
 import { Engine } from '../sim/engine';
 import { TEAM_BLUE } from '../sim/rules';
 import { installCanvas } from '../test/canvasFakes';
+import { GOLD_SHAKE, GOLD_SHAKE_LIGHT, onField } from './alerts';
+import { placeFloat, type LiveBox } from './floatLayout';
 import { Renderer } from './renderer';
 
 installCanvas();
@@ -109,5 +111,98 @@ describe('renderer', () => {
     expect(view.hud.root.visible).toBe(false);
     r.draw(eng, 0, 0.016, { demo: true });
     expect(view.hud.root.visible).toBe(false);
+  });
+});
+
+describe('renderer, the juice round the match (ui-fix C)', () => {
+  type View = {
+    hud: { root: Container };
+    ovBtn: { root: Container };
+    overlays: { dmgBox: Container };
+    effects: { floatBoxes(out: LiveBox[]): void };
+    floater(x: number, y: number, text: string, color: string, pri?: number): void;
+  };
+  const setup = () => {
+    const r = new Renderer(fakeApp());
+    const eng = engine();
+    r.setView(eng, TEAM_BLUE);
+    r.draw(eng, 0, 0.016);
+    return { r, eng, view: r as unknown as View };
+  };
+  const labels = (view: View): LiveBox[] => {
+    const out: LiveBox[] = [];
+    view.effects.floatBoxes(out);
+    return out;
+  };
+
+  it('keeps the top bar up through a pause, the rest of the furniture off', () => {
+    const { r, eng, view } = setup();
+    r.draw(eng, 0, 0.016, { covered: true }, { paused: true });
+    expect([view.hud.root.visible, view.ovBtn.root.visible, view.overlays.dmgBox.visible]).toEqual([true, false, false]);
+    // a result card or settings over the match is not a pause: everything goes
+    r.draw(eng, 0, 0.016, { covered: true });
+    expect(view.hud.root.visible).toBe(false);
+    r.destroy();
+  });
+
+  it('floats no number for income, and a surge only when its rate changes', () => {
+    const { r, eng, view } = setup();
+    const base = eng.blds.find((b) => b.type === 'base' && b.team === TEAM_BLUE)!;
+    const pay = (surge: number) => {
+      r.onEvent({ type: 'income', team: TEAM_BLUE, x: base.x, y: base.y, amount: 20, surge });
+      r.draw(eng, 0, 0.016);
+    };
+    pay(0);
+    expect(labels(view)).toEqual([]);
+    pay(25);
+    expect(labels(view).map((b) => b.key)).toEqual(['+25%']);
+    pay(25);
+    expect(labels(view)).toHaveLength(1);
+    r.destroy();
+  });
+
+  it('never lets two words over the board overlap', () => {
+    const { r, view } = setup();
+    for (const w of ['Guard down!', '+30', 'Nothing...', 'Gold rush', '+12', 'Back!']) view.floater(4, 4, w, '#fff');
+    const up = labels(view);
+    expect(up.length).toBeGreaterThan(1);
+    for (let i = 0; i < up.length; i++) {
+      for (let j = i + 1; j < up.length; j++) expect(placeFloat(up[i]!, [up[j]!], 0)).not.toEqual({ kind: 'drop' });
+      for (let j = i + 1; j < up.length; j++) {
+        const a = up[i]!, b = up[j]!;
+        const apart = Math.abs(a.x - b.x) * 2 >= a.w + b.w || Math.abs(a.y - b.y) * 2 >= a.h + b.h;
+        expect(apart).toBe(true);
+      }
+    }
+    r.destroy();
+  });
+
+  it('shakes the gold pill on a refused buy, lighter on a repeat, its quiet sound throttled', () => {
+    const { r, eng } = setup();
+    expect(r.needGold(false)).toBe(false);
+    expect(r.juice.goldShake).toBe(GOLD_SHAKE);
+    r.draw(eng, 0, 0.35);
+    expect(r.needGold(true)).toBe(true);
+    expect(r.juice.goldShake).toBe(GOLD_SHAKE_LIGHT);
+    expect(r.needGold(true)).toBe(false); // the same moment: no second sound
+    r.destroy();
+  });
+
+  it('cues a hit on the castle only while the castle is out of sight', () => {
+    const { r, eng } = setup();
+    const base = eng.blds.find((b) => b.type === 'base' && b.team === TEAM_BLUE)!;
+    const hit = (x: number, y: number) => {
+      r.onEvent({ type: 'dmg', team: TEAM_BLUE, id: base.id, x, y, amount: 5 });
+      return r.takeCastleCue();
+    };
+    // a point the camera has in the middle of the field (the castle itself starts just under the
+    // bottom bar, which is out of sight and so glows too)
+    const midY = base.y - 14000;
+    const s = r.cam.worldToScreen(r.cam.view(base.x, midY).x, r.cam.view(base.x, midY).y);
+    expect(onField(r.cam, s.x, s.y, 40)).toBe(true);
+    expect(hit(base.x, midY)).toBe(false);
+    expect(hit(base.x, base.y + 1e6)).toBe(true);
+    expect(r.takeCastleCue()).toBe(false); // taken
+    r.destroy();
   });
 });

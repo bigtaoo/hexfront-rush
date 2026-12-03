@@ -3,10 +3,12 @@
 // card, so it keeps its own view here instead of going through UnitView.
 
 import { Container, Graphics, Sprite } from 'pixi.js';
-import { GUARD, HIT_FLASH } from '../sim/rules';
+import { GUARD } from '../sim/rules';
 import { artH, artSprite, castSprite, guardAnim, guardBack, guardSix, guardTex, PPU, setCast } from './art';
 import { hpBar, shadowCtx } from './bodies';
+import { easeOutQuad } from './ease';
 import { type Frame } from './frame';
+import { hitFlash, showFlash } from './hitFlash';
 import { type Live, liveGraphics } from './pen';
 import { CAST, LOOK_B } from './lookB';
 import {
@@ -154,9 +156,7 @@ export class GuardView {
     this.flash.scale.set(kx, ky);
     this.flash.rotation = rot;
     if (this.cast) setCast(this.cast, kx, ky);
-    const fl = Math.max(0, HIT_FLASH - (f.eng.tick - g.hitT)) / HIT_FLASH;
-    this.flash.visible = fl > 0;
-    this.flash.alpha = 0.85 * fl;
+    showFlash(this.flash, hitFlash(f.eng.tick, g.hitT, f.alpha), 0.85);
     const top = GUARD_FOOT - bob - this.h;
     const own = g.team === f.local;
     const hq = Math.round((1000 * g.hp) / g.maxhp);
@@ -229,7 +229,7 @@ export class GuardView {
       this.show(fallTag(k));
       this.body.rotation = 0;
     } else {
-      this.body.rotation = -face * 1.35 * (1 - (1 - k) * (1 - k));
+      this.body.rotation = -face * 1.35 * easeOutQuad(k);
     }
     this.body.position.set(0, GUARD_FOOT);
     this.body.scale.set((face * GUARD_K) / PPU, GUARD_K / PPU);

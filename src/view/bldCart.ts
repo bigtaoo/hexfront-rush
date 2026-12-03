@@ -7,7 +7,7 @@
 // All of it is read off the mine's timer, the tick of its last payout and alpha: a paused game holds
 // the cart where it is, and nothing here reaches the sim.
 
-const ease = (k: number): number => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
+import { smoothstep as ease } from './ease';
 
 export const CART = {
   /** The tip over the last moments before the mine pays (s): full over as the coins jump. */

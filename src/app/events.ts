@@ -12,6 +12,7 @@ import { haptics } from './haptics';
 import type { Game } from './game';
 import { T } from './i18n';
 import { wonMatch } from './outcome';
+import { SLIP_LIFE } from '../view/alerts';
 import { COL, teamCol } from '../view/viewConst';
 
 /** full: sound, visuals and flow; visual: the menu's demo; none: a fast-forward, flow only. */
@@ -34,18 +35,22 @@ export function handleEvents(g: Game, eng: Engine, fx: Fx): void {
     }
     if (fx === 'none') continue;
     R.onEvent(e);
+    // taken on every event, so a cue asked for in the demo or a fast-forward is not left to sound later
+    const cue = R.takeCastleCue();
     if (fx !== 'full') continue;
     const mine = e.team === me;
     switch (e.type) {
       case 'count':
-        R.banner(String(e.n), { size: 96, life: 0.9, color: COL.coin });
+        R.banner(String(e.n), { size: 96, life: 'short', color: COL.coin });
         S.play('beep');
         break;
       case 'fight':
         // the band is wood like every other banner's (BannerOpts.bandEdge); the side's colour is
-        // the rule along its edges
+        // the rule along its edges. The words are the countdown's gold, so 3-2-1-开战！ reads as one
+        // line, and the band is near opaque: at 0.62 the board's own colours came through it and the
+        // white words over it were the weakest thing on screen at the one moment everyone looks
         R.banner(T('fight'), {
-          size: 64, life: 1.1, color: '#ffffff', band: 'rgba(46,26,10,0.62)', bandEdge: teamCol(me),
+          size: 64, life: 'medium', color: COL.coin, band: 'rgba(46,26,10,0.82)', bandEdge: teamCol(me),
         });
         S.play('go');
         break;
@@ -53,16 +58,26 @@ export function handleEvents(g: Game, eng: Engine, fx: Fx): void {
         // the limit falls a whole number of steps past the siege, so the bell's tick is also a
         // step: it would pop over the end banner and beep over the result sound
         if (eng.elapsed() >= eng.limitAt) break;
-        R.banner(T(e.n === 1 ? 'siege' : 'siegeMore', { n: (e.n ?? 1) * SIEGE.dmgStep }), { size: 40, life: 2.2, color: '#fca5a5', y: 0.3 });
+        R.banner(T(e.n === 1 ? 'siege' : 'siegeMore', { n: (e.n ?? 1) * SIEGE.dmgStep }), { size: 40, life: 'long', color: '#fca5a5', y: 0.3 });
         S.play('beep');
         break;
       case 'needGold':
-        if (mine && g.needGoldT <= 0 && e.x !== undefined && e.y !== undefined) {
-          g.needGoldT = 1.2;
-          g.ui.goldFlash = 0.6;
-          R.needGold(e.x, e.y);
+        // the slip on the gold pill (alerts.ts) and the pill's red rim last as long as each other;
+        // a second tap inside the window shakes the pill lightly and says it again quietly
+        if (!mine) break;
+        if (g.needGoldT <= 0) {
+          g.needGoldT = SLIP_LIFE;
+          g.ui.goldFlash = SLIP_LIFE;
+          R.needGold(false);
           S.play('error');
+        } else {
+          g.ui.goldFlash = Math.max(g.ui.goldFlash, SLIP_LIFE * 0.75);
+          if (R.needGold(true)) S.play('error', 0.35);
         }
+        break;
+      case 'dmg':
+        // the local castle hit while the camera is elsewhere: a short throttled cue with the edge glow
+        if (cue) S.play('beep', 0.5);
         break;
       case 'built':
         if (mine) S.play('build');
@@ -72,7 +87,7 @@ export function handleEvents(g: Game, eng: Engine, fx: Fx): void {
           S.play('build');
           R.card = { unit: e.unit, rarity: e.rarity ?? 0, t: 0, life: 2.2 };
           if (e.rarity === 3) {
-            R.banner(T('legendary'), { size: 58, life: 1.8, color: COL.coin, band: 'rgba(120,53,15,0.6)' });
+            R.banner(T('legendary'), { size: 58, life: 'medium', color: COL.coin, band: 'rgba(120,53,15,0.6)' });
             S.play('legend');
           }
         }
@@ -84,7 +99,7 @@ export function handleEvents(g: Game, eng: Engine, fx: Fx): void {
         // a squad that sets off now, or a barracks standing on the tile for good
         if (mine && e.unit) {
           const bar = e.kind === 'barracks';
-          R.banner(T(e.rarity === 3 ? 'legendary' : 'lucky'), { size: e.rarity === 3 ? 58 : 48, life: 1.6, color: COL.coin, y: 0.32, band: e.rarity === 3 ? 'rgba(120,53,15,0.6)' : undefined });
+          R.banner(T(e.rarity === 3 ? 'legendary' : 'lucky'), { size: e.rarity === 3 ? 58 : 48, life: 'medium', color: COL.coin, y: 0.32, band: e.rarity === 3 ? 'rgba(120,53,15,0.6)' : undefined });
           R.card = { unit: e.unit, rarity: e.rarity ?? 0, n: bar ? 0 : e.n, t: 0, life: 2.4 };
           if (bar) S.play('build');
           S.play(e.rarity === 3 ? 'legend' : 'quest');
@@ -118,7 +133,7 @@ export function handleEvents(g: Game, eng: Engine, fx: Fx): void {
       case 'mapEvent':
         if (!mine) S.play('destroy');
         else if (e.unit) {
-          R.banner(T(e.kind === 'warband' ? 'ev_warband' : 'ev_camp'), { size: 44, life: 1.4, color: COL.coin, y: 0.32 });
+          R.banner(T(e.kind === 'warband' ? 'ev_warband' : 'ev_camp'), { size: 44, life: 'medium', color: COL.coin, y: 0.32 });
           R.card = { unit: e.unit, rarity: e.rarity ?? 0, n: e.n, t: 0, life: 2.2 };
           S.play('quest');
         } else S.play('coin');
@@ -128,7 +143,7 @@ export function handleEvents(g: Game, eng: Engine, fx: Fx): void {
         break;
       case 'quest':
         if (mine) {
-          R.banner(T('questDone', { g: e.reward ?? 0 }), { size: 30, life: 1.8, color: '#86efac', y: 0.72 });
+          R.banner(T('questDone', { g: e.reward ?? 0 }), { size: 30, life: 'medium', color: '#86efac', y: 0.72 });
           S.play('quest');
         }
         break;
@@ -154,7 +169,7 @@ function onMatchEnd(g: Game, eng: Engine, e: SimEvent, loud: boolean): void {
     const tint = won ? '#93c5fd' : '#fca5a5';
     g.renderer.banner(won ? T('victory') : T('defeat'), {
       size: 64,
-      life: 2.2,
+      life: 'long',
       color: tint,
       band: 'rgba(46,26,10,0.62)',
       bandEdge: tint,
@@ -166,7 +181,7 @@ function onMatchEnd(g: Game, eng: Engine, e: SimEvent, loud: boolean): void {
     if (e.reason === 'time') {
       g.renderer.banner(e.winner === TEAM_NONE ? T('timeTie') : T('timeUp'), {
         size: 26,
-        life: 2.2,
+        life: 'long',
         color: '#fde68a',
         band: 'rgba(46,26,10,0.62)',
       });

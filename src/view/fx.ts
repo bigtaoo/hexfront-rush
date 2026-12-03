@@ -61,16 +61,19 @@ function ensureFx(): void {
  *  particles; `mul` scales every emit's count; `ambient` scales how often the decorations breathe
  *  (0: never -- the battery saver keeps only what tells the player something happened). `minor` is
  *  where the fight's effects (fxPresets MINOR) stop: a hit happens thousands of times a match, and
- *  the rest of the cap is kept for what happens a few times a minute (D138). */
-const LEVEL: Record<string, { cap: number; mul: number; ambient: number; minor: number }> = {
-  high: { cap: 450, mul: 1, ambient: 1, minor: 280 },
-  low: { cap: 220, mul: 0.6, ambient: 0.5, minor: 120 },
-  saver: { cap: 90, mul: 0.35, ambient: 0, minor: 40 },
+ *  the rest of the cap is kept for what happens a few times a minute (D138). `shake` scales the
+ *  screen shake (shake.ts): halved below high, where a phone is already working hard to draw. */
+const LEVEL: Record<string, { cap: number; mul: number; ambient: number; minor: number; shake: number }> = {
+  high: { cap: 450, mul: 1, ambient: 1, minor: 280, shake: 1 },
+  low: { cap: 220, mul: 0.6, ambient: 0.5, minor: 120, shake: 0.5 },
+  saver: { cap: 90, mul: 0.35, ambient: 0, minor: 40, shake: 0.5 },
 };
 /** The level's count multiplier (effects.ts scales its trail rates by it). */
 export const fxMul = (): number => level.mul;
 /** The level's share of decoration (0 on the battery saver: buildingView's flags stand still). */
 export const fxAmbient = (): number => level.ambient;
+/** The level's share of screen shake. */
+export const fxShake = (): number => level.shake;
 let level = LEVEL.high!;
 export function setFxLevel(name: string): void {
   level = LEVEL[name] ?? LEVEL.high!;

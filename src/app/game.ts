@@ -15,7 +15,6 @@
 // of the player (watchCtl.ts: pause, step, seek and the debug overlay on a local host).
 
 import type { Application, Ticker } from 'pixi.js';
-import { catchUpRate } from '../net/netInput';
 import type { Platform } from '../platform/types';
 import { Engine } from '../sim/engine';
 import { TICK_RATE } from '../sim/fixed';
@@ -39,13 +38,14 @@ import { FaultGuard, markRestart, restartedLately } from './faultGuard';
 import { Hints } from './hints';
 import { T } from './i18n';
 import { MatchStats } from './matchStats';
-import { JUMP_BACKLOG, Online } from './online';
+import { Online } from './online';
 import { matchLabel, Recorder } from './recorder';
 import type { ReplayUpload } from './replayUpload';
 import { showResult } from './result';
 import { bossIntro, isBoss } from './rival';
 import { loadSave, persist, type Save } from './save';
 import { StepLoop } from './stepLoop';
+import { advance, simPace } from './tickLoop';
 import { levelTag, matchFacts, matchSecs, matchStars, Telemetry } from './telemetry';
 import { updateTutorial, type Tutorial } from './tutorial';
 
@@ -438,35 +438,6 @@ export class Game {
     if (this.mode === 'online' && eng.tick % HASH_EVERY === 0) this.online.sendHash(eng);
   }
 
-  /** Advance the sim by real time dt (seconds). Returns the interpolation alpha. */
-  private advance(dt: number): number {
-    const fx: Fx = this.mode === 'demo' ? 'visual' : 'full';
-    if (this.mode === 'online') {
-      this.online.sendInput();
-      const back = this.backlog();
-      if (back > JUMP_BACKLOG) {
-        const until = this.eng.tick + back - 6;
-        while (this.eng.tick < until) {
-          const c = this.source.take(this.eng.tick);
-          if (!c) break;
-          this.simStep(c, 'none');
-        }
-        this.loop.reset();
-        this.renderer.reset();
-      }
-    }
-    const watch = this.mode === 'watch' ? this.watchSpeed : 1;
-    const rate = TICK_RATE * this.dev.speed * watch * catchUpRate(this.backlog());
-    return this.loop.run(dt * rate, () => {
-      this.input?.push(this.collector.drain());
-      const cmds = this.source.take(this.eng.tick);
-      // a stall: the relay has not confirmed this frame yet
-      if (!cmds) return false;
-      this.simStep(cmds, fx);
-      return true;
-    });
-  }
-
   /** One display frame (app.ticker). */
   frame(ticker: Ticker): void {
     const ms = Math.max(0, ticker.deltaMS);
@@ -484,7 +455,7 @@ export class Game {
         this.demoEnd += dt;
         if (this.demoEnd >= DEMO_HOLD) this.newDemo();
       }
-      alpha = this.advance(online ? realDt : dt);
+      alpha = advance(this, online ? realDt : dt);
       updateTutorial(this, dt);
       this.hints.update(this, dt);
       if (this.needGoldT > 0) this.needGoldT -= dt;
@@ -504,7 +475,10 @@ export class Game {
     else if (this.mode === 'watch' && this.state === 'match') this.renderer.status = { text: T('watching') };
     else if (this.mode === 'solo' && this.state === 'match') this.renderer.status = this.tut ? null : goalTrack(this.match, this.stats.taken(this.localTeam));
     this.controls.keyPan(realDt);
-    this.renderer.draw(this.eng, alpha, this.paused && !online ? 0 : dt, this.ui);
+    // the view's clock runs at the sim's pace (tickLoop.ts), so a 4× replay's damage numbers live as
+    // many ticks as at 1× instead of piling up; the camera glides on the wall clock. A solo pause stops both.
+    const held = this.paused && !online;
+    this.renderer.draw(this.eng, alpha, held ? 0 : run ? dt * simPace(this) : dt, this.ui, { wall: held ? 0 : dt, paused: this.paused && this.state === 'match' });
     this.sound.update(dt);
     if (!this.readySent && this.state === 'menu') {
       this.readySent = true;

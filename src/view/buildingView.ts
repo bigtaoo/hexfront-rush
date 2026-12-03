@@ -8,7 +8,7 @@
 import { Container, Graphics, type Mesh, Sprite, Texture } from 'pixi.js';
 import type { Engine } from '../sim/engine';
 import { TICK_RATE, ticks } from '../sim/fixed';
-import { BUILD, HIT_FLASH, UNITS } from '../sim/rules';
+import { BUILD, UNITS } from '../sim/rules';
 import type { Building } from '../sim/types';
 import { BIRTH } from './birth';
 import { CART, cartTip } from './bldCart';
@@ -20,6 +20,7 @@ import { coin, hpBar, shadowCtx } from './bodies';
 import type { Camera } from './camera';
 import type { Frame } from './frame';
 import { emitFx, fxAmbient } from './fx';
+import { hitFlash, showFlash } from './hitFlash';
 import { type Live, liveGraphics, Pen, sharedCtx } from './pen';
 import { LOOK_B } from './lookB';
 import { COL, RARITY_COLOR, SQUASH } from './viewConst';
@@ -303,7 +304,6 @@ export class BuildingView {
     this.body.scale.set(k / PPU);
     this.flash.scale.set(k / PPU);
     this.flash.blendMode = 'add';
-    this.flash.alpha = 0.6;
     this.top = TILE_FOOT - artH(t) * k;
     this.wide = artW(t) * k;
     this.tall = artH(t) * k;
@@ -350,7 +350,7 @@ export class BuildingView {
     // grows out of the ground: wider than tall at first, a little overshoot, then still
     const k0 = 0.6 + 0.4 * pop + (pop < 1 ? Math.sin(pop * Math.PI) * 0.15 : 0);
     this.pop.scale.set(pop < 1 ? k0 * 1.08 : 1, k0);
-    this.flash.visible = eng.tick - b.hitT < HIT_FLASH;
+    showFlash(this.flash, hitFlash(eng.tick, b.hitT, f.alpha), 0.6);
     this.idle(b, f);
     // the moving parts: the badge's ring, the castle's coin timer, redrawn only when they move (a
     // Graphics rebuilt every frame was a geometry upload per building per frame)

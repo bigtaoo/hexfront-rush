@@ -7,10 +7,11 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
 import type { Engine } from '../sim/engine';
 import { FP } from '../sim/fixed';
-import { EVENT_LIST, HIT_FLASH, LUNGE_TICKS, TEAM_BLUE, TEAMS, UNITS } from '../sim/rules';
+import { EVENT_LIST, LUNGE_TICKS, TEAM_BLUE, TEAMS, UNITS } from '../sim/rules';
 import { artH, artSprite, eventTex, rubbleTex, TILE_FOOT } from './art';
 import { BIRTH_MAX, BirthFx, unitAge } from './birth';
 import { GuardView } from './guardView';
+import { hitFlash } from './hitFlash';
 import { shadowCtx } from './bodies';
 import { BuildingView, WallLayer } from './buildingView';
 import { obstacleGroup } from './obstacleView';
@@ -216,7 +217,7 @@ export class SpriteLayer {
       }
       LOOK.ranged = !!def.ranged;
       LOOK.cd = u.cd;
-      LOOK.flash = Math.max(0, HIT_FLASH - (eng.tick - u.hitT)) / HIT_FLASH;
+      LOOK.flash = hitFlash(eng.tick, u.hitT, f.alpha);
       LOOK.hp = u.hp / u.maxhp;
       LOOK.own = u.team === f.local;
       LOOK.id = u.id;
