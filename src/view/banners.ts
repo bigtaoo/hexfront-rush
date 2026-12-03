@@ -19,6 +19,15 @@ export type BannerTier = keyof typeof BANNER_LIFE;
 export const BANNER_FADE = 0.25, BAND_LEAD = 0.1;
 /** The pop in (s), and the fade in (s) that goes with it. */
 const POP_S = 0.32, IN_S = 0.12;
+/** The pop's height (bannerLook's biggest scale, easeOutBack at 2.2): what a banner is fitted at. */
+export const BANNER_PEAK = 1.062;
+/** The side margin a banner keeps, px, all through its pop. */
+const BANNER_MARGIN = 12;
+/** How much a banner `w` px wide (at scale 1) is shrunk on a screen `W` wide so that it stays
+ *  inside the margins at its pop's height (`calm`: no pop). */
+export function bannerFit(W: number, w: number, calm = false): number {
+  return Math.min(1, (W - BANNER_MARGIN * 2) / (Math.max(1, w) * (calm ? 1 : BANNER_PEAK)));
+}
 
 export interface BannerOpts {
   size?: number;
@@ -99,10 +108,10 @@ export class BannerLayer {
       setLabel(b.view, b.text, { size: base, color: b.color || '#ffffff', weight: 900, stroke: b.stroke || 'rgba(0,0,0,0.65)' });
       // a long banner (a boss's name in Russian on a phone held upright) shrinks to fit the screen's width
       b.view.scale.set(1);
-      const fit = Math.min(1, (W - 24) / Math.max(1, b.view.width));
       // the pop rides on the fitted size (it used to be capped by it, and a line that only just fit
-      // lost its overshoot, one shrunk under 0.6 its whole pop); at its height (1.06) it still stays
-      // inside the 12 px margin
+      // lost its overshoot, one shrunk under 0.6 its whole pop); fitted at the pop's height, it
+      // stays inside the margins all through it
+      const fit = bannerFit(W, b.view.width, calm);
       const sc = look.scale * fit;
       // the room a banner takes, without its pop-in (which would shove the ones below it about),
       // and its band likewise: the band is the banner's place, the words pop inside it

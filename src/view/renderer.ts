@@ -96,7 +96,8 @@ export class Renderer {
   private eng: Engine | null = null;
   private local = TEAM_BLUE;
   private time = 0;
-  /** Real seconds drawn (0 added while paused), for the sounds' throttles: they are for the ear. */
+  /** The `wall` seconds drawn (none while a solo game is paused; an online one runs on), for the
+   *  sounds' throttles: they are for the ear, not the sim's pace. */
   private wallTime = 0;
 
   constructor(private readonly app: Application) {
@@ -278,16 +279,24 @@ export class Renderer {
     if (at !== null) this.effects.floater(x, y + at, text, color, pri);
   }
   /** Finds `nb` room among the labels up now: the shift to draw it at (view units), or null when it
-   *  is merged into the same words already up or gives way. `step` 0 keeps it where it is. */
-  private placeLabel(nb: FloatBox, step?: number): number | null {
+   *  is merged into the same words already up or gives way. `step` 0 keeps it where it is; `self`:
+   *  the target a damage number is for. */
+  private placeLabel(nb: FloatBox, step?: number, self?: number): number | null {
     const live: LiveBox[] = [];
     this.effects.floatBoxes(live);
-    this.overlays.floatBoxes(live, this.cam.scale);
+    this.overlays.floatBoxes(live, this.cam.scale, self);
     const r = placeFloat(nb, live, step);
     if (r.kind === 'merge') r.into.refresh();
     if (r.kind !== 'place') return null;
     for (const b of r.evict) b.evict();
     return r.dy;
+  }
+
+  /** Room for a damage number of `v` for target `id` at view point (x, y). It stays on its own tile
+   *  (overlays.ts dmgLook), so it is never shifted up into the row above: it has its place or not. */
+  private placeDmg(id: number, x: number, y: number, v: number): boolean {
+    const look = dmgLook(0, this.cam.scale), h = look.px / this.cam.scale;
+    return this.placeLabel({ x, y: y - look.lift, w: textW(String(Math.round(v)), h), h, pri: 1 }, 0, id) !== null;
   }
 
   /** Visual reaction to one sim event (sound and UI flow stay in the app). */
@@ -319,15 +328,12 @@ export class Renderer {
         break;
       case 'dmg': {
         if (!p) break;
-        const id = e.id ?? 0, amt = e.amount ?? 0;
-        // a damage number stays on its own tile (overlays.ts dmgLook), so it is never shifted up
-        // into the row above: it takes its place or gives way
-        let ok = this.overlays.merging(id);
-        if (!ok) {
-          const look = dmgLook(0, this.cam.scale), h = look.px / this.cam.scale;
-          ok = this.placeLabel({ x: p.x, y: p.y - look.lift, w: textW(String(Math.round(amt)), h), h, pri: 1 }, 0) !== null;
-        }
-        if (ok) this.overlays.damageNumber(id, p.x, p.y, amt, mine ? COL.hurt : '#ffffff');
+        const id = e.id ?? 0, amt = e.amount ?? 0, col = mine ? COL.hurt : '#ffffff';
+        // it adds to its target's number up now, or to the one waiting for room; else it takes its
+        // place, or waits for one (overlays.ts QueuedDmg) rather than going unseen
+        const ov = this.overlays;
+        if (ov.merging(id) || (!ov.queued(id) && this.placeDmg(id, p.x, p.y, amt))) ov.damageNumber(id, p.x, p.y, amt, col);
+        else ov.enqueue(id, p.x, p.y, amt, col);
         if (mine && this.eng?.blds.find((b) => b.id === e.id)?.type === 'base') {
           if (this.castleEdge.hit(this.cam, p.x, p.y, this.wallTime)) this.castleCue = true;
         }
@@ -429,6 +435,7 @@ export class Renderer {
     setDigitDensity(this.app.renderer.resolution);
     const f: Frame = { eng, alpha, dt, time: this.time, ui, cam, vis, local: this.local };
     this.flushIncome();
+    this.overlays.flushQueue(dt, (id, q) => this.placeDmg(id, q.x, q.y, q.v));
     this.ground.update(eng, dt);
     this.decor.update(eng);
     this.offers.draw(f);

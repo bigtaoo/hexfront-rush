@@ -32,6 +32,17 @@ interface DmgNum {
   color: string;
   view: Num;
 }
+
+/** A hit whose number found no room when it came (another target's new number held the spot): it
+ *  waits for room, adding up the target's later hits, instead of never being shown. */
+export interface QueuedDmg {
+  v: number;
+  x: number;
+  y: number;
+  color: string;
+  /** Seconds it has waited. */
+  t: number;
+}
 interface FlyCoin {
   x0: number;
   y0: number;
@@ -84,12 +95,19 @@ export const DMG_POP_K = 0.4, DMG_POP_S = 0.17;
 /** How long a new damage number holds its place against another target's (seconds). */
 export const DMG_HOLD = 0.45;
 /** A damage number's weight in the float layout (floatLayout.ts), `age` s after it was placed and
- *  `t` after its last hit. For DMG_HOLD it weighs what a newcomer does, so another target's number
- *  gives way to it: two targets side by side, both hit, used to knock each other's number off at
- *  every blow, neither living long enough to add up, a blink each. Then it ages as any label. */
-export function dmgPri(age: number, t: number): number {
-  return age < DMG_HOLD ? 1 : 1 - (AGE_PRI * t) / DMG_LIFE;
+ *  `t` after its last hit, against a newcomer for the same target (`own`) or another. For DMG_HOLD
+ *  it weighs what another target's newcomer does, so that one waits (Overlays.enqueue): two targets
+ *  side by side, both hit, used to knock each other's number off at every blow, neither living
+ *  long enough to add up, a blink each. Its own target's next number, past MERGE_S, always takes
+ *  its place (the hold is longer than MERGE_S, and would have dropped that hit); and past DMG_HOLD
+ *  it ages as any label. */
+export function dmgPri(age: number, t: number, own = false): number {
+  return age < DMG_HOLD && !own ? 1 : 1 - (AGE_PRI * t) / DMG_LIFE;
 }
+/** The longest a queued number waits for room (seconds). Another target's hold lets it in within
+ *  DMG_HOLD; only a word (a weightier label) can keep it out longer, and a number that late would
+ *  no longer say which blow it was. */
+export const QUEUE_MAX = 1;
 
 /** The fade of a number the float layout sent off to make room (seconds). */
 const DMG_OUT = 0.12;
@@ -126,6 +144,7 @@ export class Overlays {
   private cardView = new CardView();
   private banners = new BannerLayer();
   private dmg = new Map<number, DmgNum>();
+  private queue = new Map<number, QueuedDmg>();
   private coins: FlyCoin[] = [];
   /** The hint slip's edges while it shows (screen px, its rim's shadow included), for what must not cover it. */
   hintBox: Span | null = null;
@@ -157,6 +176,7 @@ export class Overlays {
     this.banners.reset();
     for (const d of this.dmg.values()) d.view.destroy();
     this.dmg.clear();
+    this.queue.clear();
     this.coins = [];
   }
 
@@ -196,14 +216,39 @@ export class Overlays {
     this.dmg.set(id, { v: amount, x, y, t: 0, age: 0, color, view });
   }
 
-  /** The damage numbers up now, as boxes for the float layout (view units). */
-  floatBoxes(out: LiveBox[], scale: number): void {
+  /** Whether `id` has a number waiting for room (its new hits add to it rather than being placed). */
+  queued(id: number): boolean {
+    return this.queue.has(id);
+  }
+
+  /** A hit on `id` whose number found no room: it waits (QueuedDmg), adding to one already waiting. */
+  enqueue(id: number, x: number, y: number, amount: number, color: string): void {
+    const q = this.queue.get(id);
+    if (!q) this.queue.set(id, { v: amount, x, y, color, t: 0 });
+    else Object.assign(q, { v: q.v + amount, x, y, color });
+  }
+
+  /** Each frame, before the draw: the waiting numbers that `place` finds room for go up, oldest
+   *  first; one that has waited QUEUE_MAX gives up. */
+  flushQueue(dt: number, place: (id: number, q: QueuedDmg) => boolean): void {
+    for (const [id, q] of this.queue) {
+      q.t += dt;
+      if (place(id, q)) {
+        this.queue.delete(id);
+        this.damageNumber(id, q.x, q.y, q.v, q.color);
+      } else if (q.t > QUEUE_MAX) this.queue.delete(id);
+    }
+  }
+
+  /** The damage numbers up now, as boxes for the float layout (view units); `self`: the target the
+   *  newcomer is for, whose own number does not hold against it (dmgPri). */
+  floatBoxes(out: LiveBox[], scale: number, self = -1): void {
     for (const [id, d] of this.dmg) {
       if (d.out !== undefined) continue;
       const look = dmgLook(d.t, scale, motion.reduce());
       const h = look.px / scale;
       out.push({
-        x: d.x, y: d.y - look.lift, w: textW(String(Math.round(d.v)), h), h, pri: dmgPri(d.age, d.t),
+        x: d.x, y: d.y - look.lift, w: textW(String(Math.round(d.v)), h), h, pri: dmgPri(d.age, d.t, id === self),
         evict: () => {
           const e = this.dmg.get(id);
           if (e === d) d.out = DMG_OUT;

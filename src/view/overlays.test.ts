@@ -2,11 +2,14 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { Container, type Application } from 'pixi.js';
 import { LANGS, loadLang, setLang, T } from '../app/i18n';
 import { Engine } from '../sim/engine';
-import { TEAM_BLUE, UNITS, type UnitKey } from '../sim/rules';
+import { FP } from '../sim/fixed';
+import { TEAM_BLUE, TEAM_RED, UNITS, type UnitKey } from '../sim/rules';
+import type { SimEvent } from '../sim/types';
 import { installCanvas } from '../test/canvasFakes';
 import { Renderer } from './renderer';
 import { AGE_PRI, placeFloat } from './floatLayout';
-import { cardLook, DMG_HOLD, DMG_LIFE, DMG_POP_K, DMG_POP_S, dmgAlpha, dmgLook, dmgPop, dmgPri, popDecay } from './overlays';
+import { BANNER_PEAK } from './banners';
+import { cardLook, DMG_HOLD, DMG_LIFE, DMG_POP_K, DMG_POP_S, dmgAlpha, dmgLook, dmgPop, dmgPri, popDecay, QUEUE_MAX } from './overlays';
 
 // The screen-space juice drawn headless (canvasFakes.ts). Two things here are laid out in fixed
 // pixels and so are the ones that break: the "new troop" card, whose three lines share the card's
@@ -235,5 +238,91 @@ describe('the eased screen juice', () => {
     const nb = { x: 0.1, y: 0, w: 0.4, h: 0.4, pri: 1 };
     expect(placeFloat(nb, [live(0.1, 0.1)], 0).kind).toBe('drop');
     expect(placeFloat(nb, [live(DMG_HOLD + 0.05, 0.05)], 0).kind).toBe('place');
+    // its own target's next number, past the merge window (0.4 s) but inside the hold, takes its
+    // place: the hold is only against another target's
+    const own = (age: number, t: number) => ({ ...live(age, t), pri: dmgPri(age, t, true) });
+    expect(dmgPri(0.42, 0.42, true)).toBeLessThan(1);
+    expect(placeFloat(nb, [own(0.42, 0.42)], 0).kind).toBe('place');
+    expect(placeFloat(nb, [live(0.42, 0.42)], 0).kind).toBe('drop');
+  });
+
+  describe('damage numbers drawn', () => {
+    type Dmg = { v: number; out?: number };
+    const ov = () => r as unknown as { overlays: { dmg: Map<number, Dmg>; queued(id: number): boolean; reset(): void } };
+    /** The number up now for `id`, not one on its way out. */
+    const up = (id: number) => {
+      const d = ov().overlays.dmg.get(id);
+      return d && d.out === undefined ? d.v : undefined;
+    };
+    const hit = (id: number, amount: number, x: number, y = 6) =>
+      r.onEvent({ type: 'dmg', id, amount, x: x * FP, y: y * FP, team: TEAM_RED } as SimEvent);
+    const frames = (n: number) => {
+      for (let i = 0; i < n; i++) r.draw(eng, 0.5, 1 / 30, { look: true });
+    };
+    const A = 9001, B = 9002;
+
+    it('shows a second hit on the same target between the merge window and the hold', () => {
+      ov().overlays.reset();
+      hit(A, 5, 4);
+      expect(up(A)).toBe(5);
+      frames(13); // 0.433 s: past the 0.4 s merge window, inside the 0.45 s hold
+      hit(A, 7, 4);
+      // its own number used to hold against it, and the 7 went unseen
+      expect(up(A)).toBe(7);
+    });
+
+    it('queues a neighbour’s number held off by another target’s, adds up its hits, shows it after the hold', () => {
+      ov().overlays.reset();
+      hit(A, 5, 4);
+      hit(B, 9, 4.2); // its number would cover A's, which holds its place
+      expect(up(B)).toBeUndefined();
+      expect(ov().overlays.queued(B)).toBe(true);
+      frames(5);
+      hit(B, 4, 4.2); // a kill blow while it waits: added, not lost
+      expect(ov().overlays.queued(B)).toBe(true);
+      frames(Math.ceil(DMG_HOLD * 30)); // A's hold is over
+      expect(up(B)).toBe(13);
+      expect(ov().overlays.queued(B)).toBe(false);
+      // and a target off by itself is never queued
+      hit(A + 10, 3, 1, 2);
+      expect(up(A + 10)).toBe(3);
+      expect(ov().overlays.queued(A + 10)).toBe(false);
+    });
+
+    it('lets a queued number give up after QUEUE_MAX when it never finds room', () => {
+      ov().overlays.reset();
+      // no room the whole time (a word, weightier than any number, over the spot)
+      const q = r as unknown as { overlays: { enqueue(id: number, x: number, y: number, v: number, c: string): void; flushQueue(dt: number, place: () => boolean): void } };
+      q.overlays.enqueue(B, 0, 0, 1, '#fff');
+      for (let t = 0; t <= QUEUE_MAX + 0.1; t += 1 / 30) q.overlays.flushQueue(1 / 30, () => false);
+      expect(ov().overlays.queued(B)).toBe(false);
+      ov().overlays.reset();
+    });
+  });
+
+  it('keeps a banner that only just fits inside the side margins all through its pop', () => {
+    r.card = null;
+    for (const W of [320, 390, 240]) {
+      app.screen.width = W;
+      app.screen.height = 844;
+      r.banner('ПОБЕДА '.repeat(7).trim());
+      const box = (r as unknown as { overlays: { banners: { box: Container; reset(): void } } }).overlays.banners;
+      let peak = 0, maxW = 0;
+      for (let i = 0; i < 20; i++) {
+        r.draw(eng, 0.5, 1 / 60, { look: true });
+        const v = box.box.children[0]!;
+        const b = v.getBounds();
+        peak = Math.max(peak, v.scale.x);
+        maxW = Math.max(maxW, b.width);
+        const where = `W=${W} frame ${i}: ${b.x.toFixed(1)}..${(b.x + b.width).toFixed(1)}`;
+        expect(b.x, where).toBeGreaterThanOrEqual(12 - 0.01);
+        expect(b.x + b.width, where).toBeLessThanOrEqual(W - 12 + 0.01);
+      }
+      // it was shrunk to fit at its pop's height, and at that height it reaches the margins
+      expect(peak).toBeLessThan(BANNER_PEAK);
+      expect(maxW).toBeGreaterThan(W - 24 - 0.5);
+      box.reset();
+    }
+    app.screen.width = 390;
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BAND_LEAD, BANNER_FADE, BANNER_LIFE, bannerLife, bannerLook } from './banners';
+import { BAND_LEAD, BANNER_FADE, BANNER_LIFE, BANNER_PEAK, bannerFit, bannerLife, bannerLook } from './banners';
 
 // Every banner lives one of three lengths, pops in on easeOutBack and fades on easeIn over the same
 // quarter second, its band going first (banners.ts).
@@ -32,6 +32,27 @@ describe('banner look', () => {
     expect(bannerLook(0, life).scale).toBeCloseTo(0.6, 9);
     expect(peak).toBeGreaterThan(1.02);
     expect(bannerLook(0.5, life).scale).toBeCloseTo(1, 9);
+  });
+
+  it('knows its pop’s height (what it is fitted at), and stays in the margins at it', () => {
+    let peak = 0;
+    for (let t = 0; t < 0.5; t += 0.0005) peak = Math.max(peak, bannerLook(t, life).scale);
+    expect(peak).toBeLessThanOrEqual(BANNER_PEAK);
+    expect(peak).toBeGreaterThan(BANNER_PEAK - 0.002);
+    for (const W of [240, 320, 390, 844, 1920]) {
+      for (const w of [50, W - 40, W - 24, W - 10, W, W * 2, W * 5]) {
+        const fit = bannerFit(W, w);
+        expect(fit).toBeLessThanOrEqual(1);
+        expect(fit * w * peak, `W=${W} w=${w}`).toBeLessThanOrEqual(W - 24 + 1e-9);
+        // calm (no pop): fitted at full size, no smaller than it need be
+        expect(bannerFit(W, w, true) * w).toBeLessThanOrEqual(W - 24 + 1e-9);
+        expect(bannerFit(W, w, true)).toBeGreaterThanOrEqual(fit);
+      }
+    }
+    // a line that only just fits at full size used to keep its scale 1, and popped 6% past the margins
+    expect(bannerFit(390, 366)).toBeLessThan(1);
+    expect(bannerFit(390, 366, true)).toBe(1);
+    expect(bannerFit(390, 50)).toBe(1); // a short line is never grown
   });
 
   it('fades the band out before its words, both on easeIn within the last quarter second', () => {
