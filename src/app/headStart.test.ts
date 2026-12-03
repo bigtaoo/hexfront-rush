@@ -6,7 +6,8 @@ import { castleSecs, HeadStart, HEAD_START_GOLD, headStartSecs, keyOf } from './
 import { matchConfig, type MatchKind } from './campaignUi';
 import { freshSave } from './save';
 import { sideSetup, type ConfigInput } from '../sim/setup';
-import { installDom, type FakeEl } from '../test/domFakes';
+import { installDom } from '../test/domFakes';
+import type { FakeEl } from '../test/fakes/fakeEl';
 
 const stage = (id: number, hard?: boolean): MatchKind => (hard ? { kind: 'stage', id, hard } : { kind: 'stage', id });
 const daily = (day: number): MatchKind => ({ kind: 'daily', day });

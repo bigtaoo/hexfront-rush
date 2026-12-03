@@ -1,7 +1,7 @@
 // One recorded match, played headless to a tick, and what every troop is doing there: where it
 // stands, the tile it walks to and the route beyond, its target, what the crowd pushed it by and
 // whether it has stood stuck. The same answers the replay bar's overlay gives in the browser
-// (src/app/replayBar.ts), as text, for whoever debugs a match from its recording.
+// (src/app/watchBar.ts), as text, for whoever debugs a match from its recording.
 //
 //   npm run replay -- last                      the newest file in data/local-replays (the dev server's)
 //   npm run replay -- <file | id>               a file (.json or .json.gz; a record, a bare replay or a

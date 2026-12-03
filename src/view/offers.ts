@@ -10,7 +10,7 @@ import { Container, Graphics } from 'pixi.js';
 import type { Engine } from '../sim/engine';
 import { cardCost } from '../sim/economy';
 import { OFFER_LIST } from '../sim/rules';
-import { coin } from './bodies';
+import { Marks } from './bodies';
 import type { Camera } from './camera';
 import { Num } from './digits';
 import { inView, type Frame } from './frame';
@@ -242,7 +242,7 @@ const COIN_K = 0.455;
 // The context is built at radius 1 and scaled DOWN, never up. Pixi tessellates a Graphics in its
 // own local units, so a circle authored at radius 0.13 and then blown up 3.5x came out a visible
 // polygon -- the coin's inner ring read as a diamond.
-const coinCtx = () => sharedCtx('offer|coin', (p) => coin(p, 0, 0, 1));
+const coinCtx = () => sharedCtx('offer|coin', (p) => new Marks(p).coin(0, 0, 1));
 
 /** lookB: the card is a flat stamp on the ground -- a cream glyph with a dark rim, a small coin and
  *  the price -- and nothing else. It used to be a carved wooden plaque: a body, a drop shadow, a

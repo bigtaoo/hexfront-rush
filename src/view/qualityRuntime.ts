@@ -1,26 +1,29 @@
-import type { Application, Renderer } from 'pixi.js';
+import type { Application, Renderer as PixiRenderer } from 'pixi.js';
 import { setFxLevel } from './fx';
-import { setLightLevel } from './light';
+import { lightLevel } from './lightLevel';
 import { FrameClock } from './frameClock';
-import { canvasDensity, FrameGate, FrameGovernor, frameResolution, LEVELS, refreshCap, targetFps, type LevelRange, type LevelSettings } from './quality';
+import { FrameGate } from './frameGate';
+import { FrameGovernor, refreshCap } from './frameGovernor';
+import { canvasDensity, frameResolution, LEVELS, targetFps, type LevelRange, type LevelSettings } from './quality';
 
 // Drives the frame loop and applies quality levels (ported from standing's
 // client/src/game/qualityRuntime.ts). Pixi's own ticker.maxFPS cannot be used: it still
 // measures each frame's delta from the last skipped animation frame, so a 60 fps cap on a
 // 120 Hz screen would run the game at half speed. Instead the ticker is stopped and stepped
 // from our own requestAnimationFrame loop behind a FrameGate. Calm screens (no battle moving)
-// get a lower cap, and their frames are left out of the governor's measure. The ticker runs on a
+// get a lower cap, and their frames are left out of the governor's measure (frameGate.ts,
+// frameGovernor.ts). The ticker runs on a
 // FrameClock (as standing's), so the battle and the view step whole refreshes however late the
 // frame's callback ran. Screens with no battle draw at the canvas's full density and battles at
 // their level's resolution: the canvas is resized as the player goes in or out of a battle, never
 // mid-battle (frameResolution). The full density follows the screen's: a window dragged to another
 // monitor, a page zoom, or a page first laid out hidden at 1x (watchDensity), and the window's size
-// (quality.ts PIXEL_CAP). A frame that throws
-// goes to onFault (Game.fault in app/game.ts, which asks app/faultGuard.ts what to do).
+// (quality.ts PIXEL_CAP). The light layers follow the level (lightLevel.ts). A frame that throws
+// goes to onFault (boot.ts hands it to Game.fault, a FaultGuard: app/faultGuard.ts).
 
 /** The WebGL renderer string, '' when the browser hides it. */
-export function gpuName(renderer: Renderer): string {
-  const gl = (renderer as Renderer & { gl?: WebGLRenderingContext }).gl;
+export function gpuName(renderer: PixiRenderer): string {
+  const gl = (renderer as PixiRenderer & { gl?: WebGLRenderingContext }).gl;
   if (!gl) return '';
   try {
     const ext = gl.getExtension('WEBGL_debug_renderer_info');
@@ -124,6 +127,6 @@ export class QualityRuntime {
     // the particle budget follows the level: a phone that stepped down sheds its embers first
     setFxLevel(this.settings.name);
     // and the battery saver goes without the light's two multiply layers (light.ts)
-    setLightLevel(this.settings.name);
+    lightLevel.set(this.settings.name);
   }
 }

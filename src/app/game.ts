@@ -35,7 +35,7 @@ import { $, show, updateMuteIcon, updateRecord, type Panel } from './dom';
 import { wireMenuBoard } from './menuBoard';
 import { Ads } from './ads';
 import { handleEvents, type Fx } from './events';
-import { FaultGuard, markRestart, restartedLately } from './faultGuard';
+import { FaultGuard } from './faultGuard';
 import { Hints } from './hints';
 import { T } from './i18n';
 import { MatchStats } from './matchStats';
@@ -43,11 +43,11 @@ import { JUMP_BACKLOG, Online } from './online';
 import { matchLabel, Recorder } from './recorder';
 import type { ReplayUpload } from './replayUpload';
 import { showResult } from './result';
-import { bossIntro, isBoss } from './rival';
+import { bossBanner, isBoss } from './rival';
 import { loadSave, persist, type Save } from './save';
 import { StepLoop } from './stepLoop';
 import { levelTag, matchFacts, matchSecs, matchStars, Telemetry } from './telemetry';
-import { updateTutorial, type Tutorial } from './tutorial';
+import { Tutorial } from './tutorial';
 
 export type AppState = 'boot' | 'menu' | 'howto' | 'online' | 'campaign' | 'brief' | 'match' | 'result';
 /** solo: against the AI; online: 1v1 through the relay; demo: the AI match behind the menu;
@@ -73,7 +73,7 @@ export class Game {
   readonly loop = new StepLoop();
   readonly ui: DrawUi & { goldFlash: number } = { goldFlash: 0, demo: false };
   /** A frame threw: reported, whatever ran ended, the menu afresh (faultGuard.ts). */
-  readonly fault: (err: unknown) => void;
+  readonly fault: FaultGuard;
 
   eng!: Engine;
   state: AppState = 'boot';
@@ -148,22 +148,7 @@ export class Game {
     this.online = new Online(this);
     this.controls = new Controls(this);
     wireMenuBoard(this);
-    const guard = new FaultGuard(Date.now, () => !restartedLately());
-    this.fault = (err) => {
-      const { report, act } = guard.fault();
-      if (report) console.error(err);
-      if (act === 'wait') return;
-      if (act === 'restart') {
-        markRestart();
-        location.reload();
-        return;
-      }
-      try {
-        this.toMenu();
-      } catch (again) {
-        console.error(again);
-      }
-    };
+    this.fault = new FaultGuard(() => this.toMenu());
   }
 
   persist(): void {
@@ -313,10 +298,10 @@ export class Game {
     this.show(null);
     if (!this.dev.autoplay) this.uploads?.start(this.eng, input.log, TEAM_BLUE);
     this.recorder.start(this.eng, input.log, { mode: 'solo', label: matchLabel(m), team: TEAM_BLUE });
-    this.tut = tutorial ? { step: 0, t: 0 } : null;
+    this.tut = tutorial ? new Tutorial(this) : null;
     // a boss opens with its banner and its own music (rival.ts)
     this.sound.music(isBoss(m) ? 'boss' : 'battle');
-    if (isBoss(m)) bossIntro(this.renderer, stageOf(m)!);
+    if (isBoss(m)) this.renderer.banner(...bossBanner(stageOf(m)!));
     const secs = matchSecs(this.eng);
     const facts = matchFacts(m, this.save, config, headStart);
     this.platform.level('level_started', this.tele.start(levelTag(m, tutorial), secs, facts, matchStars(m, this.stats, TEAM_BLUE, secs)));
@@ -485,7 +470,7 @@ export class Game {
         if (this.demoEnd >= DEMO_HOLD) this.newDemo();
       }
       alpha = this.advance(online ? realDt : dt);
-      updateTutorial(this, dt);
+      this.tut?.update(dt);
       this.hints.update(this, dt);
       if (this.needGoldT > 0) this.needGoldT -= dt;
       if (this.ui.goldFlash > 0) this.ui.goldFlash -= dt;

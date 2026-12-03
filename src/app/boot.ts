@@ -20,13 +20,13 @@ import { wirePause } from './pauseMenu';
 import { Game, WATCH_SPEEDS } from './game';
 import { LANG, loadLang, setLang } from './i18n';
 import { Loading, STAGES } from './loading';
-import { wireRecordings } from './replayBar';
+import { Recordings } from './replayBar';
 import { replayFromJson } from './replayFile';
 import { privacyUrl, ReplayUpload, replayUrl } from './replayUpload';
 import { downloadRecord } from './replayStore';
 import { loadSave } from './save';
 import { wireSettings } from './settings';
-import { wireTelemetry } from './telemetry';
+import { PageTelemetry } from './pageTelemetry';
 
 const BACKGROUND = 0x0b1220;
 /** The HUD font; the canvas texts wait this long for it at most. */
@@ -110,10 +110,10 @@ export async function boot(platform: Platform, loading = new Loading(platform)):
     () => game.state !== 'match',
     cap,
   );
-  const perf = wireTelemetry(game, () => quality.fps);
+  const perf = new PageTelemetry(game, () => quality.fps);
   quality.onFault = (err) => {
     perf.fault();
-    game.fault(err);
+    game.fault.handle(err);
   };
   app.ticker.add((t) => {
     game.frame(t);
@@ -133,7 +133,7 @@ export async function boot(platform: Platform, loading = new Loading(platform)):
   // behind the menu: the number glyphs (the menu's board shows a few prices), then the troops' pages
   void lateArt();
   // every match is recorded; on a local host the replay bar, the list and ?replay= (replayBar.ts)
-  const rec = wireRecordings(game, LOCAL_HOST.test(location.hostname), import.meta.env.DEV);
+  const rec = new Recordings(game, LOCAL_HOST.test(location.hostname), import.meta.env.DEV);
   const parse = (x: unknown): Replay => {
     const r = replayFromJson(typeof x === 'string' ? (JSON.parse(x) as unknown) : x);
     if (!r) throw new Error('not a replay');

@@ -10,7 +10,7 @@ import { Container, Graphics, Texture, type Sprite } from 'pixi.js';
 import { type UnitKey } from '../sim/rules';
 import { artH, artSprite, castSprite, PPU, setCast, unitAnim, unitBack, unitFall, unitGuard, unitIdle, unitTex, unitTurn } from './art';
 import { BIRTH } from './birth';
-import { hpBar, shadowCtx } from './bodies';
+import { Marks, shadowCtx } from './bodies';
 import { CAST, LOOK_B, LOOKB_UNIT_K } from './lookB';
 import { liveGraphics, sharedCtx, type Pen } from './pen';
 import {
@@ -301,7 +301,7 @@ export class UnitView {
       this.hpOwn = u.own;
       this.hpS = s;
       const p = this.hp.p.clear();
-      if (u.hp < 1) hpBar(p, 0, 0, Math.max(0.5, s * 1.8), Math.max(0, u.hp), u.own);
+      if (u.hp < 1) new Marks(p).hpBar(0, 0, Math.max(0.5, s * 1.8), Math.max(0, u.hp), u.own);
     }
   }
 

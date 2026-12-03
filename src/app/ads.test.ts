@@ -9,7 +9,8 @@ import type { Game } from './game';
 import type { MatchKind } from './campaignUi';
 import { freshSave } from './save';
 import type { TrackData } from '../platform/types';
-import { installDom, type FakeEl } from '../test/domFakes';
+import { installDom } from '../test/domFakes';
+import type { FakeEl } from '../test/fakes/fakeEl';
 
 /** A promise the test resolves by hand, standing in for an ad that is still loading. */
 function deferred<T>(): { p: Promise<T>; settle: (v: T) => void } {

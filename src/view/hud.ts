@@ -17,7 +17,7 @@ import { questOf } from '../sim/economy';
 import { TICK_RATE } from '../sim/fixed';
 import type { Engine } from '../sim/engine';
 import type { QuestKind } from '../sim/rules';
-import { coin } from './bodies';
+import { Marks } from './bodies';
 import type { Camera } from './camera';
 import { Num, snapPx } from './digits';
 import type { Frame, Juice } from './frame';
@@ -222,7 +222,7 @@ export class Hud {
       p.rrect(gx, gy - gfs * 0.75, gw, gh, gfs * 0.75, null, '#f87171', 3);
       p.a = 1;
     }
-    coin(p, gx + gfs * 0.8, gy, gfs * 0.52 * pk);
+    new Marks(p).coin(gx + gfs * 0.8, gy, gfs * 0.52 * pk);
     gt.position.set(snapPx(gx + gfs * 1.55), snapPx(gy + 1));
 
     this.quest(f, p, gy, gw);
@@ -271,7 +271,7 @@ export class Hud {
     const pfw = Math.max(pbh, pbw * fill);
     p.rrect(qx + 10, pby, pfw, pbh, pbh / 2, grad(QUEST_FILL));
     p.rrect(qx + 10 + pbh * 0.3, pby + 1, Math.max(0, pfw - pbh * 0.6), pbh * 0.38, pbh * 0.19, grad(CHROME.gloss));
-    coin(p, qx + qw - qfs * 2.6, gy + qfs * 0.75, qfs * 0.45);
+    new Marks(p).coin(qx + qw - qfs * 2.6, gy + qfs * 0.75, qfs * 0.45);
     // what to build, as a mark and then in words
     const ty = gy - qfs * 0.75, ik = qfs * 1.25;
     this.qIcon.visible = true;
