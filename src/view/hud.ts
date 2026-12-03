@@ -13,7 +13,6 @@
 
 import { Container, Graphics, type Text } from 'pixi.js';
 import { T } from '../app/i18n';
-import { questOf } from '../sim/economy';
 import { TICK_RATE } from '../sim/fixed';
 import type { Engine } from '../sim/engine';
 import type { QuestKind } from '../sim/rules';
@@ -24,7 +23,7 @@ import type { Frame, Juice } from './frame';
 import { glide, goldRim, popScale, questFlash } from './hudFx';
 import { TopBar } from './hudTop';
 import { Roll, ROLL_S } from './roll';
-import { reduceMotion } from './motion';
+import { motion } from './motion';
 import { hudGlyph, type HudGlyph } from './stamp';
 import { fitAtLeast, fitWidth, grad, HUD_MIN_PX, label, liveGraphics, setLabel, type LabelOpts, type Pen } from './pen';
 import { CHROME, COL, UI } from './viewConst';
@@ -178,7 +177,7 @@ export class Hud {
     if (cam.W !== this.W || cam.H !== this.H) this.layout(cam);
     const W = cam.W, H = cam.H;
     this.top.draw(f, this);
-    const calm = reduceMotion();
+    const calm = motion.reduce();
     const fresh = eng !== this.eng;
     if (fresh) {
       this.eng = eng;
@@ -237,8 +236,8 @@ export class Hud {
    *  for the moment it is finished. */
   private quest(f: Frame, p: Pen, gy: number, gw: number): void {
     const eng = f.eng, cam = f.cam, me = f.local, Tme = eng.team[me]!, dt = f.dt, W = cam.W;
-    const calm = reduceMotion();
-    const qp = questOf(eng, me);
+    const calm = motion.reduce();
+    const qp = eng.economy.questOf(me);
     const qx = 8, qw = Math.min(W / 2 - gw / 2 - qx - 8 - BEZEL, Math.max(240, cam.hudBot * 4.2));
     if (!(qw > 90)) {
       for (const k of ['quest', 'qprog', 'qreward']) this.hide(k);

@@ -13,7 +13,7 @@
 
 import type { Engine } from '../sim/engine';
 import type { PackedCmd } from '../sim/input';
-import { makeReplay, type Replay } from '../sim/replay';
+import type { Replay } from '../sim/replay';
 import { enemyOf } from '../sim/rules';
 
 export type ReplayEnd = 'won' | 'lost' | 'drawn' | 'quit' | 'hidden';
@@ -106,7 +106,7 @@ export class ReplayUpload {
     if (this.sent && this.sent.ticks === ticks && this.sent.end === end) return;
     this.sent = { ticks, end };
     try {
-      const body: ReplayPost = { id: live.id, end, build: this.build, platform: this.platform, replay: makeReplay(live.engine.config, live.log, live.engine) };
+      const body: ReplayPost = { id: live.id, end, build: this.build, platform: this.platform, replay: live.engine.makeReplay(live.log) };
       this.post(this.url, JSON.stringify(body));
     } catch {
       // a replay lost, never the game

@@ -37,7 +37,7 @@ import { fxAmbient, fxMul } from './fx';
 import type { Frame } from './frame';
 import { beat, BAR_RIM, clockText, FLASH_S, glide, lastFlash, LAST_S, PLAQUE_BEZEL, timeClock, topLayout, type TopLayout } from './hudFx';
 import { IntroTags, OVERVIEW_CLEAR } from './hudIntro';
-import { reduceMotion } from './motion';
+import { motion } from './motion';
 import { Pop } from './pop';
 import { Sparks } from './sparks';
 import { hudGlyph } from './stamp';
@@ -166,7 +166,7 @@ export class TopBar {
       this.sparks.clear();
       this.intro.reset();
     }
-    const calm = reduceMotion();
+    const calm = motion.reduce();
     // the battery saver is the tier with no decoration (fx.ts fxAmbient, as the board's AmbientLayer
     // reads it); low keeps the decorations at fewer sparks
     const amb = fxAmbient() > 0 ? 1 : 0, mul = amb > 0 && !calm ? fxMul() : 0;

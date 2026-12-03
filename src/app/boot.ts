@@ -5,8 +5,9 @@
 import { Application } from 'pixi.js';
 import { relayUrl } from '../net/netClient';
 import type { Platform } from '../platform/types';
-import { checkReplay, runReplay, type Replay } from '../sim/replay';
-import { artReady, loadArt, setHalfArt, whenArt } from '../view/art';
+import type { Replay } from '../sim/replay';
+import { checkReplay, ReplayRun } from '../sim/replayRun';
+import { atlas } from '../view/art';
 import { digitsReady, loadDigits } from '../view/digits';
 import { patchGraphicsDestroy } from '../view/graphicsDestroy';
 import { patchSpriteDestroy } from '../view/spriteDestroy';
@@ -81,11 +82,11 @@ export async function boot(platform: Platform, loading = new Loading(platform)):
   const app = new Application();
   const cap = densityCap(platform.name);
   const resolution = canvasDensity(window.devicePixelRatio, cap, window.innerWidth * window.innerHeight);
-  setHalfArt(halfAtlas((navigator as Navigator & { deviceMemory?: number }).deviceMemory || 0, QUALITY_MODES[save.quality] ?? 'auto'));
+  atlas.setHalfArt(halfAtlas((navigator as Navigator & { deviceMemory?: number }).deviceMemory || 0, QUALITY_MODES[save.quality] ?? 'auto'));
   await Promise.all([
     app.init({ background: BACKGROUND, resizeTo: window, resolution, autoDensity: true, antialias: resolution < 2, preference: 'webgl' }),
     fontReady(),
-    loadArt(loading.stretch(STAGES.art)),
+    atlas.loadArt(loading.stretch(STAGES.art)),
     loadLang(),
   ]);
   app.canvas.id = 'game';
@@ -144,7 +145,7 @@ export async function boot(platform: Platform, loading = new Loading(platform)):
     replay: () => game.lastReplay,
     watch: (x: unknown) => rec.watchJson(typeof x === 'string' ? (JSON.parse(x) as unknown) : x, 'Hexfront.watch'),
     check: (x: unknown) => checkReplay(parse(x)),
-    runReplay,
+    runReplay: (r: Replay, untilTick?: number) => new ReplayRun(r, untilTick),
     /** The recordings kept in this browser, newest first; record(id) one of them in full. */
     recent: () => rec.store?.list(),
     record: (id: string) => rec.store?.get(id),
@@ -170,9 +171,9 @@ const DIGITS_SHARE = 0.06;
  *  menu's board already shows prices), then the troops' atlas pages; `progress` is 0..1 of both. */
 const lateArt = (progress?: (f: number) => void): Promise<void> => {
   progress?.(digitsReady() ? DIGITS_SHARE : 0);
-  return loadDigits().then(() => whenArt(progress && ((f) => progress(DIGITS_SHARE + (1 - DIGITS_SHARE) * f))));
+  return loadDigits().then(() => atlas.whenArt(progress && ((f) => progress(DIGITS_SHARE + (1 - DIGITS_SHARE) * f))));
 };
-const lateReady = (): boolean => digitsReady() && artReady();
+const lateReady = (): boolean => digitsReady() && atlas.artReady();
 
 /** No match before every atlas page and the number glyphs are in (art.ts: the troops' pages come in
  *  behind the menu). A solo match (every button and the results' "again" end in beginMatch) and the

@@ -9,7 +9,7 @@
 // The player has no avatar. Their one move is tapping a card (an offer next to their ground) to
 // flip it; dragging, the mouse wheel, the arrow keys and the overview only move the camera.
 //
-// Replays: every match records checkpoint hashes as it goes (recordChecks); its end leaves
+// Replays: every match records checkpoint hashes as it goes (Engine.recordChecks); its end leaves
 // lastReplay, every match is kept on this machine (recorder.ts), a solo match goes to the relay's
 // collector too (replayUpload.ts), and watch() shows any replay again with a ReplayInput in place
 // of the player (watchCtl.ts: pause, step, seek and the debug overlay on a local host).
@@ -19,8 +19,9 @@ import { catchUpRate } from '../net/netInput';
 import type { Platform } from '../platform/types';
 import { Engine } from '../sim/engine';
 import { TICK_RATE } from '../sim/fixed';
-import { InputCollector, LocalInput, type Cmd, type InputSource, type PackedCmd } from '../sim/input';
-import { ReplayInput, recordChecks, type Replay } from '../sim/replay';
+import { InputCollector, type Cmd, type InputSource, type PackedCmd } from '../sim/input';
+import { LocalInput } from '../sim/localInput';
+import { ReplayInput, type Replay } from '../sim/replay';
 import { ENGINE_VERSION, PHASE_END, PHASE_INTRO, PHASE_PLAY, TEAM_BLUE, TEAM_RED } from '../sim/rules';
 import type { ConfigInput } from '../sim/setup';
 import type { MatchResult } from '../sim/types';
@@ -416,7 +417,7 @@ export class Game {
   simStep(cmds: Cmd[], fx: Fx): void {
     const eng = this.eng;
     eng.step(cmds);
-    recordChecks(eng);
+    eng.recordChecks();
     this.stats.step(eng, this.localTeam);
     handleEvents(this, eng, fx);
     this.onTick?.(eng);

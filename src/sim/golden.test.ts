@@ -3,8 +3,9 @@ import { hex, playMatch } from '../test/scriptedPlayer';
 import { Engine } from './engine';
 import golden from './golden.json';
 import { makeCmd, type Cmd } from './input';
-import { makeReplay, runReplay, type Replay } from './replay';
+import type { Replay } from './replay';
 import { ENGINE_VERSION, OFFER_LIST, PHASE_PLAY } from './rules';
+import { ReplayRun } from './replayRun';
 
 // Determinism suite for the lockstep sim. golden.json pins the final hash of six whole matches;
 // change it only together with an ENGINE_VERSION bump after an intended rules change
@@ -60,13 +61,13 @@ describe('determinism', () => {
 
 describe('replays', () => {
   const m = playMatch(31337);
-  const text = JSON.stringify(makeReplay(m.config, m.log, m.engine));
+  const text = JSON.stringify(m.engine.makeReplay(m.log));
 
   // the whole match played a second time from its log, which since D134 is a long match: 19 s
   // here and 32 s on a CI runner, where the 30 s default timed it out. The forfeit test below
   // stops at the first bad tick and stays cheap, so it keeps the default.
   it('reproduce the match from JSON', () => {
-    const back = runReplay(JSON.parse(text) as Replay);
+    const back = new ReplayRun(JSON.parse(text) as Replay);
     expect(back.ok).toBe(true);
     expect(back.engine.hash()).toBe(m.engine.hash());
   }, 180_000);
@@ -75,7 +76,7 @@ describe('replays', () => {
     const bad = JSON.parse(text) as Replay;
     const mid = Math.floor(bad.log.length / 2);
     bad.log.splice(mid, 0, [bad.log[mid]![0]!, 1, -1, 0, 0, 1]);
-    const res = runReplay(bad);
+    const res = new ReplayRun(bad);
     expect(res.ok).toBe(false);
     expect(res.firstBad).toBeGreaterThan(0);
   });
@@ -83,7 +84,7 @@ describe('replays', () => {
   it('refuse a replay from another engine version', () => {
     const old = JSON.parse(text) as Replay;
     old.v = ENGINE_VERSION - 1;
-    expect(() => runReplay(old)).toThrow();
+    expect(() => new ReplayRun(old)).toThrow();
   });
 });
 

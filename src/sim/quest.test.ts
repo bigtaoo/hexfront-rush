@@ -4,7 +4,6 @@
 // TeamState.questBase holds.
 
 import { describe, expect, it } from 'vitest';
-import { questOf, updateQuests } from './economy';
 import { Engine } from './engine';
 import { QUESTS, QUEST_LOOP, TEAM_BLUE, type Quest } from './rules';
 
@@ -15,14 +14,14 @@ function finish(e: Engine, team: number, q: Quest): void {
   const T = e.team[team]!;
   if (q.kind === 'tiles') T.tiles = q.need;
   else T.built[q.kind] = T.questBase + q.need;
-  updateQuests(e);
+  e.economy.updateQuests();
 }
 
 /** The ids of the next `n` quests the team is handed, finishing each one. */
 function walk(e: Engine, team: number, n: number): string[] {
   const out: string[] = [];
   for (let k = 0; k < n; k++) {
-    const q = questOf(e, team).q;
+    const q = e.economy.questOf(team).q;
     out.push(q.id);
     finish(e, team, q);
   }
@@ -52,35 +51,35 @@ describe('quests', () => {
     const T = e.team[TEAM_BLUE]!;
     walk(e, TEAM_BLUE, 3);
     // whatever the listed quests left standing, the first looped one asks for that many more
-    const q = questOf(e, TEAM_BLUE).q;
+    const q = e.economy.questOf(TEAM_BLUE).q;
     if (q.kind === 'tiles') throw new Error('a looped quest is never the tiles one');
     expect(T.questBase).toBe(T.built[q.kind]!);
-    expect(questOf(e, TEAM_BLUE).prog).toBe(0);
+    expect(e.economy.questOf(TEAM_BLUE).prog).toBe(0);
     T.built[q.kind]!++;
-    expect(questOf(e, TEAM_BLUE).prog).toBe(1);
-    updateQuests(e);
-    expect(questOf(e, TEAM_BLUE).q.id).toBe(q.id); // one short: still the same quest
+    expect(e.economy.questOf(TEAM_BLUE).prog).toBe(1);
+    e.economy.updateQuests();
+    expect(e.economy.questOf(TEAM_BLUE).q.id).toBe(q.id); // one short: still the same quest
   });
 
   it('pays each quest once, and the progress it shows never runs past the goal', () => {
     const e = fresh();
     const T = e.team[TEAM_BLUE]!;
     const gold0 = T.gold;
-    const q = questOf(e, TEAM_BLUE).q;
+    const q = e.economy.questOf(TEAM_BLUE).q;
     finish(e, TEAM_BLUE, q);
     expect(T.gold).toBe(gold0 + q.reward);
     // the same standing, stepped again: the next quest is on, and nothing is paid twice
-    updateQuests(e);
-    updateQuests(e);
+    e.economy.updateQuests();
+    e.economy.updateQuests();
     expect(T.gold).toBe(gold0 + q.reward);
-    const next = questOf(e, TEAM_BLUE);
+    const next = e.economy.questOf(TEAM_BLUE);
     expect(next.q.id).not.toBe(q.id);
     expect(next.prog).toBeLessThanOrEqual(next.q.need);
   });
 
   it('hands the two sides their own quests', () => {
     const e = fresh();
-    finish(e, TEAM_BLUE, questOf(e, TEAM_BLUE).q);
+    finish(e, TEAM_BLUE, e.economy.questOf(TEAM_BLUE).q);
     expect(e.team[TEAM_BLUE]!.questIdx).toBe(1);
     expect(e.team[2]!.questIdx).toBe(0);
   });

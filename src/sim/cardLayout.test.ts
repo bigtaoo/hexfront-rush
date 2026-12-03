@@ -1,9 +1,7 @@
 // The card layout: fixed by the seed, mirrored between the teams, and true to CARD_LAYOUT's quotas.
 
 import { describe, expect, it } from 'vitest';
-import { recomputeOffers } from './claims';
-import { tryBuy } from './economy';
-import { cardLayout, mirrorTile, zoneOf } from './cardLayout';
+import { CardLayout, mirrorTile, zoneOf } from './cardLayout';
 import { Engine } from './engine';
 import { hexDist, NTILES } from './hex';
 import { baseTile, generateMap } from './map';
@@ -12,7 +10,7 @@ import { CARD_LAYOUT, OF_BAR1, OF_BAR2, OF_BAR3, OF_MINE, OF_MYST, OFFER_LIST, P
 const SEEDS = Array.from({ length: 60 }, (_, k) => 17 + k * 7919);
 const layoutOf = (seed: number) => {
   const map = generateMap(seed);
-  return { map, L: cardLayout(map.tiles, seed) };
+  return { map, L: new CardLayout(map.tiles, seed) };
 };
 const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
 
@@ -101,7 +99,7 @@ describe('cards in play', () => {
     for (const i of ring) expect(T.offers[i]).toBe(e.layout.card[TEAM_BLUE]![i]);
     const bar = ring.find((i) => T.offers[i] === OF_BAR1)!;
     T.gold = 1000;
-    expect(tryBuy(e, TEAM_BLUE, bar)).toBe(true);
+    expect(e.economy.tryBuy(TEAM_BLUE, bar)).toBe(true);
     const b = e.blds.find((x) => x.tile === bar)!;
     expect(b.rarity).toBe(e.layout.rarity[TEAM_BLUE]![bar]);
   });
@@ -114,7 +112,7 @@ describe('cards in play', () => {
       e.tiles[i]!.rubble = 1;
       T.offers[i] = -1;
     }
-    recomputeOffers(e, TEAM_BLUE);
+    e.claims.recomputeOffers(TEAM_BLUE);
     let n = 0;
     for (let i = 0; i < NTILES; i++) {
       const o = T.offers[i]!;

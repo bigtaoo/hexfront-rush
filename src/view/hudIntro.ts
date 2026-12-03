@@ -5,19 +5,16 @@
 // few seconds of play, and never again.
 //
 // Whether they have been seen is the save's to keep (app side): it sets `hudIntro.seen` from the
-// save before the match and `hudIntro.onSeen` to write it back. Until it does, the flag lives in
+// save before the match and `hudIntro.onSeen` to write it back (introSeen.ts). Until it does, the flag lives in
 // memory and the labels come back once per page load.
 
 import { T } from '../app/i18n';
 import { introAlpha, INTRO_S, type TopLayout } from './hudFx';
 import { HUD_MIN_PX, type Pen } from './pen';
+import { hudIntro } from './introSeen';
 import type { Slots } from './hudTop';
 
-export const hudIntro = {
-  seen: false,
-  /** Called once, when the labels have had their time. */
-  onSeen: null as (() => void) | null,
-};
+export { hudIntro };
 
 /** The pill a label sits on: dark, so it reads over any board. */
 const PILL = 'rgba(20,11,4,0.86)', PILL_RIM = 'rgba(243,214,164,0.55)';

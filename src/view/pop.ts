@@ -2,7 +2,7 @@
 // aged by the frame's dt; with reduced motion on (motion.ts) it holds still.
 
 import { popScale } from './hudFx';
-import { reduceMotion } from './motion';
+import { motion } from './motion';
 
 /** One side's pops: what it showed last and how long ago it last changed. */
 export class Pop {
@@ -19,6 +19,6 @@ export class Pop {
   }
   tick(dt: number): number {
     this.age += Math.max(0, dt);
-    return reduceMotion() ? 1 : popScale(this.age, this.amp);
+    return motion.reduce() ? 1 : popScale(this.age, this.amp);
   }
 }

@@ -1,6 +1,6 @@
 // The picture numbers' glyph sheet (digits.ts draws with it): what tools/art/digits.py wrote about
-// the glyphs, a texture per glyph, and the one DigitSheet that loads the picture behind them and
-// knows the screen's pixel density. Its state lives on that instance (ENGINE.md "Classes": no
+// the glyphs, and the one DigitSheet that holds a texture per glyph, loads the picture behind them
+// and knows the screen's pixel density. Its state lives on that instance (ENGINE.md "Classes": no
 // module-level state), shared as `digitSheet`.
 
 import { Assets, Rectangle, Texture } from 'pixi.js';
@@ -25,15 +25,7 @@ export const NAMES: Record<string, string> = { '+': 'plus', '-': 'minus', ':': '
 for (let d = 0; d <= 9; d++) NAMES[String(d)] = String(d);
 
 type SheetFrame = { frame: { x: number; y: number; w: number; h: number } };
-/** Every glyph, there from the start on a stand-in source and switched to the sheet when it is in
- *  (DigitSheet.load): the sheet comes in behind the menu (boot.ts), and a number made before it is
- *  laid out at its glyphs' real sizes and shows once the picture arrives (`dynamic`: a sprite follows
- *  its texture's change of source, as the atlas's late pages do, art.ts). */
-const frames: Record<string, Texture> = {};
-for (const [name, f] of Object.entries((digitsJson as unknown as { frames: Record<string, SheetFrame> }).frames)) {
-  const r = f.frame;
-  frames[name] = new Texture({ source: Texture.EMPTY.source, label: name, frame: new Rectangle(r.x, r.y, r.w, r.h), orig: new Rectangle(0, 0, r.w, r.h), dynamic: true });
-}
+const SHEET_FRAMES = (digitsJson as unknown as { frames: Record<string, SheetFrame> }).frames;
 
 /** A sheet not in after this long is given up for now (art.ts STALL_MS: a dropped line). */
 const SHEET_WAIT_MS = 20_000;
@@ -51,17 +43,29 @@ export function tier(px: number): number {
   return SIZES.length - 1;
 }
 
-/** The glyph for character `ch` at sheet height `size`. */
-export function glyph(size: number, ch: string): Texture {
-  return frames[`d${size}_${NAMES[ch]}`] ?? Texture.EMPTY;
-}
-
 export class DigitSheet {
+  /** Every glyph, there from the start on a stand-in source and switched to the sheet when it is in
+   *  (load): the sheet comes in behind the menu (boot.ts), and a number made before it is laid out
+   *  at its glyphs' real sizes and shows once the picture arrives (`dynamic`: a sprite follows its
+   *  texture's change of source, as the atlas's late pages do, art.ts). */
+  private readonly frames: Record<string, Texture> = {};
   private loading: Promise<void> | null = null;
   private done = false;
   private failed = false;
   /** Device pixels per screen pixel (the renderer's resolution), set each frame by the renderer. */
   density = 1;
+
+  constructor() {
+    for (const [name, f] of Object.entries(SHEET_FRAMES)) {
+      const r = f.frame;
+      this.frames[name] = new Texture({ source: Texture.EMPTY.source, label: name, frame: new Rectangle(r.x, r.y, r.w, r.h), orig: new Rectangle(0, 0, r.w, r.h), dynamic: true });
+    }
+  }
+
+  /** The glyph for character `ch` at sheet height `size`. */
+  glyph(size: number, ch: string): Texture {
+    return this.frames[`d${size}_${NAMES[ch]}`] ?? Texture.EMPTY;
+  }
 
   /** The glyph sheet, once (a second call gets the same wait). It gets a second try (like an atlas
    *  page, art.ts); a sheet that fails both leaves the numbers blank rather than hold a match back,
@@ -76,7 +80,7 @@ export class DigitSheet {
     this.loading ??= fetchSheet()
       .catch(fetchSheet)
       .then((tex) => {
-        for (const t of Object.values(frames)) {
+        for (const t of Object.values(this.frames)) {
           t.source = tex.source;
           t.update();
         }

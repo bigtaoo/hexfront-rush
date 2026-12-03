@@ -2,7 +2,6 @@
 // match. The renderer draws its own effects for them (Renderer.onEvent); this is the app's part.
 
 import type { Engine } from '../sim/engine';
-import { makeReplay } from '../sim/replay';
 import { TICK_RATE } from '../sim/fixed';
 import { PHASE_PLAY, SIEGE, TEAM_NONE } from '../sim/rules';
 import { clockCue } from '../view/hudFx';
@@ -184,7 +183,7 @@ function onMatchEnd(g: Game, eng: Engine, e: SimEvent, loud: boolean): void {
     g.persist();
   }
   if (g.mode === 'watch') return;
-  g.lastReplay = makeReplay(eng.config, g.source.log, eng);
+  g.lastReplay = eng.makeReplay(g.source.log);
   g.recorder.end();
   if (g.mode === 'solo') g.uploads?.end();
   if (g.mode === 'online') g.online.matchOver(eng, e);

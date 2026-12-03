@@ -1,47 +1,11 @@
 // Fighting: spawning troops, targeting, missiles, damage and deaths, claiming tiles, and the
 // buildings that shoot or train. The castle guard is in guard.ts.
 
-import { offerAt, pushBack, reachNow, recomputeOffers } from './claims';
 import type { Engine } from './engine';
 import { dist, dist2, muldiv } from './fixed';
 import type { Tile } from './map';
 import { BIG_HP, BUILD, enemyOf, GUARD, PROJ, siegePct, TEAM_BLUE, TEAM_RED, unitCap, UNITS, type Missile, type Prefer, type UnitKey } from './rules';
 import { isDown, type Building, type Entity, type Guard, type Unit } from './types';
-
-export function spawnUnit(e: Engine, team: number, type: UnitKey, x: number, y: number, barId: number): Unit {
-  const def = UNITS[type];
-  const t = e.tileAt(x, y);
-  const u: Unit = {
-    kind: 'unit', type, team, id: e.nextId++, x, y, px: x, py: y, hp: def.hp, maxhp: def.hp,
-    cd: Math.trunc(def.rate / 2), alive: 1, tgt: 0, retT: 0, step: -1, tile: t ? t.i : -1, bar: barId,
-    hitT: -1000, lungeT: -1000, face: team === TEAM_BLUE ? 1 : -1, lane: e.rng.unit.int(1000), bornT: e.tick,
-  };
-  e.units.push(u);
-  e.ents.set(u.id, u);
-  e.emit('spawn', { team, x, y, unit: type });
-  return u;
-}
-
-export function nearestEnemyMobile(e: Engine, team: number, x: number, y: number, maxDist: number): Guard | Unit | null {
-  let best: Guard | Unit | null = null, bd = maxDist * maxDist;
-  const g = e.guards[enemyOf(team)];
-  if (!g.dead) {
-    const d = dist2(g.x - x, g.y - y);
-    if (d < bd) {
-      bd = d;
-      best = g;
-    }
-  }
-  for (const u of e.units) {
-    if (!u.alive || u.team === team) continue;
-    const d = dist2(u.x - x, u.y - y);
-    if (d < bd) {
-      bd = d;
-      best = u;
-    }
-  }
-  return best;
-}
 
 /** Is this enemy the kind `p` hunts? The guard is nobody's prey: it is a fixture of the castle,
  *  not part of an army's composition, so hunting it would just be "walk at the castle". */
@@ -51,35 +15,6 @@ function isPrey(ent: Guard | Unit, p: Prefer): boolean {
   if (p === 'ranged') return d.ranged !== '';
   if (p === 'big') return d.hp >= BIG_HP;
   return false;
-}
-
-/** The nearest enemy troop of the hunted kind within `seek`, or null to fall back to the nearest
- *  enemy of any kind. The hunter walks past everything in between to get there — that exposure is
- *  the price of the preference, and the reason a preference can lose a matchup as well as win one. */
-export function nearestPrey(e: Engine, team: number, x: number, y: number, seek: number, p: Prefer): Unit | null {
-  let best: Unit | null = null, bd = seek * seek;
-  for (const u of e.units) {
-    if (!u.alive || u.team === team || !isPrey(u, p)) continue;
-    const d = dist2(u.x - x, u.y - y);
-    if (d < bd) {
-      bd = d;
-      best = u;
-    }
-  }
-  return best;
-}
-
-export function nearestEnemyBuilding(e: Engine, team: number, x: number, y: number, maxDist: number): Building | null {
-  let best: Building | null = null, bd = maxDist * maxDist;
-  for (const b of e.blds) {
-    if (!b.alive || b.team === team) continue;
-    const d = dist2(b.x - x, b.y - y);
-    if (d < bd) {
-      bd = d;
-      best = b;
-    }
-  }
-  return best;
 }
 
 /** Move m toward (tx, ty) by at most `step`; true when it arrived. */
@@ -97,113 +32,194 @@ export function moveToward(m: Guard | Unit, tx: number, ty: number, step: number
   return false;
 }
 
-export function fire(e: Engine, src: Entity, target: Entity, dmg: number, kind: Missile, speed: number, splash: number, bldMult: number): void {
-  e.projs.push({
-    x: src.x, y: src.y - PROJ.launchDy, px: src.x, py: src.y - PROJ.launchDy, tgt: target.id, team: src.team,
-    dmg, kind, speed, splash, bm: bldMult, tx: target.x, ty: target.y - PROJ.aimDy, life: PROJ.life,
-  });
-}
+/** The fighting (Engine.combat): troops born, targets found, missiles fired, damage and deaths,
+ *  ground taken, and the buildings that shoot or train. It keeps no state of its own. */
+export class Combat {
+  private readonly e: Engine;
 
-export function damage(e: Engine, target: Entity, amount: number, srcTeam: number, bldMult: number): void {
-  if (target.kind === 'bld') amount = muldiv(amount * bldMult, siegePct(e.elapsed(), e.siegeAt), 100);
-  if (isDown(target)) return;
-  target.hp -= amount;
-  target.hitT = e.tick;
-  if (target.kind !== 'unit') e.emit('dmg', { id: target.id, team: target.team, x: target.x, y: target.y, amount });
-  if (target.kind === 'guard') target.lastHit = e.tick;
-  if (target.hp <= 0) kill(e, target, srcTeam);
-}
-
-function kill(e: Engine, t: Entity, srcTeam: number): void {
-  if (t.kind === 'guard') {
-    t.dead = 1;
-    t.hp = 0;
-    t.respT = GUARD.respawn;
-    t.aim = 0;
-    t.regen = 0;
-    t.waitT = 0;
-    e.emit('burst', { x: t.x, y: t.y, burst: 'guard', n: 14 });
-    e.emit('guardDown', { team: t.team, x: t.x, y: t.y });
-  } else if (t.kind === 'unit') {
-    t.alive = 0;
-    e.emit('burst', { x: t.x, y: t.y, team: t.team, burst: 'unit', n: 8 });
-    e.emit('unitDown', { team: t.team, x: t.x, y: t.y });
-  } else {
-    t.alive = 0;
-    const tile = e.tiles[t.tile];
-    tile.bld = 0;
-    e.team[t.team].open[t.tile] = 0;
-    tile.rubble = 1;
-    tile.owner = srcTeam;
-    // razing is the third way ground changes hands, so it moves the colour like the other two: the
-    // bare hexes beside the wreck go back to no-man's-land (D134). It is the one that matters most
-    // at the end of a match -- an enemy's built-up core is ground no building and no troop can push
-    // back, since a hex with a building on it is not bare, so without this the last cards stop a
-    // ring short of their castle and the siege has to be walked in by troops alone
-    pushBack(e, srcTeam, t.tile, reachNow(e));
-    e.blds.splice(e.blds.indexOf(t), 1);
-    e.ents.delete(t.id);
-    e.emit('burst', { x: t.x, y: t.y, burst: 'rubble', n: 22 });
-    e.emit('bldDown', { team: t.team, x: t.x, y: t.y, kind: t.type });
-    if (t.type === 'base') {
-      e.endMatch(srcTeam, 'base');
-      return;
-    }
-    recomputeOffers(e, TEAM_BLUE);
-    recomputeOffers(e, TEAM_RED);
+  constructor(e: Engine) {
+    this.e = e;
   }
-}
 
-/** A troop or guard stands on tile t: it becomes the team's, unless it is a rock or under an
- *  enemy building. Ground changing hands moves the cards on it: the side that just lost it can
- *  no longer buy there and the side that took it can (claims.offerable, D134). Only this one
- *  tile's card can have moved, so this is two O(6) checks and not a sweep of the board -- which
- *  matters, because every troop on the field runs this every time it steps onto a free tile. */
-export function claimTile(e: Engine, team: number, t: Tile): void {
-  if (t.obst || t.owner === team) return;
-  const b = e.ent(t.bld);
-  if (b && b.team !== team) return;
-  // taken FROM the enemy, not just picked up off no-man's-land: that is what pushes their claim
-  // off the bare ground beyond (D134), the same hex-at-a-time advance a new building makes
-  const taken = t.owner === enemyOf(team);
-  t.owner = team;
-  offerAt(e, TEAM_BLUE, t.i);
-  offerAt(e, TEAM_RED, t.i);
-  if (taken) pushBack(e, team, t.i);
-}
+  spawnUnit(team: number, type: UnitKey, x: number, y: number, barId: number): Unit {
+    const e = this.e;
+    const def = UNITS[type];
+    const t = e.tileAt(x, y);
+    const u: Unit = {
+      kind: 'unit', type, team, id: e.nextId++, x, y, px: x, py: y, hp: def.hp, maxhp: def.hp,
+      cd: Math.trunc(def.rate / 2), alive: 1, tgt: 0, retT: 0, step: -1, tile: t ? t.i : -1, bar: barId,
+      hitT: -1000, lungeT: -1000, face: team === TEAM_BLUE ? 1 : -1, lane: e.rng.unit.int(1000), bornT: e.tick,
+    };
+    e.units.push(u);
+    e.ents.set(u.id, u);
+    e.emit('spawn', { team, x, y, unit: type });
+    return u;
+  }
 
-// ---------- buildings ----------
-export function updateBuildings(e: Engine): void {
-  const alive = [0, 0, 0];
-  for (const u of e.units) if (u.alive) alive[u.team]++;
-  const ready: Building[] = [];
-  for (const b of e.blds) {
-    const def = BUILD[b.type];
-    if (def.dmg) {
-      if (b.cd > 0) b.cd--;
-      if (b.cd <= 0) {
-        const target = nearestEnemyMobile(e, b.team, b.x, b.y, def.range!);
-        if (target) {
-          b.cd = def.rate!;
-          fire(e, b, target, def.dmg, 'tower', PROJ.tower, 0, 1);
-        }
+  nearestEnemyMobile(team: number, x: number, y: number, maxDist: number): Guard | Unit | null {
+    const e = this.e;
+    let best: Guard | Unit | null = null, bd = maxDist * maxDist;
+    const g = e.guards[enemyOf(team)];
+    if (!g.dead) {
+      const d = dist2(g.x - x, g.y - y);
+      if (d < bd) {
+        bd = d;
+        best = g;
       }
     }
-    if (b.type === 'barracks' && b.unit) {
-      if (b.spawnT > 0) b.spawnT--;
-      if (b.spawnT <= 0) ready.push(b);
+    for (const u of e.units) {
+      if (!u.alive || u.team === team) continue;
+      const d = dist2(u.x - x, u.y - y);
+      if (d < bd) {
+        bd = d;
+        best = u;
+      }
+    }
+    return best;
+  }
+
+  /** The nearest enemy troop of the hunted kind within `seek`, or null to fall back to the nearest
+   *  enemy of any kind. The hunter walks past everything in between to get there — that exposure is
+   *  the price of the preference, and the reason a preference can lose a matchup as well as win one. */
+  nearestPrey(team: number, x: number, y: number, seek: number, p: Prefer): Unit | null {
+    const e = this.e;
+    let best: Unit | null = null, bd = seek * seek;
+    for (const u of e.units) {
+      if (!u.alive || u.team === team || !isPrey(u, p)) continue;
+      const d = dist2(u.x - x, u.y - y);
+      if (d < bd) {
+        bd = d;
+        best = u;
+      }
+    }
+    return best;
+  }
+
+  nearestEnemyBuilding(team: number, x: number, y: number, maxDist: number): Building | null {
+    const e = this.e;
+    let best: Building | null = null, bd = maxDist * maxDist;
+    for (const b of e.blds) {
+      if (!b.alive || b.team === team) continue;
+      const d = dist2(b.x - x, b.y - y);
+      if (d < bd) {
+        bd = d;
+        best = b;
+      }
+    }
+    return best;
+  }
+
+  fire(src: Entity, target: Entity, dmg: number, kind: Missile, speed: number, splash: number, bldMult: number): void {
+    const e = this.e;
+    e.projs.push({
+      x: src.x, y: src.y - PROJ.launchDy, px: src.x, py: src.y - PROJ.launchDy, tgt: target.id, team: src.team,
+      dmg, kind, speed, splash, bm: bldMult, tx: target.x, ty: target.y - PROJ.aimDy, life: PROJ.life,
+    });
+  }
+
+  damage(target: Entity, amount: number, srcTeam: number, bldMult: number): void {
+    const e = this.e;
+    if (target.kind === 'bld') amount = muldiv(amount * bldMult, siegePct(e.elapsed(), e.siegeAt), 100);
+    if (isDown(target)) return;
+    target.hp -= amount;
+    target.hitT = e.tick;
+    if (target.kind !== 'unit') e.emit('dmg', { id: target.id, team: target.team, x: target.x, y: target.y, amount });
+    if (target.kind === 'guard') target.lastHit = e.tick;
+    if (target.hp <= 0) this.kill(target, srcTeam);
+  }
+
+  private kill(t: Entity, srcTeam: number): void {
+    const e = this.e;
+    if (t.kind === 'guard') {
+      t.dead = 1;
+      t.hp = 0;
+      t.respT = GUARD.respawn;
+      t.aim = 0;
+      t.regen = 0;
+      t.waitT = 0;
+      e.emit('burst', { x: t.x, y: t.y, burst: 'guard', n: 14 });
+      e.emit('guardDown', { team: t.team, x: t.x, y: t.y });
+    } else if (t.kind === 'unit') {
+      t.alive = 0;
+      e.emit('burst', { x: t.x, y: t.y, team: t.team, burst: 'unit', n: 8 });
+      e.emit('unitDown', { team: t.team, x: t.x, y: t.y });
+    } else {
+      t.alive = 0;
+      const tile = e.tiles[t.tile];
+      tile.bld = 0;
+      e.team[t.team].open[t.tile] = 0;
+      tile.rubble = 1;
+      tile.owner = srcTeam;
+      // razing is the third way ground changes hands, so it moves the colour like the other two: the
+      // bare hexes beside the wreck go back to no-man's-land (D134). It is the one that matters most
+      // at the end of a match -- an enemy's built-up core is ground no building and no troop can push
+      // back, since a hex with a building on it is not bare, so without this the last cards stop a
+      // ring short of their castle and the siege has to be walked in by troops alone
+      e.claims.pushBack(srcTeam, t.tile, e.claims.reachNow());
+      e.blds.splice(e.blds.indexOf(t), 1);
+      e.ents.delete(t.id);
+      e.emit('burst', { x: t.x, y: t.y, burst: 'rubble', n: 22 });
+      e.emit('bldDown', { team: t.team, x: t.x, y: t.y, kind: t.type });
+      if (t.type === 'base') {
+        e.endMatch(srcTeam, 'base');
+        return;
+      }
+      e.claims.recomputeOffers(TEAM_BLUE);
+      e.claims.recomputeOffers(TEAM_RED);
     }
   }
-  // A barracks trains on its own timer for the whole match; each new troop marches on the enemy
-  // castle. At the team cap the timer stays full, and a freed slot goes to the rarest troop
-  // waiting (the older barracks among equals): a capped army gets better, not just replaced.
-  if (ready.length > 1) ready.sort((a, b) => b.rarity - a.rarity);
-  const cap = unitCap(e.elapsed(), e.siegeAt);
-  for (const b of ready) {
-    if (alive[b.team] >= cap || !b.unit) continue;
-    b.spawnT = UNITS[b.unit].spawn;
-    alive[b.team]++;
-    spawnUnit(e, b.team, b.unit, b.x + e.rng.unit.range(-250, 250), b.y + (b.team === TEAM_BLUE ? -300 : 300), b.id);
+
+  /** A troop or guard stands on tile t: it becomes the team's, unless it is a rock or under an
+   *  enemy building. Ground changing hands moves the cards on it: the side that just lost it can
+   *  no longer buy there and the side that took it can (claims.offerable, D134). Only this one
+   *  tile's card can have moved, so this is two O(6) checks and not a sweep of the board -- which
+   *  matters, because every troop on the field runs this every time it steps onto a free tile. */
+  claimTile(team: number, t: Tile): void {
+    const e = this.e;
+    if (t.obst || t.owner === team) return;
+    const b = e.ent(t.bld);
+    if (b && b.team !== team) return;
+    // taken FROM the enemy, not just picked up off no-man's-land: that is what pushes their claim
+    // off the bare ground beyond (D134), the same hex-at-a-time advance a new building makes
+    const taken = t.owner === enemyOf(team);
+    t.owner = team;
+    e.claims.offerAt(TEAM_BLUE, t.i);
+    e.claims.offerAt(TEAM_RED, t.i);
+    if (taken) e.claims.pushBack(team, t.i);
+  }
+
+  updateBuildings(): void {
+    const e = this.e;
+    const alive = [0, 0, 0];
+    for (const u of e.units) if (u.alive) alive[u.team]++;
+    const ready: Building[] = [];
+    for (const b of e.blds) {
+      const def = BUILD[b.type];
+      if (def.dmg) {
+        if (b.cd > 0) b.cd--;
+        if (b.cd <= 0) {
+          const target = this.nearestEnemyMobile(b.team, b.x, b.y, def.range!);
+          if (target) {
+            b.cd = def.rate!;
+            this.fire(b, target, def.dmg, 'tower', PROJ.tower, 0, 1);
+          }
+        }
+      }
+      if (b.type === 'barracks' && b.unit) {
+        if (b.spawnT > 0) b.spawnT--;
+        if (b.spawnT <= 0) ready.push(b);
+      }
+    }
+    // A barracks trains on its own timer for the whole match; each new troop marches on the enemy
+    // castle. At the team cap the timer stays full, and a freed slot goes to the rarest troop
+    // waiting (the older barracks among equals): a capped army gets better, not just replaced.
+    if (ready.length > 1) ready.sort((a, b) => b.rarity - a.rarity);
+    const cap = unitCap(e.elapsed(), e.siegeAt);
+    for (const b of ready) {
+      if (alive[b.team] >= cap || !b.unit) continue;
+      b.spawnT = UNITS[b.unit].spawn;
+      alive[b.team]++;
+      this.spawnUnit(b.team, b.unit, b.x + e.rng.unit.range(-250, 250), b.y + (b.team === TEAM_BLUE ? -300 : 300), b.id);
+    }
   }
 }
-

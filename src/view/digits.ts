@@ -17,7 +17,7 @@
 // offset instead of each landing somewhere else inside a pixel.
 
 import { Container, Sprite } from 'pixi.js';
-import { digitSheet, glyph, META, NAMES, SIZES, tier } from './digitSheet';
+import { digitSheet, META, NAMES, SIZES, tier } from './digitSheet';
 
 /** What a number may hold; other text stays a Text. */
 export const NUM_TEXT = /^[0-9+\-:/%x]+$/;
@@ -111,7 +111,7 @@ export class Num extends Container {
         this.glyphs.push(s);
         this.addChild(s);
       }
-      s.texture = glyph(size, ch);
+      s.texture = digitSheet.glyph(size, ch);
       s.visible = true;
       s.scale.set(k);
       if (o.tint !== undefined) s.tint = o.tint;
