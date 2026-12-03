@@ -155,4 +155,7 @@ export default {
   sureTap: "Stuknij ponownie, aby potwierdzić", briefTwists: "Ten etap", briefGoals: "Gwiazdki do zdobycia",
   // screen-reader names of the icon buttons (aria-label)
   aSound: "Dźwięk", aPause: "Pauza", aLeave: "Opuść mecz", aSpeed: "Prędkość powtórki", aPrevCh: "Poprzedni rozdział", aNextCh: "Następny rozdział",
+  // ui-fix B
+  hudTroops: "Wojsko", hudLand: "Teren",
+  questS_mines: "Kopalnie", questS_barracks: "Koszary", questS_towers: "Wieże", questS_tiles: "Pola",
 } as Record<string, string>;

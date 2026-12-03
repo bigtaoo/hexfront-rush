@@ -3,14 +3,33 @@
 // lobby's corner tokens (how to play, achievements, settings) are on screen every time. It shows
 // with the other extras once the tutorial is done, and only on a platform that has a leaderboard
 // (campaignUi.ts menuHidden).
+//
+// It also tells the lobby's backdrop camera where the lobby's own parts are, so a screen lying down
+// frames the two castles clear of them (ui-fix B, camera.ts castleFrame).
 
+import type { Rect } from '../view/camera';
 import { $ } from './dom';
 import type { Game } from './game';
+
+/** What the lobby draws over its backdrop, which the backdrop's camera keeps the two castles clear
+ *  of (ui-fix B, camera.ts castleFrame): the signboard, the buttons, the corner tokens. */
+const MENU_PARTS = ['#menu > .menuSide', '#menu > .menuMain', '#menu > .menuTools', '#muteBtn', '#musicBtn'];
+/** The air kept between a castle and a button (px). */
+const AVOID_PAD = 8;
+
+/** The boxes the camera keeps the castles out of: the parts on screen (a hidden one measures 0 x 0),
+ *  each with a little air round it. */
+export function avoidRects(boxes: readonly Rect[], pad = AVOID_PAD): Rect[] {
+  return boxes
+    .filter((b) => b.w > 0 && b.h > 0)
+    .map((b) => ({ x: b.x - pad, y: b.y - pad, w: b.w + 2 * pad, h: b.h + 2 * pad }));
+}
 
 /** The button, and the board's back button going back where the board was opened from: this
  *  listener is added before boot's (which goes to the campaign) and takes the click when the board
  *  was opened from the menu. */
 export function wireMenuBoard(g: Game): void {
+  watchMenuBackdrop(g);
   $('menuBoardBtn').addEventListener('click', () => {
     g.sound.unlock();
     g.sound.play('tap');
@@ -28,4 +47,43 @@ export function wireMenuBoard(g: Game): void {
     g.sound.play('tap');
     g.menuPanel();
   });
+}
+
+/** Keeps the camera told where the lobby's buttons are: on a resize, when the lobby or a part of it
+ *  shows or hides, and when its rise-in animation settles (a box measured mid-rise is 16 px low). */
+function watchMenuBackdrop(g: Game): void {
+  const menu = $('menu');
+  const measure = (): void => {
+    if (menu.classList.contains('hidden')) {
+      g.renderer.cam.demoAvoid = [];
+      return;
+    }
+    const boxes = MENU_PARTS.map((q) => document.querySelector(q))
+      .filter((e): e is Element => !!e)
+      .map((e) => {
+        const r = e.getBoundingClientRect();
+        return { x: r.left, y: r.top, w: r.width, h: r.height };
+      });
+    g.renderer.cam.demoAvoid = avoidRects(boxes);
+  };
+  let queued = false;
+  const later = (): void => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      measure();
+    });
+  };
+  window.addEventListener('resize', later);
+  menu.addEventListener('animationend', later);
+  new MutationObserver(later).observe(menu, { attributes: true, attributeFilter: ['class'], subtree: true });
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(later);
+    for (const q of MENU_PARTS) {
+      const e = document.querySelector(q);
+      if (e) ro.observe(e);
+    }
+  }
+  later();
 }

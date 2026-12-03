@@ -8,6 +8,7 @@
 // so nothing piles up behind a pause and a 144 Hz screen does what a 60 Hz one does.
 
 import { TICK_RATE } from '../sim/fixed';
+import { clamp01, easeInQuad, easeOutCubic, easeOutQuad } from './ease';
 
 /** A rectangle, screen px. */
 export interface Box {
@@ -195,4 +196,71 @@ export class Sparks {
     this.list.length = 0;
     this.owed = 0;
   }
+}
+
+// ---- ui-fix B: the bottom bar's motion, and the first-match labels. All of it eased (ease.ts) and
+// aged by the frame's dt; with reduced motion on (motion.ts) a number jumps to its value and nothing
+// pops, while the fades, which carry the meaning, stay.
+
+/** How long a number takes to roll to a new value, seconds: the gold. */
+export const ROLL_S = 0.25;
+/** A value easing to its target over `dur` seconds (easeOutCubic): a number counting up or down
+ *  to what it now is, a bar filling. A target set while it is still rolling starts a new roll from
+ *  where it is drawn, so it never jumps backwards. */
+export class Roll {
+  /** The value as drawn. */
+  v = 0;
+  private from = 0;
+  private to = 0;
+  private t = 1;
+  private live = false;
+  constructor(private dur = ROLL_S) {}
+  /** The value now true. `snap` (a new match, reduced motion, a fresh quest) lands on it at once. */
+  set(target: number, snap = false): void {
+    if (!this.live || snap) {
+      this.live = true;
+      this.from = this.to = this.v = target;
+      this.t = 1;
+      return;
+    }
+    if (target === this.to) return;
+    this.from = this.v;
+    this.to = target;
+    this.t = 0;
+  }
+  tick(dt: number): number {
+    if (this.t < 1 && dt > 0) {
+      this.t = Math.min(1, this.t + dt / this.dur);
+      this.v = this.t >= 1 ? this.to : this.from + (this.to - this.from) * easeOutCubic(this.t);
+    }
+    return this.v;
+  }
+  /** Still on its way. */
+  get moving(): boolean {
+    return this.t < 1;
+  }
+  get target(): number {
+    return this.to;
+  }
+}
+
+/** How long the quest's finished light lasts, seconds; it fades out over all of it. */
+export const QUEST_FLASH_S = 1.2;
+/** 0..1: the quest sign's green light `age` seconds after the quest was finished. */
+export function questFlash(age: number): number {
+  if (!(age >= 0) || age >= QUEST_FLASH_S) return 0;
+  return 1 - easeInQuad(age / QUEST_FLASH_S);
+}
+/** How long the red rim round the gold lasts when a buy is refused (events.ts sets ui.goldFlash). */
+export const GOLD_RIM_S = 0.6;
+/** 0..1: that rim, fading out over its time instead of switching off. */
+export const goldRim = (left: number): number => (left > 0 ? easeOutQuad(clamp01(left / GOLD_RIM_S)) : 0);
+
+/** The first match's labels under the top bar ("Troops", "Land"): how long they are up, seconds of
+ *  play, and their fade in and out. */
+export const INTRO_S = 6, INTRO_IN = 0.35, INTRO_OUT = 0.6;
+/** 0..1: a first-match label's strength `age` seconds into play. */
+export function introAlpha(age: number): number {
+  if (!(age > 0) || age >= INTRO_S) return 0;
+  return Math.min(easeOutQuad(age / INTRO_IN), easeOutQuad((INTRO_S - age) / INTRO_OUT));
 }

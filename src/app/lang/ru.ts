@@ -165,4 +165,7 @@ export default {
   sureTap: "Нажмите ещё раз для подтверждения", briefTwists: "Этот этап", briefGoals: "Звёзды",
   // screen-reader names of the icon buttons (aria-label)
   aSound: "Звук", aPause: "Пауза", aLeave: "Покинуть матч", aSpeed: "Скорость повтора", aPrevCh: "Предыдущая глава", aNextCh: "Следующая глава",
+  // ui-fix B
+  hudTroops: "Войска", hudLand: "Земли",
+  questS_mines: "Рудники", questS_barracks: "Казармы", questS_towers: "Башни", questS_tiles: "Клетки",
 } as Record<string, string>;

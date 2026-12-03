@@ -5,11 +5,12 @@
 // throw, it just puts the board somewhere else and sends every tap to the wrong hex.
 
 import { describe, expect, it } from 'vitest';
-import type { Engine } from '../sim/engine';
+import { Engine } from '../sim/engine';
 import { FP } from '../sim/fixed';
 import { NTILES } from '../sim/hex';
+import { baseTile } from '../sim/map';
 import { PHASE_PLAY, TEAM_BLUE, TEAM_RED } from '../sim/rules';
-import { Camera, MAX_CELL_PX } from './camera';
+import { Camera, castleBox, castleFrame, MAX_CELL_PX, railHeights, type Rect } from './camera';
 import { LOOK_B, LOOKB_VIEW } from './lookB';
 import { MAP_X0, MAP_X1, MAP_Y0, MAP_Y1, SQRT3, SQUASH, VIEW_FLIP_Y, VIEW_HEXES, VIEW_ROWS } from './viewConst';
 
@@ -55,8 +56,27 @@ describe('the screen layout', () => {
     // the squeeze is for frames nobody plays in; a phone must be untouched by it
     for (const H of [272, 320, 480, 667, 844, 1080, 1440, 2400]) {
       const c = fresh(390, H);
-      expect([H, c.hudTop]).toEqual([H, Math.max(48, Math.min(68, H * 0.072))]);
-      expect([H, c.hudBot]).toEqual([H, Math.max(54, Math.min(78, H * 0.088))]);
+      expect([H, c.hudTop]).toEqual([H, railHeights(390, H).top]);
+      expect([H, c.hudBot]).toEqual([H, railHeights(390, H).bot]);
+    }
+  });
+
+  it('sizes the rails by the height on a screen lying down, and leaves a phone as it was (ui-fix B)', () => {
+    // upright: the shares a phone was tuned on, to the last digit
+    for (const H of [480, 667, 844, 1080, 2400]) {
+      expect(railHeights(390, H)).toEqual({ top: Math.max(48, Math.min(68, H * 0.072)), bot: Math.max(54, Math.min(78, H * 0.088)) });
+    }
+    // a phone lying down keeps the floor it had
+    expect(railHeights(844, 390)).toEqual({ top: 48, bot: 54 });
+    // a monitor gets rails in proportion to it: 1280x720 about 65 / 76, never past 84 / 96
+    const m = railHeights(1280, 720);
+    expect(m.top).toBeCloseTo(64.8, 6);
+    expect(m.bot).toBeCloseTo(75.6, 6);
+    expect(railHeights(3840, 2160)).toEqual({ top: 84, bot: 96 });
+    // and the board between them still gets most of the screen
+    for (const [W, H] of [[1280, 720], [1366, 768], [1920, 1080], [1024, 600]] as [number, number][]) {
+      const c = fresh(W, H);
+      expect([W, H, c.availH / H > 0.7]).toEqual([W, H, true]);
     }
   });
 
@@ -244,12 +264,19 @@ describe('keeping the board on screen', () => {
 describe('the menu backdrop', () => {
   const demoEng = { units: [] } as unknown as Engine;
 
-  it('fills the opening frame with board rather than table', () => {
+  it('fills the opening frame with board rather than table where it stands up or is small', () => {
     // the map is a tall column: at the demo zoom alone the table took half of a 16:9 frame, and
-    // the first thing a player sees decides whether they stay
-    for (const [W, H] of [[1920, 1080], [1366, 768], [390, 844]] as [number, number][]) {
+    // the first thing a player sees decides whether they stay. A big screen lying down frames the
+    // castles instead (below), and it used to be in this list: without a view set there is no
+    // castle to frame, so it still covers, but that is not a screen anyone sees.
+    for (const [W, H] of [[1920, 1080], [1366, 768], [390, 844], [844, 390], [768, 1024]] as [number, number][]) {
       const c = fresh(W, H);
-      c.update(demoEng, 1 / 60, true);
+      if (W >= H * 1.2 && H >= 480) {
+        c.update(demoEng, 1 / 60, true);
+      } else {
+        c.setView(real(), TEAM_BLUE);
+        c.update(real(), 1 / 60, true);
+      }
       const covers = MAP_W * c.scale >= W * 0.79 || MAP_H * c.scale >= H * 0.91;
       expect([W, H, covers]).toEqual([W, H, true]);
       expect(c.demo).toBe(true);
@@ -267,5 +294,91 @@ describe('the menu backdrop', () => {
     expect(c.zoomK).toBe(0);
     expect(c.scale).toBeCloseTo(c.playScale, 9);
     expect(c.scale).not.toBeCloseTo(menu, 3);
+  });
+});
+
+/** A real match, for the castles' own tiles. */
+const real = (): Engine => new Engine({ seed: 3, aiBlue: false, aiRed: false });
+/** The lobby at 1280x720 as measured on the page (menuBoard.ts avoidRects, 8 px of air): the
+ *  signboard, the buttons, the corner tokens and the two audio switches. */
+const LOBBY_1280: Rect[] = [
+  { x: 34, y: 241, w: 588, h: 238 }, { x: 670, y: 304, w: 576, h: 113 }, { x: 1155, y: 18, w: 124, h: 62 },
+  { x: 2, y: 2, w: 66, h: 66 }, { x: 60, y: 2, w: 66, h: 66 },
+];
+const inside = (b: Rect, W: number, H: number): boolean => b.x >= 0 && b.y >= 0 && b.x + b.w <= W && b.y + b.h <= H;
+const hits = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+describe('the menu backdrop lying down (ui-fix B)', () => {
+  /** Where a castle's box lands on the camera's own screen, from its offsets (not the frame's). */
+  const onScreen = (c: Camera, team: number): Rect => {
+    const v = c.tv[baseTile(team)]!;
+    const f = { scale: c.scale, x: (c.W / 2 - c.ox) / c.scale, y: (c.H / 2 - c.oy) / c.scale };
+    return castleBox(v, c.W, c.H, f);
+  };
+  const settle = (c: Camera, eng: Engine): void => {
+    for (let i = 0; i < 240; i++) c.update(eng, 1 / 60, true);
+  };
+
+  it('has both castles on screen on every desktop shape', () => {
+    for (const [W, H] of [[1280, 720], [1366, 768], [1920, 1080], [1024, 768], [2560, 1080], [1280, 1000]] as [number, number][]) {
+      const c = fresh(W, H), eng = real();
+      c.setView(eng, TEAM_BLUE);
+      settle(c, eng);
+      for (const t of [TEAM_BLUE, TEAM_RED]) expect([W, H, t, inside(onScreen(c, t), W, H)]).toEqual([W, H, t, true]);
+      // still the closest frame that holds them: not a postage stamp on a big table
+      expect(c.scale * (MAP_Y1 - MAP_Y0)).toBeGreaterThan(H * 1.05);
+    }
+  });
+
+  it("keeps both castles clear of the lobby's buttons", () => {
+    const c = fresh(1280, 720), eng = real();
+    c.demoAvoid = LOBBY_1280;
+    c.setView(eng, TEAM_BLUE);
+    settle(c, eng);
+    for (const t of [TEAM_BLUE, TEAM_RED]) {
+      const b = onScreen(c, t);
+      expect(inside(b, 1280, 720)).toBe(true);
+      expect(LOBBY_1280.some((r) => hits(b, r))).toBe(false);
+    }
+  });
+
+  it('steps out or aside when a button stands on a castle', () => {
+    const eng = real(), c = fresh(1280, 720);
+    c.setView(eng, TEAM_BLUE);
+    const castles = [c.tv[baseTile(TEAM_BLUE)]!, c.tv[baseTile(TEAM_RED)]!];
+    const plain = castleFrame(1280, 720, castles, [], c.coverScale)!;
+    // a panel right over the red castle, then one over both columns' middle
+    for (const avoid of [[castleBox(castles[1]!, 1280, 720, plain)], [{ x: 560, y: 0, w: 160, h: 720 }]] as Rect[][]) {
+      const f = castleFrame(1280, 720, castles, avoid, c.coverScale)!;
+      for (const v of castles) {
+        const b = castleBox(v, 1280, 720, f);
+        expect(inside(b, 1280, 720)).toBe(true);
+        expect(avoid.some((r) => hits(b, r))).toBe(false);
+      }
+    }
+  });
+
+  it('glides to a new frame when the buttons move, rather than jumping', () => {
+    const c = fresh(1280, 720), eng = real();
+    c.setView(eng, TEAM_BLUE);
+    settle(c, eng);
+    const x0 = c.cam!.x;
+    // a column down the middle: the board slides aside (castleFrame tries that before zooming out)
+    c.demoAvoid = [{ x: 560, y: 0, w: 160, h: 720 }];
+    c.update(eng, 1 / 60, true);
+    const step = Math.abs(c.cam!.x - x0);
+    settle(c, eng);
+    const all = Math.abs(c.cam!.x - x0);
+    expect(all).toBeGreaterThan(1);
+    expect(step).toBeGreaterThan(0);
+    expect(step).toBeLessThan(all * 0.2);
+  });
+
+  it('leaves phones, upright screens and thumbnails on the cover zoom', () => {
+    for (const [W, H] of [[844, 390], [390, 844], [768, 1024], [640, 360], [300, 120]] as [number, number][]) {
+      const c = fresh(W, H), eng = real();
+      c.setView(eng, TEAM_BLUE);
+      expect(castleFrame(W, H, [c.tv[baseTile(TEAM_BLUE)]!, c.tv[baseTile(TEAM_RED)]!], [], c.coverScale)).toBeNull();
+    }
   });
 });

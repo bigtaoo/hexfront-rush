@@ -155,4 +155,7 @@ export default {
   sureTap: "もう一度タップで確定", briefTwists: "このステージ", briefGoals: "スター条件",
   // screen-reader names of the icon buttons (aria-label)
   aSound: "サウンド", aPause: "一時停止", aLeave: "対戦を抜ける", aSpeed: "リプレイ速度", aPrevCh: "前の章", aNextCh: "次の章",
+  // ui-fix B
+  hudTroops: "兵力", hudLand: "領地",
+  questS_mines: "金鉱", questS_barracks: "兵舎", questS_towers: "物見塔", questS_tiles: "マス",
 } as Record<string, string>;

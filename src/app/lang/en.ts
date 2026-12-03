@@ -155,4 +155,7 @@ export default {
   sureTap: "Tap again to confirm", briefTwists: "This stage", briefGoals: "Stars to win",
   // screen-reader names of the icon buttons (aria-label)
   aSound: "Sound", aPause: "Pause", aLeave: "Leave match", aSpeed: "Replay speed", aPrevCh: "Previous chapter", aNextCh: "Next chapter",
+  // ui-fix B
+  hudTroops: "Troops", hudLand: "Land",
+  questS_mines: "Gold mines", questS_barracks: "Barracks", questS_towers: "Watchtowers", questS_tiles: "Tiles",
 } as Record<string, string>;

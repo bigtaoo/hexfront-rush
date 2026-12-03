@@ -3,7 +3,7 @@ import { Engine } from '../sim/engine';
 import { TEAM_BLUE, TEAM_RED } from '../sim/rules';
 import { installCanvas } from '../test/canvasFakes';
 import { Camera } from './camera';
-import { coveredBelow, priceLook } from './offers';
+import { cardFade, coveredBelow, OWN_POOR_A, priceLook, UNDER_A, unitOver } from './offers';
 import { SKINS } from './skins';
 import { COL } from './viewConst';
 
@@ -143,5 +143,42 @@ describe('what can cover a price row', () => {
     red.eng.tiles[j]!.bld = 1;
     expect(coveredBelow(blue.eng, blue.cam, i)).toBe(true);
     expect(coveredBelow(red.eng, red.cam, i)).toBe(false);
+  });
+});
+
+// ui-fix B: a ring of red prices around the own castle read as clutter, and a stamp drawn over the
+// troops hid the soldier under it. Two dimmings, and the one invariant stays: what the player can buy
+// is the bright one wherever it lies.
+describe('how strongly a card is drawn', () => {
+  it('dims only an unpayable card on the own land, never one that can be bought', () => {
+    expect(cardFade(true, false, false, false)).toBe(OWN_POOR_A);
+    expect(cardFade(true, true, true, false)).toBe(1);
+    // on neutral ground the price being saved towards keeps full strength (D87)
+    expect(cardFade(false, false, false, false)).toBe(1);
+    expect(OWN_POOR_A).toBeGreaterThan(0.25);
+    expect(OWN_POOR_A).toBeLessThan(UNDER_A);
+  });
+
+  it('turns see-through over a soldier only while it rides above the troops', () => {
+    expect(cardFade(false, true, true, true)).toBe(UNDER_A);
+    // under the troops the soldier already covers it: nothing to see through
+    expect(cardFade(false, false, false, true)).toBe(1);
+    // both at once take the fainter, never multiply into nothing
+    expect(cardFade(true, false, true, true)).toBe(OWN_POOR_A);
+  });
+
+  it('counts a soldier on the tile or on one drawn just below it', () => {
+    const eng = new Engine({ seed: 7, aiBlue: false, aiRed: false });
+    const cam = new Camera();
+    cam.resize(390, 844);
+    cam.setView(eng, TEAM_BLUE);
+    const i = eng.tiles.find((t) => t.nb.length === 6)!.i;
+    const y = cam.tv[i]!.y;
+    const below = eng.tiles[i]!.nb.find((j) => cam.tv[j]!.y > y)!;
+    const above = eng.tiles[i]!.nb.find((j) => cam.tv[j]!.y < y)!;
+    expect(unitOver(eng, cam, new Set(), i)).toBe(false);
+    expect(unitOver(eng, cam, new Set([i]), i)).toBe(true);
+    expect(unitOver(eng, cam, new Set([below]), i)).toBe(true);
+    expect(unitOver(eng, cam, new Set([above]), i)).toBe(false);
   });
 });

@@ -155,4 +155,7 @@ export default {
   sureTap: "Ketuk lagi untuk konfirmasi", briefTwists: "Tahap ini", briefGoals: "Raih bintang",
   // screen-reader names of the icon buttons (aria-label)
   aSound: "Suara", aPause: "Jeda", aLeave: "Keluar dari laga", aSpeed: "Kecepatan tayangan ulang", aPrevCh: "Bab sebelumnya", aNextCh: "Bab berikutnya",
+  // ui-fix B
+  hudTroops: "Pasukan", hudLand: "Wilayah",
+  questS_mines: "Tambang", questS_barracks: "Barak", questS_towers: "Menara", questS_tiles: "Petak",
 } as Record<string, string>;

@@ -15,6 +15,7 @@ import type { Camera } from './camera';
 import { Num } from './digits';
 import { inView, type Frame } from './frame';
 import { emitFx } from './fx';
+import { glide } from './hudFx';
 import { LOOK_B } from './lookB';
 import { sharedCtx, type Pen } from './pen';
 import { SQUASH } from './viewConst';
@@ -61,15 +62,32 @@ const PRICE_MIN_PX = 11, PRICE_MAX_H = PRICE_H * 1.45;
  *  meet is still a price you have to read. See DECISIONS.md D87.
  */
 const POOR_TINT = '#f2382a';
+/** How strongly a card is drawn (its alpha), by where it lies and who stands on it (ui-fix B,
+ *  partly reversing D87's "nothing fades"). Around the own castle every open tile is an offer, and a
+ *  ring of red prices the player cannot meet yet read as clutter, so a card on the player's OWN land
+ *  that is out of reach steps back to OWN_POOR_A. A neutral tile's card keeps full strength: it is
+ *  where the front is, and its price is still read while saving towards it. A card over the troops
+ *  (see CardView.tag) turns see-through while a soldier stands on or just below it, so the soldier
+ *  shows through the stamp instead of being hidden by it. What can be bought is never faded by
+ *  ownership: the bright one is what the player can act on (offers.test.ts). */
+export const OWN_POOR_A = 0.38, UNDER_A = 0.55;
+/** How fast a card's strength follows its wanted one (glide rate): a soldier stepping on and off
+ *  must not make the stamp blink. */
+const FADE_RATE = 10;
+export function cardFade(own: boolean, afford: boolean, up: boolean, unitOver: boolean): number {
+  let a = 1;
+  if (own && !afford) a = OWN_POOR_A;
+  if (up && unitOver) a = Math.min(a, UNDER_A);
+  return a;
+}
 /** A price the player can pay: the plain white sticker face. */
 const PRICE_TINT = '#ffffff';
 
 /** How a price is drawn, and where. The one invariant, held by offers.test.ts: what the player CAN
  *  buy is the bright one. Since D81 a price never changes, so there is no third colour for a cut
  *  one -- what a card costs is what it has always cost, and the only question the look answers is
- *  whether the player can meet it. Nothing fades any more (D87): both prices are drawn at full
- *  strength, exactly as the reference does it, and `afford` only picks the tint and which layer the
- *  row rides in. */
+ *  whether the player can meet it. Both prices are drawn at full strength on neutral ground, as the
+ *  reference does it (D87); the one dimming is cardFade's, on the player's own land. */
 export function priceLook(gold: number, cost: number): { tint: string; afford: boolean } {
   if (gold < cost) return { tint: POOR_TINT, afford: false };
   return { tint: PRICE_TINT, afford: true };
@@ -179,6 +197,15 @@ function mysteryGlyph(p: Pen): void {
   p.circle(0, 0.24, 0.07, FACE, INK, RIM);
 }
 
+/** A tile with a pennant on it: what the tug bar counts (hud.ts). The same cream stamp with the
+ *  same hairline as the offers, so the HUD's marks and the board's read as one set. */
+function tileGlyph(p: Pen): void {
+  p.poly([-0.36, 0.08, 0, -0.1, 0.36, 0.08, 0.36, 0.2, 0, 0.38, -0.36, 0.2], FACE, INK, GLYPH_RIM);
+  p.poly([-0.36, 0.08, 0, 0.26, 0.36, 0.08], null, INK, GLYPH_RIM);
+  p.rect(-0.05, -0.42, 0.07, 0.6, FACE, INK, GLYPH_RIM);
+  p.poly([0.02, -0.42, 0.34, -0.3, 0.02, -0.17], FACE, INK, GLYPH_RIM);
+}
+
 function glyphCtx(key: string) {
   return sharedCtx(`glyph|${key}`, (p) => {
     switch (key) {
@@ -188,11 +215,20 @@ function glyphCtx(key: string) {
         return towerGlyph(p);
       case 'myst':
         return mysteryGlyph(p);
+      case 'helm':
+        return barracksGlyph(p, 0);
+      case 'tile':
+        return tileGlyph(p);
       default:
         return barracksGlyph(p, Number(key.slice(3)) || 1);
     }
   });
 }
+
+/** The HUD's small marks, in the offers' own stamp (about 0.85 across at scale 1): a helmet for an
+ *  army, a pick, a tower, a tile with a pennant for land held. */
+export type HudGlyph = 'helm' | 'mine' | 'tower' | 'tile';
+export const hudGlyph = (key: HudGlyph) => glyphCtx(key);
 
 /** The coin's radius next to the price, as a multiple of the digits' own glyph height ph.
  *  Measured on the reference (D:/new/ref IMG_3700) against our k124 capture, in logical px: its
@@ -221,6 +257,15 @@ const coinCtx = () => sharedCtx('offer|coin', (p) => coin(p, 0, 0, 1));
 // the coin is the lowest thing on the card now, not the bottom of the digits (COIN_K)
 const PRICE_DROP = Math.max(PRICE_H / 2, COIN_K * PRICE_MAX_H);
 export const CARD_BOX = { bottom: PRICE_Y + PRICE_DROP, glyphY: GLYPH_Y, priceY: PRICE_Y } as const;
+
+/** Whether a live soldier stands on tile i or on a tile drawn just below it, whose figure reaches
+ *  up over i's stamp. `occ` holds the tiles live units stand on this frame. */
+export function unitOver(eng: Engine, cam: Camera, occ: ReadonlySet<number>, i: number): boolean {
+  if (occ.has(i)) return true;
+  const y = cam.tv[i]!.y;
+  for (const j of eng.tiles[i]!.nb) if (cam.tv[j]!.y > y && occ.has(j)) return true;
+  return false;
+}
 
 /** Whether something that stands tall sits on a tile BELOW this one, where it would cover the price
  *  row. Only the two neighbours one row down can reach it: a left or right neighbour's centre is
@@ -256,8 +301,11 @@ interface CardView {
   glyph: Graphics;
   coin: Graphics;
   cost: Num;
-  /** Whether the price row currently sits in `tag` (over the troops) rather than in `root`. */
+  /** Whether the card (its symbol and price row) currently sits in `tag` (over the troops) rather
+   *  than in `root`. */
   up: boolean;
+  /** The card's strength as drawn (cardFade), gliding to the wanted one; -1 before its first frame. */
+  fade: number;
   key: string;
   seen: number;
 }
@@ -281,6 +329,8 @@ export class OfferLayer {
   /** The local player's last flip, the centre of the ripple its new cards land in. */
   private lastFlip: { x: number; y: number; t: number } | null = null;
   private clock = 0;
+  /** The tiles live units stand on, rebuilt each frame (unitOver). */
+  private occ = new Set<number>();
 
   reset(): void {
     this.lastFlip = null;
@@ -325,6 +375,9 @@ export class OfferLayer {
     const last = this.last;
     const n = ++this.frame;
     const zoom = cam.scale;
+    const occ = this.occ;
+    occ.clear();
+    for (const u of eng.units) if (u.alive && u.hp > 0) occ.add(u.tile);
     for (let i = 0; i < Tm.offers.length; i++) {
       let oi = Tm.offers[i]!;
       const was = last[i] ?? -1;
@@ -366,7 +419,6 @@ export class OfferLayer {
       c.root.position.set(v.x, v.y - lift);
       c.root.zIndex = v.y;
       c.root.scale.set(sx, 1);
-      c.root.alpha = alpha;
       c.tag.position.copyFrom(c.root.position);
       c.tag.scale.set(sx, 1);
       if (c.key !== off.key) {
@@ -380,15 +432,20 @@ export class OfferLayer {
       const look = priceLook(Tm.gold, cost);
       c.cost.set(String(cost), { h: ph, tint: look.tint, align: 'left', screen: zoom });
       if (LOOK_B) c.coin.scale.set(COIN_K * ph);
-      // the price row rides over the troops only while it can be paid (CardView.tag) -- unless
-      // something stands on the tile below it, which would hide it for good instead of for the
-      // second a soldier takes to walk past (coveredBelow)
+      // the card rides over the troops only while it can be paid (CardView.tag) -- unless something
+      // stands on the tile below it, which would hide it for good instead of for the second a
+      // soldier takes to walk past (coveredBelow). The symbol rides with its price: a price drawn
+      // over a soldier whose own symbol was under him read as a number floating on his helmet.
       const up = look.afford || coveredBelow(eng, cam, i);
       if (c.up !== up) {
         c.up = up;
-        (up ? c.tag : c.root).addChild(c.coin, c.cost);
+        (up ? c.tag : c.root).addChild(c.glyph, c.coin, c.cost);
       }
-      c.tag.alpha = alpha;
+      const own = eng.tiles[i]!.owner === f.local;
+      const want = cardFade(own, look.afford, up, up && unitOver(eng, cam, occ, i));
+      c.fade = c.fade < 0 ? want : glide(c.fade, want, f.dt, FADE_RATE);
+      c.root.alpha = alpha * c.fade;
+      c.tag.alpha = alpha * c.fade;
     }
     for (const [i, c] of this.cards) {
       if (c.seen === n) continue;
@@ -414,12 +471,11 @@ export class OfferLayer {
     if (!LOOK_B) cg.scale.set(0.13);
     const cost = new Num();
     cost.position.set(LOOK_B ? -0.09 : -0.08, PRICE_Y);
-    root.addChild(glyph);
     const tag = new Container();
-    tag.addChild(cg, cost);
+    tag.addChild(glyph, cg, cost);
     this.root.addChild(root);
     this.tags.addChild(tag);
-    c = { root, tag, glyph, coin: cg, cost, up: true, key: '', seen: 0 };
+    c = { root, tag, glyph, coin: cg, cost, up: true, fade: -1, key: '', seen: 0 };
     this.cards.set(i, c);
     return c;
   }

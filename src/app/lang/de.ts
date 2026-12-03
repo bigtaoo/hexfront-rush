@@ -165,4 +165,7 @@ export default {
   sureTap: "Zum Bestätigen erneut tippen", briefTwists: "Diese Stufe", briefGoals: "Sterne holen",
   // screen-reader names of the icon buttons (aria-label)
   aSound: "Ton", aPause: "Pause", aLeave: "Partie verlassen", aSpeed: "Wiederholungstempo", aPrevCh: "Vorheriges Kapitel", aNextCh: "Nächstes Kapitel",
+  // ui-fix B
+  hudTroops: "Truppen", hudLand: "Gebiet",
+  questS_mines: "Goldminen", questS_barracks: "Kasernen", questS_towers: "Wachtürme", questS_tiles: "Felder",
 } as Record<string, string>;

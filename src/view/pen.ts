@@ -199,6 +199,20 @@ export function fitWidth(t: Text, room: number): void {
   t.scale.set(1);
   if (room > 0 && t.width > room) t.scale.set(Math.max(0.45, room / t.width));
 }
+/** The smallest type the match HUD draws, px (ui-fix B): on a 360x640 phone anything smaller is
+ *  guessed at rather than read. */
+export const HUD_MIN_PX = 12;
+/** fitWidth with a floor: shrinks `t` to `room` only as far as `min` px of type. False (and the
+ *  label at full size) when it cannot fit that large: the caller hides it or says it shorter. */
+export function fitAtLeast(t: Text, room: number, min = HUD_MIN_PX): boolean {
+  t.scale.set(1);
+  if (!(room > 0)) return false;
+  if (t.width <= room) return true;
+  const k = room / t.width, size = Number(t.style.fontSize) || 0;
+  if (size * k < min - 1e-6) return false;
+  t.scale.set(k);
+  return true;
+}
 /** Restyle a label only when something changed (Pixi re-rasterises a Text on every style write). */
 export function setLabel(t: Text, text: string, o: LabelOpts): void {
   const key = `${o.size.toFixed(2)}|${o.color}|${o.weight ?? 800}|${o.stroke ?? ''}|${o.align ?? 'center'}`;

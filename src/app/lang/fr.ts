@@ -165,4 +165,7 @@ export default {
   sureTap: "Touchez encore pour confirmer", briefTwists: "Ce niveau", briefGoals: "Étoiles à gagner",
   // screen-reader names of the icon buttons (aria-label)
   aSound: "Son", aPause: "Pause", aLeave: "Quitter la partie", aSpeed: "Vitesse du replay", aPrevCh: "Chapitre précédent", aNextCh: "Chapitre suivant",
+  // ui-fix B
+  hudTroops: "Troupes", hudLand: "Territoire",
+  questS_mines: "Mines d'or", questS_barracks: "Casernes", questS_towers: "Tours", questS_tiles: "Cases",
 } as Record<string, string>;

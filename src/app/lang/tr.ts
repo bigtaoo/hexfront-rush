@@ -165,4 +165,7 @@ export default {
   sureTap: "Onaylamak için tekrar dokun", briefTwists: "Bu bölüm", briefGoals: "Yıldız hedefleri",
   // screen-reader names of the icon buttons (aria-label)
   aSound: "Ses", aPause: "Duraklat", aLeave: "Maçtan çık", aSpeed: "Tekrar hızı", aPrevCh: "Önceki bölüm", aNextCh: "Sonraki bölüm",
+  // ui-fix B
+  hudTroops: "Birlikler", hudLand: "Toprak",
+  questS_mines: "Madenler", questS_barracks: "Kışlalar", questS_towers: "Kuleler", questS_tiles: "Kareler",
 } as Record<string, string>;

@@ -155,4 +155,7 @@ export default {
   sureTap: "한 번 더 탭하여 확인", briefTwists: "이번 스테이지", briefGoals: "별 목표",
   // screen-reader names of the icon buttons (aria-label)
   aSound: "소리", aPause: "일시정지", aLeave: "대전 나가기", aSpeed: "리플레이 속도", aPrevCh: "이전 챕터", aNextCh: "다음 챕터",
+  // ui-fix B
+  hudTroops: "병력", hudLand: "영토",
+  questS_mines: "금광", questS_barracks: "병영", questS_towers: "망루", questS_tiles: "타일",
 } as Record<string, string>;
