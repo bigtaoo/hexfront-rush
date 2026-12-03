@@ -2,7 +2,7 @@
 // where it is. For the selected troop: the tiles it means to walk (its route), the tile it steps to,
 // the point it aims at, its target and how close counts as in reach, the trail it left, and what
 // the crowd did to it last tick as arrows. With `all`, every troop's push and the troops that have
-// stood stuck (sim/unitDebug.ts StandWatch) or walked off the grid.
+// stood stuck (sim/standWatch.ts StandWatch) or walked off the grid.
 //
 // Arrows, scaled ARROW times (a tick's movement is a few hundredths of a tile):
 //   green  its own walk this tick          red     the crowd's summed push, uncapped
@@ -13,7 +13,6 @@
 import { Container, Graphics } from 'pixi.js';
 import type { Engine } from '../sim/engine';
 import type { CrowdProbe } from '../sim/unitDebug';
-import { unitPlan } from '../sim/unitDebug';
 import type { Unit } from '../sim/types';
 import type { Frame } from './frame';
 import type { Pt } from './viewConst';
@@ -134,7 +133,7 @@ export class DebugLayer {
       line(at(a.x, a.y), at(b.x, b.y), C.trail, 1.5, 0.35 + (0.5 * i) / this.trail.length);
     }
 
-    const plan = unitPlan(eng, u);
+    const plan = eng.unitDebug.unitPlan(u);
     const me = at(u.x, u.y);
     // the route: the tiles ahead, from where it stands
     let prev = me;

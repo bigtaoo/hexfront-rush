@@ -6,12 +6,10 @@
 // same circle.
 
 import { describe, expect, it } from 'vitest';
-import { fire } from './combat';
 import { Engine } from './engine';
 import { MID_ROW, TILE } from './hex';
 import type { Tile } from './map';
 import { PROJ, TEAM_BLUE, TEAM_RED, UNITS } from './rules';
-import { updateProjectiles } from './troops';
 
 const world = () => new Engine({ seed: 7, aiBlue: false, aiRed: false });
 
@@ -32,8 +30,8 @@ function land(dy: number) {
   const north = e.spawnUnit(TEAM_RED, 'ogre', c.x, c.y - dy, 0);
   const south = e.spawnUnit(TEAM_RED, 'ogre', c.x, c.y + dy, 0);
   e.events.length = 0;
-  fire(e, src, tg, 20, 'orb', PROJ.unit, r, 1);
-  for (let t = 0; t < PROJ.life + 2 && e.projs.length; t++) updateProjectiles(e);
+  e.combat.fire(src, tg, 20, 'orb', PROJ.unit, r, 1);
+  for (let t = 0; t < PROJ.life + 2 && e.projs.length; t++) e.projectiles.update();
   expect(e.projs.length).toBe(0);
   expect(tg.hp).toBeLessThan(tg.maxhp);
   return { e, c, r, north, south };

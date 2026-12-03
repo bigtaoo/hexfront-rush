@@ -7,7 +7,6 @@
 
 import { Container, type Text } from 'pixi.js';
 import { T } from '../app/i18n';
-import { questOf } from '../sim/economy';
 import { TICK_RATE } from '../sim/fixed';
 import { coin } from './bodies';
 import type { Camera } from './camera';
@@ -149,7 +148,7 @@ export class Hud {
     // two equally loud slots for two very unequal things: what you spend and what you may do next.
     // It is dark leather now, the lobby's own corner material (index.html .tok), and keeps the
     // green flash for the moment it is finished.
-    const qp = questOf(eng, me);
+    const qp = eng.economy.questOf(me);
     const qx = 8, qw = Math.min(W / 2 - gw / 2 - qx - 8 - BEZEL, 240);
     if (qw > 90) {
       // the sign stays inside the bar: its frame's drop hung off the bottom of the screen on every

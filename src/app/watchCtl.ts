@@ -9,7 +9,8 @@
 
 import type { Engine } from '../sim/engine';
 import type { Replay } from '../sim/replay';
-import { newProbe, STAND_WIN, StandWatch } from '../sim/unitDebug';
+import { STAND_WIN, StandWatch } from '../sim/standWatch';
+import { newProbe } from '../sim/unitDebug';
 import type { Fx } from './events';
 import type { Game } from './game';
 import { ReplayCursor } from './replayCursor';

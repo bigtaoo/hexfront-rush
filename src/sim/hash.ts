@@ -8,10 +8,9 @@
 // The path is only spelled out when it throws: the walk keeps a stack of keys, not a string per
 // node.
 
-/** Whether undefined throws (tests, the dev build) or hashes like null and warns (a shipped
- *  build, the relay). Tests may flip it. */
-export const hashOptions = { strict: strictByDefault() };
-let warned = false;
+/** Whether undefined throws (tests, the dev build) or hashes like null and warns once (a shipped
+ *  build, the relay; `warned` is the once). Tests may flip `strict`. */
+export const hashOptions = { strict: strictByDefault(), warned: false };
 
 function strictByDefault(): boolean {
   const env = (import.meta as { env?: { DEV?: boolean } }).env;
@@ -59,8 +58,8 @@ export function hashState(root: unknown): number {
         break;
       case 'undefined':
         if (hashOptions.strict) throw new Error(`hashState: undefined at ${where()} (use null, or leave the key out)`);
-        if (!warned) {
-          warned = true;
+        if (!hashOptions.warned) {
+          hashOptions.warned = true;
           console.warn(`hashState: undefined at ${where()}, hashed as null`);
         }
         word(0xffffffff);

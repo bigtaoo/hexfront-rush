@@ -6,11 +6,11 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { checkReplay, makeReplay } from '../src/sim/replay.ts';
 import { playMatch } from '../src/test/scriptedPlayer.ts';
 import { collectServer, healthy } from './collect.ts';
 import { Collector } from './collector.ts';
 import { readShelf, ReplayShelf } from './replayShelf.ts';
+import { checkReplay } from '../src/sim/replayRun.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'hf-collect-'));
 const quiet = () => {};
@@ -54,7 +54,7 @@ describe('collect.ts', () => {
   // room golden.test.ts and collector.test.ts give the same kind of work.
   it('keeps a solo replay posted as the game posts it', async () => {
     const m = playMatch(808);
-    const body = JSON.stringify({ id: '00112233aabbccdd', end: 'lost', build: '0.4.0+abc', platform: 'playgama', replay: makeReplay(m.config, m.log, m.engine) });
+    const body = JSON.stringify({ id: '00112233aabbccdd', end: 'lost', build: '0.4.0+abc', platform: 'playgama', replay: m.engine.makeReplay(m.log) });
     const pre = await req('/r', { method: 'OPTIONS' });
     expect(pre.status).toBe(204);
     expect(pre.headers.get('access-control-allow-origin')).toBe('*');

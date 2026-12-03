@@ -23,7 +23,6 @@
 import { TICK_RATE } from '../sim/fixed';
 import type { Replay } from '../sim/replay';
 import { ENGINE_VERSION, UNITS } from '../sim/rules';
-import { unitPlan } from '../sim/unitDebug';
 import type { Game } from './game';
 import { playgamaBuild } from './host';
 import { readJsonFile, recordOf, replayFromJson, versionNote } from './replayFile';
@@ -393,7 +392,7 @@ class Bar {
       this.info.textContent = `#${id}: ${u ? 'dead' : 'not on the field'} at t ${e.tick}`;
       return;
     }
-    const p = unitPlan(e, u), tile = e.tiles[u.tile];
+    const p = e.unitDebug.unitPlan(u), tile = e.tiles[u.tile];
     const at = (i: number): string => (i >= 0 && e.tiles[i] ? `${e.tiles[i]!.c},${e.tiles[i]!.r}` : '-');
     const pr = e.probe && e.probe.tick === e.tick - 1 ? e.probe.push.get(u.id) : undefined;
     const v = (a?: [number, number]): string => (a ? `${a[0]},${a[1]}` : '-');

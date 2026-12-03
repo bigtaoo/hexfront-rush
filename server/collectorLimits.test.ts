@@ -8,7 +8,6 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { makeReplay } from '../src/sim/replay.ts';
 import { playMatch } from '../src/test/scriptedPlayer.ts';
 import { addressOf, Collector, MAX_BODY, type CollectorOptions } from './collector.ts';
 import { ReplayShelf } from './replayShelf.ts';
@@ -20,7 +19,7 @@ let n = 0;
 const collector = (o: CollectorOptions = {}) => new Collector(new ReplayShelf(join(dir, String(n++)), undefined, quiet), quiet, o);
 
 const solo = playMatch(707);
-const body = JSON.stringify({ id: 'fedcba9876543210', end: 'won', replay: makeReplay(solo.config, solo.log, solo.engine) });
+const body = JSON.stringify({ id: 'fedcba9876543210', end: 'won', replay: solo.engine.makeReplay(solo.log) });
 
 interface Open {
   req: EventEmitter & { complete: boolean; destroyed: boolean };

@@ -11,7 +11,6 @@ import { Engine } from './engine';
 import { MID_ROW } from './hex';
 import { baseTile, type Tile } from './map';
 import { TEAM_BLUE, TEAM_RED, UNITS } from './rules';
-import { updateUnits } from './troops';
 
 const world = () => new Engine({ seed: 7, aiBlue: false, aiRed: false });
 
@@ -32,7 +31,7 @@ describe('crowding never outruns walking', () => {
     // old code had, and the one that flung troops across a tile in a single tick.
     for (let i = 1; i <= 8; i++) e.spawnUnit(TEAM_BLUE, 'bowman', c.x + i * 50, c.y, 0);
     const x0 = u.x, y0 = u.y;
-    updateUnits(e);
+    e.troops.update();
     const speed = UNITS.bowman.speed;
     expect(dist(u.x - x0, u.y - y0)).toBeLessThanOrEqual(speed + Math.trunc(speed / 2) + 4);
   });
@@ -43,11 +42,11 @@ describe('crowding never outruns walking', () => {
     const N = 80, w = 9;
     for (let i = 0; i < N; i++) e.spawnUnit(TEAM_BLUE, 'bowman', c.x + (i % w) * 60 - 270, c.y + Math.trunc(i / w) * 60 - 270, 0);
     const goal = e.tiles[baseTile(TEAM_RED)]!;
-    // Keyed by id, not by position: updateUnits compacts e.units the moment anything dies, and
+    // Keyed by id, not by position: Troops.update compacts e.units the moment anything dies, and
     // then an index would pair each survivor with a neighbour's starting distance - a jam could
     // read as healthy. Nothing kills these eighty today, but the fence has to outlive that.
     const was = new Map(e.units.map((u) => [u.id, dist(goal.x - u.x, goal.y - u.y)]));
-    for (let t = 0; t < 240; t++) updateUnits(e);
+    for (let t = 0; t < 240; t++) e.troops.update();
     const gained = e.units.map((u) => was.get(u.id)! - dist(goal.x - u.x, goal.y - u.y));
     // Eight seconds of walking is at most 9600 units. The slowest is the assertion that matters:
     // a jam pins individuals, not the group, and an average would hide it. Uncapped this crowd
