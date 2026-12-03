@@ -43,7 +43,7 @@
 import { Container, Graphics } from 'pixi.js';
 import type { ThemeKey } from '../sim/map';
 import type { Tile } from '../sim/map';
-import { artSprite, castSprite, obstacleTex, TILE_FOOT } from './art';
+import { artSprite, atlas, TILE_FOOT } from './art';
 import { shadowCtx } from './bodies';
 import { LOOK_B } from './lookB';
 import { SQUASH } from './viewConst';
@@ -127,7 +127,7 @@ function roll(deco: number, i: number, k: number): number {
 /** One piece on its foot at (dx, dy), `k` of full size, with its shadow and its cast shadow. */
 function piece(g: Container, kind: string, deco: number, theme: ThemeKey,
                dx: number, dy: number, k: number, alpha: number): void {
-  const { t: tx, flip } = obstacleTex(kind as Parameters<typeof obstacleTex>[0], deco, theme);
+  const { t: tx, flip } = atlas.obstacleTex(kind as Parameters<typeof atlas.obstacleTex>[0], deco, theme);
   const part = new Container();
   // The contact ellipse, in the old look only. lookB grounds a piece the way the reference does --
   // with the sprite's own baked outline and its cast shadow -- and the reference draws no ground
@@ -147,7 +147,7 @@ function piece(g: Container, kind: string, deco: number, theme: ThemeKey,
   part.addChild(sp);
   // scenery throws only the bottom of its picture: sixty crowns flattened onto the grass were an
   // eighth of the board in haze (lookB.ts CAST_PROP, DECISIONS.md D123)
-  if (LOOK_B) part.addChildAt(castSprite(tx, TILE_FOOT, true), 0);
+  if (LOOK_B) part.addChildAt(atlas.castSprite(tx, TILE_FOOT, true), 0);
   // dy is a step BACK ACROSS THE GROUND, so it is foreshortened with the board (viewConst SQUASH)
   part.position.set(dx, dy * SQUASH);
   part.scale.set(k);

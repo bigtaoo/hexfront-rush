@@ -4,7 +4,7 @@
 
 import { Container, Graphics, Sprite } from 'pixi.js';
 import { GUARD, HIT_FLASH } from '../sim/rules';
-import { artH, artSprite, castSprite, guardAnim, guardBack, guardSix, guardTex, PPU, setCast } from './art';
+import { artH, artSprite, atlas, PPU, setCast } from './art';
 import { Marks, shadowCtx } from './bodies';
 import { type Frame } from './frame';
 import { type Live, liveGraphics } from './pen';
@@ -41,13 +41,13 @@ export class GuardView {
   private hpOwn = false;
 
   constructor() {
-    this.body = artSprite(guardTex(0), GUARD_FOOT);
-    this.flash = artSprite(guardTex(0), GUARD_FOOT);
+    this.body = artSprite(atlas.guardTex(0), GUARD_FOOT);
+    this.flash = artSprite(atlas.guardTex(0), GUARD_FOOT);
     this.flash.blendMode = 'add';
     this.shadow.position.set(0, GUARD_FOOT);
     this.root.addChild(this.shadow, this.body, this.flash, this.hp.g);
     if (LOOK_B) {
-      this.cast = castSprite(guardTex(0), GUARD_FOOT);
+      this.cast = atlas.castSprite(atlas.guardTex(0), GUARD_FOOT);
       this.root.addChildAt(this.cast, 0);
     }
   }
@@ -79,11 +79,11 @@ export class GuardView {
     if (g.team !== this.team) {
       this.team = g.team;
       this.kTag = ' ';
-      this.anim = guardAnim(g.team);
-      this.six = guardSix(g.team);
-      this.backs = guardBack(g.team);
+      this.anim = atlas.guardAnim(g.team);
+      this.six = atlas.guardSix(g.team);
+      this.backs = atlas.guardBack(g.team);
       this.awayCur = false;
-      const t = guardTex(g.team);
+      const t = atlas.guardTex(g.team);
       this.body.texture = t;
       this.flash.texture = t;
       if (this.cast) this.cast.texture = t;
@@ -177,7 +177,7 @@ export class GuardView {
   private show(tag: string): void {
     if (tag === this.kTag) return;
     this.kTag = tag;
-    const t = guardTex(this.team, tag);
+    const t = atlas.guardTex(this.team, tag);
     this.body.texture = t;
     this.flash.texture = t;
     if (this.cast) this.cast.texture = t;

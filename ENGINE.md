@@ -34,9 +34,9 @@ Each feature is one class of its own, in a file of its own. `npm run check:class
 - **No partial classes.** A top-level function that takes an instance of a project class, such as `updateEconomy(e: Engine)` or `showResult(g: Game, …)`, is a method written outside its class. It belongs either in that class or in a feature class of its own (`Economy`, `ResultPanel`) that is handed the instance in its constructor and kept as a field of its owner (`engine.economy.update()`).
   - The owner builds its features and calls them. The features reach each other through the owner (`this.e.combat.damage(…)`).
   - Test files may keep helpers that drive a class from outside.
-- **No module-level `let`.** State kept by a module turns its functions into a hidden singleton. It belongs to a class instance: one the owner holds, or one shared instance the module exports (`export const art = new Art()`).
+- **No module-level `let`.** State kept by a module turns its functions into a hidden singleton. It belongs to a class instance: one the owner holds, or one shared instance the module exports (`export const atlas = new Atlas()`, `export const motion = new Motion()`). A `const` object or collection that is changed at run time (a settings object, a list of listeners) is the same state under another name and goes into a class the same way.
 
-Pure helpers that take only plain data (interfaces, numbers, arrays: `hexDist`, `fmtTime`, `muldiv`) are not part of any class and stay functions.
+Pure helpers that take only plain data (interfaces, numbers, arrays: `hexDist`, `fmtTime`, `muldiv`) are not part of any class and stay functions. Such a helper may keep a cache of its own answers (`teamLook`'s map): the cache changes nothing it returns.
 
 ## Simulation — `src/sim/`
 - **`fixed.ts`:** fixed point with `FP = 1000`. Provides `muldiv`, `isqrt`, `dist`, `dist2`, and load-time helpers `toFp(units)` / `ticks(seconds)` / `perTick(unitsPerSecond)`.

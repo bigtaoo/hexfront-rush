@@ -45,7 +45,7 @@
 import { Container, type Sprite } from 'pixi.js';
 import type { Engine } from '../sim/engine';
 import type { Tile } from '../sim/map';
-import { artSprite, artW, decorTex } from './art';
+import { artSprite, artW, atlas } from './art';
 import type { Camera } from './camera';
 import { LOOK_B } from './lookB';
 import { SQUASH } from './viewConst';
@@ -135,7 +135,7 @@ export class DecorLayer {
 
   /** One piece on `t`, with the four rolls starting at `k` and its angle turned by `turn`. */
   private put(t: Tile, cam: Camera, theme: string, k: number, turn: number): Sprite {
-    const { t: tx, flip } = decorTex(theme, Math.floor(roll(t.deco, t.i, k) * 4096));
+    const { t: tx, flip } = atlas.decorTex(theme, Math.floor(roll(t.deco, t.i, k) * 4096));
     const a = roll(t.deco, t.i, k + 1) * Math.PI * 2 + turn;
     // and it is not the same size twice. Four pieces over sixty tiles, drawn at one size, is sixty
     // copies of four stamps, and the repeat is what the eye finds first -- the same thing the main

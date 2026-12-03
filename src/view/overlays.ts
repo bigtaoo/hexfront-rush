@@ -8,7 +8,7 @@ import { T } from '../app/i18n';
 import type { Tile } from '../sim/map';
 import { FP } from '../sim/fixed';
 import { PHASE_PLAY, RARITY, UNITS, type UnitKey } from '../sim/rules';
-import { tex } from './art';
+import { atlas } from './art';
 import { Marks } from './bodies';
 import type { Frame, Juice } from './frame';
 import { Num, snapPx } from './digits';
@@ -153,7 +153,7 @@ export class Overlays {
   private dmgBox = new Container();
   private coinG = liveGraphics();
   private ringG = liveGraphics();
-  private hand = new Sprite(tex('hand'));
+  private hand = new Sprite(atlas.tex('hand'));
   private pill = liveGraphics();
   private hintText = label('', { size: 16, color: HINT_INK, weight: 900 });
   private cardView = new CardView();
