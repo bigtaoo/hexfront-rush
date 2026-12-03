@@ -35,7 +35,7 @@ import { $, show, updateMuteIcon, updateRecord, type Panel } from './dom';
 import { wireMenuBoard } from './menuBoard';
 import { Ads } from './ads';
 import { handleEvents, type Fx } from './events';
-import { FaultGuard, markRestart, restartedLately } from './faultGuard';
+import { faultHandler } from './faultGuard';
 import { Hints } from './hints';
 import { T } from './i18n';
 import { MatchStats } from './matchStats';
@@ -148,22 +148,7 @@ export class Game {
     this.online = new Online(this);
     this.controls = new Controls(this);
     wireMenuBoard(this);
-    const guard = new FaultGuard(Date.now, () => !restartedLately());
-    this.fault = (err) => {
-      const { report, act } = guard.fault();
-      if (report) console.error(err);
-      if (act === 'wait') return;
-      if (act === 'restart') {
-        markRestart();
-        location.reload();
-        return;
-      }
-      try {
-        this.toMenu();
-      } catch (again) {
-        console.error(again);
-      }
-    };
+    this.fault = faultHandler(() => this.toMenu());
   }
 
   persist(): void {
