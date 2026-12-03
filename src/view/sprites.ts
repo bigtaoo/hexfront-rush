@@ -21,14 +21,6 @@ import { inView, type Frame } from './frame';
 import { type UnitLook, UnitView } from './unitView';
 import { DEATH_S, screenVy, walkPhase } from './gait';
 
-/** One troop's look, filled in afresh for each troop drawn. A single object kept between frames
- *  rather than a literal per troop per frame; UnitView reads it and keeps nothing. */
-const LOOK: UnitLook = {
-  type: 'militia', team: 0, s: 1, face: 1, lunge: false, bob: 0, step: 0, phase: -1, age: 0,
-  ranged: false, cd: 0,
-  flash: 0, hp: 1, own: false, id: 0, rarity: 0, time: 0,
-};
-
 export class SpriteLayer {
   readonly root = new Container({ sortableChildren: true });
   private obst: (Container | null)[] = [];
@@ -42,6 +34,13 @@ export class SpriteLayer {
    *  containers either side of this layer. */
   readonly birth = new BirthFx();
   private frame = 0;
+  /** One troop's look, filled in afresh for each troop drawn. A single object kept between frames
+   *  rather than a literal per troop per frame; UnitView reads it and keeps nothing. */
+  private readonly look: UnitLook = {
+    type: 'militia', team: 0, s: 1, face: 1, lunge: false, bob: 0, step: 0, phase: -1, age: 0,
+    ranged: false, cd: 0,
+    flash: 0, hp: 1, own: false, id: 0, rarity: 0, time: 0,
+  };
 
   /** New match or new side: the static obstacles, and nothing else yet. */
   build(eng: Engine, cam: Camera): void {
@@ -77,7 +76,7 @@ export class SpriteLayer {
 
   draw(f: Frame): void {
     const eng = f.eng, cam = f.cam, vis = f.vis;
-    const n = ++this.frame;
+    const n = ++this.frame, look = this.look;
     this.birth.begin(f.dt);
     this.walls.update(eng);
     for (const t of eng.tiles) {
@@ -162,38 +161,38 @@ export class SpriteLayer {
       // forgotten. The breath is drawn now (unitView.ts idleTag, tools/art3d/pose.py `breathe`);
       // this sine is what a troop with no rendered frames gets instead
       const idle = moving ? 0 : 0.012 * Math.sin(f.time * 1.1 + u.id * 0.7);
-      LOOK.type = u.type;
-      LOOK.team = u.team;
-      LOOK.s = def.size / FP;
-      LOOK.face = u.face || (u.team === TEAM_BLUE ? 1 : -1);
-      LOOK.lunge = eng.tick - u.lungeT < LUNGE_TICKS;
-      LOOK.bob = Math.abs(step) * 0.06 + idle;
-      LOOK.step = step;
-      LOOK.phase = ph;
+      look.type = u.type;
+      look.team = u.team;
+      look.s = def.size / FP;
+      look.face = u.face || (u.team === TEAM_BLUE ? 1 : -1);
+      look.lunge = eng.tick - u.lungeT < LUNGE_TICKS;
+      look.bob = Math.abs(step) * 0.06 + idle;
+      look.step = step;
+      look.phase = ph;
       // up the screen is away from us: engine.ts stamps px/py at the top of every tick, so which
       // way a piece is walking in depth is already here and the sim needs no third facing. On
       // the red side the board is drawn upside down, and so is depth (gait.ts screenVy)
-      LOOK.vy = screenVy(u.x - u.px, u.y - u.py, cam.flip);
+      look.vy = screenVy(u.x - u.px, u.y - u.py, cam.flip);
       // a newborn troop is still in the air: birth.ts draws the light carrying it, and hands back
       // the age of the piece itself -- below zero while there is no piece to draw yet
       const age = unitAge(eng.tick, u.bornT, f.alpha);
       // the orb leaves the barracks door, so the fly needs the door. `live`, not `ent`: a barracks
       // that has just been destroyed has no doorway for anything to come out of
       const bar = u.bar ? eng.live(u.bar) : null;
-      LOOK.age = age < BIRTH_MAX ? this.birth.step(u, age, p, bar && cam.view(bar.x, bar.y)) : age;
-      if (LOOK.age < 0) {
+      look.age = age < BIRTH_MAX ? this.birth.step(u, age, p, bar && cam.view(bar.x, bar.y)) : age;
+      if (look.age < 0) {
         uv.root.visible = false;
         continue;
       }
-      LOOK.ranged = !!def.ranged;
-      LOOK.cd = u.cd;
-      LOOK.flash = hitFlash(eng.tick, u.hitT, f.alpha);
-      LOOK.hp = u.hp / u.maxhp;
-      LOOK.own = u.team === f.local;
-      LOOK.id = u.id;
-      LOOK.rarity = def.rarity;
-      LOOK.time = f.time;
-      uv.update(LOOK);
+      look.ranged = !!def.ranged;
+      look.cd = u.cd;
+      look.flash = hitFlash(eng.tick, u.hitT, f.alpha);
+      look.hp = u.hp / u.maxhp;
+      look.own = u.team === f.local;
+      look.id = u.id;
+      look.rarity = def.rarity;
+      look.time = f.time;
+      uv.update(look);
     }
     for (const [id, uv] of this.units) {
       if (uv.seen === n) continue;
