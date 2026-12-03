@@ -43,8 +43,9 @@ export class Loading {
     if (bar) {
       // the bar's own animation is the stand-in for not knowing; from here it knows
       bar.style.animation = 'none';
-      bar.style.marginLeft = '0';
-      bar.style.width = `${(v * 100).toFixed(1)}%`;
+      bar.style.width = '100%';
+      // scaled, not resized: a transform is drawn without laying the screen out again
+      bar.style.transform = `scaleX(${v.toFixed(3)})`;
     }
     if (this.reporting) this.platform?.loadingProgress?.(v * 100);
   }

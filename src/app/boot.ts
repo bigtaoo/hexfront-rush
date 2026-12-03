@@ -15,8 +15,9 @@ import { QualityRuntime, gpuName } from '../view/qualityRuntime';
 import { CHAPTERS, dayNumber, SKIRMISH, STAGES_PER_CHAPTER } from './campaign';
 import { allStars, updateMenu } from './campaignUi';
 import { devSwitches, LOCAL_HOST } from './dev';
-import { $, applyTexts, fitTools, openPanel, refit, updateMuteIcon, updateShare } from './dom';
+import { $, applyTexts, fitTools, openPanel, refit, scrollsUnder, updateMuteIcon, updateShare } from './dom';
 import { wirePause } from './pauseMenu';
+import { openBrief, openCampaign, openHowTo } from './screens';
 import { Game, WATCH_SPEEDS } from './game';
 import { LANG, loadLang, setLang } from './i18n';
 import { Loading, STAGES } from './loading';
@@ -250,7 +251,10 @@ function wire(g: Game, platform: Platform, settings: (tap: () => void) => void):
   document.addEventListener('selectstart', (e) => {
     if (!(e.target instanceof HTMLElement && e.target.tagName === 'INPUT')) e.preventDefault();
   });
-  document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+  // the page itself never moves under a finger; a box that scrolls (index.html .scroll) does
+  document.addEventListener('touchmove', (e) => {
+    if (!scrollsUnder(e.target)) e.preventDefault();
+  }, { passive: false });
 
   const tap = () => {
     S.unlock();
@@ -293,22 +297,22 @@ function wire(g: Game, platform: Platform, settings: (tap: () => void) => void):
   }
   $('dailyBtn').addEventListener('click', () => {
     S.unlock();
-    g.openBrief({ kind: 'daily', day: dayNumber(Date.now()) });
+    openBrief(g, { kind: 'daily', day: dayNumber(Date.now()) });
   });
   $('chPrev').addEventListener('click', () => {
     tap();
-    g.openCampaign(Math.max(0, g.chapter - 1));
+    openCampaign(g, Math.max(0, g.chapter - 1));
   });
   $('chNext').addEventListener('click', () => {
     tap();
-    g.openCampaign(Math.min(CHAPTERS.length - 1, g.chapter + 1));
+    openCampaign(g, Math.min(CHAPTERS.length - 1, g.chapter + 1));
   });
   $('campBack').addEventListener('click', toMenuPanel);
   for (const [id, hard] of [['modeNormal', false], ['modeHard', true]] as const) {
     $(id).addEventListener('click', () => {
       tap();
       g.hardMode = hard;
-      g.openCampaign(g.chapter);
+      openCampaign(g, g.chapter);
     });
   }
   $('boardBtn').addEventListener('click', () => {
@@ -317,7 +321,7 @@ function wire(g: Game, platform: Platform, settings: (tap: () => void) => void):
   });
   $('boardBack').addEventListener('click', () => {
     tap();
-    g.openCampaign(g.chapter);
+    openCampaign(g, g.chapter);
   });
   $('boostBtn').addEventListener('click', () => g.ads.watchForHeadStart());
   $('briefGo').addEventListener('click', () => {
@@ -328,7 +332,7 @@ function wire(g: Game, platform: Platform, settings: (tap: () => void) => void):
   $('briefBack').addEventListener('click', () => {
     if (g.match.kind !== 'stage') return toMenuPanel();
     tap();
-    g.openCampaign(g.chapter);
+    openCampaign(g, g.chapter);
   });
   $('nextBtn').addEventListener('click', () => {
     tap();
@@ -338,12 +342,12 @@ function wire(g: Game, platform: Platform, settings: (tap: () => void) => void):
     g.ads.afterAd(() => {
       g.toMenu();
       g.chapter = Math.floor(id / STAGES_PER_CHAPTER);
-      g.openBrief(m.hard ? { kind: 'stage', id, hard: true } : { kind: 'stage', id });
+      openBrief(g, m.hard ? { kind: 'stage', id, hard: true } : { kind: 'stage', id });
     });
   });
   $('howBtn').addEventListener('click', () => {
     tap();
-    g.openHowTo();
+    openHowTo(g);
   });
   $('howtoOk').addEventListener('click', () => {
     S.play('tap');

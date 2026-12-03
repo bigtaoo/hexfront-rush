@@ -28,10 +28,10 @@ import type { DrawUi } from '../view/frame';
 import { Renderer } from '../view/renderer';
 import { Sound } from './audio';
 import type { Board } from '../platform/types';
-import { allStars, chapterOfNext, goalTrack, matchConfig, showBoard, showBrief, showChapter, stageOf, updateMenu, type MatchKind } from './campaignUi';
+import { allStars, chapterOfNext, goalTrack, matchConfig, stageOf, type MatchKind } from './campaignUi';
 import { Controls } from './controls';
 import type { DevSwitches } from './dev';
-import { $, show, updateMuteIcon, updateRecord, type Panel } from './dom';
+import { $, show, updateMuteIcon, type Panel } from './dom';
 import { wireMenuBoard } from './menuBoard';
 import { Ads } from './ads';
 import { handleEvents, type Fx } from './events';
@@ -43,6 +43,7 @@ import { JUMP_BACKLOG, Online } from './online';
 import { matchLabel, Recorder } from './recorder';
 import type { ReplayUpload } from './replayUpload';
 import { showResult } from './result';
+import { menuPanel, openBoard, openCampaign } from './screens';
 import { bossIntro, isBoss } from './rival';
 import { loadSave, persist, type Save } from './save';
 import { StepLoop } from './stepLoop';
@@ -242,18 +243,9 @@ export class Game {
     this.sound.music('lobby');
   }
 
-  /** The menu's panel, its record and buttons brought up to date. toMenu's last step, and the
-   *  whole way back from a screen opened over the menu's own demo (the menu's leaderboard). */
+  /** The menu's panel (screens.ts); menuBoard.ts comes back to it from the menu's leaderboard. */
   menuPanel(): void {
-    this.state = 'menu';
-    this.show('menu');
-    updateRecord(this.save);
-    updateMenu(this.save, this.online.available(), this.platform.leaderboardReady());
-  }
-
-  openHowTo(): void {
-    this.state = 'howto';
-    this.show('howto');
+    menuPanel(this);
   }
 
   /** The menu's main button: the first time straight into the first stage (the tutorial: its
@@ -263,37 +255,12 @@ export class Game {
     this.sound.unlock();
     this.sound.play('tap');
     if (!this.save.tutorialDone) return this.beginMatch({ kind: 'stage', id: 0 });
-    this.openCampaign(chapterOfNext(this.save));
+    openCampaign(this, chapterOfNext(this.save));
   }
 
-  openCampaign(ch: number): void {
-    this.state = 'campaign';
-    this.chapter = ch;
-    showChapter(this.save, ch, this.hardMode, (id) => this.openBrief(this.hardMode ? { kind: 'stage', id, hard: true } : { kind: 'stage', id }));
-    $('boardBtn').classList.toggle('hidden', !this.platform.leaderboardReady());
-    this.show('campaign');
-  }
-
-  /** A leaderboard (the campaign's stars, the daily challenges won), read when opened. */
+  /** A leaderboard (screens.ts), the one last shown unless told. */
   openBoard(board: Board = this.board): void {
-    this.state = 'campaign';
-    this.board = board;
-    this.show('board');
-    showBoard(null, board, this.boardFromMenu);
-    void this.platform.topScores(board).then((rows) => {
-      if (!$('board').classList.contains('hidden') && this.board === board) showBoard(rows, board, this.boardFromMenu);
-    });
-  }
-
-  /** The brief before a stage or the daily challenge; its button starts the match. */
-  openBrief(m: Exclude<MatchKind, { kind: 'quick' }>): void {
-    this.sound.play('tap');
-    this.state = 'brief';
-    this.match = m;
-    showBrief(this.save, m);
-    this.tele.briefOpen(levelTag(m));
-    this.ads.showBrief(true);
-    this.show('brief');
+    openBoard(this, board);
   }
 
   beginMatch(m: MatchKind = this.match): void {

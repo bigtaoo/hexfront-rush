@@ -1,6 +1,9 @@
 // The HTML panels over the canvas (index.html): menu, how-to, online lobby, campaign, brief, leaderboard, results, the
 // pause menu, the achievements and the settings, and the corner buttons (sound, music, pause, leave, replay speed). Every text comes from i18n through data-t attributes, and the icon buttons' aria-labels through data-ta.
 
+import { reduceMotion } from '../view/motion';
+import { easeOutCubic } from '../view/ease';
+import { enterFrames, exitFrames, play, riseFrames } from './anim';
 import { STAGE_COUNT, totalStars } from './campaign';
 import { T } from './i18n';
 import { settleFocus } from './panelKeys';
@@ -21,10 +24,18 @@ export const openPanel = (): Panel | null => current;
 /** Whether the loading screen is up (the start, or a match waiting for its art: boot.ts artGate). */
 export const covered = (): boolean => typeof document !== 'undefined' && document.getElementById('loading')?.classList.contains('hidden') === false;
 
+/** A touch began in a box that scrolls (index.html .scroll: the cards and the lists in them). The
+ *  page itself never moves under a finger (boot.ts stops every other touchmove), but these must:
+ *  stopped too, a phone could not reach the bottom of a card taller than its screen. */
+export const scrollsUnder = (t: EventTarget | null): boolean => {
+  const el = t as { closest?: (sel: string) => unknown } | null;
+  return typeof el?.closest === 'function' && el.closest('.scroll') != null;
+};
+
 /** Shows one panel (null: none, the match is on); the leave button shows during an online match
  *  and a replay, the speed button during a replay, the pause button during a solo match. The
- *  sound switch shows in a match, on the menu and in the pause menu; the music switch only on the
- *  menu. On the other panels both stay off the screen (the settings hold them): a corner token sat
+ *  sound switch shows in a match and on the menu; the music switch only on the menu (the pause
+ *  menu has both, and their volumes, on its own card). On the other panels both stay off the screen (the settings hold them): a corner token sat
  *  over a panel's own bottom button on a short phone. The music switch no longer takes the pause
  *  button's place either: a quick double tap on pause turned the music off. */
 export function show(id: Panel | null, leave: boolean, watch: boolean, pause: boolean): void {
@@ -34,17 +45,72 @@ export function show(id: Panel | null, leave: boolean, watch: boolean, pause: bo
     el.classList.remove('armed');
     el.textContent = T(el.getAttribute('data-t') ?? '');
   }
-  for (const p of PANELS) $(p).classList.toggle('hidden', p !== id);
+  for (const p of PANELS) if (p !== id) panelOut($(p));
   // the quick match's difficulty tray is open only while it is being asked for (boot.ts)
   $('quickPop').classList.add('hidden');
   $('quickBtn').setAttribute('aria-expanded', 'false');
   $('leaveBtn').classList.toggle('hidden', !(id === null && leave));
   $('speedBtn').classList.toggle('hidden', !(id === null && watch));
   $('pauseBtn').classList.toggle('hidden', !(id === null && pause));
-  $('muteBtn').classList.toggle('hidden', !(id === null || id === 'menu' || id === 'pause'));
+  // the pause menu holds its own sound switches now (index.html #pauseSound), so the corner one
+  // is the menu's and the match's only
+  $('muteBtn').classList.toggle('hidden', !(id === null || id === 'menu'));
   $('musicBtn').classList.toggle('hidden', id !== 'menu');
+  // measured before the panel moves: the fit and the corner check read the boxes at rest
+  if (id) panelIn($(id));
   refit(id);
+  if (id) panelMotion($(id));
   settleFocus(id);
+}
+
+/** The panel's way in: a fade over ENTER_MS with its contents rising a little; the way out: a
+ *  quicker fade, and only then display: none. A panel on its way out takes no taps and no keys
+ *  (.leaving: index.html, panelKeys.ts usableButton). With reduced motion only the fades play. */
+const ENTER_MS = 200, EXIT_MS = 150;
+const going = new Map<HTMLElement, Animation>();
+const entering = new Set<HTMLElement>();
+
+function panelIn(el: HTMLElement): void {
+  const out = going.get(el);
+  if (out) {
+    going.delete(el);
+    out.cancel();
+    el.classList.remove('leaving');
+  }
+  // already up and staying up (a panel shown again over itself): nothing comes in
+  if (!el.classList.contains('hidden') && !out) return;
+  el.classList.remove('hidden');
+  entering.add(el);
+}
+
+function panelMotion(el: HTMLElement): void {
+  if (!entering.delete(el)) return;
+  const calm = reduceMotion();
+  play(el, enterFrames(true), ENTER_MS);
+  // the results bring their own pieces in one by one (result.ts reveal)
+  if (!calm && el.id !== 'result') for (const c of el.children) play(c, riseFrames(), ENTER_MS);
+}
+
+function panelOut(el: HTMLElement): void {
+  entering.delete(el);
+  if (el.classList.contains('hidden') || going.has(el)) return;
+  const a = play(el, exitFrames(), EXIT_MS, 0, { fill: 'forwards' });
+  if (!a) {
+    el.classList.add('hidden');
+    return;
+  }
+  el.classList.add('leaving');
+  going.set(el, a);
+  const end = () => {
+    if (going.get(el) !== a) return;
+    going.delete(el);
+    el.classList.add('hidden');
+    el.classList.remove('leaving');
+    a.cancel();
+  };
+  a.addEventListener('finish', end);
+  // a page in the background may hold its animations back; the panel still goes
+  setTimeout(end, EXIT_MS + 80);
 }
 
 /** The menu's tools row -- the difficulty, the medals and the gear -- is held on one line (the
@@ -271,23 +337,21 @@ export function showVolume(id: string, pct: number, off: boolean): void {
   el.classList.toggle('off', off);
 }
 
-/** The score counts up from 0 once its chip has popped in; the last value always lands. */
+/** The score counts up from 0 once its chip has popped in; the last value always lands. With
+ *  reduced motion it is simply there. */
 export function countUp(el: HTMLElement, to: number, delay: number, still: () => boolean): void {
+  if (reduceMotion()) {
+    el.textContent = String(to);
+    return;
+  }
   el.textContent = '0';
   const t0 = performance.now() + delay;
   const len = 700;
   const step = (now: number) => {
-    const u = Math.min(1, Math.max(0, (now - t0) / len));
-    el.textContent = String(Math.round(to * (1 - Math.pow(1 - u, 3))));
+    const u = (now - t0) / len;
+    el.textContent = String(Math.round(to * easeOutCubic(u)));
     if (u < 1 && still()) requestAnimationFrame(step);
     else el.textContent = String(to);
   };
   requestAnimationFrame(step);
-}
-
-/** Restarts a CSS reveal animation on `el`. */
-export function replay(el: HTMLElement, cls: string): void {
-  el.classList.remove(cls);
-  void el.offsetWidth;
-  el.classList.add(cls);
 }

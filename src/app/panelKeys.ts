@@ -55,11 +55,15 @@ export function focusTarget(panel: Panel, usable: (id: string) => boolean): stri
   return [...(k.go ?? []), ...(k.back ?? [])].find(usable) ?? null;
 }
 
-/** Shown and enabled: a key may press it. */
+/** Shown, enabled and settled: a key may press it. Not a button on a panel still coming in (the
+ *  results' reveal, result.ts: data-revealing) or already going (dom.ts: .leaving). */
 export function usableButton(id: string): boolean {
   const el = document.getElementById(id);
-  return !!el && el.offsetParent !== null && !(el as HTMLButtonElement).disabled;
+  return !!el && el.offsetParent !== null && !(el as HTMLButtonElement).disabled && !el.closest(UNSETTLED);
 }
+
+/** A panel whose buttons look like buttons but take nothing yet, or any longer. */
+export const UNSETTLED = '[data-revealing], .leaving';
 
 /** A control the player reached with Tab: Enter / Space press it natively, not the panel's main button. */
 export function keyboardFocused(t: EventTarget | null): t is HTMLElement {
