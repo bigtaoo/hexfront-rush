@@ -98,6 +98,3 @@ export class MenuBoard {
     this.later();
   }
 }
-
-/** MenuBoard.wire under its old name, for game.ts (`new MenuBoard(this).wire()` there would retire it). */
-export const wireMenuBoard: (g: Game) => void = (g) => new MenuBoard(g).wire();

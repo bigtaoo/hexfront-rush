@@ -201,9 +201,13 @@ describe('campaign ui', () => {
     const track = goalTrack(stage(0), need - 1)!;
     expect(track.text).toContain(`${need - 1}/${need}`);
     expect(track.text).toContain(fmtTime(st.par));
-    expect(track.color).toBe(undefined);
-    expect(goalTrack(stage(0), need)!.color).toBeTruthy();
+    expect(track.tone).toBe(undefined);
+    expect(track.count).toBe(need - 1);
+    // the second star's chests all taken: good news, in the HUD's leaf green, not a colour of its own
+    expect(goalTrack(stage(0), need)!.tone).toBe('good');
+    expect(goalTrack(stage(0), need)!.color).toBe(undefined);
     expect(goalTrack(stage(0), need + 2)!.text).toContain(`${need}/${need}`);
+    expect(goalTrack(stage(0), need + 2)!.count).toBe(need);
     expect(goalTrack({ kind: 'quick' }, 3)).toBe(null);
   });
 

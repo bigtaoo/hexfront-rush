@@ -25,6 +25,7 @@ import { ENGINE_VERSION, PHASE_END, PHASE_INTRO, PHASE_PLAY, TEAM_BLUE, TEAM_RED
 import type { ConfigInput } from '../sim/setup';
 import type { MatchResult } from '../sim/types';
 import type { DrawUi } from '../view/frame';
+import { hudIntro } from '../view/introSeen';
 import { Renderer } from '../view/renderer';
 import { Sound } from './audio';
 import type { Board } from '../platform/types';
@@ -32,7 +33,8 @@ import { allStars, chapterOfNext, goalTrack, matchConfig, stageOf, type MatchKin
 import { Controls } from './controls';
 import type { DevSwitches } from './dev';
 import { $, show, updateMuteIcon, type Panel } from './dom';
-import { wireMenuBoard } from './menuBoard';
+import { IntroFlag } from './introFlag';
+import { MenuBoard } from './menuBoard';
 import { Ads } from './ads';
 import { MatchEvents, type Fx } from './events';
 import { FaultGuard } from './faultGuard';
@@ -80,6 +82,8 @@ export class Game {
   readonly screens = new Screens(this);
   /** The results panel (result.ts). */
   readonly result = new ResultPanel(this);
+  /** The menu's leaderboard button and its backdrop (menuBoard.ts), wired in the constructor. */
+  readonly menuBoard = new MenuBoard(this);
 
   eng!: Engine;
   state: AppState = 'boot';
@@ -154,7 +158,9 @@ export class Game {
     };
     this.online = new Online(this);
     this.controls = new Controls(this);
-    wireMenuBoard(this);
+    this.menuBoard.wire();
+    // the first match's HUD labels: seen once ever, kept in the save (introFlag.ts)
+    new IntroFlag(hudIntro, this.save, () => this.persist()).wire();
     this.fault = new FaultGuard(() => this.toMenu());
   }
 

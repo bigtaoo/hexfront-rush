@@ -14,6 +14,7 @@ import { fillRivalCard, rivalStyle } from './rival';
 import { T } from './i18n';
 import type { Board, ScoreRow } from '../platform/types';
 import type { Save } from './save';
+import type { Status } from '../view/hud';
 
 /** A campaign stage (hard: the hard campaign's), a quick match or the day's challenge. */
 export type MatchKind = { kind: 'stage'; id: number; hard?: boolean } | { kind: 'quick' } | { kind: 'daily'; day: number };
@@ -149,12 +150,14 @@ const LOCK = '<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="
 const starsHtml = (goals: number) => GOALS.map((b) => `<span class="${goals & b ? '' : 'off'}">★</span>`).join('');
 
 /** The in-match line on a stage or the daily challenge: the chests taken toward the second
- *  star (green once there) and the par. None in a quick match. */
-export function goalTrack(m: MatchKind, taken: number): { text: string; color?: string } | null {
+ *  star (good news once there: view/hud.ts draws it in the leaf green) and the par; `count` is the
+ *  chests' number, which pops on the HUD as it changes. None in a quick match. */
+export function goalTrack(m: MatchKind, taken: number): Status | null {
   const st = stageOf(m);
   if (!st) return null;
   const n = Math.ceil(EVENTS_ON_MAP / 2);
-  return { text: T('goalTrack', { a: Math.min(taken, n), n, t: fmtTime(st.par) }), color: taken >= n ? '#86efac' : undefined };
+  const a = Math.min(taken, n);
+  return { text: T('goalTrack', { a, n, t: fmtTime(st.par) }), count: a, ...(taken >= n ? { tone: 'good' as const } : {}) };
 }
 
 // ---------------- the screens ----------------
