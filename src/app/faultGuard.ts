@@ -98,3 +98,23 @@ export function markRestart(store: SessionStore | undefined | null = session(), 
     /* without it a fault that comes back restarts again after STRIKES recoveries */
   }
 }
+
+/** The game's handler for a frame that threw: reports it when the guard says so, then waits,
+ *  recovers (`recover`: the menu afresh) or reloads the page, noting the restart first. */
+export function faultHandler(recover: () => void, guard = new FaultGuard(Date.now, () => !restartedLately())): (err: unknown) => void {
+  return (err) => {
+    const { report, act } = guard.fault();
+    if (report) console.error(err);
+    if (act === 'wait') return;
+    if (act === 'restart') {
+      markRestart();
+      location.reload();
+      return;
+    }
+    try {
+      recover();
+    } catch (again) {
+      console.error(again);
+    }
+  };
+}
