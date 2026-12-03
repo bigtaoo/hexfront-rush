@@ -12,7 +12,9 @@
 
 import { Container, type Application } from 'pixi.js';
 import { T } from '../app/i18n';
-import { CastleEdge, GOLD_SHAKE, GOLD_SHAKE_LIGHT, GoldSlip } from './alerts';
+import { GOLD_SHAKE, GOLD_SHAKE_LIGHT } from './alerts';
+import { CastleEdge } from './castleEdge';
+import { GoldSlip } from './goldSlip';
 import type { Engine } from '../sim/engine';
 import { FP } from '../sim/fixed';
 import type { Tile } from '../sim/map';

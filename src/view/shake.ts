@@ -5,7 +5,7 @@
 // motion, and kicked only by a collapse the player can see: a barracks falling off screen shook a
 // board where nothing had happened.
 
-import type { Camera } from './camera';
+import type { Rails } from './alerts';
 import { clamp01, easeInQuad } from './ease';
 import { fxShake } from './fx';
 import { motion } from './motion';
@@ -24,7 +24,7 @@ export function shakePx(trauma: number): number {
 /** Trauma after a kick of `k` at screen point (x, y): kicked only when that point is on the field
  *  (between the two rails, with a margin of most of a tile for the building's own height) and
  *  motion is wanted. */
-export function kickShake(trauma: number, k: number, cam: Pick<Camera, 'W' | 'H' | 'hudTop' | 'hudBot' | 'scale'>, x: number, y: number): number {
+export function kickShake(trauma: number, k: number, cam: Rails & { scale: number }, x: number, y: number): number {
   if (motion.reduce()) return 0;
   const m = cam.scale * 0.6;
   const on = x >= -m && x <= cam.W + m && y >= cam.hudTop - m && y <= cam.H - cam.hudBot + m;

@@ -2,12 +2,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { installCanvas } from '../test/canvasFakes';
 import {
   CASTLE_CUE_GAP,
-  CastleEdge,
   EDGE_LIFE,
   edgeLook,
   edgePoint,
   GOLD_SHAKE,
-  GoldSlip,
   goldPillRect,
   goldShakePx,
   onField,
@@ -16,10 +14,12 @@ import {
   slipLook,
 } from './alerts';
 import type { Camera } from './camera';
+import { CastleEdge } from './castleEdge';
+import { GoldSlip } from './goldSlip';
 import { motion } from './motion';
 
-// The two screen-space warnings (alerts.ts): the 金币不足 slip on the gold pill and the red edge
-// glow when the castle is hit off screen.
+// The two screen-space warnings (alerts.ts, goldSlip.ts, castleEdge.ts): the 金币不足 slip on the
+// gold pill and the red edge glow when the castle is hit off screen.
 
 installCanvas();
 afterEach(() => motion.setPref(false));

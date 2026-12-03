@@ -34,7 +34,7 @@ import type { DevSwitches } from './dev';
 import { $, show, updateMuteIcon, updateRecord, type Panel } from './dom';
 import { wireMenuBoard } from './menuBoard';
 import { Ads } from './ads';
-import { handleEvents, type Fx } from './events';
+import { MatchEvents, type Fx } from './events';
 import { FaultGuard } from './faultGuard';
 import { Hints } from './hints';
 import { T } from './i18n';
@@ -121,6 +121,7 @@ export class Game {
   private hostPaused = false;
   /** The ads and the head start they pay for (ads.ts). */
   readonly ads = new Ads(this);
+  private readonly matchEvents = new MatchEvents(this);
   hostMuted = false;
   private readySent = false;
   /** How long the menu's demo match has stood finished (seconds). */
@@ -419,7 +420,7 @@ export class Game {
     eng.step(cmds);
     eng.recordChecks();
     this.stats.step(eng, this.localTeam);
-    handleEvents(this, eng, fx);
+    this.matchEvents.handle(eng, fx);
     this.onTick?.(eng);
     if (this.mode === 'online' && eng.tick % HASH_EVERY === 0) this.online.sendHash(eng);
   }
