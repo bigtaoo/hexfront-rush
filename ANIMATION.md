@@ -799,6 +799,11 @@ CYCLES = {'w': (walk, WALK), 'a': (strike, STRIKE), 't': (swivel, TURN)}
    棋子画在画布正中、影子也画在那里，所以偏心就是踩不准自己的影子。改完九个兵种的
    `dx` 全部回到 0。
 
+   **D170 订正：** "以静止帧为中心"指的是静止帧不透明框的中点，而兵把武器举在身前，框的中点在脚前面；
+   镜像绕画布中心转，于是每次转身整个人横跳两倍偏差（守卫约 70 px）。现在 `sym()` 的中心是
+   `recentre.foot()`：模型自己的转轴（世界原点，就是脚）在静止帧上的位置，比例由 `tools/art3d/axis.py`
+   量好写进 `art/units/axis.json`。旧帧用 `recentre.py` 补边，`pack.py` 裁掉透明边，所以不占显存。
+
 ### 视图层
 
 `art.ts` 多一个 `unitTurn()` 问图集有没有这两张；`unitView.ts` 按 `faceCur` 的绝对值取帧

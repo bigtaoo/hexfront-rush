@@ -54,8 +54,9 @@ export class CardView {
         type: cd.unit, team, s: def.size / FP, face: 1, lunge: false, bob: 0, flash: 0,
         hp: 1, own: true, id: 1, rarity: def.rarity, time: 0,
       });
-      // the picture, shadow and all, fits the card's left square
-      const b = this.unit.root.getLocalBounds();
+      // the picture, shadow and all, fits the card's left square: measured by what is drawn, not
+      // by the padded canvas (D170)
+      const b = this.unit.drawnBounds();
       const fk = Math.min(72 / Math.max(0.01, b.width), 76 / Math.max(0.01, b.height));
       this.fig.scale.set(fk);
       this.fig.position.set(44 - (b.x + b.width / 2) * fk, ch / 2 - (b.y + b.height / 2) * fk);

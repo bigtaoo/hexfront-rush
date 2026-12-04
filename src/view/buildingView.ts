@@ -42,6 +42,9 @@ function mix(a: string, b: string, k: number): string {
  *  and the full-colour picture are what tell a building from an offer's flat symbol (offers.ts). */
 const BADGE_Y = LOOK_B ? 0.24 : 0.2;
 export const BADGE_R = LOOK_B ? 0.2 : 0.27;
+/** A barracks' troop on its badge is this many BADGE_R across its longer side: the whole figure,
+ *  head to boots, just inside the disc. */
+const BADGE_FIT = 1.8;
 /** Where the badge sits on a castle, out from the middle (view units). Nothing wears its badge
  *  centred at its feet any more, because nothing has bare ground there. The castle: it is the
  *  widest picture on the board and its gate -- the one part of it the eye reads as a door, and
@@ -130,10 +133,13 @@ function makeBadge(b: Building): Container {
   c.position.set(at.x, at.y);
   c.addChild(new Graphics(badgeCtx()));
   if (b.type === 'barracks' && b.unit) {
-    // the troop's upper body, cut round
+    // the troop, fitted by its own opaque box and centred on it upright, cut round. Across, the
+    // canvas middle is the troop's feet (D170), which is its body and not its weapon; the canvas
+    // width is padding and the old fit to it drew a troop with a long weapon up to a fifth smaller.
     const t = atlas.unitTex(b.unit, b.team);
-    const sp = new Sprite({ texture: t, anchor: { x: 0.5, y: 0.36 } });
-    sp.scale.set((BADGE_R * 2.3) / Math.max(1, t.width, t.height * 0.75));
+    const box = t.trim ?? { x: 0, y: 0, width: t.width, height: t.height };
+    const sp = new Sprite({ texture: t, anchor: { x: 0.5, y: (box.y + box.height / 2) / Math.max(1, t.height) } });
+    sp.scale.set((BADGE_R * BADGE_FIT) / Math.max(1, box.width, box.height));
     const mask = new Graphics(portraitMaskCtx());
     sp.mask = mask;
     c.addChild(mask, sp);

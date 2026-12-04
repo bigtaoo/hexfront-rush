@@ -39,6 +39,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from shade import (GROVE_BAND, GROVE_CAP, GROVE_SAT, INK, LINE,  # noqa: E402  the colour passes
                    ROCK_BAND, ROCK_CAP, band, cool, flat, inner_lines, read_pass, split,
                    stone_hue, stone_sat, tone)
+from recentre import OUTLINE_PX, axis, foot  # noqa: E402  where each troop turns (D170)
 
 # texture px per CSS px: 3 since 2026-11-15 (a 3x phone draws a sprite 1:1; at 2 it was stretched
 # 1.2-1.6x on phones and desktops and looked soft). The outline grows with it (OUTLINE_PX).
@@ -47,7 +48,8 @@ TEX_K = 3
 # out 2.6 CSS px on a 62 px figure - thick enough that the hat merged into the hair and the belt
 # into the tunic. The area match (old_area) holds the sprite's visual mass fixed, so a thinner
 # edge is spent on the figure instead of on ink: same weight on the board, more of it readable.
-OUTLINE_PX = 4
+# OUTLINE_PX itself is defined in recentre.py and imported above: foot() needs it to find the
+# model's span inside the ink, and two copies could drift apart.
 # AND HALF THAT ON THE LITTER TIER, which sizes by TARGET instead of by the area match. Measured
 # on the atlas, over opaque pixels, as the fraction below V 0.30 (the ink floor sits at 0.15-0.17):
 # oak 0.36, pine 0.44, rocks 0.34 -- against tuft 0.71, pebbles 0.71, stones 0.67, flowers 0.74,
@@ -171,21 +173,25 @@ def centred(ims, geos):
     return out, (gout if geos else None)
 
 
-def sym(im, b):
-    """Widen a shared box so it stays centred on the still.
+def sym(im, b, ox=0.0, px=OUTLINE_PX):
+    """Widen a shared box so it stays centred on the still's turning axis.
 
-    The board hangs a piece on the middle of its canvas, over a shadow drawn there. A frame that
-    reaches further one way than the still (a drake swinging its wingspan round to face us) would
-    otherwise drag the whole cycle sideways; it buys empty pixels on both sides instead.
+    The board hangs a piece on the middle of its canvas, over a shadow drawn there, and mirrors it
+    about that point. A frame that reaches further one way than the still (a drake swinging its
+    wingspan round to face us) would otherwise drag the whole cycle sideways; it buys empty pixels
+    on both sides instead. The middle is where the model turns (`ox`, axis.json), not the middle of
+    the still's box: a weapon held out in front drags that forward of the feet, and every mirror
+    threw the figure across by twice the gap (D170).
     """
-    b0 = im.getchannel('A').point(lambda v: 255 if v > 8 else 0).getbbox()
-    c = (b0[0] + b0[2]) / 2
+    c = foot(im, ox, px)
     half = max(c - b[0], b[2] - c)
-    return (int(c - half), b[1], int(round(c + half)), b[3])
+    # both edges rounded alike: int() truncated the left one toward zero once it went negative,
+    # which set the middle up to a pixel off the feet
+    return (round(c - half), b[1], round(c + half), b[3])
 
 
 def make(paths, height: int, px: int, want=None, geos=None, deep=False, ink_rgb=None, cap=None,
-         bands=None, sat=False, stone=False):
+         bands=None, sat=False, stone=False, ox=0.0):
     """Size one group of frames together: shared crop box, one scale solved on the first frame."""
     ims = [Image.open(f).convert('RGBA') for f in paths]
     ims, geos = centred(ims, geos)
@@ -226,8 +232,11 @@ def make(paths, height: int, px: int, want=None, geos=None, deep=False, ink_rgb=
         if g is not None:
             im = inner_lines(im, g, im.height / lo, ink_rgb)
         out.append(sized(im, lo, px, one, ink_rgb))
-    if not one:          # one canvas for the whole cycle: trimmed per frame, the piece would slide
-        out = [im.crop(sym(out[0], union_box(out))) for im in out]
+    # one canvas for the whole cycle: trimmed per frame, the piece would slide. A troop's lone still
+    # (only the still re-rendered) is centred on its feet too, or it no longer matches its cycle's
+    # canvas and the troop jumps between standing and walking (D170)
+    if not one or ox:
+        out = [im.crop(sym(out[0], union_box(out), ox, px)) for im in out]
     return out
 
 
@@ -265,6 +274,7 @@ def main():
     args = [a for a in args if a != '--no-tone']
     src, root = Path(args[0]), Path(args[1])
     px = int(args[2]) if len(args) > 2 else OUTLINE_PX
+    turn = axis()
     groups: dict = {}
     for f in sorted(src.glob('*.png')):      # "militia_bluew0" is a frame of the blue walk cycle
         groups.setdefault(frame_key(f.stem), []).append(f)
@@ -274,6 +284,9 @@ def main():
         kind = KIND[name]
         if only is not None and kind != only:
             continue
+        if kind == 'units' and name not in turn:
+            # without its axis a troop is centred on its box again and turning throws it sideways
+            sys.exit(f'art/units/axis.json has no {name}: run blender -b -P tools/art3d/axis.py')
         out = root / kind / 'out'
         out.mkdir(parents=True, exist_ok=True)
         want = old_area(f'art/{kind}/out/{base}.png')
@@ -293,7 +306,7 @@ def main():
                    GROVE_INK if grove else None,
                    (ROCK_CAP if name in STONE else GROVE_CAP) if grove else None,
                    (ROCK_BAND if name in STONE else GROVE_BAND) if grove else None,
-                   name in GROVE_SAT, name in STONE)
+                   name in GROVE_SAT, name in STONE, turn[name] if kind == 'units' else 0.0)
         if name in EVENTS:
             ims = [outline(im, RIM_PX, True, RIM) for im in ims]
         for f, im in zip(paths, ims):

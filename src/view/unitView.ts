@@ -6,7 +6,7 @@
 // melee blow or rocks back from a shot, squashes when hit and tips over backwards when it dies; the
 // drake hovers above its shadow. Used by the field (SpriteLayer) and by the "new troop" card popup.
 
-import { Container, Graphics, Texture, type Sprite } from 'pixi.js';
+import { Bounds, Container, Graphics, Texture, type Sprite } from 'pixi.js';
 import { type UnitKey } from '../sim/rules';
 import { artH, artSprite, atlas, PPU, setCast } from './art';
 import { BIRTH } from './birth';
@@ -147,6 +147,22 @@ export class UnitView {
       this.cast = atlas.castSprite(atlas.unitTex('militia', 0));
       this.root.addChildAt(this.cast, 0);
     }
+  }
+
+  /** The box of what the troop draws, in root's space, to fit it into a frame (the card pop). The
+   *  sprites count by their opaque pixels: a troop's canvas is padded so its feet sit in the middle
+   *  (D170), and root.getLocalBounds() measures that empty padding too, which shrank the guard in
+   *  the card pop by a fifth and set it off centre. */
+  drawnBounds(): Bounds {
+    const out = new Bounds();
+    for (const c of this.root.children) {
+      if (!c.visible) continue;
+      const v = c === this.body || c === this.flash || c === this.cast ? (c as Sprite).visualBounds : c.getLocalBounds();
+      if (v.maxX <= v.minX || v.maxY <= v.minY) continue;
+      c.updateLocalTransform();
+      out.addFrame(v.minX, v.minY, v.maxX, v.maxY, c.localTransform);
+    }
+    return out;
   }
 
   update(u: UnitLook): void {
