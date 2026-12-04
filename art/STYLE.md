@@ -175,7 +175,8 @@ frames** baked offline (ANIMATION.md: 9 troops x 2 teams = still + 6 walk + 6 at
 transform could not give them are drawn. The castle guard is one of
 those models and plays the same frames. Everything else stays a transform:
 - walking: the drawn 6-frame cycle, with the piece hopping and leaning onto the foot it lands on
-  (the castle guard too); a slight sway while standing; the drake hovers and bobs;
+  (the castle guard too); the empty hand swings against the legs, never held still (D173,
+  tools/art3d/pose.py); a slight sway while standing; the drake hovers and bobs;
 - turning: five full-width steps (side -> half -> front -> half -> side) from the `_t0`/`_t1`
   frames plus the mirror, never a narrowing of the picture;
 - trained: it drops onto the board from about a tile up, fading in, and sinks into the board as it
@@ -188,7 +189,8 @@ those models and plays the same frames. Everything else stays a transform:
   1.6, so without it a troop spent four fifths of every fight playing the standing breath - the
   same two frames a troop waiting at the barracks plays, which is why two soldiers hacking at
   each other used to read as two men idling at each other;
-- hit: a white flash, and it leans back and gives ground;
+- hit: a white flash, and it leans back and gives ground; one piece flashes again only 0.8 s
+  after its last flash began (D172, view/flashGate.ts), so steady fire blinks instead of strobing;
 - death: the drawn 3-frame topple - it stands for an instant, then goes over backwards on its heels
   as the carved whole it is (the picture itself never rotates), fades and sinks out of sight, base
   and shadow with it (0.5 s, DEATH_S); off screen it simply goes;
