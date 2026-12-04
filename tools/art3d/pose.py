@@ -563,6 +563,9 @@ GRIP = {'ogre': 0.300, 'colossus': 0.350,
         # the guard's crossbow is carried at the chest now, so it swings and recoils
         # about the hands that hold it, not about the waist height a hanging fist has
         'guard': 0.400}
+# Where the free (left) arm hangs from, across the body: the point its outward swing turns on
+# (D173). A foot troop's shoulder is body.arm's x; the ogre's arms stand out clear of his belly.
+FREE_X = {'ogre': -0.300, 'bowman': -0.150}
 # The LEFT hand's gear turns about that hand when it is not hanging at FIST. The shield fist was
 # raised to elbow height, behind the boss (troops.model_shield): swung about the old 0.252 the
 # whole shield slid 27 mm off the hand on every other walk frame, and the audit caught it.
@@ -589,6 +592,12 @@ GRIP_L = {'shield': (-0.292, -0.131, 0.392)}
 #   nod gawk          degrees the head pitches / yaws on its own, a third of a cycle behind the
 #                     body: a head too heavy for its neck, arriving after the shoulders have
 #                     stopped. This is the bobblehead, and it is the whole joke on the big two
+#   swingL            the walk alone: a multiplier on the EMPTY left arm's fore-and-aft swing,
+#                     for a troop whose 'arm' is small because of what the OTHER hand holds
+#                     (armL also scales the idle breath; this does not)
+#   freeL             degrees the EMPTY left hand opens out from the body on its back swing,
+#                     on its own curve no later than one ROCK_LAG behind the legs (D173). The
+#                     fore-and-aft swing alone stays inside the body's outline at this camera
 #   fling             degrees the arms swing OUT sideways as well as fore and aft: an arm that
 #                     cannot get past its own belly has to go round it
 #   gaze peer         degrees of CONSTANT head pitch and yaw, the same in every frame. nod and
@@ -605,7 +614,8 @@ SIG = {
     # short quick legs under him, and the fork - the only thing on him anyone can read at 40 px -
     # is heavy enough to be a step behind him the whole way. His arms LEAD instead of trailing
     # (lag below 1): he is pulling himself along, which is what eager looks like from the side
-    'militia': dict(roll=0.7, leg=1.4, arm=1.9, armR=0.3, lag=0.75, lean=16, bounce=0.018),
+    'militia': dict(roll=0.7, leg=1.4, arm=1.9, armR=0.3, lag=0.75, lean=16, bounce=0.018,
+                    freeL=22),
     # the only one of them enjoying this. Nothing he carries weighs anything, so he is the one
     # troop whose shoulders roll into the step instead of being dragged by it: both arms wide,
     # chest out, a little spring. The sling is one curved cord with a pouch at the end - the only
@@ -614,7 +624,7 @@ SIG = {
     # frames a second his trunk crossed 10% of his own height every step and he read as a man being
     # shaken, not one strolling. The spring is in the legs and the cord; the chest only leans into it
     'slinger': dict(roll=1.0, leg=1.25, arm=1.7, armR=0.7, head=0.0, lag=1.4, lean=-6,
-                    swagger=3.5, fling=7, bounce=0.016),
+                    swagger=3.5, fling=7, bounce=0.016, freeL=20),
     # one arm has a door on it. He lists towards it, and that arm does not swing at all
     # gearwag was 38 with a 0.19 disc. The disc is now 0.60 across, and the same angle threw it
     # into a flat ellipse on the tipped frames - a dropped lid, not a shield. The swing is in
@@ -632,8 +642,11 @@ SIG = {
     # D152: nod 8 -> 4 and gawk 16 -> 8. The jab is still there, but at 16 degrees of yaw a step
     # the whole head swapped sides between two frames (9.4 degrees of tip per frame, the most of
     # the nine) and on the board it was a twitch, not a peck
-    'bowman': dict(roll=0.25, leg=0.95, arm=0.3, head=0.95, bounce=0.011,
-                   lean=18, nod=4, gawk=8),
+    # D173: roll 0.25 -> 0.55 with the empty hand's new swing. The hand alone tipped his outline
+    # 1 degree more a frame (5.7 -> 6.7); a little more body roll leans against it (5.8), the head
+    # sways less (4.1 -> 3.6 %H), and the daylight in the bow shuts by at most 6% of itself
+    'bowman': dict(roll=0.55, leg=0.95, arm=0.3, swingL=4.5, head=0.95, bounce=0.011,
+                   lean=18, nod=4, gawk=8, freeL=12),
     # nod was 18 and it ate him: head-down under a 42 degree camera turns the cap inside out, you
     # get the crown instead of the face, and for three of the six frames he had no face at all. The
     # peck has to go FORWARD, not DOWN - so most of it now sits in gawk (yaw, which keeps the brow
@@ -655,7 +668,8 @@ SIG = {
     # down at his hand to turn towards, and a head yawed off the camera at 40 px just loses the
     # face. gaze alone carries it: chin down, eyes on nothing in particular, the one man here
     # who is not looking at the enemy.
-    'adept': dict(leg=0.55, arm=0.35, roll=0.55, lag=1.0, gawk=9, nod=5, gaze=12),
+    'adept': dict(leg=0.55, arm=0.35, swingL=2.6, roll=0.55, lag=1.0, gawk=9, nod=5, gaze=12,
+                  freeL=12),
     # on parade, alone, for an audience of nobody: knees up, chest out, head bolted on
     # the kick had to come UP (1.3 -> 1.75) and the arms had to come DOWN (1.55 -> 0.1). The
     # goose step was being paid for twice, once in the legs and once in two arms swinging along
@@ -689,8 +703,8 @@ SIG = {
     # a second the slam was a 16% hop of his whole height and the nod threw his head 8 degrees a
     # frame: on a phone it read as the sprite shaking. Weight is still the short stride and the
     # foot-to-foot list; it just no longer jumps out of its own outline to say so
-    'ogre': dict(roll=1.1, leg=0.62, arm=0.5, armR=0.06, lag=1.9, limp=-0.030, lean=-4, swagger=4,
-                 nod=12, gawk=15, fling=11, stomp=0.035, peer=30, gaze=-12),
+    'ogre': dict(roll=1.1, leg=0.62, arm=0.5, swingL=3.0, armR=0.06, lag=1.9, limp=-0.030, lean=-4,
+                 swagger=4, nod=12, gawk=15, fling=11, stomp=0.035, peer=30, gaze=-12, freeL=18),
     # IT IS NOT A BODY. roll 2.8 and the rest were a stone giant falling from side to side, and
     # that read was right for a giant - which is why the ogre's hard rule (roll never over 1.7,
     # or the figure reads as toppling rather than walking) was deliberately not applied here.
@@ -738,11 +752,27 @@ def walk_rock(i: int, name: str):
     # hangs straight the rest, which is a goose step, and a goose step is what a toy soldier is
     m = q('march', 0.0)
     gripL = GRIP_L.get(name, grip)
+    # the EMPTY hand (D173) runs on its own curve: never more than one ROCK_LAG behind the legs,
+    # however late the rest of the body is, so it stays the counter-swing to the leg under it
+    free = q('freeL', 0.0)
+    sf = _rockw(t - 2 * math.pi * ROCK_LAG * min(q('lag'), 1.0)) if free else sl
     turns = [('armL.gear', gripL, -drag), ('armR.gear', grip, drag * 0.6 * q('armR')),
              ('body.gear', sh, GEAR_SWAY * (ROCK_ROLL * k * q('roll') * rg - roll), 'y'),
              ('legL', hip, leg * (s + m * abs(s))), ('legR', hip, leg * (-s + m * abs(s))),
-             ('armL', sh, -arm * sl * q('armL')), ('armR', sh, arm * sl * 0.6 * q('armR')),
+             ('armL', sh, -arm * sf * q('armL') * q('swingL')), ('armR', sh, arm * sl * 0.6 * q('armR')),
              ('head', sh, -q('head', ROCK_HEAD) * roll, 'y')]
+    if free:
+        # ...and it opens OUT from the body as it swings back. A hand swinging fore and aft at
+        # this camera travels mostly into the screen (STYLE.md: a move along y lands 0.56 across,
+        # one along x lands 0.83), and the arm hangs at the very edge of the coat: forward it
+        # crosses the chest skin-on-cloth, back it goes behind the hip, and the outline of the
+        # piece never changes - the player read that as an arm that does not move. Out to the
+        # side on the back half (0 at the front of the swing, all of it at the back), turned
+        # about the SHOULDER rather than the spine so the sleeve does not shrug, the hand leaves
+        # the body's outline once a step - from the front, and from behind as well, where the
+        # free arm is the far one and used to vanish entirely.
+        out = math.radians(free) * (1 - sf) / 2
+        turns.append(('armL', (FREE_X.get(name, -0.146), 0.0, sh), out, 'y'))
     if name == 'colossus':
         # the one piece here with no legs, so every leg and arm turn above it quietly finds no
         # group and does nothing (apply() skips an empty match). What it has instead is two
