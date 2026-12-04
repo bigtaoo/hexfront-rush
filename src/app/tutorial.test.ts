@@ -10,6 +10,8 @@
 import { describe, expect, it } from 'vitest';
 import { cardCost } from '../sim/economy';
 import { Engine } from '../sim/engine';
+import { hexDist } from '../sim/hex';
+import { baseTile } from '../sim/map';
 import { OFFER_LIST, PHASE_PLAY, TEAM_BLUE } from '../sim/rules';
 import type { Game } from './game';
 import en from './lang/en';
@@ -236,5 +238,17 @@ describe('the steps', () => {
     tick(g, 1);
     expect(g.renderer.hint).toBeNull();
     expect(tut.t).toBe(0);
+  });
+});
+
+describe('the tutorial map and step 2 (D166)', () => {
+  it('no map event stands where the first two steps’ cards could take it from beside', () => {
+    // a card flipped next to an event takes it (D166). Steps 0 and 1 point at cards on the
+    // castle's ring, so an event within two tiles of the castle could be gone before step 2 is
+    // there to teach it -- and with every event gone the step counts itself skipped.
+    const e = new Engine({ seed: TUTORIAL_SEED, aiBlue: false, aiRed: false });
+    const home = e.tiles[baseTile(TEAM_BLUE)]!;
+    const near = e.tiles.filter((t) => t.event && hexDist(t.c, t.r, home.c, home.r) <= 2);
+    expect(near).toEqual([]);
   });
 });

@@ -111,8 +111,8 @@ export class Economy {
     }
   }
 
-  /** The first team to flip the card on a map event's tile claims the event: its gold, or its
-   *  troops (one kind, setting off at once, on top of the cap). */
+  /** The first team to flip the card on a map event's tile, or on a tile next to it that is not
+   *  on the enemy's ground, claims the event: its gold, or its troops (one kind, setting off at once, on top of the cap). */
   private claimEvent(team: number, tile: Tile): void {
     const e = this.e;
     const ev = tile.event;
@@ -124,6 +124,26 @@ export class Economy {
     for (let k = 0; k < d.troops; k++) e.spawnUnit(team, unit!, tile.x + (k - 1) * 400, tile.y + 200, 0);
     e.emit('mapEvent', { team, kind: d.key, gold: d.gold, unit, n: d.troops, rarity: d.rarity, x: tile.x, y: tile.y });
     e.emit('burst', { x: tile.x, y: tile.y, burst: 'gold', n: 18 });
+  }
+
+  /** The events on the six tiles around a card just flipped go to the flipper too, at once (D166):
+   *  a chest beside your new barracks used to sit there until some card landed on its own tile,
+   *  and the player read that as the chest not working. Reaching an event is the play; the last
+   *  card onto it was only ceremony, and often a card nobody wanted (a 100-gold barracks paid for a
+   *  60-gold chest). The neighbours go in Tile.nb's order, the same on every machine, so a replay
+   *  and both ends of an online match claim the same events in the same order. Each goes through
+   *  claimEvent, the one door every event is taken by.
+   *  Not across the border: an event on ground the enemy holds stays where it is. No card of yours
+   *  may stand on that hex (D134), so it was never yours to take from its own tile, and reaching it
+   *  from beside must not be the way round that rule -- nor drop its troops inside the enemy's
+   *  ground. Push the colour back first (build on the border, walk troops over it), then take it. */
+  private claimAdjacent(team: number, tile: Tile): void {
+    const e = this.e;
+    const foe = enemyOf(team);
+    for (const n of tile.nb) {
+      const nt = e.tiles[n];
+      if (nt.owner !== foe) this.claimEvent(team, nt);
+    }
   }
 
   /** Flip the card on tile ti: pay for it and build (or roll the mystery). Either way the tile is
@@ -149,6 +169,7 @@ export class Economy {
     T.gold -= cost;
     T.built[off.kind]++;
     this.claimEvent(team, tile);
+    this.claimAdjacent(team, tile);
     if (off.kind === 'mystery') {
       // whatever it gives, the tile is flipped: its card is spent and the tiles around it open up
       T.open[ti] = 1;

@@ -5,7 +5,7 @@
 // and towers toward the front (later in the match, the further forward the better). Once its army
 // is at the troop cap, more common barracks are little use: it saves for the better barracks and
 // gambles on mysteries, whose troops come on top of the cap. Map events pull it: a card on an
-// event's tile is worth the event too, and the cards on the way there a share of it.
+// event's tile or next to it is worth the event too, and the cards on the way there a share of it.
 //
 // Its skill (the side's setup, setup.ts) sets how well it does all that: a beginner taps slowly,
 // half at random, never saves up and walks past the chests; the standard AI (AI_SKILL_STD, the
@@ -16,7 +16,7 @@ import { cardCost } from './economy';
 import type { Engine } from './engine';
 import { ticks } from './fixed';
 import { hexDist, idx, inMap, NTILES, ROWS } from './hex';
-import { EVENT_LIST, OF_BAR1, OF_BAR2, OF_BAR3, OF_MINE, OF_TOWER, OFFER_LIST, TEAM_RED, unitCap } from './rules';
+import { enemyOf, EVENT_LIST, OF_BAR1, OF_BAR2, OF_BAR3, OF_MINE, OF_TOWER, OFFER_LIST, TEAM_RED, unitCap } from './rules';
 
 /** One skill level.
  *    think, span  ticks between taps: think plus up to span more
@@ -114,15 +114,17 @@ export class AiPlayer {
         default: return capped || T.gold >= 200 ? 70 : 40;
       }
     };
-    // the map events still waiting pull the cards near them: a card on an event is worth the event
-    // too, a card up to 3 tiles short of one a share of it. The worth is spread outwards from each
+    // the map events still waiting pull the cards near them: a card on an event or next to it takes
+    // it (D166), so it is worth the event too, a card up to 2 tiles short of that a share of it. The worth is spread outwards from each
     // event, not searched for from each card: a few events reach 37 tiles each, while every card on
     // the board asking every event cost a few thousand hex distances twice a second, and that was
     // most of what a match against the built-in opponent spent its time on.
     const lureAt = new Int32Array(NTILES);
+    const foe = enemyOf(team);
     if (k.lure) {
       for (const b of e.tiles) {
-        if (!b.event) continue;
+        // an event on the other side's ground cannot be taken, from its tile or from beside it
+        if (!b.event || b.owner === foe) continue;
         const worth = eventWorth(b.event);
         // every step between two tiles moves a row and a column by at most one, so three hexes out
         // cannot leave this box
@@ -130,7 +132,7 @@ export class AiPlayer {
           for (let r = b.r - 3; r <= b.r + 3; r++) {
             if (!inMap(c, r)) continue;
             const d = hexDist(c, r, b.c, b.r);
-            if (d <= 3) lureAt[idx(c, r)] += d === 0 ? worth : ((worth * (4 - d)) / 6) | 0;
+            if (d <= 3) lureAt[idx(c, r)] += d <= 1 ? worth : ((worth * (5 - d)) / 6) | 0;
           }
         }
       }

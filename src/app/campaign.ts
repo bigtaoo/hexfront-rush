@@ -51,26 +51,26 @@ export const CHAPTERS: readonly Chapter[] = [
       // on the stage's map and 127 others (n = 128 each): the weakest one (skill 0) won 76% -> 95%,
       // its median win 160 s -> 117 s; skill 1 84% -> 94%, 154 s -> 124 s; skill 3 98% -> 98%,
       // 104 s -> 95 s. More gold (130, 160) won no more often for skill 0 and 1.
-      { seed: 2, you: { gold: 110 }, rival: R(0, { castle: 60, income: 85 }), par: 165 },
+      { seed: 2, you: { gold: 110 }, rival: R(0, { castle: 60, income: 90 }), par: 165 },
       // 1-2's rival is on 85, not 100: at 100 it was the cliff of the chapter for a new player, the
       // weakest stand-in winning 54% here after 100% on 1-1 and 69% on 1-3 (skill 1: 94 / 71 / 81).
       // At 85 (n = 48 per cell): skill 0 54% -> 83%, skill 1 71% -> 79%, skill 3 98% -> 98%, so the
       // calibration table's figure for 1-2 (the standard stand-in) does not move.
-      { seed: 101, rival: R(0, { income: 85 }), par: 150 },
-      { seed: 150, rival: R(0, { style: 4, income: 95 }), par: 150 },
-      { seed: 185, rival: R(1, { income: 100 }), par: 210 },
+      { seed: 101, rival: R(0, { income: 100 }), par: 150 },
+      { seed: 150, rival: R(0, { style: 4, income: 100 }), par: 150 },
+      { seed: 185, rival: R(1, { income: 90 }), par: 210 },
       { seed: 1104, rival: R(1, { style: 1, income: 75 }), par: 330 },
-      { seed: 1129, rival: R(1, { income: 90 }), par: 165 },
+      { seed: 1129, rival: R(1, { income: 95 }), par: 165 },
       { seed: 1144, rival: R(2, { style: 2, income: 85 }), par: 210 },
     ],
   },
   {
     // gold rush: both sides start rich, so the first minute is a race to spend well
     key: 'sunscorch', theme: 'desert', stages: [
-      { seed: 6012, rival: R(1, { gold: 200, income: 85 }), you: { gold: 200 }, par: 450 },
-      { seed: 6045, rival: R(1, { gold: 250, style: 4, income: 85 }), you: { gold: 250 }, par: 195 },
-      { seed: 6091, rival: R(2, { income: 80 }), par: 300 },
-      { seed: 143, rival: R(2, { gold: 300, style: 1, income: 85 }), you: { gold: 300 }, par: 375 },
+      { seed: 6012, rival: R(1, { gold: 200, income: 90 }), you: { gold: 200 }, par: 450 },
+      { seed: 6045, rival: R(1, { gold: 250, style: 4, income: 90 }), you: { gold: 250 }, par: 195 },
+      { seed: 6091, rival: R(2, { income: 90 }), par: 300 },
+      { seed: 143, rival: R(2, { gold: 300, style: 1, income: 95 }), you: { gold: 300 }, par: 375 },
       { seed: 6171, rival: R(2, { barracks: 1, style: 2, income: 90 }), par: 285 },
       { seed: 6190, rival: R(2, { gold: 300, style: 4, income: 70 }), you: { gold: 150 }, par: 240 },
       { seed: 6221, rival: R(3, { gold: 400, income: 90 }), you: { gold: 400 }, par: 345 },
@@ -80,48 +80,48 @@ export const CHAPTERS: readonly Chapter[] = [
     // blitz: the siege comes early, so buildings fall fast and the troop cap rises soon
     key: 'frostmarch', theme: 'snow', stages: [
       { seed: 11011, rival: R(2, { income: 95 }), siege: 240, par: 270 },
-      { seed: 11029, rival: R(2, { style: 2, income: 85 }), siege: 180, par: 270 },
+      { seed: 11029, rival: R(2, { style: 2, income: 90 }), siege: 180, par: 270 },
       { seed: 11067, rival: R(2, { income: 95 }), siege: 240, par: 270 },
-      { seed: 11112, rival: R(3, { income: 87 }), siege: 180, par: 270 },
-      { seed: 11132, rival: R(3, { style: 2, barracks: 1, income: 90 }), siege: 150, par: 255 },
-      { seed: 11147, rival: R(3, { style: 3, towers: 1, income: 95 }), siege: 120, par: 225 },
-      { seed: 11190, rival: R(3, { barracks: 2, style: 1, income: 95 }), siege: 180, par: 240 },
+      { seed: 11112, rival: R(3, { income: 95 }), siege: 180, par: 270 },
+      { seed: 11132, rival: R(3, { style: 2, barracks: 1, income: 85 }), siege: 150, par: 255 },
+      { seed: 11147, rival: R(3, { style: 3, towers: 1, income: 90 }), siege: 120, par: 225 },
+      { seed: 11190, rival: R(3, { barracks: 2, style: 1, income: 90 }), siege: 180, par: 240 },
     ],
   },
   {
     // fortresses: towers and a stronger castle; it pays to break through rather than trade
     key: 'stonewall', theme: 'meadow', stages: [
-      { seed: 276, rival: R(3, { style: 3, towers: 1, castle: 130, income: 90 }), par: 255 },
+      { seed: 276, rival: R(3, { style: 3, towers: 1, castle: 130, income: 95 }), par: 255 },
       { seed: 16053, rival: R(3, { style: 3, towers: 2, castle: 150, income: 95 }), par: 255 },
-      { seed: 16083, rival: R(3, { towers: 2, castle: 150, income: 90 }), par: 450 },
-      { seed: 16107, rival: R(3, { style: 3, towers: 3, castle: 200, income: 100 }), par: 330 },
-      { seed: 16128, rival: R(3, { style: 1, towers: 2, castle: 150, income: 110 }), par: 390 },
-      { seed: 16146, rival: R(3, { style: 3, towers: 3, castle: 200, income: 95 }), par: 300 },
+      { seed: 16083, rival: R(3, { towers: 2, castle: 150, income: 100 }), par: 450 },
+      { seed: 16107, rival: R(3, { style: 3, towers: 3, castle: 200, income: 95 }), par: 330 },
+      { seed: 16128, rival: R(3, { style: 1, towers: 2, castle: 150, income: 100 }), par: 390 },
+      { seed: 16146, rival: R(3, { style: 3, towers: 3, castle: 200, income: 90 }), par: 300 },
       { seed: 16174, rival: R(3, { style: 3, towers: 3, castle: 250, barracks: 2, income: 95 }), par: 315 },
     ],
   },
   {
     // warlords: the rival starts with an army
     key: 'warlords', theme: 'desert', stages: [
-      { seed: 227, rival: R(3, { style: 2, barracks: 1, income: 95 }), par: 450, hardMul: 1.05 },
-      { seed: 255, rival: R(3, { style: 2, income: 110 }), par: 270 },
-      { seed: 21106, rival: R(3, { style: 2, barracks: 2, income: 95 }), par: 285 },
-      { seed: 21121, rival: R(3, { style: 4, gold: 200, income: 87 }), par: 240 },
-      { seed: 21175, rival: R(3, { style: 2, barracks: 2, income: 102 }), par: 330 },
-      { seed: 21219, rival: R(3, { style: 1, income: 100 }), par: 390 },
-      { seed: 21258, rival: R(3, { style: 2, barracks: 3, income: 105 }), par: 315 },
+      { seed: 227, rival: R(3, { style: 2, barracks: 1, income: 100 }), par: 450 },
+      { seed: 255, rival: R(3, { style: 2, income: 95 }), par: 270 },
+      { seed: 21106, rival: R(3, { style: 2, barracks: 2, income: 105 }), par: 285 },
+      { seed: 21121, rival: R(3, { style: 4, gold: 200, income: 80 }), par: 240 },
+      { seed: 21175, rival: R(3, { style: 2, barracks: 2, income: 105 }), par: 330 },
+      { seed: 21219, rival: R(3, { style: 1, income: 105 }), par: 390 },
+      { seed: 21258, rival: R(3, { style: 2, barracks: 3, income: 110 }), par: 315 },
     ],
   },
   {
     // the last front: everything at once
     key: 'lastfront', theme: 'snow', stages: [
-      { seed: 206, rival: R(3, { style: 1, towers: 1, income: 105 }), par: 255 },
-      { seed: 26067, rival: R(3, { barracks: 1, income: 105 }), siege: 240, par: 285 },
+      { seed: 206, rival: R(3, { style: 1, towers: 1, income: 100 }), par: 255 },
+      { seed: 26067, rival: R(3, { barracks: 1, income: 110 }), siege: 240, par: 285 },
       { seed: 26071, rival: R(3, { style: 4, gold: 200, income: 90 }), par: 285 },
-      { seed: 26112, rival: R(3, { style: 1, barracks: 2, income: 105 }), par: 300 },
-      { seed: 26177, rival: R(3, { style: 2, barracks: 3, gold: 200, income: 80 }), par: 450 },
-      { seed: 26205, rival: R(3, { style: 1, barracks: 3, castle: 150, towers: 2, income: 110 }), par: 270 },
-      { seed: 26218, rival: R(3, { style: 1, barracks: 3, castle: 200, towers: 2, income: 115 }), par: 450, hardMul: 1.07 },
+      { seed: 26112, rival: R(3, { style: 1, barracks: 2, income: 110 }), par: 300 },
+      { seed: 26177, rival: R(3, { style: 2, barracks: 3, gold: 200, income: 85 }), par: 450 },
+      { seed: 26205, rival: R(3, { style: 1, barracks: 3, castle: 150, towers: 2, income: 105 }), par: 270 },
+      { seed: 26218, rival: R(3, { style: 1, barracks: 3, castle: 200, towers: 2, income: 105 }), par: 450 },
     ],
   },
 ];
@@ -143,8 +143,11 @@ export function stageAt(id: number): Stage {
  *  often than on Normal, chapter by chapter. Re-checked at engine v24 (no more musters, D148): the
  *  top group still sat 17 points under, but the skill step had grown in worth -- with troops going
  *  in as they are trained, a sharper rival wastes fewer of them -- and the other group sat 29 under,
- *  so its income came down from 1.15 to 1.08 (1.10 read 22, 1.05 read 13). Two maps answer the multipliers so steeply that they
- *  fell off the band on their own and carry a per-stage hardMul instead. Its stars and best times
+ *  so its income came down from 1.15 to 1.08 (1.10 read 22, 1.05 read 13). A map that answers the
+ *  multipliers so steeply that it falls off the band on its own may carry a softer per-stage hardMul.
+ *  At engine v25 (map events taken from the next tile, D166) none does: the two that had one (5-1
+ *  1.05, 6-7 1.07) had gone soft, 8 and 2 points under Normal at n=48, and read 12 and 10 under at
+ *  the global 1.12. Its stars and best times
  *  are kept apart (Save.hard, Save.hardBest); a hard stage opens once it is won on Normal and the
  *  hard one before it is won. */
 export const HARD_INCOME = 1.08;

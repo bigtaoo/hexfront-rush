@@ -7,7 +7,7 @@ import { TILE } from './hex';
 import { LIMIT_MAX } from './setup';
 
 /** Bump when a rules change alters the outcome of a replay. */
-export const ENGINE_VERSION = 24;
+export const ENGINE_VERSION = 25;
 
 /** A match ends when a castle falls, a player leaves, or its time limit (setup.ts `limit`, set per
  *  map) runs out and the tiles decide. This is the longest a limit may be set to. */
@@ -129,9 +129,11 @@ export const CARD_LAYOUT = {
 
 // ---------- map events ----------
 /** Map events stand on tiles from the start, laid out with the cards (cardLayout.ts), and both
- *  teams see them. The first team to flip the card on an event's tile (a building or a mystery)
- *  claims it: gold, or troops that set off at once (on top of the cap, like a mystery's). A tile
- *  stores the event's index; 0 is none. */
+ *  teams see them. The first team to flip the card on an event's tile, or on one of the six tiles
+ *  around it (a building or a mystery, D166), claims it: gold, or troops that set off at once (on
+ *  top of the cap, like a mystery's). Not an event on the other team's ground: no card may stand
+ *  there (D134), and one beside it does not reach across the border. A tile stores the event's
+ *  index; 0 is none. */
 export interface MapEvent {
   key: 'none' | 'chest' | 'hoard' | 'camp' | 'warband';
   gold: number;

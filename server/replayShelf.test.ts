@@ -165,7 +165,18 @@ describe('ReplayShelf', () => {
     const probe = new ReplayShelf(tmp(), undefined, quiet);
     await probe.put(doc('s-x', NOW));
     const one = probe.bytes;
-    const big = { ...doc('s-big', NOW), replay: { ...rep, cmds: Array.from({ length: 3000 }, (_, i) => [i, 1, i % 40, 0, 0, 0]) } };
+    // `one` is whatever match playMatch(2024) plays on this engine, so the big replay is sized
+    // against it, aiming at three of them: a fixed count drifts out of the band below whenever the
+    // engine makes that match longer or shorter (3000 commands did at engine v25)
+    const bigOf = (n: number) => ({ ...doc('s-big', NOW), replay: { ...rep, cmds: Array.from({ length: n }, (_, i) => [i, 1, i % 40, 0, 0, 0]) } });
+    const sizeOf = async (n: number) => {
+      const s = new ReplayShelf(tmp(), undefined, quiet);
+      await s.put(bigOf(n));
+      return s.bytes;
+    };
+    let n = 1000;
+    for (let k = 0; k < 3; k++) n = Math.max(100, Math.round((n * 3 * one) / (await sizeOf(n))));
+    const big = bigOf(n);
     await probe.put(big);
     const bigBytes = probe.bytes - one;
     expect(bigBytes / one).toBeGreaterThan(1.5);
