@@ -94,6 +94,14 @@ const SPAN = 0.78;
  *  turned the snow drift's #f4f1ea into the snow ground's own #ebdfca and left nothing but an
  *  outline, and it pulled the blue out of the ice. */
 const ALPHA = 0.9;
+/** But on the meadow it is cooled and dimmed (D167). Warm and light is what a reward looks like on
+ *  this board -- the map events stand on a straw plinth in a pool of gold light (eventView.ts) --
+ *  and the meadow's litter was half warm: the stones 56% of their pixels at a hue under 60°, the
+ *  flowers 23%, every piece's ink a warm brown at 23°. Sixty warm specks across a green board are
+ *  sixty things for the eye to check before it finds the one chest. A multiply toward a grey-teal
+ *  takes the warmth and a fifth of the light out and leaves the shapes. The sand and snow boards
+ *  keep theirs: their ground is the warm one there, and the litter is already its own hue. */
+const MEADOW_TINT = 0xbcd2ca;
 
 /** How many of a theme's tiles get a piece. */
 export function density(theme: string): number {
@@ -131,6 +139,7 @@ export class DecorLayer {
       if (roll(t.deco, t.i, 8) < PAIR) on.push(this.put(t, cam, eng.themeKey, 5, Math.PI * 0.82));
       return on;
     });
+    this.update(eng);
   }
 
   /** One piece on `t`, with the four rolls starting at `k` and its angle turned by `turn`. */
@@ -149,20 +158,31 @@ export class DecorLayer {
     s.scale.set(s.scale.x * k2, s.scale.y * k2);
     // y is squashed with the board's own foreshortening, so a ring of offsets stays a ring
     s.position.set(v.x + Math.cos(a) * d, v.y + Math.sin(a) * d * SQUASH);
-    if (LOOK_B) s.alpha = ALPHA;
+    if (LOOK_B) {
+      s.alpha = ALPHA;
+      if (theme === 'meadow') s.tint = MEADOW_TINT;
+    }
     this.root.addChild(s);
     return s;
   }
 
   /** A building, a ruin or an event marker on a tile takes that tile's decoration away: two
-   *  pictures on one tile is the only way a piece this small can be mistaken for something. */
+   *  pictures on one tile is the only way a piece this small can be mistaken for something. An
+   *  event also clears the tiles round it (clear, below). */
   update(eng: Engine): void {
     for (const t of eng.tiles) {
       const on = this.piece[t.i];
       if (!on?.length) continue;
-      const show = bare(t);
+      const show = this.clear(eng, t);
       for (const s of on) s.visible = show;
     }
+  }
+
+  /** Shown: open ground with no map event waiting next to it either. The ring round an event is
+   *  left bare (D167) so nothing small and busy stands against it; once the event is claimed the
+   *  litter around it comes back. */
+  private clear(eng: Engine, t: Tile): boolean {
+    return bare(t) && !t.nb.some((n) => eng.tiles[n]!.event);
   }
 
   /** Whether this tile was given a piece when the board was built (tests, and the layer's own

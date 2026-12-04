@@ -4,7 +4,7 @@ import { TEAM_BLUE, TEAM_RED } from '../sim/rules';
 import { installCanvas } from '../test/canvasFakes';
 import { Camera } from './camera';
 import { CardCover } from './cardCover';
-import { cardFade, OWN_POOR_A, priceLook, UNDER_A } from './offers';
+import { cardDim, cardUp, DIM_PRICE, DIM_TINT, priceLook } from './offers';
 import { SKINS } from './skins';
 import { COL } from './viewConst';
 
@@ -147,25 +147,45 @@ describe('what can cover a price row', () => {
   });
 });
 
-// ui-fix B: a ring of red prices around the own castle read as clutter, and a stamp drawn over the
-// troops hid the soldier under it. Two dimmings, and the one invariant stays: what the player can buy
-// is the bright one wherever it lies.
-describe('how strongly a card is drawn', () => {
+// ui-fix B: a ring of red prices around the own castle read as clutter, so those step back. D165:
+// they step back by colour, never by alpha (a see-through stamp over a soldier or the board read as
+// a ghost), and the one invariant stays: what the player can buy is the bright one wherever it lies.
+describe('how a card steps back', () => {
   it('dims only an unpayable card on the own land, never one that can be bought', () => {
-    expect(cardFade(true, false, false, false)).toBe(OWN_POOR_A);
-    expect(cardFade(true, true, true, false)).toBe(1);
-    // on neutral ground the price being saved towards keeps full strength (D87)
-    expect(cardFade(false, false, false, false)).toBe(1);
-    expect(OWN_POOR_A).toBeGreaterThan(0.25);
-    expect(OWN_POOR_A).toBeLessThan(UNDER_A);
+    expect(cardDim(true, false)).toBe(true);
+    expect(cardDim(true, true)).toBe(false);
+    // on neutral ground the price being saved towards keeps full colour (D87)
+    expect(cardDim(false, false)).toBe(false);
+    expect(cardDim(false, true)).toBe(false);
   });
 
-  it('turns see-through over a soldier only while it rides above the troops', () => {
-    expect(cardFade(false, true, true, true)).toBe(UNDER_A);
-    // under the troops the soldier already covers it: nothing to see through
-    expect(cardFade(false, false, false, true)).toBe(1);
-    // both at once take the fainter, never multiply into nothing
-    expect(cardFade(true, false, true, true)).toBe(OWN_POOR_A);
+  it('dims by a darker colour that still reads against the board', () => {
+    const lum = (r: number, g: number, b: number) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    const t = DIM_TINT;
+    const tl = lum((t >> 16) & 255, (t >> 8) & 255, t & 255);
+    // darker than the cream face, but not sunk into the ink rim
+    expect(tl).toBeLessThan(200);
+    expect(tl).toBeGreaterThan(110);
+    // the dim price is a red still, quieter than the bright one
+    const r = parseInt(DIM_PRICE.slice(1, 3), 16), g = parseInt(DIM_PRICE.slice(3, 5), 16);
+    expect(r).toBeGreaterThan(g + 60);
+    expect(r).toBeLessThan(0xf2);
+  });
+
+  it('puts a card under a figure, never behind a building below it', () => {
+    // an unpayable card with nothing tall below lies under the troops
+    expect(cardUp(false, false, false, false)).toBe(false);
+    // a payable one rides over them, until a figure stands on it or reaches up from below
+    expect(cardUp(true, false, false, false)).toBe(true);
+    expect(cardUp(true, false, true, true)).toBe(false);
+    expect(cardUp(true, false, false, true)).toBe(false);
+    // a building below keeps it over, also while a soldier leaves that barracks or the guard stands
+    // by that castle (under, the building hid it as long as one stood there)
+    expect(cardUp(false, true, false, false)).toBe(true);
+    expect(cardUp(false, true, false, true)).toBe(true);
+    expect(cardUp(true, true, false, true)).toBe(true);
+    // a figure on the card's own tile has it under, building below or not
+    expect(cardUp(false, true, true, true)).toBe(false);
   });
 
   it('counts a soldier on the tile or on one drawn just below it', () => {

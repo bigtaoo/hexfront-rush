@@ -7,8 +7,8 @@ The page to read first: what is current, the rules every change keeps, how a ver
 | | |
 |---|---|
 | Version | **0.5.4** (`package.json`); a build names itself `0.5.4+<commit>` (`scripts/buildId.mjs`). |
-| Engine | **`ENGINE_VERSION` 24** (`src/sim/rules.ts`), since D148: a time limit per map, no rally. |
-| Latest decision | **D163** (the whole-UI fix: panels, the match HUD, effects and their clock, reduce motion; every feature a class of its own, one class per file), in `DECISIONS.md`. 0.5.3 is D156–D162: Playgama compliance, loading, ads and loss screen, first match, relay hardening. |
+| Engine | **`ENGINE_VERSION` 25** (`src/sim/rules.ts`), since D166: a card flipped next to a map event claims it too (not across the border); a time limit per map since D148, no rally. |
+| Latest decision | **D167** (map events stand out of the board: a warm light pool, a cream rim, brighter re-renders, warm hues kept for rewards), in `DECISIONS.md`. D164–D167 since 0.5.4's D163: AI-painted card dressing and the result celebration (D164), solid price stickers (D165), claiming a map event from the next tile (D166, engine 25), event contrast (D167). D163 is the whole-UI fix: panels, the match HUD, effects and their clock, reduce motion; every feature a class of its own, one class per file. 0.5.3 is D156–D162: Playgama compliance, loading, ads and loss screen, first match, relay hardening. |
 | Web | `hexfront.gamestao.com`, published by CI from every push to `main` that passes (`.github/workflows/ci.yml`). |
 | Playgama | Sandbox page `playgama.ai/play/qlkukwuoqdopnt`, 0.5.3 / engine 24 since 2026-12-03T09:36Z (archive `cmx7cz1e616dqiq0hmtjnwra8`). Recommended traffic is not on. 0.5.4 (D163) is built (`npm run build:playgama`) but not uploaded: the Playgama connector was signed in to another organization (HTTP 403), and the upload is on hold. Moderation needs a person to pass the console's QA tool first. |
 | Online | The relay (`server/relay.ts`) runs where the web build is served. The Playgama build has no relay (online is hidden there unless the page is opened with `?server=`). |

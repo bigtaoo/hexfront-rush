@@ -11,6 +11,7 @@ import { achievementsMet, newOnes } from './achievements';
 import { allStars, bestOf, fmtTime, recordGoals, showStars } from './campaignUi';
 import { motion } from '../view/motion';
 import { play, popFrames } from './anim';
+import { Confetti } from './confetti';
 import { $, countUp, updateRecord } from './dom';
 import type { Game } from './game';
 import { T } from './i18n';
@@ -23,8 +24,15 @@ import { settleFocus } from './panelKeys';
 export class ResultPanel {
   /** Which reveal is the latest: an older one's timer leaves the panel to it. */
   private revealing = 0;
+  /** The paper thrown over the board on a win. */
+  private readonly confetti = new Confetti();
 
   constructor(private readonly g: Game) {}
+
+  /** The results are being left: the confetti still in the air comes down with them. */
+  leave(): void {
+    this.confetti.stop();
+  }
 
   /** The panel for `res` (null: a replay cut short, the page was hidden or left). */
   show(res: MatchResult | null): void {
@@ -77,6 +85,12 @@ export class ResultPanel {
     const title = $('resultTitle');
     title.textContent = !res ? T('replayOver') : won ? T('victory') : lost ? T('defeat') : T('draw');
     title.className = won ? 'win' : lost ? 'lose' : 'draw';
+    // the crest over the title: a crown in a laurel for a win, a cracked shield for a loss, none for
+    // a draw or a replay; the panel's data-out lights the rays behind the board (index.html, D164)
+    const out = !res ? 'none' : won ? 'win' : lost ? 'lose' : 'draw';
+    const crest = $('resCrest') as HTMLImageElement;
+    crest.classList.toggle('hidden', out !== 'win' && out !== 'lose');
+    if (out === 'win' || out === 'lose') crest.src = out === 'win' ? 'ui/crown.webp' : 'ui/shield.webp';
     const reason = !res ? null : res.reason;
     $('resultReason').textContent =
       reason === null ? '' : reason === 'base' ? T('baseDestroyed') : reason === 'forfeit' ? (won ? T('rivalLeft') : T('youLeft')) : res!.winner === TEAM_NONE ? T('timeTie') : T('timeUp');
@@ -105,9 +119,12 @@ export class ResultPanel {
     // usable then it went straight to "Play again", where a held Enter pressed it natively
     const panel = $('result');
     panel.dataset.revealing = '';
+    panel.dataset.out = out;
     g.show('result');
     const still = () => g.state === 'result';
     this.reveal(panel, motion.reduce(), still);
+    if (won) this.confetti.throw(panel.querySelector<HTMLElement>('.confetti')!, motion.reduce(), CONFETTI_AT);
+    else this.confetti.stop();
     const blue = res ? res.blue : g.eng.team[TEAM_BLUE]!.tiles;
     const red = res ? res.red : g.eng.team[TEAM_RED]!.tiles;
     countUp($('resMe'), me === TEAM_BLUE ? blue : red, chipAt('#chipMe'), still);
@@ -141,9 +158,11 @@ export class ResultPanel {
  *  in sight within half a second (the buttons and the stats used to wait 0.75 to 1.05 s, the
  *  bottom half of the card an empty cream board till then). */
 export const REVEAL: readonly (readonly [string, number])[] = [
-  ['.card', 0], ['#resultReason', 40], ['#resultTitle', 80], ['#chipMe', 130], ['#chipFoe', 190], ['#resTime', 230],
+  ['.card', 0], ['#resCrest', 30], ['#resultReason', 40], ['#resultTitle', 80], ['#chipMe', 130], ['#chipFoe', 190], ['#resTime', 230],
   ['#resStars', 260], ['#resStats', 290], ['#resTip', 320], ['#retryBoost', 340], ['.row', 360], ['#watchBtn', 380], ['#resAch', 400],
 ];
+/** The confetti leaves the board's top as the crown lands. */
+const CONFETTI_AT = 200;
 /** How long one piece takes to pop in, and a star won just now after its row is in. */
 export const POP_MS = 280;
 export const NEW_STAR: readonly [number, number] = [420, 380];

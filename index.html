@@ -237,11 +237,21 @@
   .btn.boost.on { background: var(--gloss), linear-gradient(#c9eaa8, #9fd27a); border-color: var(--leaf-rim); box-shadow: 0 3px 0 var(--leaf-rim); cursor: default; }
 
   /* panels: a cream board in a wooden frame */
-  .card { color: var(--ink); background: var(--grain), linear-gradient(var(--paper), var(--paper-lo));
+  /* D164: a gilded carved bracket in each corner (public/ui/corner-*.webp, one AI painting mirrored
+     four ways) and a thin inlaid groove inside the frame: the plain cream board read as a web form.
+     They are background layers, so they stay in the corners while a long card scrolls. */
+  .card { --corner: clamp(22px, 4.6vmin, 34px); color: var(--ink);
+    background: url(ui/corner-tl.webp) left 5px top 5px / var(--corner) no-repeat, url(ui/corner-tr.webp) right 5px top 5px / var(--corner) no-repeat,
+      url(ui/corner-bl.webp) left 5px bottom 5px / var(--corner) no-repeat, url(ui/corner-br.webp) right 5px bottom 5px / var(--corner) no-repeat,
+      var(--grain), linear-gradient(var(--paper), var(--paper-lo));
     border: 6px solid var(--wood-lo); border-radius: var(--r-l); padding: 20px 22px;
-    box-shadow: 0 0 0 3px var(--wood-rim), inset 0 0 0 3px rgba(255,255,255,.55), inset 0 -10px 24px rgba(168,116,61,.18), 0 12px 0 var(--wood-rim), 0 18px 30px rgba(0,0,0,.45);
+    box-shadow: 0 0 0 3px var(--wood-rim), inset 0 0 0 3px rgba(255,255,255,.55), inset 0 0 0 5px rgba(150,98,48,.3), inset 0 -10px 24px rgba(168,116,61,.18), 0 12px 0 var(--wood-rim), 0 18px 30px rgba(0,0,0,.45);
     max-width: 520px; width: 100%; box-sizing: border-box; max-height: calc(100% - 30px); overflow: auto; }
-  .card h2 { margin: 0 0 10px; font-size: var(--fs-h); color: var(--wood-rim); font-weight: 400; }
+  /* every card's heading is painted on a red ribbon (public/ui/ribbon.webp, nine-sliced: the folded
+     ends keep their shape, the band stretches with the words) */
+  .card h2 { display: inline-block; vertical-align: top; align-self: center; max-width: 100%; box-sizing: border-box; margin: 0 0 10px; padding: .2em .25em .44em; line-height: 1.12;
+    font-size: var(--fs-h); font-weight: 400; color: #fff; -webkit-text-stroke: 3px var(--brick-dk); paint-order: stroke fill; text-shadow: 0 2px 0 var(--brick-dk);
+    border: 0 solid transparent; border-width: 0 .95em; border-image: url(ui/ribbon.webp) 0 64 fill / 0 .95em stretch; filter: drop-shadow(0 3px 2px rgba(60,30,10,.3)); }
   .card .sub { color: var(--ink-2); }
   .card ol { text-align: left; margin: 0 0 16px; padding-left: 22px; font-size: var(--fs-m); line-height: 1.45; }
   .card li { margin-bottom: 8px; }
@@ -306,8 +316,8 @@
   /* three ranks, loudest first: won now (full gold, inked); won in an earlier run (a pale gold fill
      inside a gold rim, "best before" under it); never won (a lighter walnut, still 3 : 1 on the
      parchment). A solid walnut for the never-won one outshone the hollow "had" star beside it */
-  .card .stars b { color: #9c7a57; }
-  .card .stars .had b { color: rgba(242, 176, 30, .55); -webkit-text-stroke: 2px var(--gold-rim); }
+  .card .stars b { filter: grayscale(1) sepia(.5) brightness(.85) opacity(.45); }
+  .card .stars .had b { filter: sepia(.25) saturate(.75) opacity(.62); }
   .stars .best { display: block; font-style: normal; font-size: var(--fs-xs); color: var(--gold-rim); }
   /* the pause menu */
   .card.narrow { max-width: 340px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
@@ -510,8 +520,9 @@
   .card .share { text-shadow: none; color: var(--ink); max-width: none; }
   .card .privacy { color: var(--ink-2); }
   /* the brief's rival card */
-  .rival { display: flex; align-items: center; gap: 12px; margin: 14px auto 4px; padding: 8px 14px; border-radius: var(--r-m); max-width: 28em; text-align: left; background: rgba(200,64,42,.08); }
-  .rival.boss { background: rgba(242,176,30,.18); box-shadow: inset 0 0 0 2px rgba(200,64,42,.3); }
+  .rival { display: flex; align-items: center; gap: 12px; margin: 14px auto 4px; padding: 8px 14px; border-radius: var(--r-m); max-width: 28em; text-align: left;
+    background: linear-gradient(rgba(214,86,56,.14), rgba(200,64,42,.05)); border: 2px solid rgba(150,58,30,.32); box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 2px 0 rgba(110,67,32,.18); }
+  .rival.boss { background: linear-gradient(rgba(242,176,30,.28), rgba(242,176,30,.1)); border-color: rgba(200,64,42,.45); }
   .rival .pic { position: relative; flex: none; width: clamp(48px, 11vmin, 64px); padding-top: 4px; }
   .rival .face { display: block; width: 100%; height: auto; }
   .rival .crown { position: absolute; left: 50%; top: -10px; width: 62%; transform: translateX(-50%); }
@@ -617,17 +628,19 @@
   .twists:empty, .goals:empty { display: none; }
   .twists li, .goals li { padding-left: 1.2em; text-indent: -1.2em; }
   .twists li::before { content: '⚑ '; color: var(--brick); }
-  .goals li::before { content: '★ '; color: var(--star); }
-  .goals li.off::before { color: #9a7046; }
+  .goals li::before { content: ''; display: inline-block; width: .95em; height: .95em; margin-right: .25em; vertical-align: -.18em; background: url(ui/star.webp) center / contain no-repeat; }
+  .goals li.off::before { filter: grayscale(1) sepia(.5) brightness(.85) opacity(.5); }
   .tip { font-size: var(--fs-s); margin: 4px auto 10px; max-width: 30em; line-height: 1.35; }
   .panel > .tip { text-shadow: 0 1px 0 var(--ink), 0 0 6px rgba(0,0,0,.6); }
   /* the three columns and the gaps between them narrow with a narrow phone: at 360 px wide, three
      columns of 80 px came out six pixels wider than the results card once "best before" shows */
   .stars { display: flex; gap: clamp(8px, 3vw, 18px); justify-content: center; }
   .stars div { display: flex; flex-direction: column; align-items: center; font-size: var(--fs-xs); min-width: clamp(72px, 22vw, 80px); text-shadow: 0 1px 0 var(--ink); }
-  .stars b { font-size: clamp(40px, 9vmin, 60px); font-weight: 400; line-height: 1; color: rgba(255,255,255,.2); }
-  .stars .had b { color: rgba(242,176,30,.5); }
-  .stars .on b { color: var(--star); -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; text-shadow: 0 3px 0 var(--ink); }
+  /* a star is the carved gold piece (public/ui/star.webp); the glyph inside stays for the text but is not drawn */
+  .stars b { position: relative; display: block; width: 1em; height: 1em; font-size: clamp(40px, 9vmin, 60px); font-weight: 400; line-height: 1;
+    color: transparent; background: url(ui/star.webp) center / contain no-repeat; filter: grayscale(1) brightness(1.4) opacity(.3); }
+  .stars .had b { filter: saturate(.5) opacity(.55); }
+  .card .stars .on b, .stars .on b { filter: drop-shadow(0 3px 0 rgba(90,50,10,.55)); }
   /* the short-screen block above cannot hold these three: their base rules are written further down,
      at the same specificity, and the later rule wins -- so on a 320x480 phone the result card kept
      its 26 px score and its 90 px chips, the two chips drew 266 px inside a 254 px card, and both
@@ -651,6 +664,78 @@
   .calm :is(.sw, .btn, .tok, .tab, .stage, .arrow, .seg button, #muteBtn, #musicBtn, #pauseBtn, #leaveBtn, #speedBtn), .calm .sw::before { transition: none; }
   @media (prefers-reduced-motion: reduce) {
     :is(.sw, .btn, .tok, .tab, .stage, .arrow, .seg button, #muteBtn, #musicBtn, #pauseBtn, #leaveBtn, #speedBtn), .sw::before { transition: none; }
+  }
+
+  /* ===== D164: finish -- the ornaments and the idle motion the boards lacked ===== */
+  /* the main button of a screen catches a gleam of light now and then: a band of white swept across
+     its lacquer (a background moved under the button's own rim, so nothing is clipped) */
+  :is(.btn.play, #briefGo, #nextBtn, #againBtn:not(.wood), #pResume)::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(105deg, rgba(255,255,255,0) 42%, rgba(255,255,255,.42) 50%, rgba(255,255,255,0) 58%) no-repeat 85% 0 / 300% 100%;
+    animation: gleam 4.6s ease-in-out 1.4s infinite; }
+  @keyframes gleam { 0% { background-position: 85% 0; } 30%, 100% { background-position: 15% 0; } }
+  /* the lobby's modes each carry their painted toy (public/ui/icons/: crossed swords, the calendar,
+     the two flags), and the three buttons stand on a dark walnut plaque instead of the busy board */
+  .menuGrid > .btn::before { content: ''; display: inline-block; width: 1.4em; height: 1.4em; margin: -.3em .45em -.3em 0; vertical-align: -.32em;
+    background: center / contain no-repeat; filter: drop-shadow(0 2px 1px rgba(60,30,10,.35)); }
+  #quickBtn::before { background-image: url(ui/icons/swords.webp); }
+  #dailyBtn::before { background-image: url(ui/icons/calendar.webp); }
+  #onlineBtn::before { background-image: url(ui/icons/flags.webp); }
+  /* side by side the planks are narrow: on a desktop the toy stands over the words, on a short phone
+     lying down (no height to spare) it shrinks beside them */
+  @media (min-width: 860px) and (min-height: 560px) { .menuGrid > .btn::before { display: block; width: 1.5em; height: 1.5em; margin: -3px auto 1px; } }
+  @media (max-height: 620px) and (min-aspect-ratio: 5/4) { .menuGrid > .btn::before { width: 1.15em; height: 1.15em; margin-right: .25em; } }
+  .menuMain::before { content: ''; position: absolute; inset: -14px -16px; z-index: -1; border-radius: var(--r-l); pointer-events: none;
+    background: url(ui/corner-tl.webp) left 5px top 5px / 24px no-repeat, url(ui/corner-tr.webp) right 5px top 5px / 24px no-repeat,
+      url(ui/corner-bl.webp) left 5px bottom 5px / 24px no-repeat, url(ui/corner-br.webp) right 5px bottom 5px / 24px no-repeat,
+      var(--grain), linear-gradient(rgba(70,42,18,.72), rgba(40,23,9,.78));
+    border: 3px solid #8a5a2e; box-shadow: inset 0 1px 0 rgba(255,220,170,.22), 0 0 0 2px rgba(30,16,6,.6), 0 12px 26px rgba(0,0,0,.4); }
+  /* the newest open stage calls the eye: a gold ring breathes out of it */
+  #stageLast::before { content: ''; position: absolute; inset: -5px; border-radius: calc(var(--r-m) + 4px); border: 3px solid var(--gold); box-shadow: 0 0 10px 2px rgba(255,186,40,.75), inset 0 0 6px rgba(255,186,40,.6); pointer-events: none;
+    animation: calling 1.9s ease-out infinite; }
+  @keyframes calling { 0% { opacity: .95; transform: scale(.98); } 100% { opacity: 0; transform: scale(1.14); } }
+  /* the results: a crest over the title, sun rays turning behind the board on a win, and confetti */
+  #result .card { position: relative; z-index: 1; }
+  .crest { display: block; width: auto; height: clamp(40px, min(10vh, 13vw), 84px); margin: -8px auto -10px; filter: drop-shadow(0 4px 3px rgba(60,30,10,.4)); }
+  #result[data-out=win] .crest { animation: crestFloat 3.2s ease-in-out .8s infinite; }
+  /* the tilt is the rotate property, not transform: the reveal's pop (result.ts) animates transform and would stand it up */
+  #result[data-out=lose] .crest { rotate: -7deg; }
+  @keyframes crestFloat { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-5px) rotate(2deg); } }
+  #result .glory { position: absolute; left: 50%; top: 50%; width: 150vmin; height: 150vmin; margin: -75vmin 0 0 -75vmin; pointer-events: none; opacity: 0;
+    background: repeating-conic-gradient(rgba(255,214,110,.3) 0deg 8deg, rgba(255,214,110,0) 8deg 20deg);
+    -webkit-mask-image: radial-gradient(circle, #000 10%, transparent 62%); mask-image: radial-gradient(circle, #000 10%, transparent 62%); }
+  #result[data-out=win] .glory { opacity: 1; animation: glory 48s linear infinite; }
+  @keyframes glory { to { transform: rotate(360deg); } }
+  #result .confetti { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; perspective: 600px; }
+  #result .confetti i { position: absolute; left: 0; top: 0; border-radius: 2px; box-shadow: inset 0 -1px 0 rgba(0,0,0,.18); }
+  /* a star won just now flashes as it lands */
+  .stars .new b::after { content: ''; position: absolute; inset: -40%; border-radius: 50%; pointer-events: none; opacity: 0;
+    background: radial-gradient(circle, rgba(255,236,150,.95), rgba(255,200,60,.5) 35%, rgba(255,200,60,0) 64%); animation: starFlash .75s ease-out .7s; }
+  @keyframes starFlash { 0% { opacity: 0; transform: scale(.3); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.5); } }
+  /* the loading screen's logo breathes while the board is set out */
+  #loading .logo { animation: breathe 2.4s ease-in-out infinite; }
+  @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035); } }
+  /* reduced motion: every loop above stands still (the rays and the crest stay, unmoving) */
+  /* (each selector here at least as strong as the rule it stills: html for the copies under the system setting) */
+  .calm :is(.btn.play, #briefGo, #nextBtn, #againBtn:not(.wood), #pResume)::before, .calm #stageLast::before, .calm .stars .new b::after { animation: none; opacity: 0; }
+  .calm :is(#result[data-out] .glory, #result[data-out] .crest, #loading .logo) { animation: none; }
+  @media (prefers-reduced-motion: reduce) {
+    html :is(.btn.play, #briefGo, #nextBtn, #againBtn:not(.wood), #pResume)::before, html #stageLast::before, html .stars .new b::after { animation: none; opacity: 0; }
+    html :is(#result[data-out] .glory, #result[data-out] .crest, #loading .logo) { animation: none; }
+  }
+  /* a sideways phone (320 px high): the ribbon's folds and the stage row's margins give back what the
+     ribbon took, so the campaign's "Menu" is not cut off by the card's edge */
+  @media (max-height: 360px) {
+    .card h2 { padding: .08em .2em .3em; margin-bottom: 4px; }
+    #campaign .stages { margin: 4px 0 4px; }
+  }
+  /* below 560 px of height the board has no line to spare for the crest (on a 320x480 phone it
+     already scrolls without one): the title says it alone */
+  @media (max-height: 560px) { .crest { display: none; } }
+  /* on a phone (under 480 px wide) the chapter's name has a third of the card between the arrows:
+     on the ribbon it broke over three or four lines, a red flag taller than the stages, so there it is
+     written plain, as before the ribbons */
+  @media (max-width: 480px) {
+    .chapRow h2 { border-width: 0; border-image: none; padding: 0; filter: none; color: var(--wood-rim); -webkit-text-stroke: 0; text-shadow: none; }
   }
 </style>
 </head>
@@ -759,8 +844,10 @@
 </div>
 
 <div id="result" class="panel hidden" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+  <div class="glory" aria-hidden="true"></div>
   <div class="card res scroll">
     <div class="resL">
+    <img class="crest hidden" id="resCrest" alt="" aria-hidden="true">
     <div class="sub" id="resultReason"></div>
     <h1 id="resultTitle"></h1>
     <div class="score">
@@ -783,6 +870,7 @@
     <div class="achNew hidden" id="resAch"></div>
     </div>
   </div>
+  <div class="confetti" aria-hidden="true"></div>
 </div>
 
 <div id="pause" class="panel hidden" role="dialog" aria-modal="true" aria-labelledby="pauseH">

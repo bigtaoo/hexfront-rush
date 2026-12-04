@@ -103,6 +103,15 @@ MAX_GROW = 1.3
 # brightest thing on its board -- and not ice or drift, whose material IS white.
 SCENERY = {'arch', 'cactus', 'drybush', 'flowers', 'oak', 'pebbles', 'pine', 'rocks', 'snowpine',
            'stones', 'tuft', 'twigs'}
+# THE MAP EVENTS WEAR A CREAM RIM OUTSIDE THEIR INK (D167). The dark ink alone stands a piece off
+# a light ground; on the dark meadow it is one more dark ring round a picture that was already at
+# 1.2-1.5:1 of luminance against the board. A light edge outside the dark one is the mark a phone
+# game puts on the things you can take -- a sticker's die-cut -- and only these five get it, so it
+# says "reward" and nothing else. Laid after the size is solved: the area match is against the
+# sprite as it was, so the rim adds to the picture and does not shrink the model inside it.
+EVENTS = {'chest', 'hoard', 'camp', 'warband', 'mystery'}
+RIM_PX = 5
+RIM = (255, 238, 196)
 
 
 def outline(im: Image.Image, px: int, trim=True, ink_rgb=None) -> Image.Image:
@@ -285,6 +294,8 @@ def main():
                    (ROCK_CAP if name in STONE else GROVE_CAP) if grove else None,
                    (ROCK_BAND if name in STONE else GROVE_BAND) if grove else None,
                    name in GROVE_SAT, name in STONE)
+        if name in EVENTS:
+            ims = [outline(im, RIM_PX, True, RIM) for im in ims]
         for f, im in zip(paths, ims):
             im.save(out / f.name)
         print(base, len(ims), ims[0].size, 'area', area(ims[0]), 'old', want)

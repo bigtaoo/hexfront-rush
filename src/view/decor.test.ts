@@ -94,12 +94,30 @@ describe('ground decoration', () => {
     const eng = engine(7);
     const l = new DecorLayer();
     l.build(eng, cam(eng));
-    const t = eng.tiles.find((x) => l.pieceOn(x.i))!;
+    const t = eng.tiles.find((x) => l.pieceOn(x.i) && !x.nb.some((n) => eng.tiles[n]!.event))!;
     t.bld = 1;
     l.update(eng);
     expect(l.shown(t.i)).toBe(false);
     t.bld = 0;
     l.update(eng);
     expect(l.shown(t.i)).toBe(true);
+  });
+
+  it('leaves the ring round a waiting map event bare, and fills it again once the event is taken', () => {
+    // D167: warm litter next to the one warm thing on the board was the eye's first wrong stop
+    let seen = 0;
+    for (let seed = 1; seen < 3 && seed < 400; seed++) {
+      const eng = engine(seed);
+      const l = new DecorLayer();
+      l.build(eng, cam(eng));
+      const near = eng.tiles.filter((t) => l.pieceOn(t.i) && t.nb.some((n) => eng.tiles[n]!.event));
+      if (!near.length) continue;
+      seen++;
+      for (const t of near) expect(l.shown(t.i)).toBe(false);
+      for (const t of eng.tiles) t.event = 0;
+      l.update(eng);
+      for (const t of near) expect(l.shown(t.i)).toBe(true);
+    }
+    expect(seen).toBe(3);
   });
 });

@@ -173,6 +173,7 @@ export class Game {
   show(panel: Panel | null): void {
     // the board's way back to the menu holds only while the board is up: any other screen ends it
     if (panel !== 'board') this.boardFromMenu = false;
+    if (panel !== 'result') this.result.leave();
     show(panel, this.mode === 'online' || this.mode === 'watch', this.mode === 'watch', this.mode === 'solo' && this.state === 'match' && this.eng?.phase !== PHASE_END);
   }
 

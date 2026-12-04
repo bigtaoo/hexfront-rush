@@ -124,6 +124,9 @@ function roll(deco: number, i: number, k: number): number {
   return (x >>> 0) / 4294967296;
 }
 
+/** The meadow rocks' multiply: a tenth of the light and a little of the warmth out (D167). */
+const ROCK_DIM = 0xdfe6e2;
+
 /** One piece on its foot at (dx, dy), `k` of full size, with its shadow and its cast shadow. */
 function piece(g: Container, kind: string, deco: number, theme: ThemeKey,
                dx: number, dy: number, k: number, alpha: number): void {
@@ -144,6 +147,11 @@ function piece(g: Container, kind: string, deco: number, theme: ThemeKey,
   // (prim.py D96) that cost is the whole point of the change -- the tint was pulling the crown
   // 15 degrees back toward yellow on screen and taking a tenth of its saturation with it.
   const sp = artSprite(tx, TILE_FOOT, flip ? -1 : 1);
+  // Except the meadow's rocks, which take a small cool step down (D167). D122 lifted them above the
+  // ground on purpose and they stay above it (0.18 -> about 0.15 of luminance, the ground 0.12), but
+  // at 0.18 a grey-tan rock was the lightest thing on a green board after the camp's tent, and a
+  // map event is meant to be the light, warm thing the eye stops on.
+  if (LOOK_B && kind === 'rock' && theme === 'meadow') sp.tint = ROCK_DIM;
   part.addChild(sp);
   // scenery throws only the bottom of its picture: sixty crowns flattened onto the grass were an
   // eighth of the board in haze (lookB.ts CAST_PROP, DECISIONS.md D123)

@@ -104,6 +104,11 @@ PAL = {
     # board's own hue family instead, so it reads as the piece's shadow on any of the three grounds
     # (the snow and desert props keep their explicit 'frost' and 'tan'). D100.
     'shade': '#2a4a44',
+    # 'plinth' is the map events' stand instead (props.py _ground, D167): a warm sand, pitched
+    # down because an up-facing disc under the key blows out (moss at 0.60 rendered near 0.95), so
+    # this lands as a lit straw patch around 0.85 -- the one warm, light thing on a green board,
+    # which is what says "a reward stands here".
+    'plinth': '#8f6b3e',
     # the one yellow-green left in the set: a desert cactus and the ogre's brow, which both
     # have to sit over warm hide and sand and would read as a hole in the teal above
     'ogredark': '#5f8a3a',

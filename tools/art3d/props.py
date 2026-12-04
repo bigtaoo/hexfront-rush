@@ -49,6 +49,12 @@ def _ground(r, mat='shade', z=0.022, scale=(1.0, 1.0, 1), loc=(0, 0, 0), seg=28)
     or a patch of hot sand and no reference frame on those boards has been measured; the map events
     (chest, hoard, camp, warband, mystery) are flat objects seen from 38-44 degrees, drawn at tile
     size with no CROWN_K, whose disc is the only thing standing them on the hex at all.
+
+    THE MAP EVENTS' DISC IS 'plinth', A WARM LIT STAND, NOT 'shade' (D167). 'shade' is the meadow's
+    own teal wrung dark, which is right for a shadow and wrong for the five pieces the player has to
+    find: measured on the 1-1 board the chest stood at 1.2-1.5:1 of luminance against the ground and
+    the war party at 1.3:1 BELOW it, the teal disc being a third of each picture. A reward stands on
+    a warm stand of its own, the one warm light patch a green board carries.
     """
     return lathe([(r, 0), (r, z), (0.0, z)], mat, loc=loc, seg=seg, name='ground', scale=scale)
 
@@ -203,7 +209,7 @@ def model_cactus():
 def model_chest():
     """A treasure chest, open, with gold showing over the rim. At 34 px the lid being OPEN is the
     only thing that says treasure - a shut box is a crate."""
-    _ground(0.34, scale=(1.2, 1.0, 1))
+    _ground(0.34, 'plinth', scale=(1.2, 1.0, 1))
     block((0.56, 0.40, 0.26), 'brown', (0, 0, 0.16), bevel=0.025, name='body')
     for x in (-0.19, 0.19):
         block((0.055, 0.42, 0.28), 'darkwood', (x, 0, 0.16), bevel=0.008, name='band')
@@ -238,7 +244,7 @@ def model_chest():
 
 def model_hoard():
     """A heap of loot tipped out on the ground: coins, a few big nuggets and two gems."""
-    _ground(0.42, scale=(1.2, 1.0, 1))
+    _ground(0.42, 'plinth', scale=(1.2, 1.0, 1))
     for (dx, dy, dz, r) in ((-0.15, 0.03, 0.0, 0.105), (0.15, -0.02, 0.0, 0.10),
                             (0.02, 0.15, 0.0, 0.095), (-0.03, -0.14, 0.0, 0.105),
                             (-0.06, 0.03, 0.115, 0.10), (0.08, 0.01, 0.125, 0.095),
@@ -275,7 +281,7 @@ def model_camp():
     triangle faces away from the key and comes off dark, the slope behind it catches it and comes
     off cream, and the door is darker than both.
     """
-    _ground(0.44, scale=(1.25, 1.0, 1))
+    _ground(0.44, 'plinth', scale=(1.25, 1.0, 1))
     tent = prism(0.52, 0.40, 0.38, 'cream', (-0.19, 0.05, 0), overhang=0.05, name='tent')
     tent.rotation_euler = (0, 0, math.pi / 2)
     door = prism(0.26, 0.17, 0.26, 'opening', (-0.19, -0.16, 0), overhang=0.0, name='door')
@@ -303,9 +309,9 @@ def model_camp():
 def model_warband():
     """A war party's sign: three spears and a shield planted in the ground, with a helm on one.
     Teamless, so the shield is bare wood with an iron boss rather than a colour."""
-    _ground(0.40, scale=(1.1, 1.0, 1))
+    _ground(0.40, 'plinth', scale=(1.1, 1.0, 1))
     for (sx, sy, h) in ((-0.20, 0.10, 0.80), (0.01, 0.16, 0.98), (0.22, 0.06, 0.88)):
-        rod(0.030, h, 'brown', (sx, sy, h / 2 + 0.02), name='shaft')
+        rod(0.030, h, 'wood', (sx, sy, h / 2 + 0.02), name='shaft')
         rod(0.044, 0.05, 'darkwood', (sx, sy, h - 0.05), name='collar')
         lathe([(0.065, 0), (0.075, 0.07), (0.045, 0.17), (0.0, 0.26)], 'silver',
               loc=(sx, sy, h + 0.02), seg=12, name='head')
@@ -321,9 +327,9 @@ def model_warband():
 def model_mystery():
     """The unknown event: a signpost with a carved question mark hanging from it, and nothing
     else. The mark is built from blocks rather than a font, so it carves like the rest."""
-    _ground(0.36, scale=(1.1, 1.0, 1))
-    rod(0.045, 0.86, 'brown', (-0.14, 0.04, 0.45), name='post')
-    rod(0.030, 0.34, 'brown', (0.02, 0.04, 0.86), rot=(0, math.pi / 2, 0), name='arm')
+    _ground(0.36, 'plinth', scale=(1.1, 1.0, 1))
+    rod(0.045, 0.86, 'wood', (-0.14, 0.04, 0.45), name='post')
+    rod(0.030, 0.34, 'wood', (0.02, 0.04, 0.86), rot=(0, math.pi / 2, 0), name='arm')
     rod(0.010, 0.10, 'black', (0.14, 0.04, 0.80), name='hook')
     block((0.40, 0.045, 0.34), 'wood', (0.14, 0.04, 0.57), bevel=0.02, name='board')
     block((0.42, 0.05, 0.030), 'darkwood', (0.14, 0.04, 0.735), bevel=0.006, name='boardtop')

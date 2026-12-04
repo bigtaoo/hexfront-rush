@@ -14,7 +14,6 @@ import { CardCover } from './cardCover';
 import { Num } from './digits';
 import { inView, type Frame } from './frame';
 import { emitFx } from './fx';
-import { glide } from './hudFx';
 import { LOOK_B } from './lookB';
 import { Pen } from './pen';
 import { glyphCtx } from './stamp';
@@ -62,23 +61,32 @@ const PRICE_MIN_PX = 11, PRICE_MAX_H = PRICE_H * 1.45;
  *  meet is still a price you have to read. See DECISIONS.md D87.
  */
 const POOR_TINT = '#f2382a';
-/** How strongly a card is drawn (its alpha), by where it lies and who stands on it (ui-fix B,
- *  partly reversing D87's "nothing fades"). Around the own castle every open tile is an offer, and a
- *  ring of red prices the player cannot meet yet read as clutter, so a card on the player's OWN land
- *  that is out of reach steps back to OWN_POOR_A. A neutral tile's card keeps full strength: it is
- *  where the front is, and its price is still read while saving towards it. A card over the troops
- *  (see CardView.tag) turns see-through while a soldier stands on or just below it, so the soldier
- *  shows through the stamp instead of being hidden by it. What can be bought is never faded by
- *  ownership: the bright one is what the player can act on (offers.test.ts). */
-export const OWN_POOR_A = 0.38, UNDER_A = 0.55;
-/** How fast a card's strength follows its wanted one (glide rate): a soldier stepping on and off
- *  must not make the stamp blink. */
-const FADE_RATE = 10;
-export function cardFade(own: boolean, afford: boolean, up: boolean, unitOver: boolean): number {
-  let a = 1;
-  if (own && !afford) a = OWN_POOR_A;
-  if (up && unitOver) a = Math.min(a, UNDER_A);
-  return a;
+/** How an out-of-reach card on the player's OWN land steps back (ui-fix B, redone in D165). Around
+ *  the own castle every open tile is an offer, and a ring of red prices the player cannot meet yet
+ *  read as clutter, so such a card is drawn darker. It used to be drawn see-through (alpha 0.38),
+ *  and a card over a soldier at 0.55: a flat cream stamp half-blended into a figure, or into the
+ *  board, read as a ghost -- the stamp lost its rim and the soldier under it came out milky, so
+ *  neither one read (D165). A card is solid now, always: it steps back by its COLOUR, a dusk-blue
+ *  print of itself on the own ground and a dull red price, and where a figure stands on it the card
+ *  goes under the figure (CardView.up) instead of turning see-through over it. A neutral tile's card
+ *  keeps full colour: it is where the front is, and its price is still read while saving towards it.
+ *  What can be bought is never dimmed: the bright one is what the player can act on (offers.test.ts). */
+export const cardDim = (own: boolean, afford: boolean): boolean => own && !afford;
+/** The dimmed card's symbol and coin (a tint over the cream face: the ink rim stays as dark as it was)
+ *  and its price. */
+export const DIM_TINT = 0x8ea3bf, DIM_PRICE = '#c46a5c';
+/** Whether a card rides over the troops (CardView.tag) rather than under them (root), D165.
+ *  - It rides over only while it can be paid, or while something tall stands on the tile below it
+ *    (`below`): drawn under, that building would hide it for good (CardCover.below).
+ *  - A figure standing on the card's own tile (`onTile`) always has it under: the figure is in
+ *    front of it, and walks off within a second or two.
+ *  - A figure on the tile just below (`over` without `onTile`) has it under too, but not where a
+ *    building stands below: that figure is a soldier leaving its barracks or the guard by the
+ *    castle, and under it the card went behind the building as well, as long as one stood there. */
+export function cardUp(afford: boolean, below: boolean, onTile: boolean, over: boolean): boolean {
+  if (!afford && !below) return false;
+  if (onTile) return false;
+  return below || !over;
 }
 /** A price the player can pay: the plain white sticker face. */
 const PRICE_TINT = '#ffffff';
@@ -87,7 +95,7 @@ const PRICE_TINT = '#ffffff';
  *  buy is the bright one. Since D81 a price never changes, so there is no third colour for a cut
  *  one -- what a card costs is what it has always cost, and the only question the look answers is
  *  whether the player can meet it. Both prices are drawn at full strength on neutral ground, as the
- *  reference does it (D87); the one dimming is cardFade's, on the player's own land. */
+ *  reference does it (D87); the one dimming is cardDim's, on the player's own land. */
 export function priceLook(gold: number, cost: number): { tint: string; afford: boolean } {
   if (gold < cost) return { tint: POOR_TINT, afford: false };
   return { tint: PRICE_TINT, afford: true };
@@ -139,10 +147,12 @@ interface CardView {
   coin: Graphics;
   cost: Num;
   /** Whether the card (its symbol and price row) currently sits in `tag` (over the troops) rather
-   *  than in `root`. */
+   *  than in `root`. A figure standing on the card, or just below it, always has it in `root`, under
+   *  the figure: it is there in front of the card, and for the second it takes to walk past it
+   *  covers the symbol, while the price row under its feet stays in sight (D165). */
   up: boolean;
-  /** The card's strength as drawn (cardFade), gliding to the wanted one; -1 before its first frame. */
-  fade: number;
+  /** Whether the card is drawn dimmed (cardDim) as of its last frame; null before its first. */
+  dim: boolean | null;
   key: string;
   seen: number;
 }
@@ -218,6 +228,12 @@ export class OfferLayer {
     const occ = this.occ;
     occ.clear();
     for (const u of eng.units) if (u.alive && u.hp > 0) occ.add(u.tile);
+    // the castle guard walks the own land, where the cards are thickest
+    for (const g of eng.guards) {
+      if (!g || g.dead) continue;
+      const t = eng.tileAt(g.x, g.y);
+      if (t) occ.add(t.i);
+    }
     for (let i = 0; i < Tm.offers.length; i++) {
       let oi = Tm.offers[i]!;
       const was = last[i] ?? -1;
@@ -267,25 +283,31 @@ export class OfferLayer {
       }
       // what the player cannot pay for keeps its symbol at full strength and turns its price red
       // (priceLook), so a board nothing on it can be bought from still reads as a board rather
-      // than as a greyed-out menu.
+      // than as a greyed-out menu -- except on the own land, where it is printed darker (cardDim).
       const ph = Math.min(PRICE_MAX_H, Math.max(PRICE_H, PRICE_MIN_PX / zoom));
       const look = priceLook(Tm.gold, cost);
-      c.cost.set(String(cost), { h: ph, tint: look.tint, align: 'left', screen: zoom });
+      // a card flipping away keeps the colour it was bought in: the purchase makes the tile the
+      // player's own and takes the gold, and the card the player just tapped went dusk-blue mid-flip
+      const dim = ft !== undefined && c.dim !== null ? c.dim : cardDim(eng.tiles[i]!.owner === f.local, look.afford);
+      c.cost.set(String(cost), { h: ph, tint: dim ? DIM_PRICE : look.tint, align: 'left', screen: zoom });
       if (LOOK_B) c.coin.scale.set(COIN_K * ph);
       // the card rides over the troops only while it can be paid (CardView.tag) -- unless something
       // stands on the tile below it, which would hide it for good instead of for the second a
       // soldier takes to walk past (CardCover.below). The symbol rides with its price: a price drawn
       // over a soldier whose own symbol was under him read as a number floating on his helmet.
-      const up = look.afford || cover.below(i);
+      // Where a figure stands on it, it goes under the figure, solid (cardUp, D165).
+      const up = cardUp(look.afford, cover.below(i), occ.has(i), cover.unitOver(occ, i));
       if (c.up !== up) {
         c.up = up;
         (up ? c.tag : c.root).addChild(c.glyph, c.coin, c.cost);
       }
-      const own = eng.tiles[i]!.owner === f.local;
-      const want = cardFade(own, look.afford, up, up && cover.unitOver(occ, i));
-      c.fade = c.fade < 0 ? want : glide(c.fade, want, f.dt, FADE_RATE);
-      c.root.alpha = alpha * c.fade;
-      c.tag.alpha = alpha * c.fade;
+      if (c.dim !== dim) {
+        c.dim = dim;
+        c.glyph.tint = c.coin.tint = dim ? DIM_TINT : 0xffffff;
+      }
+      // the alpha is the flip's and the reveal's alone: a card at rest is never see-through
+      c.root.alpha = alpha;
+      c.tag.alpha = alpha;
     }
     for (const [i, c] of this.cards) {
       if (c.seen === n) continue;
@@ -315,7 +337,7 @@ export class OfferLayer {
     tag.addChild(glyph, cg, cost);
     this.root.addChild(root);
     this.tags.addChild(tag);
-    c = { root, tag, glyph, coin: cg, cost, up: true, fade: -1, key: '', seen: 0 };
+    c = { root, tag, glyph, coin: cg, cost, up: true, dim: null, key: '', seen: 0 };
     this.cards.set(i, c);
     return c;
   }

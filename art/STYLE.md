@@ -384,6 +384,14 @@ the in-match HUD read as one set:
   anything an `<img>` shows. Such a piece is also drawn around 60 px tall on a phone, so the prompt
   asks for a bold even outline, almost no interior detail and "readable at 48 pixels": a handsome
   rendered hand with 6 px fingers is mush at that size.
+- The cards' dressing (D164), all AI-painted with the same style paragraph and cut by cut_ui.py:
+  `ribbon.webp` (a red ribbon with folded ends, used as a 9-slice `border-image`, slice 64, so the
+  ends never stretch; every card's h2 is written on it in white with a brick stroke),
+  `corner-*.webp` (one gilded carved bracket mirrored four ways, card background layers),
+  `star.webp` (every star on the page; earned / had / not earned are CSS filters of the one image),
+  `crown.webp` and `shield.webp` (the result's crest for a win and a loss), and the menu icons
+  `icons/swords|calendar|flags.webp`. A ribbon title that would wrap past two lines reads as a
+  flag, not a heading: the chapter name on a phone under 480 px wide goes back to plain text.
 - An icon button's picture is decoration (`alt=""`); the button's own name is its `aria-label`,
   which index.html holds in English and `data-ta="<key>"` replaces from the player's language
   (dom.ts applyTexts). A new icon button needs both, and its key in every lang/ table.

@@ -49,8 +49,8 @@ An original 1v1 real-time territory battle on a portrait hex map. It is derived 
 - **Gold:** start with 60.
   - The castle gives +10 every 3 s.
   - Each gold mine gives +10 every 5 s.
-  - Map events (below) pay gold or troops to whoever flips their card first.
-- **Offers:** every free tile next to a tile you have flipped becomes an offer (a card) with a type and price, unless the rival holds it. Tapping a card you can afford builds it. The price fades when you can't afford it.
+  - Map events (below) pay gold or troops to whoever first flips their card or a card next to them.
+- **Offers:** every free tile next to a tile you have flipped becomes an offer (a card) with a type and price, unless the rival holds it. Tapping a card you can afford builds it. When you can't afford a card its sticker turns a darker, duller colour; it stays solid, and a troop standing on it is drawn over it (D165).
 - **Falling behind pays (the first four minutes):** count the tiles. Past a slack of 3 tiles behind, each further tile makes your mines pay **+5 % more** (up to +60 %, shown as a green `+N +X%` over the mine). It fades out linearly and is gone by 4:00 — the comeback window is the part of a match still being played for. It is the trailing side's only outlet: prices themselves never move (below).
 - **Network:** every flip, a building or a mystery, extends your network and reveals the offers around it.
 - **Fixed prices:** a price is a property of the ground, not of what you already own. Every card costs the same at minute one and at minute ten, and the same to both sides, all match long. Three grades of land (50 / 100 / 200) and a 25 gamble: what the dearer ground buys is **better odds**, and the odds are the only thing the price promises.
@@ -90,7 +90,7 @@ Zones count hex distance from your own castle:
 - Mystery barracks (120 AI-vs-AI matches, with the map events): about 1.7 barracks per side per match come from mysteries (14 % of mystery flips). Matches run as long as before (median 3:36), and they open a way back: the side with more epic+legendary barracks from the cards won 83 % (94 % without them), the side with more mystery barracks 76 %.
 
 ## Map events
-Events stand on the map from the start, face up for both players: the one thing a player can plan a route toward. The cards stay hidden; an event says nothing about the card under it. The first team to flip the card on an event's tile (a building or a mystery, at any price) claims it; a troop walking over it does not.
+Events stand on the map from the start, face up for both players: the one thing a player can plan a route toward. The cards stay hidden; an event says nothing about the card under it. The first team to flip the card on an event's tile, or on any of the six tiles around it (a building or a mystery, at any price), claims it (D166); a troop walking over it does not. Not across the border: an event on the rival's ground cannot be taken, from its tile or from beside it. One flip next to two events takes both.
 
 | Event | Look | Reward |
 |---|---|---|
@@ -101,8 +101,8 @@ Events stand on the map from the start, face up for both players: the one thing 
 
 - **Where (EVENT_LAYOUT, rules.ts):** each side has its own, mirrored for red: a chest in the near zone, a chest and a camp in the middle zone. The middle row holds a hoard and a warband, as far from one castle as from the other: a race. Events keep 3 tiles apart (mirrors included) and never stand on rocks; the same seed puts them in the same place.
 - **Troops** from a camp or a warband set off at once and come on top of the troop cap, like a mystery's.
-- **On screen:** on free ground an event stands full size and bobs; once you have a card on its tile it shrinks to a badge on the card's corner. Claiming one shows "+60 gold" with flying coins or the troops' card; when the rival gets there first, "Rival got there first".
-- **AI:** a card on an event's tile is worth the event too (gold/2, or per troop 8/15/30/50 by rarity), and a card up to 3 tiles short of one a share of it, so the AI paves toward events without dropping its economy.
+- **On screen:** on free ground an event stands full size and bobs, on a straw-coloured plinth with a cream rim, in a slowly breathing pool of warm light; the ground litter round it is cleared, and on the meadow the litter and the rocks are cooled so warm and light means a reward (D167). Once you have a card on its tile it shrinks to a badge on the card's corner. Claiming one shows "+60 gold" with flying coins or the troops' card; when the rival gets there first, "Rival got there first".
+- **AI:** a card on an event's tile or next to it is worth the event too (gold/2, or per troop 8/15/30/50 by rarity), and a card up to 2 tiles short of that a share of it; events on the rival's ground are skipped, so the AI paves toward events without dropping its economy.
 - Numbers from 300 AI-vs-AI matches: per side, 1.3 of 2 chests, 0.6 of 1 camp and 0.3 each of the hoard and warband are claimed; 3.1 of the 8 events are left at the end. The middle row is claimed at 2:47 median (p90 4:12). The side with more event worth won 76 %, which is partly cause and partly effect (the side ahead reaches the middle first). Median length 3:44; 34 % of winners were behind on tiles after the first minute (30 % before the events).
 
 ## Units
@@ -164,7 +164,7 @@ Events stand on the map from the start, face up for both players: the one thing 
 Until the tutorial is done, Play starts it (stage 1-1) straight away, with no rules card first: it teaches by contextual hints. The "How to play" card stays in the menu for later; on a short screen its five rules scroll (in two columns on a phone held sideways) and "Got it" stays in view. It always plays on the same map (seed 2, a meadow), so the cards it points at are always the same:
 1. Gold mine: "Tap the gold mine card" (a mine adds income for the whole match).
 2. Barracks.
-3. Map events: the nearest chest or camp is marked; "Chests and camps go to whoever flips their card first".
+3. Map events: the nearest chest or camp is marked; "Chests and camps go to whoever first flips a card on them or next to them".
 4. Win condition.
 
 Each step moves on when the player has done what it asks, and stays up at least 3 s so it can be read (`MIN_READ`). A step the player does not take up gives way after 25 / 25 / 20 / 12 s (`STEP_GIVE_UP`): the first two only once the player has flipped some card since the step opened (they are playing, just not as told), the last two regardless.
