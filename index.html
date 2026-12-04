@@ -142,7 +142,7 @@
   #menu:not(.hidden) ~ #muteBtn { left: calc(10px + env(safe-area-inset-left, 0px)); }
   #menu:not(.hidden) ~ #musicBtn { left: calc(68px + env(safe-area-inset-left, 0px)); }
   /* the stars won, in the signboard's own pill (#record) */
-  #record .g { color: var(--star); text-shadow: 0 2px 0 rgba(0,0,0,.5); }
+  #record .si { filter: drop-shadow(0 2px 0 rgba(0,0,0,.5)); }
   #record i { font-style: normal; opacity: .72; font-size: .82em; }
   /* a plank's badge: the daily streak, the online dot */
   .btn .tag { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; font-size: .62em;
@@ -224,7 +224,11 @@
     .menuSide { flex: 0 1 auto; margin-bottom: 0; }
     .menuMain { flex: 0 1 auto; width: clamp(420px, 40vw, 560px); gap: 16px; }
     /* the card that plays stands up to a 250 px logo beside it */
-    .btn.play { padding: 20px 18px; }
+    .btn.play { padding: 18px 18px; }
+    /* its small lines at a phone's proportions read 15 and 13 px here, under the 22 px of the
+       planks beneath them: the card's words are never the smallest on the lobby */
+    .btn.play .pe { font-size: .72em; }
+    .btn.play .pc { font-size: .64em; }
     .menuGrid { flex-direction: row; gap: 10px; }
     .menuGrid > .btn { flex: 1 1 0; padding-left: 8px; padding-right: 8px; }
     #menu .title img { height: clamp(120px, 20vh, 210px); }
@@ -294,7 +298,12 @@
   .card.res { display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 480px; }
   .card.res > div { display: flex; flex-direction: column; align-items: center; gap: inherit; min-width: 0; }
   .card.res .sub { margin: 0; }
-  .card.res .row .btn { min-width: 0; padding: 9px 22px; font-size: var(--fs-l); }
+  /* the buttons on a two-column grid: "Play again" and "Menu" share a row at one width, and "Next
+     stage", when it shows, spans both above them. As a wrapping flex row "Next stage" came out
+     narrower than the plank under it, the one button the eye should go to first */
+  .card.res .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, 420px); }
+  .card.res .row .btn { min-width: 0; padding: 9px 14px; font-size: var(--fs-l); }
+  .card.res #nextBtn { grid-column: 1 / -1; }
   .card.res .boost { margin: 0 auto; }
   .card.res #watchBtn { min-width: 0; padding: 7px 20px; font-size: var(--fs-m); }
   #resTime { font-size: var(--fs-s); color: var(--ink-2); }
@@ -308,6 +317,7 @@
   .achNew { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-m); }
   .achNew div { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
   .achNew b { font-weight: inherit; color: var(--gold-rim); }
+  .achNew i { font-style: normal; }
   /* the medal, the gear and the how-to icons are wooden toys like the cast (public/ui/icons/, painted
      from the same prompt family), not flat line drawings */
   .medal, .gear, .ic { object-fit: contain; }
@@ -322,7 +332,9 @@
   /* the pause menu */
   .card.narrow { max-width: 340px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
   .card.narrow h2 { margin: 0; }
-  .col { display: flex; flex-direction: column; gap: 14px; align-items: stretch; }
+  /* the pause menu's three buttons fill the card's width: centred in the card they shrank to their
+     words, about 150 px on a 340 px board */
+  .col { display: flex; flex-direction: column; gap: 14px; align-items: stretch; align-self: stretch; }
   /* the leaderboard's tabs (and the quality picker): solid wood, the chosen one gold. A see-through
      tab let the cream card wash it out and read as disabled */
   .tabs { display: flex; gap: 8px; justify-content: center; margin: 0 0 8px; }
@@ -337,9 +349,18 @@
   /* and its gap on the narrowest menu, which the block above cannot set from over the base rule:
      three pixels the tools row needs for the gear */
   @media (max-width: 380px) { #achBtn { gap: 5px; } }
-  .achGrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 12px 0 16px; }
-  .achGrid .a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: var(--r-s); background: rgba(120,72,30,.09); }
-  .achGrid .medal { width: 40px; height: 40px; filter: grayscale(1); opacity: .55; }
+  /* each one a row: the medal, beside it the name (and how far along, at the right) over the
+     description. Stacked in a 170 px tile, Chinese broke wherever the line ran out -- "每日挑/战",
+     "快/速对战"; a row gives the words the card's width. One column on a phone, two on a wide card. */
+  .achGrid { display: grid; grid-template-columns: 1fr; gap: 6px; margin: 12px 0 16px; }
+  .achGrid .a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 10px; row-gap: 1px; align-items: center; text-align: left;
+    padding: 6px 12px 6px 8px; border-radius: var(--r-s); background: rgba(120,72,30,.09); }
+  .achGrid .a .medal { grid-row: 1 / span 2; }
+  .achGrid .a b { grid-column: 2; line-height: 1.15; }
+  .achGrid .a span { grid-column: 2 / -1; }
+  .achGrid .a .prog { grid-column: 3; grid-row: 1; }
+  @media (min-width: 700px) { #ach .card { max-width: 760px; } .achGrid { grid-template-columns: repeat(2, 1fr); gap: 8px; } }
+  .achGrid .medal { width: 36px; height: 36px; filter: grayscale(1); opacity: .55; }
   .achGrid .on .medal { filter: none; opacity: 1; }
   /* an earned one sits on a warm gilt plate; the rest stay plain wood and still read (their names
      at 6 : 1, a grey medal), with how far along each one is (achProgress.ts) */
@@ -371,14 +392,30 @@
     .card.res { flex-direction: row; align-items: center; justify-content: center; max-width: 760px; }
     .card.res > div { flex: 1 1 0; }
     .card.res > div + div { margin-left: 14px; }
+    /* the three star columns share the left half instead of keeping their 80 px each: at 568x320
+       those 274 px ran past a 232 px column, the first "best before" sat under the card's gilded
+       bottom-left corner and the card scrolled by 5 px */
+    .card.res .stars { gap: 6px; align-self: stretch; }
+    .card.res .stars div { min-width: 0; flex: 1 1 0; line-height: 1.15; }
+    .card.res .stars b { font-size: 26px; margin-bottom: 1px; }
+    /* a stage's first win can bring two medals at once: they stand side by side as medal and name
+       (the word "Achievement" is kept for a screen reader only), or the card scrolled by 16 px */
+    .card.res .row { gap: 8px; }
+    .card.res .achNew { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 0 12px; font-size: var(--fs-s); line-height: 1.2; }
+    .card.res .achNew div { gap: 4px; }
+    .card.res .achNew .medal { width: 1.3em; height: 1.3em; }
+    .card.res .achNew i { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     #ach .card { max-width: 760px; }
-    #ach .achGrid { grid-template-columns: repeat(5, 1fr); margin: 4px 0 8px; }
+    /* two columns of rows: five columns of tiles gave a description 77 px, and Chinese broke
+       wherever the line ran out -- "快速对/战", "42/关", "全/部 7 关" */
+    #ach .achGrid { grid-template-columns: repeat(2, 1fr); gap: 4px 8px; margin: 4px 0 8px; }
+    #ach .achGrid .a span { font-size: 12px; }
     /* the achievements: the title and the count on one line, smaller medals, so ten long names fit above "Back" */
     #ach .card { display: block; }
-    #ach .achGrid { overflow: visible; -webkit-mask-image: none; mask-image: none; }
+    #ach .achGrid { overflow: visible; padding-right: 0; -webkit-mask-image: none; mask-image: none; }
     #ach h2, #ach .sub { display: inline-block; vertical-align: baseline; margin: 0; }
     #ach .sub { margin-left: 12px; }
-    #ach .achGrid .a { padding: 3px 4px; gap: 1px; }
+    #ach .achGrid .a { padding: 4px 8px; row-gap: 1px; }
     #ach .achGrid .medal { width: 24px; height: 24px; }
     /* the brief in two columns: the rival and the twists on the left, the goals and the tip on the
        right; "Fight!" sits under both, held there by the scrolling body above (a late stage has
@@ -417,6 +454,17 @@
     /* the rows keep their 44 px (item 5): the card scrolls instead */
     #settings .opt.q { flex-direction: row; align-items: center; gap: 12px; }
     #settings .opt.q .tabs { flex: 1; }
+    /* the pause menu: the buttons on the left ("Restart" and "Menu" side by side under "Resume"),
+       the sound switches on the right; stacked, the card ran 366 px in a 210 px window at 568x320
+       and "Menu" sat out of sight below the fold */
+    #pause .card { max-width: 340px; display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 16px; align-items: center; }
+    /* two columns only when the sound rows are in it (.snd: dom.ts lendSound, not :has(), which
+       older WebViews skip and so left an empty right half) */
+    #pause .card.snd { max-width: 600px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    #pause .card > h2 { grid-column: 1 / -1; }
+    #pause .col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    #pause .col > .btn { min-width: 0; padding-left: 8px; padding-right: 8px; }
+    #pause .col > #pResume { grid-column: 1 / -1; }
   }
   @media (max-height: 560px) {
     #resultTitle { font-size: clamp(30px, 9vmin, 44px); }
@@ -532,7 +580,7 @@
   .rival i { font-style: normal; font-size: var(--fs-s); color: var(--ink-2); }
   /* the campaign's Normal / Hard tabs: on Hard the stages are dark wood */
   .stages.hard .stage:not(.boss):not(:disabled) { color: #fff6e2; text-shadow: 0 2px 0 var(--ink); background: var(--gloss), var(--grain), linear-gradient(#a8743d, #6e4320); border-color: #3b2412; box-shadow: 0 4px 0 #3b2412; }
-  .stages.hard .stage:not(.boss):not(:disabled) .st .off { color: rgba(255,255,255,.55); }
+  .stages.hard .stage:not(.boss):not(:disabled) .si.off { filter: var(--si-off-dark); }
   .share { display: flex; align-items: center; gap: 8px; max-width: 420px; min-height: 44px; font-size: var(--fs-s); cursor: pointer; text-align: left; text-shadow: 0 1px 0 var(--ink); }
   /* a link a finger can hit: the line is 44 px tall */
   .privacy { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--fs-xs); color: var(--wood-hi); }
@@ -575,17 +623,18 @@
     #codeIn { font-size: 20px; width: 4.4em; letter-spacing: 2px; padding-inline: 6px; }
   }
   .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
-  .st { color: var(--star); letter-spacing: 1px; }
-  .panel > .sub .st, .btn .st { text-shadow: 0 1px 0 var(--ink); }
-  /* an unearned star is a walnut hollow: at .28 it vanished into the light wood of an open stage */
-  .st .g { color: var(--star); text-shadow: 0 1px 0 var(--gold-rim); }
-  .st .off { color: rgba(110,67,32,.5); text-shadow: 0 1px 0 rgba(255,240,210,.6); }
-  .stage:disabled .st .off { color: rgba(110,67,32,.3); text-shadow: none; }
-  /* unearned on the lobby: a bright hollow on the lacquer and the backdrop, a dark one on a wooden
-     plank (the daily: 3.4 : 1), where the white hollow had vanished */
-  .btn .st .off { color: rgba(255,255,255,.6); }
-  .btn.wood .st .off { color: #7a4a22; text-shadow: 0 1px 0 rgba(255,240,210,.5); }
-  .panel > .sub .st .off { color: rgba(255,255,255,.55); }
+  /* every star outside the match is the carved gold piece of the results (public/ui/star.webp); the
+     ★ glyph inside stays for the text and a screen reader, but is not drawn. The ★ glyph in the
+     font's gold read as a different, flatter star from the one the results hand out */
+  .si { display: inline-block; width: 1.05em; height: 1.05em; vertical-align: -.16em; overflow: hidden; color: transparent; text-shadow: none; -webkit-text-stroke: 0;
+    background: url(ui/star.webp) center / contain no-repeat; filter: drop-shadow(0 1px 0 rgba(90,50,10,.5));
+    --si-off-dark: grayscale(1) brightness(1.7) opacity(.5); }
+  span.st { display: inline-flex; align-items: center; gap: 1px; vertical-align: middle; }
+  /* an unearned star is a walnut hollow on light wood (the same as the brief's unmet goals), a pale
+     one on the lacquer, the dark wood and the backdrop */
+  .si.off { filter: grayscale(1) sepia(.5) brightness(.85) opacity(.5); }
+  .stage:disabled .si.off { filter: grayscale(1) sepia(.5) brightness(.85) opacity(.3); }
+  .btn:not(.wood) .si.off, .panel > .sub .si.off { filter: var(--si-off-dark); }
   .chapRow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .chapRow h2 { margin: 0 0 2px; font-size: var(--fs-xl); text-wrap: balance; }
   #boardBtn { display: inline-flex; align-items: center; gap: 8px; }
@@ -595,7 +644,7 @@
   #boardList li:nth-child(odd) { background: rgba(120, 72, 30, .09); }
   #boardList li b { min-width: 2em; text-align: right; color: var(--ink-2); }
   #boardList li span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #boardList li i { font-style: normal; color: var(--gold-rim); font-weight: 800; }
+  #boardList li i { font-style: normal; color: var(--gold-rim); font-weight: 800; white-space: nowrap; }
   #boardList li.note { justify-content: center; background: none; color: var(--ink-2); }
   #boardList li.note.act { opacity: 1; padding-top: 4px; }
   .arrow { position: relative; font: inherit; font-size: 20px; width: 48px; height: 48px; flex: none; border-radius: 50%; border: 3px solid var(--wood-rim); color: var(--ink); cursor: pointer;
@@ -616,11 +665,9 @@
   .stage.boss { color: #fff; border-color: var(--brick-dk); background: var(--gloss), linear-gradient(var(--brick-hi), var(--brick)); box-shadow: 0 4px 0 var(--brick-dk); text-shadow: 0 2px 0 var(--brick-dk);
     -webkit-text-stroke: 2px var(--brick-dk); paint-order: stroke fill; }
   .stage:disabled { color: #5a4630; background: linear-gradient(#e3d3b5, #cdb68e); border-color: #a08a66; box-shadow: 0 4px 0 #a08a66; cursor: not-allowed; text-shadow: none; -webkit-text-stroke: 0; }
-  .stage .st { font-size: 14px; }
-  /* earned stars carry a dark gilt edge: plain gold melts into the tan wood */
-  .stage .st > span:not(.off) { text-shadow: 0 0 1px var(--gold-rim), 0 1px 0 var(--gold-rim); }
-  .stage.boss .st .off { color: rgba(255,255,255,.6); -webkit-text-stroke: 0; }
-  .stage.boss:disabled .st .off { color: rgba(110,67,32,.3); }
+  .stage .st { font-size: 15px; }
+  .stage.boss .si.off { filter: var(--si-off-dark); }
+  .stage.boss:disabled .si.off { filter: grayscale(1) sepia(.5) brightness(.85) opacity(.3); }
   .stage:active:not(:disabled) { transform: translateY(3px); box-shadow: none; }
   .twists, .goals { list-style: none; padding: 0; margin: 12px 0; text-align: left; font-size: var(--fs-m); line-height: 1.4; }
   /* each list has a small heading (data-h, campaignUi.ts) and its lines hang under their mark */
@@ -684,6 +731,13 @@
      lying down (no height to spare) it shrinks beside them */
   @media (min-width: 860px) and (min-height: 560px) { .menuGrid > .btn::before { display: block; width: 1.5em; height: 1.5em; margin: -3px auto 1px; } }
   @media (max-height: 620px) and (min-aspect-ratio: 5/4) { .menuGrid > .btn::before { width: 1.15em; height: 1.15em; margin-right: .25em; } }
+  /* side by side, the daily's stars stand on a line of their own under its name, where wrapping put
+     them anyway: measured on the name's line they shrank "每日挑战" to the fit's floor at 568x320, and
+     with a streak to 16 px of the planks' 22 on a desktop. A max-content block is only as wide as
+     the stars, so the fit's range still measures the name; the streak's flame rides on their row. */
+  @media (min-width: 860px) and (min-height: 560px), (max-height: 620px) and (min-aspect-ratio: 5/4) {
+    #dailyBtn .st { display: flex; align-items: center; width: max-content; margin: 1px auto 0; }
+    #dailyBtn .st .tag { margin-left: 3px; } }
   .menuMain::before { content: ''; position: absolute; inset: -14px -16px; z-index: -1; border-radius: var(--r-l); pointer-events: none;
     background: url(ui/corner-tl.webp) left 5px top 5px / 24px no-repeat, url(ui/corner-tr.webp) right 5px top 5px / 24px no-repeat,
       url(ui/corner-bl.webp) left 5px bottom 5px / 24px no-repeat, url(ui/corner-br.webp) right 5px bottom 5px / 24px no-repeat,

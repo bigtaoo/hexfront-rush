@@ -78,6 +78,9 @@ class Panels {
     const rows = document.getElementById('soundRows');
     const home = id === 'pause' ? document.getElementById('pauseSound') : id === 'settings' ? $('settings').querySelector('.opts') : null;
     if (rows && home && rows.parentElement !== home) home.prepend(rows);
+    // the pause card splits in two only with the rows beside its buttons (index.html #pause .card.snd)
+    const snd = document.getElementById('pauseSound');
+    document.querySelector('#pause .card')?.classList.toggle('snd', !!snd && snd.childElementCount > 0);
   }
 
   /** The panel's way in: a fade over ENTER_MS with its contents rising a little; the way out: a
@@ -237,11 +240,18 @@ export function fitButtons(panel: HTMLElement): void {
  *  everywhere else here: these are fractional boxes reported as whole numbers. */
 export const wordRoom = (client: number, padL: number, padR: number, need: number): number => client - padL - padR + 1 - need;
 
-/** The width a button's contents draw, whatever they are -- words, a count, a gear. */
+/** The width a button's contents draw, whatever they are -- words, a count, a gear -- and the toy
+ *  painted in front of them. A range holds no pseudo-element, so the lobby's mode icons (an inline
+ *  ::before, index.html D164) were left out: at 568x320 "快速对战" measured 56 px of 73 and stayed
+ *  at full size, and with its 20 px of swords in front it broke after 快速. An icon standing over
+ *  the words (display: block) or laid over the button (the gleam, absolute) takes no room on the line. */
 function wordWidth(b: HTMLElement): number {
   const r = document.createRange();
   r.selectNodeContents(b);
-  return r.getBoundingClientRect().width;
+  const icon = getComputedStyle(b, '::before');
+  const inline = icon.content !== 'none' && icon.position === 'static' && icon.display.startsWith('inline');
+  const extra = inline ? parseFloat(icon.width) + parseFloat(icon.marginLeft) + parseFloat(icon.marginRight) : 0;
+  return r.getBoundingClientRect().width + (extra || 0);
 }
 
 /** The button fit's own arithmetic, the measuring left to the caller so a test can do it without
@@ -340,7 +350,7 @@ export function applyTexts(save: Save): void {
  *  invisible (its room kept) until the first match is over. */
 export function updateRecord(save: Save): void {
   const el = $('record');
-  el.innerHTML = `<span class="g">★</span> ${totalStars(save.stages)}/${STAGE_COUNT * 3} <i>${T('record', { w: save.wins, l: save.losses })}</i>`;
+  el.innerHTML = `<span class="si">★</span> ${totalStars(save.stages)}/${STAGE_COUNT * 3} <i>${T('record', { w: save.wins, l: save.losses })}</i>`;
   el.style.visibility = save.wins + save.losses + save.draws ? '' : 'hidden';
 }
 

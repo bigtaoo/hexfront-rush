@@ -19,6 +19,8 @@ export default {
   tiles: 'Felder',
   record: 'Siege {w} · Niederlagen {l}',
   baseDestroyed: 'Burg zerstört!',
+  baseWon: 'Feindliche Burg zerstört!',
+  baseLost: 'Deine Burg ist gefallen!',
   timeUp: "Zeit um: Mehr Felder gewinnen",
   timeTie: "Zeit um: gleich viele Felder, Gleichstand zählt als Sieg",
   timeLeft: "Restzeit",

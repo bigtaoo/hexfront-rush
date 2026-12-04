@@ -19,6 +19,8 @@ export default {
   tiles: 'マス',
   record: '{w}勝 · {l}敗',
   baseDestroyed: '城を破壊！',
+  baseWon: '敵の城を破壊！',
+  baseLost: '自分の城が落ちた！',
   timeUp: "時間切れ：マスが多い方の勝ち",
   timeTie: "時間切れ：マスが同数、引き分けは勝ち扱い",
   timeLeft: "残り時間",

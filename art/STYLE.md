@@ -342,6 +342,11 @@ the in-match HUD read as one set:
   wooden bezel (`bezel()`: rim drop, oak face, lit top band; UI.slot is the groove's walnut
   fill), and the two avatars are painted team discs in a wooden ring (`token()`), matching the
   DOM's wooden buttons beside them. No flat dark plates on the board.
+  Since D171 the HUD wears the cards' dressing too: the rails are a waxed walnut figure (a few
+  long soft streaks, never grain lines; src/view/hudRail.ts) with a 2 px gilt bead along the
+  board edge, the quest sign has the cards' gilt corners (atlas frame `corner`, giltCorners.ts),
+  and the status plate has a thin gilt rim and the painted star (atlas frame `star`, hudStatus.ts)
+  in place of the font's ★.
   The overview button (edges.ts) is a raised wooden button with a walnut magnifier, like the
   page's pause and sound buttons; the shared wood lives in viewConst.ts WOOD. The quest box keeps
   a gap from the gold pill counted outside both frames (on a 360 px phone they had touched).
@@ -375,11 +380,13 @@ the in-match HUD read as one set:
   cut on the cream card and on the dark menu: a white hole the cut missed shows there.
 - How to play opens with `public/ui/howto_start.webp`, a real frame of a quick match's
   opening (the castle, its guard and its first six priced cards), cropped from the canvas at
-  495x360. It shows what the first rule describes; re-take it when the offers or tiles change.
+  742x540 (the 495:360 box at 1.5x, so a phone's 2x screen gets real pixels; webp q82 keeps it
+  under 32 KB). It shows what the first rule describes; re-take it when the offers or tiles change.
   Hidden in the short landscape layout, where the rules go to two columns.
 - Canvas interface art goes in the atlas, not in public/ui: the tutorial hand is
   `art/ui/src/hand.png` cut to `art/ui/out/hand.png`, which `pack.py` packs from its "ui" group as
-  the frame `hand` (view/overlays.ts reads it with `tex('hand')`). A frame of the atlas the game
+  the frame `hand` (view/overlays.ts reads it with `tex('hand')`); `corner` and `star` ride the
+  same way for the HUD (D171). A frame of the atlas the game
   already awaits costs no second request and cannot arrive late; `public/ui/` stays the route for
   anything an `<img>` shows. Such a piece is also drawn around 60 px tall on a phone, so the prompt
   asks for a bold even outline, almost no interior detail and "readable at 48 pixels": a handsome

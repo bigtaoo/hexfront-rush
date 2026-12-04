@@ -19,6 +19,8 @@ export default {
   tiles: '타일',
   record: '{w}승 · {l}패',
   baseDestroyed: '성 파괴!',
+  baseWon: '적의 성 파괴!',
+  baseLost: '내 성이 무너졌다!',
   timeUp: "시간 종료: 타일이 많은 쪽 승리",
   timeTie: "시간 종료: 타일 동수, 무승부도 승리로 칩니다",
   timeLeft: "남은 시간",

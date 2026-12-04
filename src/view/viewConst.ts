@@ -75,6 +75,11 @@ export const CHROME = {
   shadowUp: [[0, 'rgba(10,5,2,0)'], [1, 'rgba(10,5,2,0.42)']],
 } as const;
 
+/** The rails' edge (hudRail.ts draws it): the thick dark line along a rail's board-facing edge, the
+ *  shadow it throws on the board, and the gilt bead inside the line, px. Here, not in hudRail.ts, so
+ *  the top bar's layout maths (hudFx.ts) keeps clear of them without loading Pixi. */
+export const RAIL_LINE = 3, RAIL_SHADOW = 9, RAIL_BEAD = 2;
+
 // Lilita One (SIL OFL 1.1, public/fonts/) has one weight and no CJK or Cyrillic: Latin text uses it
 // as is, the languages it cannot write (i18n.ts systemFont) use the system font at a heavy weight.
 const SYSTEM_STACK = ['Trebuchet MS', 'Segoe UI', 'system-ui', 'sans-serif'];

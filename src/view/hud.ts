@@ -18,34 +18,26 @@ import type { Engine } from '../sim/engine';
 import type { QuestKind } from '../sim/rules';
 import { Marks } from './bodies';
 import { goldShakePx } from './alerts';
+import { GiltCorners } from './giltCorners';
 import { BOTTOM_BTNS_W, BtnRow } from './btnRow';
 import type { Camera } from './camera';
 import { Num, snapPx } from './digits';
+import { digitSheet } from './digitSheet';
 import type { Frame, Juice } from './frame';
 import { glide, goldRim, popScale, questFlash } from './hudFx';
 import { TopBar } from './hudTop';
+import { RailWood } from './hudRail';
+import { StatusPlate, type Status } from './hudStatus';
 import { Roll, ROLL_S } from './roll';
 import { motion } from './motion';
 import { hudGlyph, type HudGlyph } from './stamp';
 import { fitAtLeast, fitWidth, grad, HUD_MIN_PX, label, liveGraphics, setLabel, type LabelOpts, type Pen } from './pen';
-import { CHROME, COL, UI } from './viewConst';
-
-export interface Status {
-  text: string;
-  color?: string;
-  /** 'good': the line is good news (the chests' star won), drawn in the page's leaf green. */
-  tone?: 'good';
-  /** The count in the line that pops when it changes (the chests taken). Left out, a line starting
-   *  with the star has its first "a/b" read as one. */
-  count?: number;
-}
+import { CHROME, COL } from './viewConst';
 
 /** A picture number's height over the font size of the label it replaced (its outline is part of it). */
 const NUM_K = 1.1;
 /** A frame's width round its slot, px. */
 const BEZEL = 3;
-/** The thick dark line along a rail's board-facing edge, px, and the shadow it throws on the board. */
-const RAIL_LINE = 3, RAIL_SHADOW = 9;
 /** The quest sign: the gold's slot material, but see-through, as it is the quieter of the two. */
 const QUEST_BACK = [[0, 'rgba(16,9,3,0.72)'], [1, 'rgba(46,27,11,0.6)']] as const;
 /** The quest's progress, green like the moment it is finished, lit from above. */
@@ -53,30 +45,42 @@ const QUEST_FILL = [[0, '#7ee39a'], [0.45, '#35a35c'], [1, '#1d6435']] as const;
 /** The gold's biggest pop (overlays.ts sets goldPop to 1 when coins land): the pill is as wide as
  *  the number at this scale, so a pop never runs the digits over its frame. */
 export const GOLD_POP_MAX = 1.35;
-/** The status line's backing: dark enough that every colour the line comes in reads at 4.5:1 or
- *  better over any board (the lightest board under it is the snow, about #e8eef2). */
-export const STATUS_PLATE = 'rgba(20,11,4,0.86)';
+/** The quest sign's corner brackets' largest size, px. */
+const QUEST_GILT_MAX = 18;
 /** How long the quest's bar takes to fill to a new count, s. */
 const QUEST_ROLL_S = 0.35;
 /** The quest kinds' marks (offers.ts). */
 const QUEST_GLYPH: Record<QuestKind, HudGlyph> = { mine: 'mine', barracks: 'helm', tower: 'tower', tiles: 'tile' };
 
-/** The colour a status line is drawn in. goalTrack (campaignUi.ts) still says "good" by handing
- *  over COL.rebate's pale green; that is mapped to the leaf green too until it passes tone. */
-export function statusColor(s: Status): string {
-  return s.tone === 'good' || s.color === COL.rebate ? COL.leaf : s.color || UI.dim;
-}
-/** The count a status line pops on. */
-export function statusCount(s: Status): number | null {
-  if (s.count !== undefined) return s.count;
-  const m = s.text.startsWith('★') ? /(\d+)\s*\/\s*\d+/.exec(s.text) : null;
-  return m ? Number(m[1]) : null;
-}
-
 /** The gold pill's slot width for a number `numW` wide at font size `gfs`: the coin, the number at
  *  its biggest pop and a margin. */
 export const goldSlotW = (gfs: number, numW: number): number => gfs * 1.55 + numW * GOLD_POP_MAX + gfs * 0.5;
+/** The least width the quest sign keeps beside the gold, px, and the smallest the gold's font goes
+ *  to leave it that. */
+export const QUEST_ROOM = 100;
+const GOLD_MIN_FS = 22;
+/** The width the quest sign must keep whatever it costs the gold (it hides under 80, hud.ts quest),
+ *  and the font size the gold never goes under even for that. */
+const QUEST_KEEP = 82;
+const GOLD_LEAST_FS = 16;
+/** The gold's font size on a screen `W` wide whose round buttons take `btns` px: its own `gfs`,
+ *  unless the pill for the digits it makes room for (`k`: their width per font px) would then leave
+ *  the quest sign under QUEST_ROOM. On a phone held upright the buttons push the pill left into the
+ *  quest's room: on a 390 px one the sign had 77 px, under the 80 it shows from, and came and went
+ *  with a few px of the pill. The gold gives up a little of its size there, not under GOLD_MIN_FS;
+ *  with four digits on a 360 or 375 px phone even that hid the sign, so below GOLD_MIN_FS it goes
+ *  as far as keeps the sign showing (QUEST_KEEP) when GOLD_LEAST_FS or more does that; where even
+ *  that would not save the sign it stays at GOLD_MIN_FS. */
+export const goldFs = (W: number, btns: number, gfs: number, k: number): number => {
+  const fit = (room: number): number => {
+    const q = 8 + room + 8 + BEZEL;
+    return Math.min(W - 2 * q, W - btns - 4 - BEZEL - q) / (2.05 + GOLD_POP_MAX * k);
+  };
+  const keep = fit(QUEST_KEEP);
+  return Math.min(gfs, Math.max(fit(QUEST_ROOM), keep >= GOLD_LEAST_FS ? Math.min(GOLD_MIN_FS, keep) : GOLD_MIN_FS));
+};
 export { BOTTOM_BTNS_W };
+export { STATUS_PLATE, statusColor, statusCount, type Status } from './hudStatus';
 /** The gold pill's left edge on a screen `W` wide: centred, unless its frame would then touch the
  *  round buttons `btns` px in from the right (btnRow.ts: a 360 px phone with three digits, any
  *  phone with four, a replay's speed button), then just left of them. */
@@ -90,13 +94,15 @@ export const shakeRoom = (W: number, gx: number, gw: number, qRight: number, btn
 
 export class Hud {
   readonly root = new Container();
-  private back = liveGraphics();
+  private rails = new RailWood();
   private top = new TopBar();
   private dyn = liveGraphics();
   /** Its context is swapped for the quest's shared glyph (stamp.ts) on its first draw, so it starts
    *  on that shared one too, not on a private one left behind. */
   private qIcon = new Graphics(hudGlyph('tile'));
   private btns = new BtnRow();
+  /** The quest sign's gilt corner brackets (the menu cards' dressing). */
+  private gilt = new GiltCorners();
   private texts = new Map<string, Text>();
   private nums = new Map<string, Num>();
   private W = 0;
@@ -107,14 +113,21 @@ export class Hud {
   private gold = new Roll(ROLL_S);
   /** The pill's slot width as drawn: it grows at once, and narrows smoothly. */
   private gw = 0;
-  /** Three digits' width, the least the pill makes room for, by font size. */
+  /** The width of the digits the pill makes room for (goldDigits zeros), by font size. */
   private probe = new Num();
+  /** How many digits the pill makes room for: three, or the most the gold has had this match. It
+   *  never goes back down within a match, so gold going back and forth across 1000 does not move
+   *  the pill, the gold's size or the quest sign each time. */
+  private goldDigits = 3;
+  /** The gold's font size as goldSize last worked it out, and what for. */
+  private gs = 0;
+  private gsKey = '';
   private qFill = new Roll(QUEST_ROLL_S);
   private qIdx = -1;
   private qLast = 0;
   private qAge = Infinity;
-  private sLast: number | null = null;
-  private sAge = Infinity;
+  /** The status line's plate (hudStatus.ts). */
+  private plate = new StatusPlate();
 
   /** A raised frame round a slot of x, y, w, h: its drop below, a thick dark outline, the polished
    *  gold-brown face lit from above and a gloss on its top half (viewConst.ts CHROME). */
@@ -126,7 +139,7 @@ export class Hud {
   }
 
   constructor(private juice: Juice) {
-    this.root.addChild(this.back.g, this.top.root, this.dyn.g, this.qIcon);
+    this.root.addChild(...this.rails.parts, this.top.root, this.dyn.g, this.qIcon, this.gilt.root, this.plate.root);
   }
 
   /** A text slot by name, created on first use. */
@@ -167,24 +180,35 @@ export class Hud {
     if (t) t.visible = false;
   }
 
-  private layout(cam: Camera): void {
-    const W = cam.W, H = cam.H;
-    this.W = W;
-    this.H = H;
-    const p = this.back.p.clear();
-    this.rail(p, 0, cam.hudTop, W, 1);
-    this.rail(p, H - cam.hudBot, cam.hudBot, W, -1);
+  /** The gold's font size (goldFs) for a pill holding `digits` digits, from their width measured at
+   *  the size it would take: the digits snap to their sheet's sizes (digits.ts), so their width per
+   *  font px is not one number, and measured at the full size it left a 390 px phone's quest 89 px,
+   *  not 100. Stepping down from the full size by goldFs overshot (a 360 px phone's four digits went
+   *  to 17 px where 19 fitted), so it is the biggest size found by halving that fits as measured. */
+  private goldSize(W: number, btns: number, gfs0: number, digits: number): number {
+    // the buttons are measured in fractions of a px: a hair's change is not a new size
+    const key = `${W} ${Math.round(btns)} ${gfs0} ${digits} ${digitSheet.density}`;
+    if (key === this.gsKey) return this.gs;
+    const zeros = '0'.repeat(digits);
+    const fits = (f: number): boolean => {
+      this.probe.set(zeros, { h: f * NUM_K });
+      return goldFs(W, btns, gfs0, this.probe.numW / f) >= f - 0.01;
+    };
+    let lo = Math.min(gfs0, GOLD_LEAST_FS), hi = gfs0;
+    if (fits(hi)) lo = hi;
+    else for (let i = 0; i < 10 && hi - lo > 0.05; i++) {
+      const mid = (lo + hi) / 2;
+      if (fits(mid)) lo = mid;
+      else hi = mid;
+    }
+    this.gsKey = key;
+    return (this.gs = lo);
   }
-  /** One of the two rails: a walnut bar across the screen, smooth and lit from above, with a thick
-   *  dark line along the edge the board is on (`dir` 1 = the board is below it), a lit lip inside
-   *  that line, and its shadow falling soft on the board past it. Redrawn only on resize. */
-  private rail(p: Pen, y: number, h: number, W: number, dir: 1 | -1): void {
-    p.rect(0, y, W, h, grad(CHROME.rail));
-    const edge = dir > 0 ? y + h : y;
-    p.rect(0, dir > 0 ? edge - RAIL_LINE : edge, W, RAIL_LINE, CHROME.line);
-    p.rect(0, dir > 0 ? edge - RAIL_LINE - 1.5 : edge + RAIL_LINE, W, 1.5, UI.lip);
-    // the rail stands over the board, so it throws a shadow on it
-    p.rect(0, dir > 0 ? edge : edge - RAIL_SHADOW, W, RAIL_SHADOW, grad(dir > 0 ? CHROME.shadowDown : CHROME.shadowUp));
+
+  private layout(cam: Camera): void {
+    this.W = cam.W;
+    this.H = cam.H;
+    this.rails.layout(cam.W, cam.H, cam.hudTop, cam.hudBot);
   }
 
   draw(f: Frame): void {
@@ -198,8 +222,9 @@ export class Hud {
     if (fresh) {
       this.eng = eng;
       this.qIdx = -1;
-      this.qAge = this.sAge = Infinity;
-      this.sLast = null;
+      this.qAge = Infinity;
+      this.plate.reset();
+      this.goldDigits = 3;
     }
     // one pen for everything else redrawn each frame, cleared once here (the gold pill, the quest sign)
     const p = this.dyn.p.clear();
@@ -210,9 +235,13 @@ export class Hud {
     const gy = bt + cam.hudBot / 2;
     // the gold is the one thing the player spends, so it keeps its size while the bar round it
     // shrinks (camera.ts). Held inside the bar: the pill plus its frame may not hang off the
-    // bottom of a squeezed one (a portal's preview panel).
-    const gfs = Math.max(14, Math.min(cam.hudBot * 0.4, (cam.hudBot / 2 - BEZEL - 1) / 0.75));
+    // bottom of a squeezed one (a portal's preview panel). Only on a phone held upright does it
+    // give a little, so the quest keeps its sign beside it (goldFs).
+    const btns = this.btns.reserve(dt, W, H);
     const gold = Tme.gold;
+    this.goldDigits = Math.max(this.goldDigits, String(Math.max(0, Math.round(gold))).length);
+    const gfs0 = Math.max(14, Math.min(cam.hudBot * 0.4, (cam.hudBot / 2 - BEZEL - 1) / 0.75));
+    const gfs = this.goldSize(W, btns, gfs0, this.goldDigits);
     if (J.lastGold !== null && gold < J.lastGold) J.goldPop = Math.min(J.goldPop, -0.5);
     J.lastGold = gold;
     this.gold.set(gold, fresh || calm);
@@ -220,13 +249,13 @@ export class Hud {
     const pk = calm ? 1 : J.goldPop > 0 ? 1 + 0.35 * J.goldPop : J.goldPop < 0 ? 1 + 0.15 * J.goldPop : 1;
     const gt = this.num('gold', String(shown), 0, gy + 1, { size: gfs, color: J.goldShake > 0 ? COL.hurt : COL.coin, weight: 900, align: 'left' });
     gt.scale.set(pk);
-    // the pill is as wide as the number at its biggest pop, never narrower than three digits, so
-    // neither a pop nor a fourth digit runs it over the frame (it used to be a fixed 4.2 font sizes)
-    this.probe.set('000', { h: gfs * NUM_K });
+    // the pill is as wide as the number at its biggest pop, never narrower than the digits it
+    // makes room for (goldDigits), so neither a pop nor a fourth digit runs it over the frame (it
+    // used to be a fixed 4.2 font sizes)
+    this.probe.set('0'.repeat(this.goldDigits), { h: gfs * NUM_K });
     const need = goldSlotW(gfs, Math.max(gt.numW, this.probe.numW));
     this.gw = fresh || calm || this.gw <= 0 ? need : Math.max(need, glide(this.gw, need, dt, 10));
     const gw = this.gw;
-    const btns = this.btns.reserve(dt, W, H);
     const gx0 = goldSlotX(W, gw, btns);
     // the quest first: the shake below keeps clear of where it ends
     const qRight = this.quest(f, p, gy, gx0);
@@ -248,7 +277,7 @@ export class Hud {
     new Marks(p).coin(gx + gfs * 0.8, gy, gfs * 0.52 * pk);
     gt.position.set(snapPx(gx + gfs * 1.55), snapPx(gy + 1));
 
-    this.statusLine(p, W, bt, cam.hudBot, dt, calm);
+    this.plate.draw(this.status, W, bt, cam.hudBot, this.btns.top, dt, calm);
   }
 
   /** The quest, left of the pill. It wore the same light wooden frame as the gold, so the bar held
@@ -264,6 +293,7 @@ export class Hud {
     if (!(qw > 80)) {
       for (const k of ['quest', 'qprog', 'qreward']) this.hide(k);
       this.qIcon.visible = false;
+      this.gilt.hide();
       return -Infinity;
     }
     // the sign stays inside the bar: its frame's drop hung off the bottom of the screen on every
@@ -284,6 +314,8 @@ export class Hud {
     const flash = Tme.questT > 0 ? questFlash(age) : 0;
     const qh = qfs * 3.8;
     p.rrect(qx, gy - qfs * 1.9, qw, qh, 10, grad(QUEST_BACK), CHROME.line, 1.5);
+    // gilt brackets on its corners, small enough to keep off the mark, the bar and the reward
+    this.gilt.place(qx, gy - qfs * 1.9, qw, qh, Math.min(QUEST_GILT_MAX, qh * 0.28), 1.5);
     if (flash > 0.01) {
       p.a = flash;
       p.rrect(qx, gy - qfs * 1.9, qw, qh, 10, 'rgba(34,140,60,0.92)');
@@ -319,30 +351,6 @@ export class Hud {
     this.num('qprog', `${qp.prog}/${qp.q.need}`, qx + 10 + pbw / 2, gy + qfs * 0.77, { size: Math.max(HUD_MIN_PX, qfs * 0.7), color: '#fff', weight: 800, stroke: 'rgba(0,0,0,0.45)' }).scale.set(pop);
     this.num('qreward', String(qp.q.reward), qx + qw - qfs * 2.0, gy + qfs * 0.78, { size: Math.max(HUD_MIN_PX, qfs * 0.85), color: COL.coin, weight: 900, align: 'left' });
     return qx + qw;
-  }
-
-  /** The status line, just above the bottom panel on the right (online: the link; a stage: the
-   *  chests toward its second star and the par). It sat straight on the board in pale text and
-   *  was lost over snow and sand; it is on a dark plate now. */
-  private statusLine(p: Pen, W: number, bt: number, hudBot: number, dt: number, calm: boolean): void {
-    const st = this.status;
-    if (!st) {
-      this.hide('status');
-      this.sLast = null;
-      return;
-    }
-    const n = statusCount(st);
-    if (n !== null && this.sLast !== null && n !== this.sLast) this.sAge = 0;
-    this.sLast = n;
-    this.sAge += Math.max(0, dt);
-    const sfs = Math.max(HUD_MIN_PX, Math.min(W / 40, hudBot * 0.21));
-    const padX = sfs * 0.6, ph = sfs * 1.7, x1 = W - 8, y = bt - 6 - ph / 2;
-    const t = this.text('status', st.text, x1 - padX, y, { size: sfs, color: statusColor(st), weight: 800, align: 'right' });
-    t.scale.set(1);
-    fitWidth(t, W - 16 - 2 * padX);
-    const w = t.width + 2 * padX;
-    p.rrect(x1 - w, y - ph / 2, w, ph, ph / 2, STATUS_PLATE, 'rgba(243,214,164,0.35)', 1);
-    if (!calm) t.scale.set(t.scale.x * popScale(this.sAge, 0.22));
   }
 
   destroy(): void {

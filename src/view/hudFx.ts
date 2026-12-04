@@ -9,6 +9,7 @@
 
 import { TICK_RATE } from '../sim/fixed';
 import { clamp01, easeInQuad, easeOutQuad } from './ease';
+import { RAIL_BEAD, RAIL_LINE } from './viewConst';
 
 /** A rectangle, screen px. */
 export interface Box {
@@ -37,8 +38,8 @@ export const TUG_MAX = 620;
 export const PLAQUE_BEZEL = 2;
 /** The bar's groove: a dark rim this wide round its slot. */
 export const BAR_RIM = 2;
-/** The rail's own lit lip and dark rim along its bottom edge (hud.ts rail): nothing hangs into it. */
-const RAIL_EDGE = 5;
+/** The rail's gilt bead and dark rim along its bottom edge (hudRail.ts, viewConst.ts): nothing hangs into it. */
+const RAIL_EDGE = RAIL_LINE + RAIL_BEAD;
 
 /** A badge's radius in a rail of this height. 0.32 of it flat fitted a 58 px rail; in a slimmer one
  *  (camera.ts) the badge's ring, and the gold cap ring outside that, climbed off the top of the

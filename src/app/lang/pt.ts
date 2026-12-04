@@ -19,6 +19,8 @@ export default {
   tiles: 'casas',
   record: 'Vitórias {w} · Derrotas {l}',
   baseDestroyed: 'Castelo destruído!',
+  baseWon: 'Castelo inimigo destruído!',
+  baseLost: 'Seu castelo caiu!',
   timeUp: "Tempo esgotado: vence quem tiver mais casas",
   timeTie: "Tempo esgotado: casas iguais, empate conta como vitória",
   timeLeft: "Tempo",

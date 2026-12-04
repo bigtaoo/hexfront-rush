@@ -19,6 +19,8 @@ export default {
   tiles: 'casillas',
   record: 'Victorias {w} · Derrotas {l}',
   baseDestroyed: '¡Castillo destruido!',
+  baseWon: '¡Castillo enemigo destruido!',
+  baseLost: '¡Tu castillo ha caído!',
   timeUp: "Se acabó el tiempo: gana quien tenga más casillas",
   timeTie: "Se acabó el tiempo: mismas casillas, el empate cuenta como victoria",
   timeLeft: "Tiempo",

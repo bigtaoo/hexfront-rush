@@ -19,6 +19,8 @@ export default {
   tiles: 'petak',
   record: 'Menang {w} · Kalah {l}',
   baseDestroyed: 'Kastel hancur!',
+  baseWon: 'Kastel musuh hancur!',
+  baseLost: 'Kastelmu jatuh!',
   timeUp: "Waktu habis: petak terbanyak menang",
   timeTie: "Waktu habis: petak sama banyak, seri dihitung menang",
   timeLeft: "Sisa waktu",

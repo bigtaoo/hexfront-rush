@@ -19,6 +19,8 @@ export default {
   tiles: 'pól',
   record: 'Wygrane {w} · Porażki {l}',
   baseDestroyed: 'Zamek zniszczony!',
+  baseWon: 'Wrogi zamek zniszczony!',
+  baseLost: 'Twój zamek upadł!',
   timeUp: "Koniec czasu: wygrywa ten, kto ma więcej pól",
   timeTie: "Koniec czasu: tyle samo pól, remis liczy się jako wygrana",
   timeLeft: "Pozostało",

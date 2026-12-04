@@ -19,6 +19,8 @@ export default {
   tiles: "caselle",
   record: "Vittorie {w} · Sconfitte {l}",
   baseDestroyed: "Castello distrutto!",
+  baseWon: 'Castello nemico distrutto!',
+  baseLost: 'Il tuo castello è caduto!',
   timeUp: "Tempo scaduto: vince chi ha più caselle",
   timeTie: "Tempo scaduto: caselle pari, il pareggio vale come vittoria",
   timeLeft: "Tempo",

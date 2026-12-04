@@ -4,7 +4,7 @@ import { Engine } from '../sim/engine';
 import { PHASE_PLAY, TEAM_BLUE } from '../sim/rules';
 import { installCanvas } from '../test/canvasFakes';
 import { type Num } from './digits';
-import { BOTTOM_BTNS_W, goldSlotW, goldSlotX, GOLD_POP_MAX, shakeRoom } from './hud';
+import { BOTTOM_BTNS_W, goldFs, goldSlotW, goldSlotX, GOLD_POP_MAX, QUEST_ROOM, shakeRoom } from './hud';
 import { INTRO_S } from './hudFx';
 import { hudIntro } from './hudIntro';
 import { HUD_MIN_PX } from './pen';
@@ -204,6 +204,79 @@ describe('hud layout', () => {
     expect(q.visible).toBe(true);
     expect(q.getBounds().x + q.getBounds().width).toBeLessThanOrEqual(goldSlotX(360, hud.gw) - 3);
     r.destroy();
+  });
+
+  // On a 390 px phone held upright the buttons pushed the pill so far left that the quest had 77 px,
+  // under the 80 it shows from: the sign came and went with a few px of the pill.
+  // With four digits the pill grew by one and the quest dropped to 68 px on that phone: hidden again,
+  // and back each time the gold went under 1000.
+  it('keeps the quest its room beside the gold on phones held upright, four digits too', () => {
+    const r = new Renderer(app as unknown as Application);
+    for (const [w, h] of [[360, 640], [375, 667], [390, 844], [414, 896], [844, 390]] as const) {
+      for (const gold of [60, 250, 999, 1000, 9999]) {
+        app.screen.width = w;
+        app.screen.height = h;
+        const eng = new Engine({ seed: 5, aiBlue: true, aiRed: true });
+        r.setView(eng, TEAM_BLUE);
+        eng.team[TEAM_BLUE]!.gold = gold;
+        r.draw(eng, 0.5, 0, { look: true });
+        const hud = (r as unknown as { hud: { gw: number; texts: Map<string, Text> } }).hud;
+        expect(hud.texts.get('quest')!.visible, `${w}x${h} ${gold}`).toBe(true);
+        // the sign's room: the pill's left edge less its frame and the gaps either side (hud.ts
+        // quest), well clear of the 80 px it shows from; QUEST_ROOM from a 375 px phone up (the
+        // probe's height snaps to the digit sheet's sizes, up to 7% off), on a 360 px one the
+        // gold is at its floor
+        // gold, and with four digits more than the 80 it shows from wherever the gold may shrink
+        // for that
+        const room = goldSlotX(w, hud.gw) - 8 - 8 - 3;
+        expect(room, `${w}x${h} ${gold}`).toBeGreaterThanOrEqual(gold > 999 ? 81 : w >= 375 ? QUEST_ROOM * 0.93 : 86);
+      }
+    }
+    r.destroy();
+  });
+
+  it("keeps the pill and the gold's size once the gold has had four digits in a match", () => {
+    const r = new Renderer(app as unknown as Application);
+    app.screen.width = 390;
+    app.screen.height = 844;
+    const eng = new Engine({ seed: 5, aiBlue: true, aiRed: true });
+    r.setView(eng, TEAM_BLUE);
+    const hud = (r as unknown as { hud: { gw: number; gs: number; texts: Map<string, Text> } }).hud;
+    const at = (gold: number) => {
+      eng.team[TEAM_BLUE]!.gold = gold;
+      for (let i = 0; i < 20; i++) r.draw(eng, 0.5, 1 / 30, { look: true });
+      return { gw: hud.gw, gs: hud.gs, quest: hud.texts.get('quest')!.visible };
+    };
+    const three = at(999);
+    const four = at(1000);
+    expect(four.gs).toBeLessThan(three.gs);
+    // back under 1000 and over again: nothing moves, and the sign stays
+    for (const gold of [999, 1000, 998, 1003]) expect(at(gold)).toEqual(four);
+    // a new match makes room for three again
+    const next = new Engine({ seed: 6, aiBlue: true, aiRed: true });
+    r.setView(next, TEAM_BLUE);
+    next.team[TEAM_BLUE]!.gold = 999;
+    r.draw(next, 0.5, 0, { look: true });
+    expect(hud.gs).toBe(three.gs);
+    r.destroy();
+  });
+
+  it('lets the gold give way only where the quest needs it', () => {
+    // a wide screen: the gold keeps its size
+    expect(goldFs(1280, BOTTOM_BTNS_W, 30, 2.7)).toBe(30);
+    // a 390 px phone upright: smaller, and the pill for three digits leaves the quest its room
+    const f = goldFs(390, BOTTOM_BTNS_W, 29.7, 2.7);
+    expect(f).toBeLessThan(29.7);
+    expect(goldSlotX(390, goldSlotW(f, 2.7 * f)) - 19).toBeGreaterThanOrEqual(QUEST_ROOM - 1e-9);
+    // never under its floor, however narrow
+    expect(goldFs(240, BOTTOM_BTNS_W, 29.7, 2.7)).toBe(22);
+    // four digits on a 360 px phone: under that floor, as far as keeps the sign showing
+    const f4 = goldFs(360, BOTTOM_BTNS_W, 29.7, 3.6);
+    expect(f4).toBeLessThan(22);
+    expect(f4).toBeGreaterThanOrEqual(16);
+    expect(goldSlotX(360, goldSlotW(f4, 3.6 * f4)) - 19).toBeGreaterThan(80);
+    // a size already under the floor is left alone
+    expect(goldFs(240, BOTTOM_BTNS_W, 14, 2.7)).toBe(14);
   });
 
   it('names the badges and the bar the first match only, for a few seconds of play', () => {

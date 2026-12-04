@@ -149,7 +149,16 @@ export function goalText(bit: number, st: Stage, taken: number | null = null): s
 
 /** A locked stage's padlock (an icon drawn here, no emoji: Playgama 4.3.2). */
 const LOCK = '<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
-const starsHtml = (goals: number) => GOALS.map((b) => `<span class="${goals & b ? '' : 'off'}">★</span>`).join('');
+/** A star as the carved gold piece (public/ui/star.webp, index.html .si); the glyph stays inside for
+ *  the text, unseen. `off`: not won yet, a hollow in the wood. */
+const starHtml = (off = false) => `<span class="si${off ? ' off' : ''}">★</span>`;
+const starNode = (): Element => {
+  const s = document.createElement('span');
+  s.className = 'si';
+  s.textContent = '★';
+  return s;
+};
+const starsHtml = (goals: number) => GOALS.map((b) => starHtml(!(goals & b))).join('');
 
 /** The in-match line on a stage or the daily challenge: the chests taken toward the second
  *  star (good news once there: view/hud.ts draws it in the leaf green) and the par; `count` is the
@@ -206,7 +215,8 @@ export function updateMenu(save: Save, onlineOk: boolean, boardOk?: boolean): vo
   const done = save.dailyDay === today ? save.dailyGoals : 0;
   const alive = save.streak > 0 && save.streakDay >= today - 1;
   const streak = alive ? `<span class="tag">${FLAME}${save.streak}</span>` : '';
-  $('dailyBtn').innerHTML = `${T('daily')} <span class="st">${starsHtml(done)}</span>${streak}`;
+  // the streak rides in the stars' row: lying down that row stands on a line of its own (index.html)
+  $('dailyBtn').innerHTML = `${T('daily')} <span class="st">${starsHtml(done)}${streak}</span>`;
   const n = achCount(save.ach);
   $('achN').textContent = `${n}/${ACHIEVEMENTS.length}`;
   // the medal button's name carries its count, as the eye reads it
@@ -230,7 +240,7 @@ export function showChapter(save: Save, ch: number, hard: boolean, pick: (id: nu
   tabOn('modeHard', hard);
   $('chName').textContent = T('chapterN', { n: ch + 1, name: T(`ch_${c.key}`) });
   // the star gold, the count in the card's brown ink
-  $('chStars').innerHTML = `<span class="g">★</span> ${chapterStars(goals, ch)}/${STAGES_PER_CHAPTER * 3}`;
+  $('chStars').innerHTML = `${starHtml()} ${chapterStars(goals, ch)}/${STAGES_PER_CHAPTER * 3}`;
   $<HTMLButtonElement>('chPrev').disabled = ch === 0;
   $<HTMLButtonElement>('chNext').disabled = ch === CHAPTERS.length - 1;
   const grid = $('stageGrid');
@@ -295,7 +305,8 @@ export function showBoard(rows: ScoreRow[] | null, board: Board, fromMenu = fals
     const name = document.createElement('span');
     name.textContent = r.name || T('boardAnon');
     const score = document.createElement('i');
-    score.textContent = board === 'stars' ? `★ ${r.score}` : String(r.score);
+    if (board === 'stars') score.innerHTML = starHtml();
+    score.append(board === 'stars' ? ` ${r.score}` : String(r.score));
     li.append(rank, name, score);
     list.appendChild(li);
   }
@@ -354,7 +365,8 @@ function resultTip(m: MatchKind, won: boolean, save: Save): string {
  *  (lost: whether the player lost, not merely failed to win; taken: the chests and camps taken). */
 export function showStars(m: MatchKind, got: { now: number; before: number } | null, won: boolean, lost: boolean, save: Save, taken = 0): void {
   const tip = won || lost ? resultTip(m, won, save) : '';
-  $('resTip').textContent = tip;
+  // the campaign's end names the stars won: the ★ in its words is drawn as the gold piece
+  $('resTip').replaceChildren(...tip.split('★').flatMap((part, i) => (i ? [starNode(), part] : [part])));
   $('resTip').classList.toggle('hidden', !tip);
   const box = $('resStars');
   const st = stageOf(m);

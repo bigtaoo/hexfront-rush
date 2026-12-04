@@ -97,7 +97,7 @@ export class ResultPanel {
     if (out === 'win' || out === 'lose') crest.src = out === 'win' ? 'ui/crown.webp' : 'ui/shield.webp';
     const reason = !res ? null : res.reason;
     $('resultReason').textContent =
-      reason === null ? '' : reason === 'base' ? T('baseDestroyed') : reason === 'forfeit' ? (won ? T('rivalLeft') : T('youLeft')) : res!.winner === TEAM_NONE ? T('timeTie') : T('timeUp');
+      reason === null ? '' : reason === 'base' ? T(won ? 'baseWon' : lost ? 'baseLost' : 'baseDestroyed') : reason === 'forfeit' ? (won ? T('rivalLeft') : T('youLeft')) : res!.winner === TEAM_NONE ? T('timeTie') : T('timeUp');
     $('watchBtn').classList.toggle('hidden', !g.replayToWatch());
     // the team's colour by class: an inline background took the chip's gloss (--gloss) with it
     $('chipMe').className = `chip ${me === TEAM_BLUE ? 'b' : 'r'}`;
@@ -111,7 +111,7 @@ export class ResultPanel {
     time.classList.toggle('hidden', !res);
     statsTable(st.side(g.eng, me), st.side(g.eng, foe), me);
     const ach = $('resAch');
-    ach.innerHTML = fresh.map(() => `<div>${MEDAL}<span>${T('achNew')}: <b></b></span></div>`).join('');
+    ach.innerHTML = fresh.map(() => `<div>${MEDAL}<span><i>${T('achNew')}: </i><b></b></span></div>`).join('');
     ach.querySelectorAll('b').forEach((b, i) => (b.textContent = T(`ach_${fresh[i]}`)));
     ach.classList.toggle('hidden', !fresh.length);
 

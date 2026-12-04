@@ -19,6 +19,8 @@ export default {
   tiles: '格',
   record: '胜 {w} · 负 {l}',
   baseDestroyed: '城堡被摧毁！',
+  baseWon: '敌方城堡被攻破！',
+  baseLost: '我方城堡失守！',
   timeUp: "时间到：领地多者胜",
   timeTie: "时间到：领地相同，平手也算赢",
   timeLeft: "剩余时间",

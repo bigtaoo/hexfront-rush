@@ -19,6 +19,8 @@ export default {
   tiles: 'kare',
   record: 'Galibiyet {w} · Mağlubiyet {l}',
   baseDestroyed: 'Kale yıkıldı!',
+  baseWon: 'Düşman kalesi yıkıldı!',
+  baseLost: 'Kalen düştü!',
   timeUp: "Süre doldu: daha çok karesi olan kazanır",
   timeTie: "Süre doldu: kareler eşit, beraberlik galibiyet sayılır",
   timeLeft: "Kalan süre",

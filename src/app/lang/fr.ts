@@ -19,6 +19,8 @@ export default {
   tiles: 'cases',
   record: 'Victoires {w} · Défaites {l}',
   baseDestroyed: 'Château détruit !',
+  baseWon: 'Château ennemi détruit !',
+  baseLost: 'Ton château est tombé !',
   timeUp: "Temps écoulé : le plus de cases l'emporte",
   timeTie: "Temps écoulé : autant de cases, l'égalité compte comme une victoire",
   timeLeft: "Temps restant",

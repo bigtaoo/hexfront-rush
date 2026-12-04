@@ -19,6 +19,8 @@ export default {
   tiles: 'tiles',
   record: 'Wins {w} · Losses {l}',
   baseDestroyed: 'Castle destroyed!',
+  baseWon: 'Enemy castle destroyed!',
+  baseLost: 'Your castle has fallen!',
   timeUp: "Time's up: more tiles wins",
   timeTie: "Time's up: level on tiles, a tie counts as a win",
   timeLeft: "Time left",
