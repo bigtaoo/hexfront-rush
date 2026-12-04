@@ -59,6 +59,7 @@ export function matchFacts(m: MatchKind, save: Save, config: ConfigInput, headSt
     rival_skill: config.red?.skill ?? -1,
     rival_income: config.red?.income ?? 100,
     relief: reliefSteps(save, m),
+    luck: config.blue?.luck ?? -1,
     session: save.sessions,
     days: save.firstDay === BEFORE_COUNT ? -1 : save.firstDay < 0 ? 0 : Math.max(0, dayNumber(now) - save.firstDay),
   };
@@ -135,6 +136,11 @@ export class Telemetry {
     this.open = null;
     this.matchEnd(o, outcome, reason);
     return o.tag;
+  }
+
+  /** Facts the open match learnt while it ran (its luck_help), sent with its match_end. */
+  note(facts: TrackData): void {
+    if (this.open) this.open.facts = { ...this.open.facts, ...facts };
   }
 
   /** The match was left before its end (the menu, a restart, a fault); nothing when none is open. */

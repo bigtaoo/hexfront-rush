@@ -7,7 +7,7 @@ import { TILE } from './hex';
 import { LIMIT_MAX } from './setup';
 
 /** Bump when a rules change alters the outcome of a replay. */
-export const ENGINE_VERSION = 25;
+export const ENGINE_VERSION = 26;
 
 /** A match ends when a castle falls, a player leaves, or its time limit (setup.ts `limit`, set per
  *  map) runs out and the tiles decide. This is the longest a limit may be set to. */
@@ -125,6 +125,55 @@ export const CARD_LAYOUT = {
   /** The six tiles around the castle (the first cards a team sees) always hold these, in a seeded
    *  order; the mine counts toward the home zone's mines. */
   opening: [OF_MINE, OF_BAR1, OF_MYST],
+};
+
+// ---------- luck (D169) ----------
+/** A solo player's luck, set before the match from how their last matches went (app/luckModel.ts)
+ *  and handed in as SideSetup.luck: -1 off (the odds as printed: the AI, online, the daily
+ *  challenge, the tutorial), 0 the safety nets only, 1..LUCK_MAX the nets plus a tilt of the
+ *  side's own cards. It only ever helps: no card of the side's comes out worse than the mirrored
+ *  layout and the printed odds would have dealt it, the gold mines and the income stay what they
+ *  are (a richer side is a longer match), and nothing on screen tells of it (no hints at a
+ *  face-down card, ever). The other side is untouched: the rival's strength is the relief's
+ *  (campaignUi.ts), told in the brief. */
+export const LUCK_MAX = 3;
+export const LUCK = {
+  /** A mystery's odds: per tier, what is added to each MYSTERY weight (nothing goes to the
+   *  legendaries: a tilt that hands those out is a tilt the player notices). */
+  mysteryTilt: [-4, 1, 1, 0, 1, 1, 0] as readonly number[],
+  /** The empty weight never goes below this for the tier or the ground; only the pity, the first
+   *  mystery and the rescue take it lower, so a mystery stays a gamble. */
+  emptyFloor: 25,
+  /** Empty weight taken off per tile behind (economy.behindBy) and its ceiling, fading out with
+   *  the other outlets (comebackPct). Never put back on for a side that leads. */
+  behindPer: 4,
+  behindMax: 20,
+  /** Empty mysteries in a row after which the empty weight is halved, and after which it is 0. */
+  dryHalf: 2,
+  dryNone: 3,
+  /** From this tier on the side's first mystery of the match is never empty. */
+  firstFrom: 2,
+  /** The rescue, once a match: the castle below this percent of its hp and an enemy troop within
+   *  this many tiles of it; the next mystery is an epic or legendary squad. */
+  rescueHp: 50,
+  rescueDist: 2,
+  /** Barracks odds, per card (OFFER_LIST index; none for the rest): per tier, the points moved
+   *  from rarity k to k+1. bar1 [80,20] is [65,35] at tier 3, bar2 [15,55,30] is [6,52,42]. */
+  rarShift: [null, null, [5, 0, 0], [3, 4, 0], null, null] as readonly (readonly number[] | null)[],
+  /** Filler cards: per tier, the points of bar1's weight that go to a tower near home (zones 0
+   *  and 1: a side that keeps losing is a side that gets pushed) and to bar2 in the middle zone. */
+  fillerShift: 2,
+  /** Per tier, how many tiles nearer the castle the side's farthest gold mines may move, to a free
+   *  spot of their own zone, and how many of them do. By far the strongest of the tilts (every mine
+   *  of a half a tile nearer is worth about the full relief), so one mine, and only at the top tier. */
+  mineStep: [0, 0, 0, 1] as readonly number[],
+  mineCount: [0, 0, 0, 1] as readonly number[],
+  /** From this tier on a barracks of epic or better stands within epicDist of the castle, and the
+   *  opening barracks trains rare troops at least. */
+  epicFrom: 2,
+  epicDist: 4,
+  /** Per tier, how many tiles nearer the castle each of the side's own map events may move. */
+  eventStep: [0, 0, 1, 1] as readonly number[],
 };
 
 // ---------- map events ----------

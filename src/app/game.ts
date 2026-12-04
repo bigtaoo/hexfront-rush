@@ -29,6 +29,7 @@ import { hudIntro } from '../view/introSeen';
 import { Renderer } from '../view/renderer';
 import { Sound } from './audio';
 import type { Board } from '../platform/types';
+import { dayNumber } from './campaign';
 import { allStars, chapterOfNext, goalTrack, matchConfig, stageOf, type MatchKind } from './campaignUi';
 import { Controls } from './controls';
 import type { DevSwitches } from './dev';
@@ -41,6 +42,7 @@ import { FaultGuard } from './faultGuard';
 import { Hints } from './hints';
 import { T } from './i18n';
 import { MatchStats } from './matchStats';
+import { LuckModel } from './luckModel';
 import { JUMP_BACKLOG, Online } from './online';
 import { matchLabel, Recorder } from './recorder';
 import type { ReplayUpload } from './replayUpload';
@@ -227,6 +229,14 @@ export class Game {
     if (this.save.dailyWins) this.platform.submitScore('daily', this.save.dailyWins);
   }
 
+  /** A solo match left from the pause menu before its end (Menu, Restart): it counts as a loss for
+   *  the player's luck (luckModel.ts quit, D169). A fault sending the game to the menu does not. */
+  leaveSolo(): void {
+    if (this.mode !== 'solo' || this.state !== 'match' || this.eng.result) return;
+    const secs = Math.floor(this.eng.elapsed() / TICK_RATE);
+    if (LuckModel.quit(this.save, this.eng.fortune.luckOf(TEAM_BLUE), secs, dayNumber(Date.now()))) this.persist();
+  }
+
   toMenu(): void {
     if (this.lateSave) this.takeLateSave();
     // a solo match left before its end goes as quit
@@ -278,7 +288,7 @@ export class Game {
     const headStart = this.ads.headStart.readyFor(m);
     this.ads.headStart.apply(m, config);
     const input = new LocalInput();
-    this.setupEngine({ ...config, aiBlue: this.dev.autoplay }, TEAM_BLUE, input);
+    this.setupEngine({ ...config, aiBlue: this.dev.autoplay, blue: { ...config.blue, luck: this.dev.autoplay ? -1 : config.blue?.luck } }, TEAM_BLUE, input);
     this.show(null);
     if (!this.dev.autoplay) this.uploads?.start(this.eng, input.log, TEAM_BLUE);
     this.recorder.start(this.eng, input.log, { mode: 'solo', label: matchLabel(m), team: TEAM_BLUE });

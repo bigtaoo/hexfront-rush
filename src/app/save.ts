@@ -2,6 +2,7 @@ import type { KeyValueStore } from '../platform/types';
 import { QUALITY_MODES } from '../view/quality';
 import { GOAL_ALL, SKIRMISH, SKIRMISH_STD, STAGE_COUNT } from './campaign';
 import { LANGS } from './i18n';
+import { SLUMP_MAX } from './luckModel';
 
 // The one save: the record, whether the tutorial was played, the sound and music switches, whether
 // the player shares their solo matches' replays (replayUpload.ts), the campaign's stars and best
@@ -9,7 +10,7 @@ import { LANGS } from './i18n';
 // hints already shown (hints.ts), the achievements (achievements.ts) and the settings (graphics
 // quality, vibration, the volumes, the language, reduced motion: settings.ts), the HUD's first-time
 // labels already shown (hudSeen), the losses in a row on one stage (the rival's
-// relief: campaignUi.ts reliefSteps), and how many times the game was opened and since which day
+// relief: campaignUi.ts reliefSteps), the player's luck (luckModel.ts), and how many times the game was opened and since which day
 // (telemetry.ts). Kept as JSON
 // under one key in the platform's storage (localStorage on the web, Bridge on Playgama).
 
@@ -69,6 +70,12 @@ export interface Save {
   calm: boolean;
   /** Bits of the HUD's first-time labels already shown, once each (the HUD's own constants). */
   hudSeen: number;
+  /** The player's luck (luckModel.ts): the slump the solo losses built, the solo wins in a row,
+   *  whether the last solo match was a rout, and the day it was played (-1: none yet). */
+  slump: number;
+  winRun: number;
+  fastLoss: boolean;
+  lastDay: number;
 }
 
 
@@ -77,6 +84,7 @@ export const freshSave = (): Save => ({
   stages: [], best: [], hard: [], hardBest: [], skirmish: SKIRMISH_STD, dailyDay: -1, dailyGoals: 0, streak: 0, streakDay: -1,
   dailyWins: 0, hints: 0, ach: 0, quality: 0, vibrate: true, sfxVol: 100, musicVol: 100,
   lossStage: -1, lossRun: 0, sessions: 0, firstDay: -1, lang: '', calm: false, hudSeen: 0,
+  slump: 0, winRun: 0, fastLoss: false, lastDay: -1,
 });
 
 const count = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
@@ -110,6 +118,7 @@ export function loadSave(store: KeyValueStore): Save {
     lossStage: intIn(r.lossStage, -1, STAGE_COUNT - 1, -1), lossRun: intIn(r.lossRun, 0, 1e6, 0),
     sessions: count(r.sessions), firstDay: intIn(r.firstDay, -2, 1e7, -1),
     lang: typeof r.lang === 'string' && (LANGS as readonly string[]).includes(r.lang) ? r.lang : '', calm: r.calm === true, hudSeen: bits(r.hudSeen),
+    slump: intIn(r.slump, 0, SLUMP_MAX, 0), winRun: intIn(r.winRun, 0, 1e6, 0), fastLoss: r.fastLoss === true, lastDay: intIn(r.lastDay, -1, 1e7, -1),
   };
 }
 

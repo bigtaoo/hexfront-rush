@@ -32,7 +32,7 @@ describe('the ranges agree with the tables they stand for', () => {
 
 describe('sideSetup', () => {
   it('fills in the standard side when nothing is asked for', () => {
-    expect(sideSetup()).toEqual({ skill: AI_SKILL_STD, style: 0, gold: 60, castle: 100, income: 100, barracks: -1, towers: 0 });
+    expect(sideSetup()).toEqual({ skill: AI_SKILL_STD, style: 0, gold: 60, castle: 100, income: 100, barracks: -1, towers: 0, luck: -1 });
   });
 
   it('truncates toward zero and clamps, and ignores what is not a number', () => {

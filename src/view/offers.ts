@@ -287,8 +287,10 @@ export class OfferLayer {
       const ph = Math.min(PRICE_MAX_H, Math.max(PRICE_H, PRICE_MIN_PX / zoom));
       const look = priceLook(Tm.gold, cost);
       // a card flipping away keeps the colour it was bought in: the purchase makes the tile the
-      // player's own and takes the gold, and the card the player just tapped went dusk-blue mid-flip
-      const dim = ft !== undefined && c.dim !== null ? c.dim : cardDim(eng.tiles[i]!.owner === f.local, look.afford);
+      // player's own and takes the gold, and the card the player just tapped went dusk-blue mid-flip.
+      // One not drawn before its flip (it came into view mid-flip) was one the player could pay for,
+      // so it flips undimmed.
+      const dim = ft !== undefined ? (c.dim ?? false) : cardDim(eng.tiles[i]!.owner === f.local, look.afford);
       c.cost.set(String(cost), { h: ph, tint: dim ? DIM_PRICE : look.tint, align: 'left', screen: zoom });
       if (LOOK_B) c.coin.scale.set(COIN_K * ph);
       // the card rides over the troops only while it can be paid (CardView.tag) -- unless something

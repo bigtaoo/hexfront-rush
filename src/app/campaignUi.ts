@@ -10,6 +10,7 @@ import {
 } from './campaign';
 import { ACHIEVEMENTS, achCount } from './achievements';
 import { $ } from './dom';
+import { LuckModel } from './luckModel';
 import { fillRivalCard, rivalStyle } from './rival';
 import { T } from './i18n';
 import type { Board, ScoreRow } from '../platform/types';
@@ -33,11 +34,12 @@ export function stageOf(m: MatchKind): Stage | null {
   return m.kind === 'daily' ? dailyStage(m.day) : null;
 }
 
-/** The engine config for a match (the seed is only drawn for a quick match). */
-export function matchConfig(m: MatchKind, save: Save, seed: number): ConfigInput {
+/** The engine config for a match (the seed is only drawn for a quick match), with the player's
+ *  luck for the day `today` (luckModel.ts). */
+export function matchConfig(m: MatchKind, save: Save, seed: number, today = dayNumber(Date.now())): ConfigInput {
   const st = stageOf(m);
-  if (!st) return { seed, aiBlue: false, aiRed: true, red: SKIRMISH[save.skirmish] };
-  return stageConfig(easedStage(st, reliefSteps(save, m)));
+  const c: ConfigInput = st ? stageConfig(easedStage(st, reliefSteps(save, m))) : { seed, aiBlue: false, aiRed: true, red: SKIRMISH[save.skirmish] };
+  return { ...c, blue: { ...c.blue, luck: LuckModel.tier(save, m, today) } };
 }
 
 /** The stage as it is played after `steps` relief steps: its rival earns that much less (the

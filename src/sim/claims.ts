@@ -5,7 +5,6 @@
 // (a troop walks over it) and combat.damage (you raze what stood there) -- and all three come
 // back through here.
 
-import { CardLayout } from './cardLayout';
 import type { Engine } from './engine';
 import { NTILES } from './hex';
 import { enemyOf, pushReach, TEAM_BLUE, TEAM_NONE, TEAM_RED } from './rules';
@@ -124,7 +123,7 @@ export class Claims {
     if (!this.offerable(team, i)) T.offers[i] = -1;
     else if (T.offers[i] < 0) {
       const lay = e.layout.card[team]![i];
-      T.offers[i] = e.tiles[i].rubble || lay < 0 ? CardLayout.fillerCard(e.rng.offer) : lay;
+      T.offers[i] = e.tiles[i].rubble || lay < 0 ? e.fortune.fillerCard(team, e.tiles[i]) : lay;
     }
   }
 }

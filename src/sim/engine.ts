@@ -23,6 +23,7 @@ import { Claims } from './claims';
 import { CardLayout } from './cardLayout';
 import { Combat } from './combat';
 import { Economy } from './economy';
+import { Fortune } from './fortune';
 import { ticks, TICK_RATE } from './fixed';
 import { hashState } from './hash';
 import { NTILES, worldToTile } from './hex';
@@ -118,6 +119,7 @@ export class Engine {
   // the constructor body, which already claims tiles and deals cards.
   readonly claims = new Claims(this);
   readonly economy = new Economy(this);
+  readonly fortune = new Fortune(this);
   readonly combat = new Combat(this);
   readonly castleGuard = new CastleGuard(this);
   readonly troops = new Troops(this);
@@ -137,7 +139,7 @@ export class Engine {
     this.themeKey = m.themeKey;
     this.flow = [null, distanceField(this.tiles, baseTile(TEAM_BLUE)), distanceField(this.tiles, baseTile(TEAM_RED))];
     this.spots = [null, guardSpots(this.tiles, TEAM_BLUE), guardSpots(this.tiles, TEAM_RED)];
-    this.layout = new CardLayout(this.tiles, seed);
+    this.layout = new CardLayout(this.tiles, seed, [-1, this.config.blue.luck, this.config.red.luck]);
     for (const t of this.tiles) t.event = this.layout.event[t.i];
     this.rng = {
       offer: new Prng(streamSeed(seed, 2)), loot: new Prng(streamSeed(seed, 3)),
@@ -150,7 +152,7 @@ export class Engine {
     for (let k = 0; k < TEAMS.length; k++) {
       this.team.push({
         gold: this.setupOf(TEAMS[k]!).gold, tiles: 0, units: 0, built: { mine: 0, tower: 0, barracks: 0, mystery: 0 },
-        offers: new Array<number>(NTILES).fill(-1), open: new Array<number>(NTILES).fill(0), questIdx: 0, questBase: 0, questT: -1000, incomeCarry: 0,
+        offers: new Array<number>(NTILES).fill(-1), open: new Array<number>(NTILES).fill(0), questIdx: 0, questBase: 0, questT: -1000, incomeCarry: 0, dry: 0, rescued: 0,
       });
     }
     for (const t of TEAMS) {

@@ -19,6 +19,10 @@ export interface SideSetup {
   barracks: number;
   /** Watchtowers standing next to the castle from the start. */
   towers: number;
+  /** The side's luck (rules.ts LUCK, D169): -1 the odds as printed, 0 the safety nets only, 1..3
+   *  the nets and a tilt of this side's own cards. Set by the app for a solo player who has been
+   *  losing; never for the AI, online or the daily challenge. */
+  luck: number;
 }
 
 export interface EngineConfig {
@@ -68,6 +72,7 @@ const SIDE_RANGE: Record<keyof SideSetup, readonly [number, number, number]> = {
   income: [100, 10, 1000],
   barracks: [-1, -1, 3],
   towers: [0, 0, 3],
+  luck: [-1, -1, 3],
 };
 /** The latest time limit any config may set, seconds, and what replayShape.ts sizes a replay
  *  for. The engine ends play at its own `limitAt` (this config's limit), not at this cap; rules.ts
@@ -76,7 +81,10 @@ export const LIMIT_MAX = 60 * 60;
 // the siege stops early enough that a limit LIMIT_MIN_AFTER_SIEGE past it still fits
 const SIEGE_RANGE = [60, LIMIT_MAX - LIMIT_MIN_AFTER_SIEGE] as const;
 const LIMIT_RANGE = [60, LIMIT_MAX] as const;
-const SIDE_KEYS: readonly (keyof SideSetup)[] = ['skill', 'style', 'gold', 'castle', 'income', 'barracks', 'towers'];
+const SIDE_KEYS: readonly (keyof SideSetup)[] = ['skill', 'style', 'gold', 'castle', 'income', 'barracks', 'towers', 'luck'];
+/** Keys a stored setup may leave out (they came later than the replays that lack them): missing is
+ *  the standard value. */
+const SIDE_LATER: readonly (keyof SideSetup)[] = ['luck'];
 
 const clampInt = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.trunc(v)));
 
@@ -111,7 +119,10 @@ export function parseConfig(c: unknown): EngineConfig | null {
     if (v === undefined) return sideSetup();
     if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
     const o = v as Record<string, unknown>;
-    for (const k of SIDE_KEYS) if (!isInt(o[k], SIDE_RANGE[k][1], SIDE_RANGE[k][2])) return null;
+    for (const k of SIDE_KEYS) {
+      if (o[k] === undefined && SIDE_LATER.includes(k)) continue;
+      if (!isInt(o[k], SIDE_RANGE[k][1], SIDE_RANGE[k][2])) return null;
+    }
     return sideSetup(o as Partial<SideSetup>);
   };
   const blue = side(x.blue), red = side(x.red);

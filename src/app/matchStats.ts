@@ -30,6 +30,9 @@ export class MatchStats {
   private readonly big: number[] = [0, 0, 0];
   /** A legendary troop joined the player's side (a barracks or a mystery). */
   legend = false;
+  /** The player's mysteries that paid out with luck's hand on them (SimEvent.why, D169): the
+   *  telemetry's luck_help. Never shown. */
+  luckHelp = 0;
 
   reset(eng: Engine): void {
     this.eventsTotal = eng.tiles.filter((t) => t.event).length;
@@ -37,6 +40,7 @@ export class MatchStats {
     this.peak.fill(0);
     this.big.fill(0);
     this.legend = false;
+    this.luckHelp = 0;
   }
 
   /** After a tick: its events and the army sizes. */
@@ -44,6 +48,7 @@ export class MatchStats {
     for (const e of eng.events) {
       if (e.type === 'mapEvent' && e.team) this.events[e.team]!++;
       if ((e.type === 'barracks' || e.type === 'mysteryWin') && e.team === me && e.rarity === 3) this.legend = true;
+      if (e.type === 'mysteryWin' && e.team === me && (e.why ?? 0) > 0) this.luckHelp++;
       if ((e.type === 'barracks' || (e.type === 'mysteryWin' && e.kind === 'barracks')) && e.team && (e.rarity ?? 0) >= BIG_RARITY) this.big[e.team]!++;
     }
     for (const t of TEAMS) this.peak[t] = Math.max(this.peak[t]!, eng.team[t]!.units);

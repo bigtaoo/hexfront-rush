@@ -110,6 +110,10 @@ export interface TeamState {
   questT: number;
   /** Hundredths of a gold piece an income handicap left over, paid with the next income. */
   incomeCarry: number;
+  /** Empty mysteries in a row, for a side with luck (fortune.ts; 0 for a side without). */
+  dry: number;
+  /** 1 once the side's rescue (fortune.ts, LUCK.rescueHp) is spent. */
+  rescued: number;
 }
 
 export interface AiState {
@@ -158,6 +162,8 @@ export interface SimEvent {
   a?: number;
   b?: number;
   r?: number;
+  /** A mystery's reason (fortune.ts WHY_*): what luck had to do with it. */
+  why?: number;
   victim?: number;
   guard?: number;
 }

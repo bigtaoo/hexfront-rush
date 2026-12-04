@@ -16,6 +16,8 @@ import { $, countUp, updateRecord } from './dom';
 import type { Game } from './game';
 import { T } from './i18n';
 import { lossReason } from './lossReason';
+import { FAST_SHARE, LuckModel } from './luckModel';
+import { dayNumber } from './campaign';
 import type { SideStats } from './matchStats';
 import { wonMatch } from './outcome';
 import { settleFocus } from './panelKeys';
@@ -56,6 +58,8 @@ export class ResultPanel {
       else save.draws++;
       const daily = save.dailyWins;
       if (solo) got = recordGoals(m, save, won, st.taken(me), st.eventsTotal, secs);
+      // a match played without luck (the daily, the tutorial) does not feed it
+      if (solo && g.eng.fortune.luckOf(me) >= 0) LuckModel.note(save, won ? 'won' : lost ? 'lost' : 'draw', lost && res.reason === 'base' && secs < g.eng.config.limit * FAST_SHARE, dayNumber(Date.now()));
       if (solo && m.kind === 'stage') {
         const times = bestOf(save, m.hard);
         while (times.length <= m.id) times.push(0);
@@ -129,6 +133,7 @@ export class ResultPanel {
     const red = res ? res.red : g.eng.team[TEAM_RED]!.tiles;
     countUp($('resMe'), me === TEAM_BLUE ? blue : red, chipAt('#chipMe'), still);
     countUp($('resFoe'), me === TEAM_BLUE ? red : blue, chipAt('#chipFoe'), still);
+    if (counted) g.tele.note({ luck_help: st.luckHelp });
     const tag = counted ? g.tele.end(won ? 'won' : lost ? 'lost' : 'draw', res?.reason ?? 'none') : undefined;
     if (counted) g.platform.level(won ? 'level_completed' : 'level_failed', tag);
     // the break after this match is tagged as this match was (the tutorial as the tutorial)

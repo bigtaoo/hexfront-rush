@@ -39,16 +39,17 @@ describe('Telemetry', () => {
     const { t, sent } = tele();
     const m = { kind: 'stage', id: 4 } as const;
     const save = { ...freshSave(), lossStage: 4, lossRun: 3, sessions: 6, firstDay: 20400 };
-    const config = { seed: 1, red: { skill: 2, income: 70 } };
+    const config = { seed: 1, red: { skill: 2, income: 70 }, blue: { luck: 2 } };
     const facts = matchFacts(m, save, config, true, 20403.5 * 86400000);
-    expect(facts).toEqual({ head_start: true, rival_skill: 2, rival_income: 70, relief: 2, session: 6, days: 3 });
+    expect(facts).toEqual({ head_start: true, rival_skill: 2, rival_income: 70, relief: 2, luck: 2, session: 6, days: 3 });
     let secs = 0;
     const stats = { taken: () => 99, eventsTotal: 1 };
     t.start(levelTag(m), () => secs, facts, matchStars(m, stats, 0, () => secs));
     secs = 60;
+    t.note({ luck_help: 2 });
     t.end('won', 'base');
-    // won, every event taken, under par: all three
-    expect(sent[0]![1]).toMatchObject({ outcome: 'won', stars: 3, head_start: true, relief: 2, session: 6, days: 3 });
+    // won, every event taken, under par: all three; and what luck did on the way
+    expect(sent[0]![1]).toMatchObject({ outcome: 'won', stars: 3, head_start: true, relief: 2, luck: 2, luck_help: 2, session: 6, days: 3 });
     // lost, or left before the end: none (a goal only counts with the win)
     t.start(levelTag(m), () => secs, facts, matchStars(m, stats, 0, () => secs));
     t.end('lost', 'base');

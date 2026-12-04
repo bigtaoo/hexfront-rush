@@ -30,10 +30,14 @@ export class PauseMenu {
     // button into "Tap again to confirm" for a few seconds (a stray tap on a phone lost a whole match)
     armed(tap, 'pRestart', 'restart', () => {
       // the match left counts as quit; the new one starts the platform's gameplay again
+      g.leaveSolo();
       g.uploads?.end();
       g.beginMatch();
     });
-    armed(tap, 'pMenu', 'menu', () => g.toMenu());
+    armed(tap, 'pMenu', 'menu', () => {
+      g.leaveSolo();
+      g.toMenu();
+    });
 
     $('musicBtn').addEventListener('click', (e) => {
       e.stopPropagation();

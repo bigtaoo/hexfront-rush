@@ -22,6 +22,7 @@ describe('save', () => {
       stages: [7, 1, 3], best: [95, 0, 210], skirmish: 2, dailyDay: 20400, dailyGoals: 5, streak: 3, streakDay: 20400,
       dailyWins: 9, hints: 5, ach: 0x41, hard: [1, 7], hardBest: [140, 0], quality: 2, vibrate: false,
       sfxVol: 65, musicVol: 0, lossStage: 4, lossRun: 3, sessions: 12, firstDay: 20390, lang: 'de', calm: true, hudSeen: 5,
+      slump: 3, winRun: 1, fastLoss: true, lastDay: 20399,
     };
     persist(s, save);
     expect(loadSave(s)).toEqual(save);
@@ -39,6 +40,12 @@ describe('save', () => {
     expect(got.musicOff).toBe(true);
     expect(got.dailyWins).toBe(4);
     expect(loadSave(store(JSON.stringify({ muted: true, musicOff: false }))).musicOff).toBe(false);
+  });
+
+  it('reads a save from before the luck (D169) as a fresh slate', () => {
+    const got = loadSave(store(JSON.stringify({ wins: 4, slump: 9, winRun: -1, fastLoss: 'yes', lastDay: 'x' })));
+    expect([got.slump, got.winRun, got.fastLoss, got.lastDay]).toEqual([0, 0, false, -1]);
+    expect(loadSave(store(JSON.stringify({ slump: 4 }))).slump).toBe(4);
   });
 
   it('reads a save from before Hard and the settings', () => {

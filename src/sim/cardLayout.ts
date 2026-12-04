@@ -15,11 +15,14 @@
 //   with it: the price on the card is the whole promise, and a dearer card keeps it more often.
 //   4. map events (EVENT_LAYOUT), after the cards so they never move a card: each side's own
 //      (mirrored) by zone, and a race on the middle row; they keep EVENT_LAYOUT.gap apart
+//   5. a side with luck (SideSetup.luck >= 1) has its own half dealt again a little in its favour
+//      (layoutTilt.ts, D169); a side without is the mirror of the other, card for card
 // A mystery is still a gamble: what it gives is rolled when it is flipped (economy.ts). A tile
 // that comes free again after its building fell (rubble) gets a fresh filler card then.
 
 import { COLS, hexDist, idx, MID_ROW, NTILES, ROWS } from './hex';
 import { baseTile, type Tile } from './map';
+import { LayoutTilt } from './layoutTilt';
 import { Prng, streamSeed } from './prng';
 import { CARD_LAYOUT, EVENT_LAYOUT, OF_BAR1, OF_BAR2, OF_BAR3, OF_MINE, OFFER_LIST, OFFER_W_TOTAL, TEAM_BLUE, TEAM_RED } from './rules';
 
@@ -64,7 +67,8 @@ export class CardLayout {
     return rar.length - 1;
   }
 
-  constructor(tiles: readonly Tile[], seed: number) {
+  /** `luck` per team (index 1 and 2, SideSetup.luck): who gets the tilt, and how much. */
+  constructor(tiles: readonly Tile[], seed: number, luck: readonly number[] = [-1, -1, -1]) {
     const rng = new Prng(streamSeed(seed, 11));
     const home = tiles[baseTile(TEAM_BLUE)];
     const card = new Int8Array(NTILES).fill(-1);
@@ -137,6 +141,9 @@ export class CardLayout {
     this.card = [null, card, card2];
     this.rarity = [null, rarity, rarity2];
     this.event = this.eventLayout(tiles, zones, rng);
+    for (const team of [TEAM_BLUE, TEAM_RED]) {
+      new LayoutTilt(tiles, seed, team, luck[team] ?? -1, team === TEAM_BLUE ? card : card2, team === TEAM_BLUE ? rarity : rarity2, this.event).apply();
+    }
   }
 
   /** The map events: each side's own on a free tile of its zone (red's mirrored), then the middle
