@@ -12,6 +12,7 @@ import { artH, artSprite, atlas, PPU, setCast } from './art';
 import { BIRTH } from './birth';
 import { Marks, shadowCtx } from './bodies';
 import { easeOutQuad } from './ease';
+import { FlashGate } from './flashGate';
 import { showFlash } from './hitFlash';
 import { motion } from './motion';
 import { CAST, LOOK_B, LOOKB_UNIT_K } from './lookB';
@@ -96,6 +97,8 @@ export class UnitView {
   /** lookB: the shadow the troop throws (null in the shipped look). */
   private cast: Sprite | null = null;
   private flash: Sprite;
+  /** Keeps the flash from strobing under steady fire (flashGate.ts); sprites.ts reads it. */
+  readonly gate = new FlashGate();
   private hp: { g: Graphics; p: Pen } = liveGraphics();
   /** What the textures and the shadow/ring contexts were last built for. Compared field by field:
    *  the joined string this used to be was an allocation per troop per frame. */

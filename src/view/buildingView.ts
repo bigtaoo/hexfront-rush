@@ -19,7 +19,8 @@ import { artH, artSprite, artW, atlas, PPU, setCast, TILE_FOOT } from './art';
 import { Marks, shadowCtx } from './bodies';
 import type { Frame } from './frame';
 import { emitFx, fxAmbient, FX_DT_MAX } from './fx';
-import { hitFlash, showFlash } from './hitFlash';
+import { FlashGate } from './flashGate';
+import { showFlash } from './hitFlash';
 import { type Live, liveGraphics, Pen } from './pen';
 import { LOOK_B } from './lookB';
 import { COL, RARITY_COLOR, SQUASH } from './viewConst';
@@ -160,6 +161,8 @@ export class BuildingView {
   private bob = new Container();
   private body: Sprite | Mesh;
   private flash: Sprite | Mesh;
+  /** Keeps the flash from strobing under steady fire (flashGate.ts). */
+  private gate = new FlashGate();
   /** The picture as a mesh whose flags flutter, when it flies any. */
   private flags: FlagPicture | null = null;
   /** This building's offset in the flags' wave, so no two fly in step. */
@@ -262,7 +265,7 @@ export class BuildingView {
     // grows out of the ground: wider than tall at first, a little overshoot, then still
     const k0 = 0.6 + 0.4 * pop + (pop < 1 ? Math.sin(pop * Math.PI) * 0.15 : 0);
     this.pop.scale.set(pop < 1 ? k0 * 1.08 : 1, k0);
-    showFlash(this.flash, hitFlash(eng.tick, b.hitT, f.alpha), 0.6);
+    showFlash(this.flash, this.gate.at(eng.tick, b.hitT, f.alpha), 0.6);
     this.idle(b, f);
     // the moving parts: the badge's ring, the castle's coin timer, redrawn only when they move (a
     // Graphics rebuilt every frame was a geometry upload per building per frame)

@@ -8,7 +8,8 @@ import { artH, artSprite, atlas, PPU, setCast } from './art';
 import { Marks, shadowCtx } from './bodies';
 import { easeOutQuad } from './ease';
 import { type Frame } from './frame';
-import { hitFlash, showFlash } from './hitFlash';
+import { FlashGate } from './flashGate';
+import { showFlash } from './hitFlash';
 import { type Live, liveGraphics } from './pen';
 import { CAST, LOOK_B } from './lookB';
 import {
@@ -35,6 +36,8 @@ export class GuardView {
   private shadow = new Graphics(shadowCtx(0.4 * GUARD_K));
   private body: Sprite;
   private flash: Sprite;
+  /** Keeps the flash from strobing under steady fire (flashGate.ts). */
+  private gate = new FlashGate();
   private hp: Live = liveGraphics();
   private team = -1;
   private h = 1;
@@ -159,7 +162,7 @@ export class GuardView {
     this.flash.scale.set(kx, ky);
     this.flash.rotation = rot;
     if (this.cast) setCast(this.cast, kx, ky);
-    showFlash(this.flash, hitFlash(f.eng.tick, g.hitT, f.alpha), 0.85);
+    showFlash(this.flash, this.gate.at(f.eng.tick, g.hitT, f.alpha), 0.85);
     const top = GUARD_FOOT - bob - this.h;
     const own = g.team === f.local;
     const hq = Math.round((1000 * g.hp) / g.maxhp);

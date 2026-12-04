@@ -11,7 +11,6 @@ import { LUNGE_TICKS, TEAM_BLUE, TEAMS, UNITS } from '../sim/rules';
 import { artSprite, atlas, TILE_FOOT } from './art';
 import { BIRTH_MAX, BirthFx, unitAge } from './birth';
 import { GuardView } from './guardView';
-import { hitFlash } from './hitFlash';
 import { BuildingView } from './buildingView';
 import { EventView } from './eventView';
 import { WallLayer } from './wallLayer';
@@ -186,7 +185,7 @@ export class SpriteLayer {
       }
       look.ranged = !!def.ranged;
       look.cd = u.cd;
-      look.flash = hitFlash(eng.tick, u.hitT, f.alpha);
+      look.flash = uv.gate.at(eng.tick, u.hitT, f.alpha);
       look.hp = u.hp / u.maxhp;
       look.own = u.team === f.local;
       look.id = u.id;
