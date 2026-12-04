@@ -17,7 +17,7 @@ import { motion } from './motion';
 import { CAST, LOOK_B, LOOKB_UNIT_K } from './lookB';
 import { liveGraphics, Pen } from './pen';
 import {
-  awayNext, BACK_FRAMES, fallTag, idleTag, lungeK, LUNGE_S, STRIKE_S, STRIKE_T, TURN_MIN,
+  awayNext, BACK_FRAMES, backSign, fallTag, idleTag, lungeK, LUNGE_S, STRIKE_S, STRIKE_T, TURN_MIN,
   TURN_RATE, turnTag, WALK_FRAMES,
 } from './gait';
 
@@ -268,8 +268,11 @@ export class UnitView {
     // Written out rather than looped over [this.body, this.flash]: that array was an allocation
     // per troop per frame, on the view's hottest line.
     // with turn frames the rotation is drawn, so the piece keeps its full width the whole way
-    // round and only its sign flips, on the symmetrical head-on frame where nothing shows it
-    const fx = this.turns || away
+    // round and only its sign flips, on the symmetrical head-on frame where nothing shows it.
+    // The back frames walk up and to the left, so theirs is the other sign (gait.ts backSign).
+    const fx = away
+      ? backSign(this.faceCur)
+      : this.turns
       ? (this.faceCur < 0 ? -1 : 1)
       : Math.abs(this.faceCur) < TURN_MIN
         ? face > 0

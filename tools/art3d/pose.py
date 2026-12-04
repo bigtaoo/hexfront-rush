@@ -984,8 +984,12 @@ TURN_YAW = (0.0, 0.5)
 # The cycles seen from BEHIND (D132). Every troop is drawn once, three-quarter from the front, and
 # the board mirrors it for left and right - so a piece marching UP the board, away from the camera,
 # used to be drawn walking towards us. Yaw 0 is dead front and a troop's own yaw turns it towards
-# one side; 180 - yaw keeps that same sideways component and flips only the depth, so the back
-# view mirrors for left and right exactly as the front one does.
+# one side. The back view is drawn at 180 + yaw: walking up and to the LEFT, the other way from
+# every front frame, and the board gives it the opposite mirror sign (unitView.ts / guardView.ts
+# fx, D168). 180 - yaw (D132-D167) kept the front's sideways component, and from behind that put
+# the weapon hand on the TRAILING side: the bowman walked up-right aiming his arrow back down-left,
+# the sling swung out behind, the sword trailed. Turned the other way the hand that holds the
+# weapon leads, which is what a piece marching on its enemy has to show.
 BACK = {'u', 'b'}
 
 
@@ -1061,7 +1065,7 @@ def yaw_deg(kind, i: int, base: float) -> float:
     cycles reflect it, which is what turns the piece away from the camera.
     """
     if kind in BACK:
-        return 180.0 - base
+        return 180.0 + base
     return base * (TURN_YAW[i] if kind == 't' else 1.0)
 
 

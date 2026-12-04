@@ -58,6 +58,16 @@ export function screenVy(dx: number, dy: number, flip: boolean): number {
   const d = Math.hypot(dx, dy);
   return d > 0 ? (flip ? -dy : dy) / d : 0;
 }
+/** The mirror sign of a back frame for a piece facing `face` (+ walking right, - left). Every front
+ *  frame is drawn facing right and shown as it is for a piece going right; the back frames are
+ *  drawn walking up and to the LEFT (tools/art3d/pose.py yaw_deg, 180 + yaw), so they take the
+ *  other sign. Drawn the front's way round (180 - yaw, D132-D167) a piece seen from behind had its
+ *  weapon hand on the trailing side: the bowman walked up-right aiming his arrow back down-left and
+ *  the sling and the sword swung out behind (D168). At face 0 (mid-turn) the front frames take +1,
+ *  so the back ones take -1: still the other sign. */
+export function backSign(face: number): number {
+  return face < 0 ? 1 : -1;
+}
 /** Frames in the rendered topple (tools/art3d/pose.py FALL), and the share of DEATH_S they play
  *  over: the piece is down well before it has finished fading out. */
 export const FALL_FRAMES = 3, FALL_S = 0.55;

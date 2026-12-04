@@ -12,7 +12,7 @@ import { hitFlash, showFlash } from './hitFlash';
 import { type Live, liveGraphics } from './pen';
 import { CAST, LOOK_B } from './lookB';
 import {
-  awayNext, BACK_FRAMES, DEATH_S, fallTag, idleTag, lungeK, LUNGE_S, STRIKE_S, STRIKE_T, TURN_MIN, TURN_RATE, turnTag,
+  awayNext, BACK_FRAMES, backSign, DEATH_S, fallTag, idleTag, lungeK, LUNGE_S, STRIKE_S, STRIKE_T, TURN_MIN, TURN_RATE, turnTag,
   screenVy, walkPhase, WALK_FRAMES,
 } from './gait';
 
@@ -123,7 +123,10 @@ export class GuardView {
     // the front, so a guard with its back to us does not use them.
     const turn = away ? '' : turnTag(this.faceCur);
     this.show(this.anim ? this.frameTag(f.time, turn, ph, tm, g.cd, away) : turn);
-    const fx = turn
+    // the back frames walk up and to the left, so theirs is the other sign (gait.ts backSign)
+    const fx = away
+      ? backSign(this.faceCur)
+      : turn
       ? this.faceCur < 0
         ? -1
         : 1
