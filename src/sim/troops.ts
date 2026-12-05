@@ -34,8 +34,10 @@ export class Troops {
       if (!u.alive) continue;
       const def = UNITS[u.type];
       if (u.cd > 0) u.cd--;
-      // still coming down onto the tile beside its barracks: it lands, then sets off (D180)
-      if (u.bar && e.tick - u.bornT < LAND_HOLD) continue;
+      // still coming down onto the tile beside its barracks: it lands, then sets off (D180). The
+      // hold is on its feet only -- it picks a target and strikes what is in reach from the first
+      // tick, so a troop born at the front is not a free target for half a second
+      const held = u.bar !== 0 && e.tick - u.bornT < LAND_HOLD;
       if (--u.retT <= 0) {
         u.retT = 9 + e.rng.unit.int(4);
         // Preferred prey first, hunted across the wider `seek` radius, then whatever is nearest.
@@ -66,8 +68,8 @@ export class Troops {
             }
           }
           if (Math.abs(tg.x - u.x) > 50) u.face = tg.x > u.x ? 1 : -1;
-        } else this.stepToward(u, tg, def.speed);
-      } else this.march(u, def.speed);
+        } else if (!held) this.stepToward(u, tg, def.speed);
+      } else if (!held) this.march(u, def.speed);
     }
     this.separate();
     // tile capture, and the dead swept out in the same pass

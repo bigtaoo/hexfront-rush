@@ -215,15 +215,29 @@ export class Combat {
     // waiting (the older barracks among equals): a capped army gets better, not just replaced.
     if (ready.length > 1) ready.sort((a, b) => b.rarity - a.rarity);
     const cap = unitCap(e.elapsed(), e.siegeAt);
+    // troops standing on each tile, counted once on the first troop trained this tick and kept up
+    // as the rest are born, rather than a sweep of every troop for every one trained
+    let crowd: Int32Array | null = null;
     for (const b of ready) {
       if (alive[b.team] >= cap || !b.unit) continue;
       b.spawnT = UNITS[b.unit].spawn;
       alive[b.team]++;
+      if (!crowd) crowd = this.crowdByTile();
       const pick = e.rng.unit.int(1000);
-      const t = this.birthTile(b, pick);
-      if (t) this.spawnUnit(b.team, b.unit, t.x, t.y, b.id);
-      else this.spawnUnit(b.team, b.unit, b.x + muldiv(pick, 500, 1000) - 250, b.y + (b.team === TEAM_BLUE ? -300 : 300), b.id);
+      const t = this.birthTile(b, pick, crowd);
+      const u = t
+        ? this.spawnUnit(b.team, b.unit, t.x, t.y, b.id)
+        : this.spawnUnit(b.team, b.unit, b.x + muldiv(pick, 500, 1000) - 250, b.y + (b.team === TEAM_BLUE ? -300 : 300), b.id);
+      if (u.tile >= 0) crowd[u.tile]++;
     }
+  }
+
+  /** How many live troops stand on each tile. */
+  private crowdByTile(): Int32Array {
+    const e = this.e;
+    const n = new Int32Array(e.tiles.length);
+    for (const u of e.units) if (u.alive && u.tile >= 0) n[u.tile]++;
+    return n;
   }
 
   /** Where a barracks' new troop stands (D180): the centre of a free tile next to it, so it is not
@@ -234,23 +248,17 @@ export class Combat {
    *  and ties split by `pick` (0..999, from the sim's own stream, so a replay and both online peers
    *  agree). If every open neighbour has someone on it, the one with the fewest; null when none is
    *  open ground at all, and the troop comes out on the barracks' own tile as it used to. */
-  private birthTile(b: Building, pick: number): Tile | null {
+  private birthTile(b: Building, pick: number, crowd: Int32Array): Tile | null {
     const e = this.e;
     const home = e.tiles[b.tile];
     const field = e.flow[enemyOf(b.team)]!;
     const nb = home.nb;
-    const crowd = [0, 0, 0, 0, 0, 0];
-    for (const u of e.units) {
-      if (!u.alive) continue;
-      const k = nb.indexOf(u.tile);
-      if (k >= 0) crowd[k]++;
-    }
     const best: Tile[] = [];
     let bestKey = Infinity;
     for (let k = 0; k < nb.length; k++) {
       const t = e.tiles[nb[k]];
       if (t.obst || t.bld || t.rubble || t.owner === enemyOf(b.team)) continue;
-      const key = crowd[k] * 100000 + (t.owner === b.team ? 0 : 50000) + field[t.i];
+      const key = crowd[t.i] * 100000 + (t.owner === b.team ? 0 : 50000) + field[t.i];
       if (key < bestKey) {
         bestKey = key;
         best.length = 0;

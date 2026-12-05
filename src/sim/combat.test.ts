@@ -193,6 +193,25 @@ describe('where a trained troop stands (D180)', () => {
     expect([u.x, u.y]).not.toEqual(at);
   });
 
+  it('fights while it lands: the hold is on its feet, not its arms', () => {
+    const e = fresh();
+    const b = inland(e);
+    const u = train(e, b);
+    // an enemy inside its reach (militia: 0.9 tiles) on the tick it is born; its first swing is
+    // due at half its rate, 13 ticks, inside the 17-tick hold
+    const foe = e.combat.spawnUnit(TEAM_RED, 'militia', u.x + 600, u.y, 0);
+    const at = [u.x, u.y];
+    let hitAt = -1;
+    for (let k = 0; k < LAND_HOLD && hitAt < 0; k++, e.tick++) {
+      e.troops.update();
+      if (foe.hp < foe.maxhp) hitAt = k;
+    }
+    expect(hitAt).toBeGreaterThanOrEqual(0);
+    expect(u.tgt).toBe(foe.id);
+    // and it has not walked: only the crowd's nudge can have moved it, well under a step
+    expect(Math.abs(u.x - at[0]!) + Math.abs(u.y - at[1]!)).toBeLessThan(100);
+  });
+
   it('is the same on a second run of the same match', () => {
     const at = () => {
       const e = fresh();
