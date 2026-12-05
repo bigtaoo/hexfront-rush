@@ -515,7 +515,9 @@ ROCK_SKEW = 0.25               # how far the step is skewed out of a plain sine.
                                # angle and 3 and 5 likewise: six frames holding four poses. The
                                # sin(2t) term is not symmetric there, and it earns its keep twice
                                # over: it also swings the leg out fast and brings it back slow,
-                               # which is what a step does and a pendulum does not.
+                               # which is what a step does and a pendulum does not. It is only
+                               # applied to the first half of the cycle; the second half is that
+                               # half mirrored (_rockw, D175), or one leg steps and the other pushes.
 ROCK_LEAD = 0.06               # the weight shifts onto the foot slightly before the step lands,
                                # in cycles. A toy tips first and the leg follows it over.
 GEAR_LAG = 0.15                # and the thing in the hand runs behind the hand, in cycles. A
@@ -719,8 +721,22 @@ def _sig(name, key, default=1.0):
 
 
 def _rockw(t: float) -> float:
-    """The step's own curve: a sine that leaves the ground quickly and comes back slowly."""
-    return (math.sin(t) + ROCK_SKEW * math.sin(2 * t)) / (1 + ROCK_SKEW)
+    """The step's own curve: a sine that leaves the ground quickly and comes back slowly.
+
+    BOTH HALVES ARE THE SAME STEP (D175). The skew term, sin(2t), is not half-wave symmetric:
+    sin(2(t + pi)) = sin(2t), so the curve's second half was its first half played BACKWARDS and
+    upside down. Every part hung on it with a minus sign got the reversed one: legL stepped out
+    fast and came back slow, legR (-s) crept forward and SHOVED back - a foot pushing a scooter,
+    on all nine, and the tip and the bounce were lopsided the same way (the piece fell onto one
+    foot and eased onto the other). Now the second half is the first one mirrored, so
+    w(t + pi) = -w(t): -s is exactly the other leg half a cycle later, and the left step and the
+    right step are one step. The six frames still hold six poses (30/90/150 give three values,
+    210/270/330 their negatives), and the jump round the loop's seam fell from 1.14 to 0.80.
+    """
+    u = t % (2 * math.pi)
+    if u >= math.pi:
+        return -_rockw(u - math.pi)
+    return (math.sin(u) + ROCK_SKEW * math.sin(2 * u)) / (1 + ROCK_SKEW)
 
 
 def walk_rock(i: int, name: str):

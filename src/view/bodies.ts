@@ -3,7 +3,8 @@
 // contexts (Pen.shared); timers and bars are drawn into per-view Graphics when they change.
 
 import type { GraphicsContext } from 'pixi.js';
-import { Pen } from './pen';
+import { grad, Pen } from './pen';
+import { CHROME, teamCol, teamDark } from './viewConst';
 
 export class Marks {
   constructor(private readonly p: Pen) {}
@@ -63,6 +64,31 @@ export class Marks {
     const p = this.p;
     p.rrect(x - w / 2 - 0.04, y - 0.04, w + 0.08, 0.18, 0.06, 'rgba(24,16,8,0.75)');
     if (k > 0) p.rrect(x - w / 2, y, Math.max(0.06, w * k), 0.1, 0.04, own ? '#4ade80' : '#f87171');
+  }
+
+  /** The castle guard's hp bar (D174): the troops' bar in the HUD's polished gold frame and dark
+   *  outline, so the one piece that belongs to a castle reads as the castle's, not as one more troop. */
+  giltBar(x: number, y: number, w: number, k: number, own: boolean): void {
+    const p = this.p;
+    p.rrect(x - w / 2 - 0.07, y - 0.07, w + 0.14, 0.24, 0.08, grad(CHROME.frame), CHROME.line, 0.035);
+    p.rrect(x - w / 2 - 0.015, y - 0.015, w + 0.03, 0.13, 0.05, grad(CHROME.slot));
+    if (k > 0) p.rrect(x - w / 2, y, Math.max(0.06, w * k), 0.1, 0.04, own ? '#4ade80' : '#f87171');
+  }
+
+  /** The castle guard's base (D174): where a troop stands on a team-coloured puck (unitView.ts), the
+   *  guard stands on a turned plinth -- a polished gold drum with the team colour set into its top
+   *  inside a gilt ring, the menu cards' and the HUD's gilt. At a phone's zoom the guard was one more
+   *  figure in the crowd (a blue coat like the bowman's, a black shako lost on the dark board); the
+   *  gold under its feet is what says 'this one is the castle's'. */
+  giltBase(team: number, rx: number): void {
+    const p = this.p;
+    const ry = rx * 0.42;
+    p.ellipse(0, 0.12, rx * 1.12, ry * 1.12, 'rgba(10,16,18,0.24)');
+    // the drum's side, then its gold top, the team inlay inside a dark seam, and a gloss on the lit edge
+    p.ellipse(0, 0.06, rx, ry, '#7a4a1e', CHROME.line, 0.04);
+    p.ellipse(0, 0, rx, ry, grad(CHROME.frame), CHROME.line, 0.04);
+    p.ellipse(0, 0.005, rx * 0.7, ry * 0.68, teamCol(team), teamDark(team), 0.035);
+    p.ellipse(0, -0.01, rx * 0.5, ry * 0.42, null, 'rgba(255,255,255,0.32)', 0.03);
   }
 }
 

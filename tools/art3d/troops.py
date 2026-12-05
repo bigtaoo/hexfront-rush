@@ -542,9 +542,16 @@ def model_guard():
         lathe([(0.168, 0.806), (0.168, 0.840), (0.156, 0.852), (0.162, 1.040), (0.0, 1.040)],
               'black', name='shako')
         lathe([(0.164, 0.838), (0.164, 0.872)], 'gold', name='shakoband')
-        block((0.096, 0.024, 0.100), 'gold', (0, -0.160, 0.944), bevel=0.012, name='plate')
-        lathe([(0.0, 1.030), (0.046, 1.062), (0.040, 1.160), (0.0, 1.206)], 'team',
-              loc=(0.058, 0.020, 0), name='plume')
+        # D174: the guard read as one more troop at a phone's zoom - a black shako on a dark
+        # board, a team coat like the bowman's. The shako is what is his alone, so it is LIT: a
+        # gold crown (the rim's lathe closes over the top) to echo the band, a plate a third
+        # bigger, and a plume a head taller and half again as thick in the team colour, the
+        # brightest team patch on him and the first thing the eye finds over a crowd.
+        lathe([(0.166, 1.008), (0.166, 1.042)], 'gold', name='shakorim')
+        block((0.128, 0.026, 0.132), 'gold', (0, -0.161, 0.944), bevel=0.014, name='plate')
+        lathe([(0.0, 1.030), (0.062, 1.066), (0.072, 1.150), (0.058, 1.236), (0.024, 1.276),
+               (0.0, 1.282)], 'team',
+              loc=(0.050, 0.020, 0), name='plume')
     # THE CROSSBOW, read off the camera rather than eyeballed. At yaw 34 and elevation 18 a model
     # direction (dx, dy, dz) lands on screen at
     #     right = 0.829 dx - 0.559 dy        up = 0.173 dx + 0.256 dy + 0.951 dz
@@ -606,7 +613,9 @@ def model_guard():
                 (-0.110, 0.024), (-0.175, 0.028), (-0.192, 0.000), (-0.188, -0.050),
                 (-0.170, -0.080), (-0.135, -0.074), (-0.080, -0.044), (-0.030, -0.028),
                 (0.040, -0.032), (0.110, -0.028), (0.300, -0.021), (0.440, -0.018)]
-        slab([(a * W, b * W) for a, b in prof], 0.044 * W, 'darkwood', P(0.0), D, S, steps=6,
+        # 'brown', not 'darkwood' (D174): a #4a3020 stock sat a shade off the outline ink and the
+        # weapon that says what he is drew as a gap between his fists
+        slab([(a * W, b * W) for a, b in prof], 0.044 * W, 'brown', P(0.0), D, S, steps=6,
              bevel=0.006 * W, name='stock')
         # silver bands where the prod's mount and the lock sit, standing proud of the wood
         for sv, w in ((0.300, 0.046), (0.130, 0.056)):

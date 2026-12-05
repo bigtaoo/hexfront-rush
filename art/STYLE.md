@@ -173,10 +173,14 @@ a tip about the foot the piece stands on. The troops themselves walk, strike and
 frames** baked offline (ANIMATION.md: 9 troops x 2 teams = still + 6 walk + 6 attack + 2 turn +
 3 fall + 2 idle, and 6 back-walk + a back still for the seven that have a back), so the knees a
 transform could not give them are drawn. The castle guard is one of
-those models and plays the same frames. Everything else stays a transform:
+those models and plays the same frames; what tells him from a troop is gilt, not size (he may not
+outgrow the castle, D128): a gold-crowned shako with a big team plume, a gilt plinth under his feet
+where a troop has a team puck, and a gilt-framed hp bar (D174). Everything else stays a transform:
 - walking: the drawn 6-frame cycle, with the piece hopping and leaning onto the foot it lands on
   (the castle guard too); the empty hand swings against the legs, never held still (D173,
-  tools/art3d/pose.py); a slight sway while standing; the drake hovers and bobs;
+  tools/art3d/pose.py); the left step and the right step are the same step half a cycle apart -
+  any skew put into the shared curve goes into both halves, or one leg steps and the other shoves
+  back like a foot on a scooter (D175); a slight sway while standing; the drake hovers and bobs;
 - turning: five full-width steps (side -> half -> front -> half -> side) from the `_t0`/`_t1`
   frames plus the mirror, never a narrowing of the picture;
 - trained: it drops onto the board from about a tile up, fading in, and sinks into the board as it

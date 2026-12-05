@@ -10,7 +10,7 @@ import { easeOutQuad } from './ease';
 import { type Frame } from './frame';
 import { FlashGate } from './flashGate';
 import { showFlash } from './hitFlash';
-import { type Live, liveGraphics } from './pen';
+import { type Live, liveGraphics, Pen } from './pen';
 import { CAST, LOOK_B } from './lookB';
 import {
   awayNext, BACK_FRAMES, backSign, DEATH_S, fallTag, idleTag, lungeK, LUNGE_S, STRIKE_S, STRIKE_T, TURN_MIN, TURN_RATE, turnTag,
@@ -30,6 +30,11 @@ const GUARD_FOOT = 0.36;
  *  one that was wrong. Drawn: 47.6 logical px, 0.82 of a cell's width, under the castle's 0.95
  *  and over a militia's 0.73. See DECISIONS.md D128. */
 const GUARD_K = LOOK_B ? 0.81 : 1;
+/** The guard's gilt plinth (bodies.ts giltBase), a size up from a militia's team puck (rx 0.30): wide enough that its gold ring shows round the boots. */
+const BASE_RX = 0.43;
+const baseCtx = (team: number) => Pen.shared(`gbase|${team}`, (p) => new Marks(p).giltBase(team, BASE_RX));
+/** Its hp bar's width: a troop's is 0.54 for a militia (unitView.ts), so this one is longer. */
+const BAR_W = 0.9;
 
 export class GuardView {
   readonly root = new Container();
@@ -92,6 +97,7 @@ export class GuardView {
       this.body.texture = t;
       this.flash.texture = t;
       if (this.cast) this.cast.texture = t;
+      if (LOOK_B) this.shadow.context = baseCtx(g.team);
       this.h = artH(t) * GUARD_K;
     }
     const ph = g.moving ? walkPhase(f.time + g.id, g.aim ? GUARD.chaseSpeed : GUARD.speed) : -1;
@@ -169,7 +175,7 @@ export class GuardView {
     if (hq !== this.hpQ || own !== this.hpOwn) {
       this.hpQ = hq;
       this.hpOwn = own;
-      new Marks(this.hp.p.clear()).hpBar(0, 0, 0.75, Math.max(0, g.hp / g.maxhp), own);
+      new Marks(this.hp.p.clear()).giltBar(0, 0, BAR_W, Math.max(0, g.hp / g.maxhp), own);
     }
     this.hp.g.position.set(0, top - 0.08);
     this.hp.g.visible = true;
