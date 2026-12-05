@@ -37,7 +37,7 @@ describe('renderer', () => {
     r.setView(eng, TEAM_BLUE);
     r.draw(eng, 0, 0.016);
     const play = r.cam.scale;
-    expect(r.fitAll).toBe(false);
+    expect(r.cam.fitAll).toBe(false);
 
     r.setOverview(true);
     settle(r, eng);
@@ -54,7 +54,7 @@ describe('renderer', () => {
     r.setOverview(false);
     settle(r, eng);
     expect(r.cam.scale).toBeCloseTo(play, 9);
-    expect(r.fitAll).toBe(false);
+    expect(r.cam.fitAll).toBe(false);
     r.destroy();
   });
 
@@ -120,7 +120,7 @@ describe('renderer, the juice round the match (ui-fix C)', () => {
     ovBtn: { root: Container };
     overlays: { dmgBox: Container };
     effects: { floatBoxes(out: LiveBox[]): void };
-    floater(x: number, y: number, text: string, color: string, pri?: number): void;
+    events: { floater(x: number, y: number, text: string, color: string, pri?: number): void };
   };
   const setup = () => {
     const r = new Renderer(fakeApp());
@@ -172,7 +172,7 @@ describe('renderer, the juice round the match (ui-fix C)', () => {
 
   it('never lets two words over the board overlap', () => {
     const { r, view } = setup();
-    for (const w of ['Guard down!', '+30', 'Nothing...', 'Gold rush', '+12', 'Back!']) view.floater(4, 4, w, '#fff');
+    for (const w of ['Guard down!', '+30', 'Nothing...', 'Gold rush', '+12', 'Back!']) view.events.floater(4, 4, w, '#fff');
     const up = labels(view);
     expect(up.length).toBeGreaterThan(1);
     for (let i = 0; i < up.length; i++) {

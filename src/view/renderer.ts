@@ -1,7 +1,7 @@
 // The renderer: one Pixi stage over the sim, read-only. The sim is integer fixed point stepped at
 // 30 Hz; the view runs at display rate and draws every mobile entity at lerp(last tick, this
-// tick, alpha). Effects, floaters, damage numbers and coins live here (fed by sim events) and use
-// Math.random freely: none of it can reach the sim. The map is drawn from the local team's side
+// tick, alpha). Effects, floaters, damage numbers and coins live here (fed by sim events through
+// eventFx.ts) and use Math.random freely: none of it can reach the sim. The map is drawn from the local team's side
 // (the red side sees it flipped top to bottom, sprites upright).
 //
 // The world container carries the camera (zoom and offset, plus the screen shake); under it the
@@ -11,22 +11,18 @@
 // and the 金币不足 slip on the gold pill.
 
 import { Container, type Application } from 'pixi.js';
-import { T } from '../app/i18n';
 import { GOLD_SHAKE, GOLD_SHAKE_LIGHT } from './alerts';
 import { CastleEdge } from './castleEdge';
 import { GoldSlip } from './goldSlip';
 import type { Engine } from '../sim/engine';
-import { FP } from '../sim/fixed';
 import type { Tile } from '../sim/map';
-import { PROJ, TEAM_BLUE } from '../sim/rules';
-import type { BurstKind, SimEvent } from '../sim/types';
+import { TEAM_BLUE } from '../sim/rules';
+import type { SimEvent } from '../sim/types';
 import { AmbientLayer } from './ambient';
 import { Camera } from './camera';
 import { DebugLayer } from './debugLayer';
-import { EffectLayer, floatBox } from './effects';
-import { placeFloat, textW, type FloatBox, type LiveBox } from './floatLayout';
-import { emitFx } from './fx';
-import type { FxName } from './fxPresets';
+import { EffectLayer } from './effects';
+import { EventFx } from './eventFx';
 import { Juice, type DrawUi, type Frame, type Vis } from './frame';
 import { DecorLayer } from './decor';
 import { groundBg, GroundLayer } from './ground';
@@ -35,34 +31,12 @@ import { Hud, type Status } from './hud';
 import { LightLayer } from './light';
 import { LOOK_B } from './lookB';
 import { OfferLayer } from './offers';
-import { dmgLook, Overlays, type BannerOpts, type CardPop } from './overlays';
+import { Overlays, type BannerOpts, type CardPop } from './overlays';
 import { setDigitDensity } from './digits';
-import { kickShake, SHAKE_DECAY, shakePx } from './shake';
+import { SHAKE_DECAY, shakePx } from './shake';
 import { SpriteLayer } from './sprites';
 import { TableLayer } from './table';
 import { COL, teamLight, type Pt } from './viewConst';
-
-/** What a burst of particles looks like, by what threw it. The sim names only the occasion
- *  (types.ts BurstKind) and the colour is picked here: a guard's white armour, a unit's spark in
- *  its side's colour, a building's grey dust, gold, and a claimed tile in its new owner's colour. */
-/** The flat dots still left on a 'burst' event. A guard, a troop and a building falling are the
- *  picture particles of their own events now (guardDown, unitDown, bldDown: D138), so they are
- *  null here and their burst draws nothing. */
-const BURST_COL: Record<BurstKind, ((team: number) => string) | null> = {
-  guard: null,
-  unit: null,
-  rubble: null,
-  gold: () => COL.coin,
-  claim: teamLight,
-};
-/** What a projectile's landing looks like, by what it was (sim 'hit' carries the kind). */
-const HIT_FX: Record<string, FxName> = {
-  arrow: 'hitSpark', bolt: 'hitSpark', tower: 'hitSpark', stone: 'hitStone', orb: 'hitOrb', fire: 'hitFire',
-};
-
-/** How much gold one flying coin stands for, and the most a single payout ever sends. Seven mines
- *  used to send a coin each; the stream now carries the weight of the whole tick instead. */
-const COIN_PER = 25, COIN_MAX = 8;
 
 export class Renderer {
   readonly cam = new Camera();
@@ -81,10 +55,8 @@ export class Renderer {
   private overlays = new Overlays(this.juice);
   private goldSlip = new GoldSlip();
   private castleEdge = new CastleEdge();
-  /** A hit on the local castle off screen asked for its cue (events.ts plays it). */
-  private castleCue = false;
-  /** The surge rate last called out (a payout says it only when it changes). */
-  private lastSurge = 0;
+  /** What each sim event shows on the field (eventFx.ts). */
+  readonly events = new EventFx(this.cam, this.juice, this.effects, this.overlays, this.castleEdge);
   /** The rails' heights last published to the page as CSS variables. */
   private cssRails = '';
   /** The replay's debug overlay (debugLayer.ts), off unless app/watchCtl.ts turns it on. */
@@ -99,8 +71,12 @@ export class Renderer {
   /** The `wall` seconds drawn (none while a solo game is paused; an online one runs on), for the
    *  sounds' throttles: they are for the ear, not the sim's pace. */
   private wallTime = 0;
+  /** What is on screen and what is drawn this frame: one of each, refilled every frame. */
+  private readonly vis: Vis = { x0: 0, x1: 0, y0: 0, y1: 0 };
+  private readonly frame: Frame;
 
   constructor(private readonly app: Application) {
+    this.frame = { eng: null as unknown as Engine, alpha: 0, dt: 0, time: 0, ui: {}, cam: this.cam, vis: this.vis, local: this.local };
     if (this.table) this.world.addChild(this.table.root);
     this.world.addChild(this.ground.root, this.decor.root, this.offers.root, this.effects.under, this.sprites.birth.under, this.sprites.root, this.ambient.low, this.offers.tags, this.sprites.birth.root, this.effects.root, this.ambient.high, this.debug.root);
     // a troop landing out of its birth light spends the same ring and sparks as any other impact
@@ -119,9 +95,6 @@ export class Renderer {
   }
 
   // ---------- what main and the input code read and set ----------
-  get fitAll(): boolean {
-    return this.cam.fitAll;
-  }
   get status(): Status | null {
     return this.hud.status;
   }
@@ -183,9 +156,7 @@ export class Renderer {
    *  away from its goal, and this put both at 0 - so one lag spike stranded an online match zoomed
    *  out for good, with no panning. */
   reset(): void {
-    this.income = null;
-    this.lastSurge = 0;
-    this.castleCue = false;
+    this.events.reset();
     this.goldSlip.reset();
     this.castleEdge.reset();
     this.overlays.reset();
@@ -200,9 +171,6 @@ export class Renderer {
   }
 
   // ---------- camera ----------
-  view(x: number, y: number): Pt {
-    return this.cam.view(x, y);
-  }
   panBy(dx: number, dy: number): void {
     this.cam.panBy(dx, dy);
   }
@@ -236,28 +204,6 @@ export class Renderer {
     const v = this.cam.tv[ti];
     if (v) this.effects.markAt(v.x, v.y);
   }
-  /** `n` coins fly from a view point to the gold pill. */
-  coinFly(x: number, y: number, n: number): void {
-    const p = this.cam.worldToScreen(x, y);
-    this.overlays.coinFly(p.x, p.y, n);
-  }
-  /** The income of one tick, pooled by `onEvent` and spent in `draw`: the total, and the mine that
-   *  paid most of it, which is where it is said from. 矿脉涌动 is called out when any mine was
-   *  surging, at the steepest rate of them -- the outlet has to be visible to be used. */
-  private income: { x: number; y: number; best: number; total: number; surge: number } | null = null;
-  private flushIncome(): void {
-    const k = this.income;
-    if (!k) return;
-    this.income = null;
-    // No number: the castle pays every 3 s and the gold pill already counts it up as the coins land,
-    // so a "+20" over the castle every 3 s was the busiest label on the board saying the least. A
-    // surge is still called out, once, when it starts or changes rate: the outlet has to be seen.
-    if (k.surge > 0 && k.surge !== this.lastSurge) this.floater(k.x, k.y - 0.9, `+${k.surge}%`, COL.surge, 2);
-    this.lastSurge = k.surge;
-    // one stream, its weight told by how many coins are in it rather than by how many mines paid
-    this.coinFly(k.x, k.y, Math.max(1, Math.min(COIN_MAX, Math.round(k.total / COIN_PER))));
-    emitFx('glint', k.x, k.y); // the mine that paid catches the light
-  }
   /** A buy refused for want of gold: the slip on the gold pill, and the pill's shake. `again`: a
    *  repeat tap inside the slip's window, which only gives a lighter shake. Returns whether the
    *  quiet repeat sound may play (throttled). */
@@ -268,138 +214,12 @@ export class Renderer {
   }
   /** Whether a hit on the local castle since the last call wants its cue sound (and clears it). */
   takeCastleCue(): boolean {
-    const c = this.castleCue;
-    this.castleCue = false;
-    return c;
+    return this.events.takeCastleCue();
   }
 
-  /** Floats a word at a view point, wherever the float layout finds it room (or nowhere). */
-  private floater(x: number, y: number, text: string, color: string, pri = 2): void {
-    const at = this.placeLabel({ x, y, ...floatBox(text), pri, key: text });
-    if (at !== null) this.effects.floater(x, y + at, text, color, pri);
-  }
-  /** Finds `nb` room among the labels up now: the shift to draw it at (view units), or null when it
-   *  is merged into the same words already up or gives way. `step` 0 keeps it where it is; `self`:
-   *  the target a damage number is for. */
-  private placeLabel(nb: FloatBox, step?: number, self?: number): number | null {
-    const live: LiveBox[] = [];
-    this.effects.floatBoxes(live);
-    this.overlays.floatBoxes(live, this.cam.scale, self);
-    const r = placeFloat(nb, live, step);
-    if (r.kind === 'merge') r.into.refresh();
-    if (r.kind !== 'place') return null;
-    for (const b of r.evict) b.evict();
-    return r.dy;
-  }
-
-  /** Room for a damage number of `v` for target `id` at view point (x, y). It stays on its own tile
-   *  (overlays.ts dmgLook), so it is never shifted up into the row above: it has its place or not. */
-  private placeDmg(id: number, x: number, y: number, v: number): boolean {
-    const look = dmgLook(0, this.cam.scale), h = look.px / this.cam.scale;
-    return this.placeLabel({ x, y: y - look.lift, w: textW(String(Math.round(v)), h), h, pri: 1 }, 0, id) !== null;
-  }
-
-  /** Visual reaction to one sim event (sound and UI flow stay in the app). */
+  /** Visual reaction to one sim event (sound and UI flow stay in the app): eventFx.ts. */
   onEvent(e: SimEvent): void {
-    const mine = e.team === this.local;
-    const p = e.x !== undefined && e.y !== undefined ? this.cam.view(e.x, e.y) : null;
-    const fx = this.effects;
-    switch (e.type) {
-      case 'burst':
-        if (p) {
-          const col = BURST_COL[e.burst ?? 'guard'];
-          if (col) fx.burst(p.x, p.y, col(e.team ?? TEAM_BLUE), e.n ?? 8);
-        }
-        break;
-      // a splash lies on the ground and is centred where the sim measured its reach, the target's
-      // feet (D140), so it is drawn there unlifted on both sides; the hit flash is at the shot's end,
-      // aimDy over the target, which camera.lift keeps above the body on the red side too (D139)
-      case 'ring': // a splash: the ring ends as wide as what it reached
-        if (p) emitFx(e.kind === 'fire' ? 'splashFire' : 'splash', p.x, p.y, { scale: (e.r ?? 0) / FP / 0.5 });
-        break;
-      case 'hit':
-        if (p) emitFx(HIT_FX[e.kind ?? ''] ?? 'hitSpark', p.x, p.y + this.cam.lift(PROJ.aimDy));
-        break;
-      case 'melee':
-        if (p) emitFx(e.kind === 'bld' ? 'meleeBld' : 'melee', p.x, p.y);
-        break;
-      case 'unitDown':
-        if (p) emitFx('fall', p.x, p.y);
-        break;
-      case 'dmg': {
-        if (!p) break;
-        const id = e.id ?? 0, amt = e.amount ?? 0, col = mine ? COL.hurt : '#ffffff';
-        // it adds to its target's number up now, or to the one waiting for room; else it takes its
-        // place, or waits for one (overlays.ts QueuedDmg) rather than going unseen
-        const ov = this.overlays;
-        if (ov.merging(id) || (!ov.queued(id) && this.placeDmg(id, p.x, p.y, amt))) ov.damageNumber(id, p.x, p.y, amt, col);
-        else ov.enqueue(id, p.x, p.y, amt, col);
-        if (mine && this.eng?.blds.find((b) => b.id === e.id)?.type === 'base') {
-          if (this.castleEdge.hit(this.cam, p.x, p.y, this.wallTime)) this.castleCue = true;
-        }
-        break;
-      }
-      case 'income':
-        // One event per mine, all on the same tick: a board with seven mines threw seven green
-        // numbers and seven streams of coins at once, every one of them saying what the gold pill
-        // was already saying, and the player had to add them up to learn the one thing that
-        // mattered. They are pooled here and said once in `flushIncome`.
-        if (mine && p) {
-          const amt = e.amount ?? 0;
-          const k = this.income;
-          if (!k) this.income = { x: p.x, y: p.y, best: amt, total: amt, surge: e.surge ?? 0 };
-          else {
-            k.total += amt;
-            k.surge = Math.max(k.surge, e.surge ?? 0);
-            if (amt > k.best) {
-              k.best = amt;
-              k.x = p.x;
-              k.y = p.y;
-            }
-          }
-        }
-        break;
-      case 'mapEvent':
-        if (!p) break;
-        // what was under the card, now that the sim has said (offers.ts: the flip itself looks the same for all)
-        if (e.kind === 'chest' || e.kind === 'hoard') emitFx('treasure', p.x, p.y, { scale: e.kind === 'hoard' ? 1.2 : 1 });
-        else if (e.kind === 'camp' || e.kind === 'warband') emitFx('camp', p.x, p.y, { team: e.team });
-        if (!mine) this.floater(p.x, p.y - 0.6, T('ev_taken'), COL.hurt);
-        else if (e.gold) {
-          this.floater(p.x, p.y - 0.6, T('ev_gold', { g: e.gold }), COL.coin);
-          this.coinFly(p.x, p.y, e.gold >= 100 ? 9 : 5);
-        }
-        break;
-      case 'quest':
-        if (mine && p) this.coinFly(p.x, p.y, 6);
-        break;
-      case 'mysteryNothing':
-        if (p) emitFx('nothing', p.x, p.y);
-        if (mine && p) this.floater(p.x, p.y - 0.6, T('nothing'), '#e5e7eb');
-        break;
-      case 'mysteryWin':
-        if (p) emitFx('mysteryWin', p.x, p.y);
-        if (p && e.kind === 'barracks') emitFx('built', p.x, p.y, { team: e.team }); // and a barracks stood up
-        break;
-      case 'built':
-      case 'barracks':
-        if (p) emitFx('built', p.x, p.y, { team: e.team });
-        break;
-      case 'bldDown':
-        if (p) {
-          const s = this.cam.worldToScreen(p.x, p.y);
-          this.juice.shake = kickShake(this.juice.shake, mine ? 0.75 : 0.55, this.cam, s.x, s.y);
-        }
-        if (p) emitFx('collapse', p.x, p.y, { scale: e.kind === 'base' ? 1.5 : 1 });
-        break;
-      case 'guardDown':
-        if (p) emitFx('fall', p.x, p.y, { scale: 1.4 });
-        if (p) this.floater(p.x, p.y - 0.8, T(mine ? 'guardDown' : 'guardBeaten'), mine ? COL.hurt : COL.coin, 3);
-        break;
-      case 'guardBack':
-        if (mine && p) this.floater(p.x, p.y - 0.8, T('guardBack'), '#bbf7d0');
-        break;
-    }
+    this.events.on(e, this.eng, this.local, this.wallTime);
   }
 
   // ---------- frame ----------
@@ -431,11 +251,21 @@ export class Renderer {
     this.world.scale.set(s);
     this.world.position.set(ex, ey);
     // what is on screen, in view units, with margins for tall sprites (anchored at their foot)
-    const vis: Vis = { x0: -ex / s - 1.3, x1: (cam.W - ex) / s + 1.3, y0: -ey / s - 1.0, y1: (cam.H - ey) / s + 1.9 };
+    const vis = this.vis;
+    vis.x0 = -ex / s - 1.3;
+    vis.x1 = (cam.W - ex) / s + 1.3;
+    vis.y0 = -ey / s - 1.0;
+    vis.y1 = (cam.H - ey) / s + 1.9;
     setDigitDensity(this.app.renderer.resolution);
-    const f: Frame = { eng, alpha, dt, time: this.time, ui, cam, vis, local: this.local };
-    this.flushIncome();
-    this.overlays.flushQueue(dt, (id, q) => this.placeDmg(id, q.x, q.y, q.v));
+    const f = this.frame;
+    f.eng = eng;
+    f.alpha = alpha;
+    f.dt = dt;
+    f.time = this.time;
+    f.ui = ui;
+    f.local = this.local;
+    this.events.flush();
+    this.overlays.flushQueue(dt, this.events.placeQueued);
     this.ground.update(eng, dt);
     this.decor.update(eng);
     this.offers.draw(f);

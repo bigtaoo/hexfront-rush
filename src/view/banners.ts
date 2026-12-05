@@ -51,7 +51,11 @@ interface Banner extends BannerOpts {
   text: string;
   t: number;
   life: number;
-  view: Text;
+  /** Its words, made on its first frame in the size the screen asks for (made at 48 px in `add`
+   *  and styled again at once, it was set twice before it was ever seen). */
+  view: Text | null;
+  /** The font size its words were last set in. */
+  px: number;
 }
 
 /** How long a banner asked for with `life` lives: its tier's length. */
@@ -77,41 +81,52 @@ export function bannerLook(t: number, life: number, calm = false): { scale: numb
 export class BannerLayer {
   readonly band = liveGraphics();
   readonly box = new Container();
-  private list: Banner[] = [];
+  private readonly list: Banner[] = [];
 
   add(text: string, opts: BannerOpts = {}): void {
-    const view = label(text, { size: 48, color: '#ffffff', weight: 900 });
-    this.box.addChild(view);
-    this.list.push({ ...opts, text, t: 0, life: bannerLife(opts.life), view });
+    this.list.push({ ...opts, text, t: 0, life: bannerLife(opts.life), view: null, px: 0 });
   }
 
   reset(): void {
-    for (const b of this.list) b.view.destroy();
-    this.list = [];
+    for (const b of this.list) b.view?.destroy();
+    this.list.length = 0;
   }
 
   /** `taken`: the spans of screen height already spoken for (the card popup), top to bottom. */
   draw(f: Frame, taken: [number, number][]): void {
     const W = f.cam.W, H = f.cam.H, dt = f.dt;
-    for (const b of this.list) b.t += dt;
-    this.list = this.list.filter((b) => {
-      if (b.t < b.life) return true;
-      b.view.destroy();
-      return false;
-    });
+    // the finished ones dropped in place (a filter made a new list every frame)
+    const list = this.list;
+    let n = 0;
+    for (let i = 0; i < list.length; i++) {
+      const b = list[i]!;
+      b.t += dt;
+      if (b.t < b.life) list[n++] = b;
+      else b.view?.destroy();
+    }
+    list.length = n;
     const band = this.band.p.clear();
     const top = f.cam.hudTop + 4, bot = H - f.cam.hudBot - 4;
     const calm = motion.reduce();
     for (const b of this.list) {
       const look = bannerLook(b.t, b.life, calm);
       const base = (b.size || 48) * Math.min(1, W / 420);
-      setLabel(b.view, b.text, { size: base, color: b.color || '#ffffff', weight: 900, stroke: b.stroke || 'rgba(0,0,0,0.65)' });
+      let view = b.view;
+      if (!view || b.px !== base) {
+        const o = { size: base, color: b.color || '#ffffff', weight: 900, stroke: b.stroke || 'rgba(0,0,0,0.65)' };
+        if (view) setLabel(view, b.text, o);
+        else {
+          view = b.view = label(b.text, o);
+          this.box.addChild(view);
+        }
+        b.px = base;
+      }
       // a long banner (a boss's name in Russian on a phone held upright) shrinks to fit the screen's width
-      b.view.scale.set(1);
+      view.scale.set(1);
       // the pop rides on the fitted size (it used to be capped by it, and a line that only just fit
       // lost its overshoot, one shrunk under 0.6 its whole pop); fitted at the pop's height, it
       // stays inside the margins all through it
-      const fit = bannerFit(W, b.view.width, calm);
+      const fit = bannerFit(W, view.width, calm);
       const sc = look.scale * fit;
       // the room a banner takes, without its pop-in (which would shove the ones below it about),
       // and its band likewise: the band is the banner's place, the words pop inside it
@@ -121,9 +136,15 @@ export class BannerLayer {
       // a siege note and a map event at once wrote one on top of the other: each clears the ones
       // placed before it
       for (let k = 0; k < 3; k++) {
-        const o = taken.find(([a, z]) => cy + half > a && cy - half < z);
-        if (!o) break;
-        cy = o[1] + half;
+        let z = NaN;
+        for (const o of taken) {
+          if (cy + half > o[0] && cy - half < o[1]) {
+            z = o[1];
+            break;
+          }
+        }
+        if (Number.isNaN(z)) break;
+        cy = z + half;
       }
       // it never leaves the play area for the bars (crowded, it overlaps instead)
       cy = Math.max(top + half, Math.min(bot - half, cy));
@@ -139,9 +160,9 @@ export class BannerLayer {
         }
         band.a = 1;
       }
-      b.view.position.set(W / 2, cy);
-      b.view.scale.set(sc);
-      b.view.alpha = look.text;
+      view.position.set(W / 2, cy);
+      view.scale.set(sc);
+      view.alpha = look.text;
     }
   }
 }

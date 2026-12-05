@@ -6505,6 +6505,78 @@ slump 停在上限 4，`match_end` 带 `luck: 3` 和 `luck_help`；另一局翻�
 第 0–2 帧一条腿在前，第 3–5 帧另一条腿在前，两边步幅一样，不再一条腿迈一条腿蹬。
 `src/sim/**` 与 `ENGINE_VERSION` 未动。
 
+## D176 视图层颜色工具去重，`ground.ts` 拆出 `groundLook.ts`（2026-12-05，只改视图代码，画面逐像素不变，引擎不变，版本仍 0.5.4）
+
+**问题。** `#rrggbb` 的解析在视图层抄了八份：`ground.ts` 自己有五份（`vUp`、`val`、`mix`、`vSat`、`satOf`），
+`buildingView.ts` 另有一个功能相同、写法不同的 `mix`，`fx.ts` 一个带缓存的 `hex`，`hudTop.ts` 一个 `hexA`。
+`ground.ts` 正好 500 行，顶到了文件长度上限，前 357 行几乎全是颜色计算和 `tileCtx`。
+
+**做法。**
+- 新建 `src/view/color.ts`：`rgbOf` / `hexOf`（取整后夹到 0..255，输出一律小写 `#rrggbb`）、`hexNum`（Pixi 的 tint 数，带缓存）、
+  `hexA`、`mix`（t 夹到 0..1）、`val`、`sat`、`vUp`、`vAdd`、`vSat`。都是只吃普通数据的纯函数，按 ENGINE.md「Classes」可以放在模块顶层；
+  `hexNum` 的缓存是 `const Map`，只缓存自己的答案，和 `teamLook` 的缓存同类。`color.test.ts` 钉住边界：0/255、取整进位、越界夹紧、
+  黑色的 `vAdd`（不除零）、`mix` 两端和越界、256 个通道值往返。
+- `ground.ts` 的颜色和 `tileCtx` 搬进新文件 `groundLook.ts`：`TEAM_LINE`、`teamLook`、`groundPatches`、网格线的 `dropOf`、`tileCtx`，
+  以及新类 `GroundLook`（每局的皮肤、每格的区带/水塘/地块斑，`ctxOf(tile)` 给出该格当前主人的共享绘制上下文，`leashInk()` 给守卫拴绳圈的墨色）。
+  `GroundLayer` 只留绘制：每格一个 Graphics、换主时换上下文、画边境线、拴绳圈淡入淡出。`groundBg` 从 `ground.ts` 转出口，`renderer.ts` 不用改。
+- `buildingView.ts` 的徽章环混色、`fx.ts` 的粒子 tint 改用 `color.ts`。`hudTop.ts` 属于别的线，这次没动，它的 `hexA` 以后可以换成 `color.ts` 的同名函数。
+
+**为什么画面不会变。** `tileCtx` 拼 Pen 缓存 key 的那一行原样搬过去，key 里的颜色串仍是同一套算法算出的小写 `#rrggbb`，含义不变。
+新旧函数在 20 万组随机颜色/系数上逐一比过结果字符串：全部相同，唯一的差别是旧 `vUp` 在把很暗的颜色压到黑以下时会吐出 `#-5-b-7` 这种非法串，
+新版夹成 `#000000`——游戏里的系数到不了那里。`buildingView` 旧 `mix` 在 k≤0 / k≥1 时原样返回端点串，新版返回规整后的同一个串，
+输入本来就是小写 `#rrggbb`，结果一样。
+
+**验证。** 以 4f8a18b 为底，改前改后在浏览器里各取一次地面层（`GroundLayer.root`，不含其他视图层）像素：12 个种子覆盖三个主题的全部 12 种皮肤
+（沙漠 4、雪地 4、草地 4，含有水塘的 oasis/marsh），每张都放了双方领地、边境线和拴绳圈，`extract.pixels` 以 40 倍分辨率取 920×1320，
+FNV 哈希逐张相同（改前连取两次也相同，取法本身稳定）。单独在 4f8a18b 上 `npm run check`（1075 tests、文件长度、classes）和 `npm run build` 全过。
+行数：`ground.ts` 500 → 147，新 `groundLook.ts` 342，`color.ts` 80；`buildingView.ts` 417 → 405，`fx.ts` 342 → 333。
+`src/sim/**` 与 `ENGINE_VERSION` 未动。
+
+**审查后补的三处。** `hexOf` 遇到 NaN 通道当 0：`mix`、`vUp`、`vAdd`、`vSat` 的系数是 NaN 时出 `#000000`（旧 `buildingView` 的 `mix` 也是这样），
+不再出 `#NaNNaNNaN`，`color.test.ts` 补了这两条。新 `groundLook.test.ts` 用裸地图（不经 Engine，规则改了也不动）钉住三张棋盘
+（desert-oasis、meadow-summer、snow-field）上家园、野地、中央、障碍、石头/水塘以及蓝红领地各一格的 Pen 缓存 key，
+并测领地一色到底、同一外观共享同一个上下文、换主换上下文、拴绳圈墨色随棋盘深浅；这些 key 取自已证明逐像素不变的代码，
+key 一变就是画面变了。`GroundLook.skin` 改回 `private`。共用检出里 `npm run check`（1093 tests）和 `npm run build` 全过。
+
+## D177 对局 HUD 只在内容变化时重画（2026-12-05，只改视图代码，画面不变，引擎不变，版本仍 0.5.4）
+
+**问题。** 对局 HUD 有五块活动图形（底栏金币框和任务牌共用的 `dyn`、顶部铭牌 `frame`、拔河条 `fill`、叠层 `over`、状态牌 `plate`），
+每帧都先 `clear()` 再全部重画，哪怕画面上什么都没变。Pixi 8 里清空并重画一个 `GraphicsContext` 会把它标脏，下一次渲染要重建
+它的全部几何（圆角矩形、渐变填充、描边）。实测第 3 关（种子 7）对局中，HUD 每帧有 5 个上下文变脏，`hud.draw` 平均 0.49 ms。
+另外，每帧还在拼 `rgba(…toFixed(3))` 颜色串、给渐变拼查找 key、给 `setLabel` 拼样式 key，这些串画完就扔。
+
+**做法。**
+- 新类 `DrawSig`（`src/view/drawSig.ts`，带测试）记下一块图形上次是按哪些数画的：`start()`、逐个 `add()`、`changed()`。
+  数值按原样精确比较；`hudFx.ts` 的 `glide` 会在 1e-4 以内直接落到目标，所以 HUD 静止时读数不变。
+- `hud.ts`：`dyn` 拆成 `questG`（任务牌）和 `goldG`（金币框），叠放顺序不变。任务牌按位置、字号、宽度、变绿的程度和进度条
+  填充量重画；金币框按位置、字号、宽度、红边强度和弹跳缩放重画。`Marks` 每支笔建一次，不再每帧 new。
+- `hudTop.ts`：
+  - 铭牌拆成静态框 `frame`（按位置、尺寸、分隔线重画）和闪光层 `flash`（倒数跳动、最后一分钟亮起），所以时钟跳动时不重建框。
+  - 拔河条只在分界位置、双方、光晕、光带扫过时重画。分界位置量化到 1/4 px，光晕强度量化到 1/64：画布最多按屏幕两倍分辨率画，
+    滑动收尾阶段每帧移动不到 1/4 px，看不出来，却会每帧重画整条。
+  - 凹槽的暗边和下唇高光移进新的 `groove`，随布局只画一次。
+  - `over` 只剩满员金环和火花，按它们的数值重画。
+  - 双方的渐变（本体和朝分界线变亮的两条光带）按队伍缓存一次。光晕、光带、火花、闪光改用不透明色加 `p.a`，
+    Pixi 的 alpha 选项会乘到颜色上，结果和原来的 `rgba` 串相同。
+  - 私有的 `hexA` 换成 `color.ts` 的同名函数，那份去重条目里留下的尾巴就此收掉。
+- `hudIntro.ts`：首局的三个说明小牌有自己的图形和读数，只在淡入淡出或移动时重画；看过之后再也不重画。
+- `hudStatus.ts`：状态牌按位置和尺寸重画。
+- `pen.ts`：`grad()` 先按 stops 数组本身查一张 WeakMap（大多数调用传的是常量，比如 `CHROME.frame`），查不到才拼字符串 key。
+  `setLabel` 逐字段比较上次的样式，不再每次拼 key 串。
+
+**验证。** 第 3 关种子 7，手动驱动帧，同一段对局（约 1000–1100 tick，双方在抢地、火花不断）：
+- HUD 每帧变脏的上下文从 5 个降到 1.29 个。剩下的是分界线真的在动（拔河条）、火花真的在飞（`over`），偶尔金币变化（`goldG`）。
+- 整个舞台每帧变脏的上下文从 18.7–19.0 个降到 15.0 个。
+- `hud.draw` 平均耗时从 0.49 ms 降到 0.14 ms，中位数从 0.40 ms 降到 0.10 ms。
+
+画面检查：
+- 截图里顶栏（铭牌、凹槽、拔河条的光带和分界线）和底栏（任务牌、金币框）与改前一致。
+- 用 `extract.canvas` 取像素，在闪光层开和关时各取一次。最后一分钟亮起时铭牌槽从 44,27,12 变成 99,84,64，倒数跳动时变成 75,40,27。
+  两组数都和按原来的 `rgba(255,244,210,0.3·fl)`、`rgba(248,113,113,0.18·hit)` 混色算出来的值逐通道相同；光带扫过的位置也比旁边亮。
+- `npx vitest run src/view`（42 个文件，334 个测试）、`tsc --noEmit`、`scripts/checkClasses.mjs` 都通过。
+
+`src/sim/**` 和 `ENGINE_VERSION` 都没动。
+
 ## D180 兵营出兵落在旁边空格的中心（2026-12-05，改引擎，引擎 v26 → v27，版本仍 0.5.4）
 
 **问题。** 玩家反馈新兵和兵营房子叠在一起看不清（截图：沙漠图蓝方兵营，兵就站在房子上）。原来 sim 把新兵放在兵营自己那一格上，
@@ -6552,6 +6624,58 @@ AI 对决（标准对新手，40 个种子 × 两种颜色）：站住和不站�
 
 **没改的。** 地图事件和神秘卡给的小队（`economy.ts` 的 `claimEvent`、`tryBuy` 里的 `m.squad`）还是落在那一格上、按 400 单位横排，不是兵营出兵，不在这次范围里。
 
+## D178 每帧少做无用功：事件特效拆成 `EventFx`，飘字、伤害数字、横幅、光团、环境层不再每帧新建（2026-12-05，只改视图，画面不变，引擎不变，版本仍 0.5.4）
+
+**为什么。** 对局里每一帧都在新建东西：每个飘字、伤害数字一个布局框和两个闭包，投射物每发三个点，金币和横幅每帧 `filter` 出一份新数组，
+环形提示和提示框每帧拼一个 `rgba(…toFixed…)` 颜色串。另外，镜头一缩放，飘字就按 `0.42 * zoom` px 重设字号，整盘字每帧重栅格化；
+横幅在 `add` 里先按 48 px 做一次字，第一帧又按屏宽再设一次；`ambient.ts` 的 `air` 是一块盖住整个视野的 Graphics，
+飞鸟和十几颗飘尘每帧在它上面全部重画。`renderer.ts` 也太挤：事件处理、收入汇总、飘字摆放都写在里面。
+
+**改了什么。**
+- 新文件 `src/view/eventFx.ts`，`EventFx` 类：原来 `renderer.ts` 里的 `onEvent`、收入汇总（`flush`/`pool`）、`floater`、`placeLabel`、`placeDmg`、
+  `placeQueued`、`coinFly`、`takeCastleCue` 都搬过去；`isBase` 改查一张建筑表，不再 `find`。`renderer.ts` 持有 `readonly events`，
+  `vis` 和帧参数对象复用、原地填；转发用的 `fitAll`、`view`、`coinFly` 删掉（测试改用 `r.cam.fitAll`、`view.events.floater`）。
+- `effects.ts`：飘字带自己的布局框，只在摆放时填坐标；字号按 √2 一档（`floatPx`），跨档才 `setLabel`，档内靠缩放；描边色是常量。
+  投射物的插值和 `cam.view` 就地算（`cam.vy`），线段用一个复用的数组。
+- `overlays.ts`：伤害数字带自己的布局框、文字只在取整值变化时重做（`dmgText`），`dmgLook` 拆出 `dmgLift`/`dmgPx`，屏幕坐标就地算；
+  飞金币原地压缩、`Marks` 复用；目标圈、点按圈、提示框的描边改成固定色加 `p.a`（`GOAL_RING`、`TAP_RING`、`HINT_RIM`）。
+- `banners.ts`：横幅第一帧才按最终字号建字，之后字号变了才重设；列表原地压缩；避让查找改成普通循环。
+- `birth.ts`：光团阴影固定色加 `gp.a`（`ORB_SHADOW`），拖尾用复用的 8 元数组。
+- `ambient.ts`：飘尘不再画进 `air`。每个主题一份共享的圆形 `GraphicsContext`（静态 `moteCtx`），每颗飘尘一个 Graphics 共用它，
+  只改位置和 alpha，用不到的隐藏；`air` 只画飞鸟，没有鸟群在飞、下一帧也不会来鸟时整块不清不画；`back` 的 `reduce` 改成循环。
+
+**数字。** 同一局（`?autoplay&speed=1`，清空存档，手推帧）在改前（4f8a18b）和改后各量两段，每帧调用次数（早段 tick 750 / 中段 tick 2249）：
+
+| 每帧 | 改前 早 | 改后 早 | 改前 中 | 改后 中 |
+|---|---|---|---|---|
+| `Array.filter` | 2.05 | 0.04 | 2.27 | 0.28 |
+| `Array.find` | 0.01 | 0.01 | 0.82 | 0.24 |
+| `cam.worldToScreen` | 0.23 | 0 | 1.83 | 0 |
+| `cam.lerpPos` | 5.07 | 4.87 | 37.28 | 34.02 |
+| `toFixed` | 6.45 | 6.06 | 6.23 | 5.10 |
+
+帧时间和堆增长噪声大（改前两次早段 0.78 / 1.29 ms、每帧 503 / 441 KB；改后 0.58 ms、474 KB；中段改前 438 / 561 KB，改后 394 KB），只当参考。
+剩下的 `lerpPos` 是兵和建筑自己的插值，`toFixed` 在 HUD 和别的层里，都不在这次的文件里。
+
+环境层（同样的协议，各推 1200 帧）：
+
+| 每帧 | 改前 早 | 改后 早 | 改前 中 | 改后 中 |
+|---|---|---|---|---|
+| GraphicsContext 更新事件 | 53.17 | 41.15 | 76.03 | 60.44 |
+| 其中 `air` 的 | 17.74 | 5.82 | 22.02 | 6.14 |
+| 脏上下文个数 | 14.51 | 14.35 | 16.19 | 16.23 |
+| `air` 脏的帧 | 1200/1200 | 997/1200 | 1200/1200 | 1200/1200 |
+
+飘尘的 16 个 Graphics 共用上下文，改后 0 次更新。脏上下文个数几乎没变，是因为鸟群几乎一直在天上（14–28 秒来一群、一群飞过要 20 秒左右），
+`air` 仍然每帧脏，只是从"16 颗飘尘加鸟"变成"2–4 只鸟"，重建的几何小得多，边界也不再是整个视野。
+翅膀的形状跟着 `sin(ph)` 连续变，要共享上下文就得把扇动量化成几档，画面会变，所以没做，留作以后的选项。
+
+**画面核对。** 把改前的 `AmbientLayer` 临时复制一份，和新的并排，用同一个种子（mulberry32 替换 `Math.random`）喂同样的帧，
+草地、雪地、沙漠各 1500 帧，共 117 个检查点（含有鸟的帧），`renderer.extract.pixels`（resolution 24）逐通道比对：0 处不同。
+敏感度：把新层的飘尘藏掉有 78 处不同，把鸟藏掉有 162 处，说明比对抓得住。临时文件已删。
+
+**验证。** `npm run check`（128 个测试文件、1085 个测试、文件长度、一文件一类）、`npm run build` 通过。
+
 ## D??? D180 的落地站住只停脚、不停手（2026-12-05，改引擎，引擎 v27 → v28，版本仍 0.5.4）
 
 **问题。** D180 让兵营新兵落地前站住 `LAND_HOLD`（17 tick，0.55 秒），写法是 `troops.ts` 里整段 `continue`：这段时间兵不走，
@@ -6579,3 +6703,57 @@ AI 对决（标准对新手，40 个种子 × 两种颜色）：站住和不站�
 
 **测试。** `combat.test.ts` 加「fights while it lands」：新兵出生那一 tick 在它够得着的地方放一个敌方民兵，`LAND_HOLD` 内一定打中它、目标就是它，
 而且自己没走（只有挤开的小位移）。这条在旧代码上失败、新代码上通过。`npm run check`、`npm run build` 通过。
+
+## D179 加载时间、显存、首局等待（2026-12-05，只改加载和视图，引擎不变，版本仍 0.5.4）
+
+**iPhone / iPad 用半尺寸图集。** Safari 不报告内存（`deviceMemory` 为空），以前一律加载全尺寸。
+三页全尺寸是 4096×(852+1520+2492)，带 mip 约 106 MB 显存；半尺寸约 27 MB。
+全尺寸只在对局画到完整 3× 时才看得见：每个纹素是六边形半径的 1/PPU（PPU 114，MAX_CELL_PX 60），低于 3× 时棋盘上一个格子的设备像素比半尺寸页里的还少，
+而且 mip 用的是最近一级（art.ts），全尺寸页本来就是从它的半尺寸那一级取的。
+所以苹果设备除非 `min(dpr, 设备上限) ≥ 3` 并且屏幕长边 ≥ 812（IOS_SMALL_LONG，老的 3× iPhone 只有 2–3 GB 共享内存，也给半尺寸），否则都用半尺寸（`quality.ts halfAtlas` 加了 `apple` 参数，`isApple` 用 UA 和 iPadOS 的 Macintosh + 触屏来判断）。
+代价：2× 的 iPad 在菜单上兵画得比对局大，那里能看出半尺寸稍软一点；对局里看不出来。
+半尺寸也让下载变小：三页从 2.96 MB 降到 1.58 MB。
+
+**后面的页提前上传到 GPU。** Pixi 在第一次用到纹理时才上传，而且这是一次切不开的长调用。在这台台式机上，atlas-2 全尺寸加 mip 约 50 ms，半尺寸约 6 ms（三页 16–55 ms）。
+以前这一帧正好是问号牌或兵营第一次出食人魔、巨人、飞龙的那一帧。
+现在由 `view/gpuWarm.ts`（GpuWarm）处理：页一到，art.ts 的 `onSource` 就把它排进队列，boot.ts 的 ticker 每帧 `initSource` 一页，所以上传几乎总在菜单上做完。等候期间被销毁的纹理会跳过（`gpuWarm.test.ts`，2 个测试）。
+实测：在限速线路上，菜单停着不动时 atlas-1、atlas-2 都已进入 GPU 的托管纹理表，这时还没开过任何一局。
+
+**首局只等它用得到的页。** 不能按关卡静态地决定等哪几页：每一局双方的开局都有一张问号，问号能抽出史诗或传说的兵，所以没有哪一局能事先说"绝不会用到大兵那页"。
+改为 `artGate.ts` 的做法：
+- 单人对局只等两个低稀有度的兵所在的页（`startPages()`，现在是 atlas-0/1）。
+- 对局中一旦场上有兵、或兵营在训练的兵，它那页还没到，`ArtGate.holds()` 就在每帧 game.frame 之前返回 true：这一帧不 tick、不画、教程和时钟都停，盖上加载屏，进度条显示这几页还差多少字节。页一到就揭开，兵直接画好出场。
+- 一页加载失败、被放弃了，它就不拦对局，和 D157 一样。
+- 联机大厅仍然等所有页。
+- 加载屏按原因计数（gate / hold / all），揭开之间不会闪出一帧棋盘。
+
+限速线路上（1.6 Mbit/s，RTT 150 ms）atlas-1 在 13.2 s 到，atlas-2 在 20.8 s 到，第一局可以早约 7.6 s 开始。
+
+**`<head>` 里预加载第一页和字体（只在网页版）。** 以前 atlas-0 要等主包下载并运行之后才开始请求，字体要等加载屏排好版才开始。
+现在 `scripts/atlasPreload.mjs` 这个 vite 插件在 `</title>` 后面插一小段脚本：
+- 它按 halfAtlas 的规则（`HALF_RULE`，读本地存档里的画质和语言）选择全尺寸或半尺寸的哈希文件名，加上 `<link rel=preload as=fetch crossorigin>`。
+- 只有用这个字体的语言，才再加字体的 `as=font type=font/ttf crossorigin`。
+- `atlasPreload.test.ts` 用 1000 多种组合把 HALF_RULE 和 halfAtlas、FONT_RULE 和 `I18n.systemFont`、存档键和 save.ts 锁在一起。
+
+测试时发现，Chromium 对一个预加载已经接收了一阵子的响应调 `res.blob()`，会在收完时报 "Failed to fetch"，然后页面等 RETRY_MS 再下载一次，反而更慢。
+所以 art.ts 改成：只要有 body 就按流读，不再看有没有 content-length。
+
+实测，限速线路、生产缓存头：
+- 字体从 3.6 s 提前到 0.44 s 到达。
+- atlas-0 早到约 0.26 s。这条线路带宽是瓶颈，预加载会和主包分带宽。
+- 菜单可用：基线三次 6.25 / 7.40 / 9.14 s，改后两次 6.01 / 5.99 s。
+- 不限速时，link 在 48 ms 发起，只有一条 atlas-0 请求，控制台没有"预加载未使用"的警告。
+- 主包 827.74 → 830.38 kB（gzip 241.02 → 242.01）。
+
+Playgama 版不加：Bridge 起来之前什么都不许请求，main.playgama.ts 在那之后也只拉代码块。
+
+**图集 JSON 不拆出主包（评估过，不改）。** gzip 后：atlas-0 2.0 kB、atlas-1 3.6 kB、atlas-2 2.4 kB、digits 4.6 kB、fx 0.4 kB，合计约 13 kB，约占 241 kB 主包的 5%。
+DigitSheet 和各页的帧纹理都在模块加载时同步建好，所以图还没到时排版已经能用了。拆出去要改成异步，省下的很少，不划算。
+
+**音频解锁的监听器用完就摘。** 以前 pointerdown、pointerup、touchend、keydown 四个捕获监听器一直挂着，每次点击都会跑 unlock()。
+现在 `audio.ts` 的 `listen()` 只在"锁着"时挂上：没有 AudioContext、它不在 running 状态、或者有音乐轨该放却被浏览器暂停了（`locked()`）。
+- AudioContext 的 `onstatechange`、音乐元素的 `onpause` / `onplaying`、以及 `play()` 被拒绝时，都会重新判断一次。
+- iOS 来电打断后，或者浏览器把音乐暂停了，监听器会重新挂上，下一次点击就能恢复。
+- 这部分有 5 个测试。
+
+**验证。** `npm run check`、`npm run build`、`npm run build:playgama` 全过（zip 已写出，没有上传）。浏览器（隐藏面板，用手动驱动 ticker 出帧）里确认 atlas-2 在菜单上已经上传。`src/sim/**` 和 ENGINE_VERSION 都没动。

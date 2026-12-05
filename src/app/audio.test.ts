@@ -340,3 +340,81 @@ describe('the music decks', () => {
     expect(inside(r.sound).live).toBe(-1);
   });
 });
+
+describe('the gesture listeners (D179)', () => {
+  /** The window's listeners, by event; the fake window keeps them so a test can tap. */
+  function listening() {
+    const on = new Map<string, () => void>();
+    const w = (globalThis as unknown as { window: Record<string, unknown> }).window;
+    w.addEventListener = (ev: string, fn: () => void) => void on.set(ev, fn);
+    w.removeEventListener = (ev: string, fn: () => void) => void (on.get(ev) === fn && on.delete(ev));
+    return { on, tap: () => on.get('pointerdown')?.() };
+  }
+  const fire = (r: ReturnType<typeof rig>) => (r.ctx() as unknown as { onstatechange: () => void }).onstatechange();
+
+  it('are on until the first gesture opens the audio, then off', async () => {
+    const l = listening();
+    const r = rig();
+    r.sound.installUnlock();
+    expect([...l.on.keys()].sort()).toEqual(['keydown', 'pointerdown', 'pointerup', 'touchend']);
+    l.tap();
+    await settle();
+    expect(r.ctx().state).toBe('running');
+    expect(l.on.size).toBe(0);
+  });
+
+  it('stay on while the context has not come up yet, and come off when it does', async () => {
+    const l = listening();
+    const r = rig();
+    r.sound.installUnlock();
+    l.tap();
+    r.ctx().state = 'suspended'; // resume still on its way
+    fire(r);
+    expect(l.on.size).toBe(4);
+    r.ctx().state = 'running';
+    fire(r);
+    expect(l.on.size).toBe(0);
+  });
+
+  it('go back on when iOS takes the audio away, and the next gesture brings it back', async () => {
+    const l = listening();
+    const r = rig();
+    r.sound.installUnlock();
+    l.tap();
+    expect(l.on.size).toBe(0);
+    r.ctx().state = 'interrupted'; // a phone call
+    fire(r);
+    expect(l.on.size).toBe(4);
+    l.tap();
+    expect(r.ctx().state).toBe('running');
+    expect(r.master().aim).toBe(1);
+    expect(l.on.size).toBe(0);
+  });
+
+  it('go back on for a deck the browser stopped, and the next gesture starts it again', async () => {
+    const l = listening();
+    const r = rig();
+    r.sound.installUnlock();
+    l.tap();
+    r.sound.music('battle');
+    r.sound.update(0);
+    const el = r.decks()[0]!.el as unknown as { paused: boolean; plays: number; onpause: () => void };
+    expect(el.paused).toBe(false);
+    expect(l.on.size).toBe(0);
+    el.paused = true; // a tab sent to the background
+    el.onpause();
+    expect(l.on.size).toBe(4);
+    l.tap();
+    expect(el.paused).toBe(false);
+    expect(l.on.size).toBe(0);
+  });
+
+  it('are not on at all when nobody installed them', async () => {
+    const l = listening();
+    const r = rig();
+    r.sound.unlock();
+    r.ctx().state = 'interrupted';
+    fire(r);
+    expect(l.on.size).toBe(0);
+  });
+});

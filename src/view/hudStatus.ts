@@ -11,6 +11,7 @@
 
 import { Container, Sprite, Texture, type Text } from 'pixi.js';
 import { atlas } from './art';
+import { DrawSig } from './drawSig';
 import { popScale } from './hudFx';
 import { fitWidth, HUD_MIN_PX, label, liveGraphics, setLabel, type LabelOpts } from './pen';
 import { COL, UI } from './viewConst';
@@ -66,6 +67,9 @@ export type PlateBox = { x: number; y: number; w: number; h: number };
 export class StatusPlate {
   readonly root = new Container();
   private plate = liveGraphics();
+  /** What the plate was last drawn from: it is redrawn only when it moves or resizes. Its colours
+   *  are constants; one that came to depend on the state would have to be added to the signature. */
+  private plateSig = new DrawSig();
   private star = new Sprite(Texture.EMPTY);
   private text: Text;
   private last: number | null = null;
@@ -114,11 +118,13 @@ export class StatusPlate {
     const bottom = Math.min(bt - BAR_GAP, btnsTop - BTN_CLEAR - PLATE_RIM);
     const y = bottom - ph / 2, x0 = x1 - w;
     this.box = { x: x0, y: bottom - ph, w, h: ph };
-    const p = this.plate.p.clear();
-    // a dark line outside a thin gilt rim, the plate solid inside it so the gold never tints it
-    p.rrect(x0 - PLATE_RIM, y - ph / 2 - PLATE_RIM, w + 2 * PLATE_RIM, ph + 2 * PLATE_RIM, ph / 2 + PLATE_RIM, RIM_OUT);
-    p.rrect(x0 - 1, y - ph / 2 - 1, w + 2, ph + 2, ph / 2 + 1, RIM);
-    p.rrect(x0, y - ph / 2, w, ph, ph / 2, STATUS_PLATE);
+    if (this.plateSig.start().add(x0).add(y).add(w).add(ph).changed()) {
+      const p = this.plate.p.clear();
+      // a dark line outside a thin gilt rim, the plate solid inside it so the gold never tints it
+      p.rrect(x0 - PLATE_RIM, y - ph / 2 - PLATE_RIM, w + 2 * PLATE_RIM, ph + 2 * PLATE_RIM, ph / 2 + PLATE_RIM, RIM_OUT);
+      p.rrect(x0 - 1, y - ph / 2 - 1, w + 2, ph + 2, ph / 2 + 1, RIM);
+      p.rrect(x0, y - ph / 2, w, ph, ph / 2, STATUS_PLATE);
+    }
     this.text.position.set(x1 - padX, y);
     this.star.visible = star;
     if (star) {

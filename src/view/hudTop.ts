@@ -27,12 +27,14 @@
 // tile with a pennant at each end of the bar (land held), in the offers' own cream stamp, and the
 // first match also hangs a word under each for a few seconds (hudIntro.ts).
 
-import { Container, Graphics, type Text } from 'pixi.js';
+import { Container, Graphics, type FillGradient, type Text } from 'pixi.js';
 import { T } from '../app/i18n';
 import { enemyOf, PHASE_PLAY, siegeLevel, siegePct, unitCap } from '../sim/rules';
 import type { Engine } from '../sim/engine';
 import type { Num } from './digits';
+import { DrawSig } from './drawSig';
 import { snapPx } from './digits';
+import { hexA } from './color';
 import { fxAmbient, fxMul } from './fx';
 import type { Frame } from './frame';
 import { beat, BAR_RIM, clockText, FLASH_S, glide, lastFlash, LAST_S, PLAQUE_BEZEL, timeClock, topLayout, type TopLayout } from './hudFx';
@@ -56,7 +58,9 @@ const CAP_COL = COL.coin;
 const RING = 3;
 /** The streak where the two colours meet: its core and its halo. */
 const STREAK = '#fff8dc';
-const HALO = 'rgba(255,236,170,';
+const HALO = '#ffecaa';
+/** A spark's colour (its alpha fades with its age). */
+const SPARK = '#fff0be';
 /** How much a badge grows when its army does, and dips when it shrinks. */
 const POP_UP = 0.12, POP_DOWN = -0.05;
 /** A tile count's pop. */
@@ -71,8 +75,23 @@ const TILE_K = 1.2, TILE_IN = 0.6;
 /** The clock turns red for its last seconds (and strikes on each, hudFx.ts beat). */
 const HOT_COL_S = 10;
 
+/** The gradients made for each side (a side's colours never change), so the bar does not spell out
+ *  a new set of stops to look one up each time it is drawn. */
+const sideGrads = new Map<string, FillGradient>();
+const sideGrad = (key: string, make: () => FillGradient): FillGradient => {
+  let g = sideGrads.get(key);
+  if (!g) sideGrads.set(key, (g = make()));
+  return g;
+};
 /** A side's fill, top to bottom: light, its own colour, dark. */
-const teamGrad = (team: number) => grad([[0, teamLight(team)], [0.42, teamCol(team)], [1, teamDark(team)]]);
+const teamGrad = (team: number) => sideGrad(`t${team}`, () => grad([[0, teamLight(team)], [0.42, teamCol(team)], [1, teamDark(team)]]));
+/** A side's colour lit toward where the two meet: `rise` brightens left to right (own side, left of
+ *  the split), else it fades (the foe's, right of it). */
+const glowGrad = (team: number, rise: boolean) =>
+  sideGrad(`g${team}${rise ? 'r' : 'f'}`, () => {
+    const lit = hexA(teamLight(team), 0.45), none = hexA(teamLight(team), 0);
+    return grad([[0, rise ? none : lit], [1, rise ? lit : none]], 'h');
+  });
 
 export class TopBar {
   /** Under the texts: the badges (static, each on its own so it can pop), then the plaque frame,
@@ -89,11 +108,22 @@ export class TopBar {
   private landA = new Graphics(hudGlyph('tile'));
   private landB = new Graphics(hudGlyph('tile'));
   private intro = new IntroTags();
+  /** Each live part is redrawn only when what it is drawn from changes (drawSig.ts): all four were
+   *  cleared and rebuilt every frame, and most frames nothing on them moves. The plaque's frame and
+   *  its lights are apart so the clock's beat does not rebuild the frame. */
   private frame = liveGraphics();
+  private frameSig = new DrawSig();
+  private flash = liveGraphics();
+  private flashSig = new DrawSig();
   private fill = liveGraphics();
+  private fillSig = new DrawSig();
   private fillMask = liveGraphics();
   private fillBox = new Container();
+  /** The bar's groove: drawn with the layout. */
+  private groove = liveGraphics();
+  /** The cap rings round the badges and the sparks off the split. */
   private over = liveGraphics();
+  private overSig = new DrawSig();
   private L: TopLayout | null = null;
   private key = '';
   private eng: Engine | null = null;
@@ -122,7 +152,7 @@ export class TopBar {
     this.fillBox.mask = this.fillMask.g;
     this.boxA.addChild(this.badgeA.g, this.helmA);
     this.boxB.addChild(this.badgeB.g, this.helmB);
-    this.root.addChild(this.boxA, this.boxB, this.frame.g, this.fillBox, this.fillMask.g, this.over.g, this.landA, this.landB);
+    this.root.addChild(this.boxA, this.boxB, this.frame.g, this.flash.g, this.fillBox, this.fillMask.g, this.groove.g, this.over.g, this.intro.g, this.landA, this.landB);
   }
 
   /** What the bar lays out by; redrawn when the screen or the side changes. */
@@ -143,6 +173,10 @@ export class TopBar {
     }
     const b = L.bar, R = b.h * 0.42;
     this.fillMask.p.clear().rrect(b.x, b.y, b.w, b.h, R, '#ffffff');
+    // the groove the bar sits in: a dark rim, its lower lip catching the light
+    const GR = R + BAR_RIM, gp = this.groove.p.clear();
+    gp.rrect(b.x - BAR_RIM, b.y - BAR_RIM, b.w + 2 * BAR_RIM, b.h + 2 * BAR_RIM, GR, null, CHROME.line, BAR_RIM);
+    gp.rect(b.x + GR, b.y + b.h + BAR_RIM + 0.5, b.w - 2 * GR, 1, UI.lip);
     const tk = b.h * TILE_K, ty = b.y + b.h / 2 - TILE_MID * tk;
     this.landA.scale.set(tk);
     this.landB.scale.set(tk);
@@ -188,11 +222,8 @@ export class TopBar {
     };
     side('me', Tme.units, L.la, ka);
     side('foe', Tfoe.units, L.ra, kb);
-    const o = this.over.p.clear();
-    // an army at the cap trains nothing more, so a barracks bought now is gold thrown away: the
-    // count and a thin ring go gold while a side is full (the rule itself is said once, hints.ts)
-    if (Tme.units >= cap) o.circle(L.la, L.by, (L.r + RING + 2) * ka, null, CAP_COL, 2);
-    if (Tfoe.units >= cap) o.circle(L.ra, L.by, (L.r + RING + 2) * kb, null, CAP_COL, 2);
+    // the count goes gold while a side is full, and a thin ring round its badge (overlay)
+    const capA = Tme.units >= cap, capB = Tfoe.units >= cap;
 
     // ---- the plaque: what it is, quiet, then the time left, loud
     const playing = eng.phase === PHASE_PLAY && eng.elapsed() > 0;
@@ -234,6 +265,7 @@ export class TopBar {
     const push = dt > 0 ? (this.k - k0) / dt : 0;
     const B = L.bar;
     this.bar(me, foe, push, fl, c.sinceLast / FLASH_S, calm ? 0 : amb, dt, mul);
+    this.overlay(L, capA, capB, ka, kb);
     this.tiles[0]!.see(a, POP_TILES, 0);
     this.tiles[1]!.see(b, POP_TILES, 0);
     const ta = this.tiles[0]!.tick(dt), tb = this.tiles[1]!.tick(dt);
@@ -243,38 +275,58 @@ export class TopBar {
     s.num('tugA', String(a), B.x + tin, ty, { size: tfs, color: '#fff', weight: 900, align: 'left' }).scale.set(ta);
     s.num('tugB', String(b), B.x + B.w - tin, ty, { size: tfs, color: '#fff', weight: 900, align: 'right' }).scale.set(tb);
     // the first match's words under the badges and the bar (hudIntro.ts)
-    this.intro.draw(this.over.p, s, L, W, top, dt, playing, f.cam.canZoom ? OVERVIEW_CLEAR : 4);
+    this.intro.draw(s, L, W, top, dt, playing, f.cam.canZoom ? OVERVIEW_CLEAR : 4);
   }
 
   /** The plaque round the clock: the gold pill's polished frame round a dark sunk slot, a thin rule
    *  between the label and the time; it strikes on the hot seconds and lights as the last minute
    *  begins. */
-  private plaque(x: number, y: number, w: number, h: number, divX: number, hit: number, fl: number, amb: number): void {
-    const p = this.frame.p.clear(), B = PLAQUE_BEZEL, R = h * 0.3;
-    p.rrect(x - B, y - B + 2, w + 2 * B, h + 2 * B, R + B, 'rgba(10,5,2,0.55)');
-    p.rrect(x - B, y - B, w + 2 * B, h + 2 * B, R + B, grad(CHROME.frame), CHROME.line, 1.5);
-    p.rrect(x, y, w, h, R, grad(CHROME.slot), CHROME.line, 1);
-    // the light caught on the slot's lower lip
-    p.rect(x + R, y + h - 1.5, w - 2 * R, 1, 'rgba(243,214,164,0.18)');
-    if (divX >= 0) p.rect(divX, y + h * 0.24, 1, h * 0.52, 'rgba(243,214,164,0.24)');
+  private plaque(x: number, y: number, w: number, h: number, divX: number, hit0: number, fl0: number, amb: number): void {
+    const B = PLAQUE_BEZEL, R = h * 0.3;
+    if (this.frameSig.start().add(x).add(y).add(w).add(h).add(divX).changed()) {
+      const p = this.frame.p.clear();
+      p.rrect(x - B, y - B + 2, w + 2 * B, h + 2 * B, R + B, 'rgba(10,5,2,0.55)');
+      p.rrect(x - B, y - B, w + 2 * B, h + 2 * B, R + B, grad(CHROME.frame), CHROME.line, 1.5);
+      p.rrect(x, y, w, h, R, grad(CHROME.slot), CHROME.line, 1);
+      // the light caught on the slot's lower lip
+      p.rect(x + R, y + h - 1.5, w - 2 * R, 1, 'rgba(243,214,164,0.18)');
+      if (divX >= 0) p.rect(divX, y + h * 0.24, 1, h * 0.52, 'rgba(243,214,164,0.24)');
+    }
+    const hit = hit0 > 0.01 ? hit0 : 0, fl = fl0 > 0.01 ? fl0 : 0, ring = fl > 0 && amb > 0;
+    if (!this.flashSig.start().add(x).add(y).add(w).add(h).add(hit).add(fl).add(ring).changed()) return;
+    const p = this.flash.p.clear();
     // the beat: a red wash in the slot and the frame's rim lit, for a third of a second
-    if (hit > 0.01) {
-      p.rrect(x, y, w, h, R, `rgba(248,113,113,${(0.18 * hit).toFixed(3)})`);
-      p.rrect(x - B, y - B, w + 2 * B, h + 2 * B, R + B, null, `rgba(252,165,165,${(0.9 * hit).toFixed(3)})`, 1.4);
+    if (hit > 0) {
+      p.a = 0.18 * hit;
+      p.rrect(x, y, w, h, R, '#f87171');
+      p.a = 0.9 * hit;
+      p.rrect(x - B, y - B, w + 2 * B, h + 2 * B, R + B, null, '#fca5a5', 1.4);
     }
     // the last minute beginning: the slot lights up and fades
-    if (fl > 0.01) {
-      p.rrect(x, y, w, h, R, `rgba(255,244,210,${(0.3 * fl).toFixed(3)})`);
-      if (amb > 0) p.rrect(x - B - 1.5, y - B - 1.5, w + 2 * B + 3, h + 2 * B + 3, R + B + 1.5, null, `rgba(255,236,170,${(0.55 * fl).toFixed(3)})`, 1.5);
+    if (fl > 0) {
+      p.a = 0.3 * fl;
+      p.rrect(x, y, w, h, R, '#fff4d2');
+      p.a = 0.55 * fl;
+      if (ring) p.rrect(x - B - 1.5, y - B - 1.5, w + 2 * B + 3, h + 2 * B + 3, R + B + 1.5, null, HALO, 1.5);
     }
+    p.a = 1;
   }
 
-  /** The tug bar: its groove, the two glossy fills meeting at a slanted streak, the sparks the
-   *  streak throws while it moves, the sheen as the last minute begins. `sweep`: 0..1 across the sheen. */
+  /** The tug bar: the two glossy fills meeting at a slanted streak, the sparks the streak throws
+   *  while it moves (drawn by overlay), the sheen as the last minute begins. `sweep`: 0..1 across the sheen. */
   private bar(me: number, foe: number, push: number, fl: number, sweep: number, amb: number, dt: number, mul: number): void {
     const { x, y, w, h } = this.L!.bar;
-    const p = this.fill.p.clear(), o = this.over.p;
-    const sx = x + w * this.k, sl = h * 0.32;
+    // the split to a quarter px (the canvas draws at twice the screen's px at most), so the long
+    // tail of its glide does not redraw the bar for moves no one can see
+    const sx = Math.round((x + w * this.k) * 4) / 4, sl = h * 0.32;
+    // sparks off the split, thrown into the side giving ground
+    this.sparks.update(dt, sx, y + h / 2, h, push, mul);
+    // the streak: a halo that swells while the split moves, a thin bright core
+    const glow = Math.min(1, 0.45 + Math.min(1, Math.abs(push) * 8) * 0.55 + fl * 0.5);
+    const halo = amb > 0 ? Math.round(glow * 64) / 64 : -1, sheen = amb > 0 && fl > 0.01;
+    const sig = this.fillSig.start().add(x).add(y).add(w).add(h).add(sx).add(me).add(foe).add(halo).add(sheen ? fl : -1).add(sheen ? sweep : -1);
+    if (!sig.changed()) return;
+    const p = this.fill.p.clear();
     /** The split's x at height yy: it leans, top to the right. */
     const at = (yy: number) => sx + sl * (1 - (2 * (yy - y)) / h);
     const band = (x0: number, x1: number, col: Paint) => p.poly([x0 + at(y) - sx, y, x1 + at(y) - sx, y, x1 + at(y + h) - sx, y + h, x0 + at(y + h) - sx, y + h], col);
@@ -282,39 +334,46 @@ export class TopBar {
     p.poly([x, y, at(y), y, at(y + h), y + h, x, y + h], teamGrad(me));
     // each colour lit toward where they meet, smoothly
     const d = h * 3.2;
-    band(sx - d, sx, grad([[0, hexA(teamLight(me), 0)], [1, hexA(teamLight(me), 0.45)]], 'h'));
-    band(sx, sx + d, grad([[0, hexA(teamLight(foe), 0.45)], [1, hexA(teamLight(foe), 0)]], 'h'));
+    band(sx - d, sx, glowGrad(me, true));
+    band(sx, sx + d, glowGrad(foe, false));
     // a gloss over the top of both, the groove's shadow under its top edge
     p.rect(x, y + h * 0.06, w, h * 0.4, grad(CHROME.gloss));
     p.rect(x, y, w, Math.max(1.5, h * 0.1), 'rgba(0,0,0,0.3)');
-    // the streak: a halo that swells while the split moves, a thin bright core
-    const glow = Math.min(1, 0.45 + Math.min(1, Math.abs(push) * 8) * 0.55 + fl * 0.5);
-    if (amb > 0) band(sx - h * 0.3, sx + h * 0.3, `${HALO}${(0.42 * glow).toFixed(3)})`);
+    if (halo >= 0) {
+      p.a = 0.42 * halo;
+      band(sx - h * 0.3, sx + h * 0.3, HALO);
+      p.a = 1;
+    }
     band(sx - 0.9, sx + 0.9, STREAK);
     // the last minute beginning: one sheen along the bar, left to right
-    if (amb > 0 && fl > 0.01) {
+    if (sheen) {
       const hx = x - h + (w + 2 * h) * Math.min(1, sweep);
-      p.poly([hx - h * 0.2, y, hx + h * 0.6, y, hx + h * 0.2, y + h, hx - h * 0.6, y + h], `rgba(255,255,255,${(0.32 * fl).toFixed(3)})`);
+      p.a = 0.32 * fl;
+      p.poly([hx - h * 0.2, y, hx + h * 0.6, y, hx + h * 0.2, y + h, hx - h * 0.6, y + h], '#ffffff');
+      p.a = 1;
     }
-    // the groove the bar sits in: a dark rim, its lower lip catching the light
-    const R = h * 0.42 + BAR_RIM;
-    o.rrect(x - BAR_RIM, y - BAR_RIM, w + 2 * BAR_RIM, h + 2 * BAR_RIM, R, null, CHROME.line, BAR_RIM);
-    o.rect(x + R, y + h + BAR_RIM + 0.5, w - 2 * R, 1, UI.lip);
-    // sparks off the split, thrown into the side giving ground
-    this.sparks.update(dt, sx, y + h / 2, h, push, mul);
-    for (const sp of this.sparks.list) {
+  }
+
+  /** What plays over the bar and the badges: a gold ring round a badge whose army is at the cap
+   *  (an army there trains nothing more, so a barracks bought now is gold thrown away; the rule
+   *  itself is said once, hints.ts), and the sparks off the split. */
+  private overlay(L: TopLayout, capA: boolean, capB: boolean, ka: number, kb: number): void {
+    const h = L.bar.h, list = this.sparks.list;
+    const sig = this.overSig.start().add(L.la).add(L.ra).add(L.by).add(L.r).add(h).add(capA ? ka : 0).add(capB ? kb : 0);
+    for (const sp of list) sig.add(sp.x).add(sp.y).add(sp.age / sp.life);
+    if (!sig.changed()) return;
+    const o = this.over.p.clear();
+    if (capA) o.circle(L.la, L.by, (L.r + RING + 2) * ka, null, CAP_COL, 2);
+    if (capB) o.circle(L.ra, L.by, (L.r + RING + 2) * kb, null, CAP_COL, 2);
+    for (const sp of list) {
       const u = sp.age / sp.life;
-      o.circle(sp.x, sp.y, Math.max(0.6, h * 0.09 * (1 - u * 0.5)), `rgba(255,240,190,${(1 - u).toFixed(3)})`);
+      o.a = 1 - u;
+      o.circle(sp.x, sp.y, Math.max(0.6, h * 0.09 * (1 - u * 0.5)), SPARK);
     }
+    o.a = 1;
   }
 
   destroy(): void {
     this.root.destroy({ children: true });
   }
-}
-
-/** '#rrggbb' at an alpha, as rgba(). */
-function hexA(hex: string, a: number): string {
-  const n = parseInt(hex.slice(1), 16);
-  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 }

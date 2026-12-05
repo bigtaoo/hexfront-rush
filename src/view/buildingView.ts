@@ -17,6 +17,7 @@ import { FlagPicture, flagsOf, heldCrouch, PAY_SPOT, payHop, PUSH_S, shotHop, tr
 import { SMOKE, smokeGap, smokeLevel } from './bldSmoke';
 import { artH, artSprite, artW, atlas, PPU, setCast, TILE_FOOT } from './art';
 import { Marks, shadowCtx } from './bodies';
+import { mix } from './color';
 import type { Frame } from './frame';
 import { emitFx, fxAmbient, FX_DT_MAX } from './fx';
 import { FlashGate } from './flashGate';
@@ -24,19 +25,6 @@ import { showFlash } from './hitFlash';
 import { type Live, liveGraphics, Pen } from './pen';
 import { LOOK_B } from './lookB';
 import { COL, RARITY_COLOR, SQUASH } from './viewConst';
-
-/** Part way from one hex colour to another, for a ring that warms as its work finishes. */
-function mix(a: string, b: string, k: number): string {
-  if (k <= 0) return a;
-  if (k >= 1) return b;
-  const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16);
-  let out = 0;
-  for (let sh = 0; sh <= 16; sh += 8) {
-    const c = Math.round(((x >> sh) & 255) + (((y >> sh) & 255) - ((x >> sh) & 255)) * k);
-    out |= c << sh;
-  }
-  return `#${out.toString(16).padStart(6, '0')}`;
-}
 
 /** A built mine's or barracks' badge: a dark disc at the building's foot showing what it makes (a
  *  coin, or the troop it trains) inside a ring that fills toward the next coin or troop. The badge

@@ -4,11 +4,12 @@
 
 import { Container, Text } from 'pixi.js';
 import type { Engine } from '../sim/engine';
+import { FP } from '../sim/fixed';
 import { PROJ, TEAM_BLUE, type Missile } from '../sim/rules';
 import type { Projectile } from '../sim/types';
 import type { Camera } from './camera';
 import { inView, type Frame } from './frame';
-import { Num, NUM_TEXT } from './digits';
+import { Num, NUM_TEXT, type NumOpts } from './digits';
 import { easeOutCubic, easeOutQuad, easeInQuad } from './ease';
 import { AGE_PRI, textW, type LiveBox } from './floatLayout';
 import { emitFx, fxMul, FxLayer } from './fx';
@@ -49,6 +50,10 @@ interface Floater {
   /** Seconds left of a hurried exit, or null while the label is living its full life. */
   rush: number | null;
   view: Text | Num | null;
+  /** The font size its words were last set in (px, one of FLOAT_PX's steps). */
+  px: number;
+  /** Its box in the layout, made with it (its words do not change) and refilled on each placement. */
+  box: LiveBox;
 }
 
 /** The most labels the field carries at once. A big fight put six numbers and words over the board
@@ -60,6 +65,15 @@ const RUSH = 0.22;
 /** A label's life (s), how far it rises over it and the size of its words (view units). */
 const FLOAT_LIFE = 1.1, FLOAT_RISE = 0.85;
 export const FLOAT_FONT = 0.42;
+/** The font sizes a label's words are set in (px): the smallest step at or over what the zoom asks,
+ *  the rest done by the Text's scale. Setting the words at FLOAT_FONT * zoom px re-rasterised every
+ *  label on the board at every frame of a zoom (a pinch, the overview's glide); now only a step
+ *  crossed does, and a step down at most √2 is drawn smaller by scaling, which a Text takes well. */
+export function floatPx(want: number): number {
+  return Math.max(8, Math.pow(Math.SQRT2, Math.ceil(Math.log2(Math.max(1, want)) * 2)));
+}
+/** A label's words (the stroke is fixed, a string made once). */
+const FLOAT_STROKE = 'rgba(0,0,0,0.6)';
 /** The box a label takes, view units, for the layout: its words' height with the stroke. */
 export const floatBox = (text: string): { w: number; h: number } => ({ w: textW(text, FLOAT_FONT) + 0.08, h: FLOAT_FONT * 1.2 });
 /** A label's opacity `t` s into a life of `life` s, `rush` s into a hurried exit of RUSH (or not
@@ -156,6 +170,10 @@ export class EffectLayer {
   /** Where each projectile was drawn last frame (its trail is laid along the stretch since), and
    *  so whether it is new: a shot seen for the first time gets its muzzle flash. */
   private seen = new WeakMap<Projectile, { x: number; y: number; acc: number }>();
+  /** A bolt's or tower shot's two ends, refilled for each one drawn (Pen.line reads it at once). */
+  private readonly seg = [0, 0, 0, 0];
+  /** The look handed to a picture number each frame, refilled rather than made anew. */
+  private readonly numOpts: NumOpts = { h: 0.5, screen: 1 };
 
   constructor() {
     this.root.addChild(this.pics.air, this.fx.g, this.pics.glow, this.labels);
@@ -192,20 +210,26 @@ export class EffectLayer {
   /** A rising label at a view point. Where it goes among the others is the renderer's to decide
    *  (floatLayout.ts); this just puts it there. */
   floater(x: number, y: number, text: string, color: string, pri = 2): void {
-    this.floaters.push({ x, y0: y, y, pri, text, color, t: 0, life: FLOAT_LIFE, rush: null, view: null });
+    const b = floatBox(text);
+    const fl: Floater = {
+      x, y0: y, y, pri, text, color, t: 0, life: FLOAT_LIFE, rush: null, view: null, px: 0,
+      box: { x: 0, y: 0, w: b.w, h: b.h, pri: 0, key: text, evict: () => {}, refresh: () => {} },
+    };
+    fl.box.evict = () => (fl.rush = RUSH);
+    // the same words again: it stays where it is and lives on, brightening if it was fading
+    fl.box.refresh = () => (fl.life = Math.max(fl.life, fl.t + FLOAT_LIFE * 0.7));
+    this.floaters.push(fl);
     hurryOldest(this.floaters);
   }
   /** The labels up now, for the layout. */
   floatBoxes(out: LiveBox[]): void {
     for (const fl of this.floaters) {
       if (fl.rush !== null) continue;
-      const b = floatBox(fl.text);
-      out.push({
-        x: fl.x, y: fl.y, w: b.w, h: b.h, pri: fl.pri - (AGE_PRI * fl.t) / fl.life, key: fl.text,
-        evict: () => (fl.rush = RUSH),
-        // the same words again: it stays where it is and lives on, brightening if it was fading
-        refresh: () => (fl.life = Math.max(fl.life, fl.t + FLOAT_LIFE * 0.7)),
-      });
+      const b = fl.box;
+      b.x = fl.x;
+      b.y = fl.y;
+      b.pri = fl.pri - (AGE_PRI * fl.t) / fl.life;
+      out.push(b);
     }
   }
   /** The white hex over a tile the player tapped. */
@@ -256,16 +280,26 @@ export class EffectLayer {
       if (fl.rush !== null) fl.rush = Math.max(0, fl.rush - dt);
     }
     prune(this.floaters, floaterDone);
+    const px = floatPx(FLOAT_FONT * zoom), no = this.numOpts;
+    no.screen = zoom;
     for (const fl of this.floaters) {
-      // a number (gold taken) is a picture number on the board; words stay a Text at screen size
+      // a number (gold taken) is a picture number on the board; words stay a Text at screen size,
+      // set once in the size step the zoom asks for and styled again only when that step changes
       if (!fl.view) {
-        fl.view = NUM_TEXT.test(fl.text) ? new Num() : label(fl.text, { size: 10, color: fl.color });
+        fl.view = NUM_TEXT.test(fl.text) ? new Num() : label(fl.text, { size: px, color: fl.color, weight: 900, stroke: FLOAT_STROKE });
+        fl.px = px;
         this.labels.addChild(fl.view);
       }
       if (fl.view instanceof Text) {
-        setLabel(fl.view, fl.text, { size: FLOAT_FONT * zoom, color: fl.color, weight: 900, stroke: 'rgba(0,0,0,0.6)' });
-        fl.view.scale.set(1 / zoom);
-      } else fl.view.set(fl.text, { h: 0.5, tint: fl.color, screen: zoom });
+        if (fl.px !== px) {
+          fl.px = px;
+          setLabel(fl.view, fl.text, { size: px, color: fl.color, weight: 900, stroke: FLOAT_STROKE });
+        }
+        fl.view.scale.set(FLOAT_FONT / px);
+      } else {
+        no.tint = fl.color;
+        fl.view.set(fl.text, no);
+      }
       fl.view.position.set(fl.x, fl.y);
       fl.view.alpha = floaterAlpha(fl.t, fl.life, fl.rush);
     }
@@ -275,33 +309,42 @@ export class EffectLayer {
     const p = this.fx.p;
     for (const pr of eng.projs) {
       if (pr.life <= 0) continue;
-      const q = cam.lerpPos(pr, alpha);
-      q.y += cam.lift(flightHeight(pr, alpha));
-      if (!inView(f.vis, q.x, q.y)) continue;
-      const from = cam.view(pr.px, pr.py), to = cam.view(pr.x, pr.y);
-      from.y += cam.lift(flightHeight(pr, 0));
-      to.y += cam.lift(flightHeight(pr, 1));
-      const a = Math.atan2(to.y - from.y, to.x - from.x);
+      // cam.lerpPos and cam.view, worked out here: they made three points a shot, every frame
+      const qx = (pr.px + (pr.x - pr.px) * alpha) / FP;
+      const qy = cam.vy((pr.py + (pr.y - pr.py) * alpha) / FP) + cam.lift(flightHeight(pr, alpha));
+      if (!inView(f.vis, qx, qy)) continue;
+      const fy = cam.vy(pr.py / FP) + cam.lift(flightHeight(pr, 0));
+      const ty = cam.vy(pr.y / FP) + cam.lift(flightHeight(pr, 1));
+      const a = Math.atan2(ty - fy, (pr.x - pr.px) / FP);
       const ca = Math.cos(a), sa = Math.sin(a);
-      this.trail(pr, q.x, q.y, a, f.dt, cam, alpha);
+      this.trail(pr, qx, qy, a, f.dt, cam, alpha);
+      const seg = this.seg;
       switch (pr.kind) {
         case 'bolt':
         case 'arrow':
-          p.line([q.x - ca * 0.35, q.y - sa * 0.35, q.x, q.y], pr.kind === 'bolt' ? '#fef3c7' : '#d6d3d1', 0.07);
+          seg[0] = qx - ca * 0.35;
+          seg[1] = qy - sa * 0.35;
+          seg[2] = qx;
+          seg[3] = qy;
+          p.line(seg, pr.kind === 'bolt' ? '#fef3c7' : '#d6d3d1', 0.07);
           break;
         case 'tower':
-          p.line([q.x - ca * 0.4, q.y - sa * 0.4, q.x, q.y], pr.team === TEAM_BLUE ? '#bfdbfe' : '#fecaca', 0.1);
+          seg[0] = qx - ca * 0.4;
+          seg[1] = qy - sa * 0.4;
+          seg[2] = qx;
+          seg[3] = qy;
+          p.line(seg, pr.team === TEAM_BLUE ? '#bfdbfe' : '#fecaca', 0.1);
           break;
         case 'stone':
-          p.circle(q.x, q.y, 0.08, '#a8a29e');
+          p.circle(qx, qy, 0.08, '#a8a29e');
           break;
         case 'orb':
-          p.circle(q.x, q.y, 0.14, COL.coin);
-          p.circle(q.x, q.y, 0.24, 'rgba(253,224,71,0.3)');
+          p.circle(qx, qy, 0.14, COL.coin);
+          p.circle(qx, qy, 0.24, 'rgba(253,224,71,0.3)');
           break;
         case 'fire':
-          p.circle(q.x, q.y, 0.16, '#fb923c');
-          p.circle(q.x, q.y, 0.28, 'rgba(251,146,60,0.35)');
+          p.circle(qx, qy, 0.16, '#fb923c');
+          p.circle(qx, qy, 0.28, 'rgba(251,146,60,0.35)');
           break;
       }
     }

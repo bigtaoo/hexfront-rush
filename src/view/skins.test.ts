@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { installCanvas } from '../test/canvasFakes';
 import { TEAM_BLUE, TEAM_RED } from '../sim/rules';
-import { PATCH_D, PATCH_N, TEAM_LINE, groundPatches, mix, teamLook } from './ground';
+import { mix } from './color';
+import { PATCH_D, PATCH_N, TEAM_LINE, groundPatches, teamLook } from './groundLook';
 import { generateMap } from '../sim/map';
 import { SKINS } from './skins';
 

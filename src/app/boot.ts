@@ -9,9 +9,10 @@ import type { Replay } from '../sim/replay';
 import { checkReplay, ReplayRun } from '../sim/replayRun';
 import { atlas } from '../view/art';
 import { patchGraphicsDestroy } from '../view/graphicsDestroy';
+import { GpuWarm } from '../view/gpuWarm';
 import { motion } from '../view/motion';
 import { patchSpriteDestroy } from '../view/spriteDestroy';
-import { canvasDensity, densityCap, halfAtlas, levelRange, QUALITY_MODES, type DeviceInfo } from '../view/quality';
+import { canvasDensity, densityCap, halfAtlas, isApple, levelRange, QUALITY_MODES, type DeviceInfo } from '../view/quality';
 import { QualityRuntime, gpuName } from '../view/qualityRuntime';
 import { ArtGate, lateArt, lateReady } from './artGate';
 import { allStars } from './campaignUi';
@@ -84,7 +85,10 @@ export async function boot(platform: Platform, loading = new Loading(platform)):
   const app = new Application();
   const cap = densityCap(platform.name);
   const resolution = canvasDensity(window.devicePixelRatio, cap, window.innerWidth * window.innerHeight);
-  atlas.setHalfArt(halfAtlas((navigator as Navigator & { deviceMemory?: number }).deviceMemory || 0, QUALITY_MODES[save.quality] ?? 'auto'));
+  const apple = isApple(navigator.userAgent, navigator.maxTouchPoints || 0, platform.name)
+    ? { dpr: window.devicePixelRatio, host: platform.name, long: Math.max(screen.width, screen.height) }
+    : null;
+  atlas.setHalfArt(halfAtlas((navigator as Navigator & { deviceMemory?: number }).deviceMemory || 0, QUALITY_MODES[save.quality] ?? 'auto', apple));
   await Promise.all([
     app.init({ background: BACKGROUND, resizeTo: window, resolution, autoDensity: true, antialias: resolution < 2, preference: 'webgl' }),
     fontReady(),
@@ -118,13 +122,17 @@ export async function boot(platform: Platform, loading = new Loading(platform)):
     perf.fault();
     game.fault.handle(err);
   };
-  app.ticker.add((t) => {
-    game.frame(t);
-    perf.frame(performance.now());
-  });
-
   new PageWiring(game, platform, (tap) => new SettingsPanel(game, quality, devInfo, tap));
   const gate = new ArtGate(game, loading);
+  // a late page goes up to the GPU the frame after it is in, not in the frame that first draws it
+  const warm = new GpuWarm(app.renderer);
+  atlas.onSource = (src) => warm.add(src);
+  app.ticker.add((t) => {
+    // a solo match fielding a troop whose page is still out waits under the loading screen (artGate.ts)
+    if (!gate.holds()) game.frame(t);
+    warm.frame();
+    perf.frame(performance.now());
+  });
   game.toMenu();
   // a save the host answered with too late for the boot replaces the empty one this session began on
   platform.onLateSave?.(() => game.onLateSave());

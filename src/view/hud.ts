@@ -2,7 +2,8 @@
 // held: hudTop.ts draws it in this HUD's slots) and the bottom panel (the gold pill, the current
 // quest, the status line above it). One thing is loud in each bar -- the time left, and what there
 // is to spend; everything else is said quietly, in a darker material (D79). The bar backgrounds and
-// the badges are redrawn on resize; the fills each frame; texts restyle only when they change.
+// the badges are redrawn on resize; the fills when what they show changes (drawSig.ts); texts
+// restyle only when they change.
 // Numbers (counts, the clock, gold) are picture numbers (digits.ts), words are Texts.
 //
 // THE BOTTOM BAR MOVES IN TIME AND EASES (ui-fix B, hudFx.ts): the gold counts its way to a new
@@ -23,6 +24,7 @@ import { BOTTOM_BTNS_W, BtnRow } from './btnRow';
 import type { Camera } from './camera';
 import { Num, snapPx } from './digits';
 import { digitSheet } from './digitSheet';
+import { DrawSig } from './drawSig';
 import type { Frame, Juice } from './frame';
 import { glide, goldRim, popScale, questFlash } from './hudFx';
 import { TopBar } from './hudTop';
@@ -96,7 +98,14 @@ export class Hud {
   readonly root = new Container();
   private rails = new RailWood();
   private top = new TopBar();
-  private dyn = liveGraphics();
+  /** The quest sign and the gold pill, each redrawn only when what it is drawn from changes
+   *  (drawSig.ts): one pen cleared every frame rebuilt both every frame while they stood still. */
+  private questG = liveGraphics();
+  private goldG = liveGraphics();
+  private questSig = new DrawSig();
+  private goldSig = new DrawSig();
+  private questMarks = new Marks(this.questG.p);
+  private goldMarks = new Marks(this.goldG.p);
   /** Its context is swapped for the quest's shared glyph (stamp.ts) on its first draw, so it starts
    *  on that shared one too, not on a private one left behind. */
   private qIcon = new Graphics(hudGlyph('tile'));
@@ -139,7 +148,7 @@ export class Hud {
   }
 
   constructor(private juice: Juice) {
-    this.root.addChild(...this.rails.parts, this.top.root, this.dyn.g, this.qIcon, this.gilt.root, this.plate.root);
+    this.root.addChild(...this.rails.parts, this.top.root, this.questG.g, this.goldG.g, this.qIcon, this.gilt.root, this.plate.root);
   }
 
   /** A text slot by name, created on first use. */
@@ -226,8 +235,6 @@ export class Hud {
       this.plate.reset();
       this.goldDigits = 3;
     }
-    // one pen for everything else redrawn each frame, cleared once here (the gold pill, the quest sign)
-    const p = this.dyn.p.clear();
     const Tme = eng.team[me]!;
 
     // ---- the gold pill
@@ -258,23 +265,26 @@ export class Hud {
     const gw = this.gw;
     const gx0 = goldSlotX(W, gw, btns);
     // the quest first: the shake below keeps clear of where it ends
-    const qRight = this.quest(f, p, gy, gx0);
+    const qRight = this.quest(f, gy, gx0);
     const room = shakeRoom(W, gx0, gw, qRight, btns);
     const shake = Math.max(-room, Math.min(room, goldShakePx(J.goldShake)));
     const gx = gx0 + shake;
     J.goldAt = { x: gx0 + gfs * 0.8, y: gy };
     const gh = gfs * 1.5;
     J.goldPill = { x: gx, y: gy - gfs * 0.75, w: gw, h: gh, fs: gfs };
-    this.bezel(p, gx, gy - gfs * 0.75, gw, gh, gfs * 0.75);
-    p.rrect(gx, gy - gfs * 0.75, gw, gh, gfs * 0.75, grad(CHROME.slot), CHROME.line, 1.5);
     // a refused buy: a red rim that fades out with ui.goldFlash
-    const rim = goldRim(f.ui.goldFlash ?? 0);
-    if (rim > 0.01) {
-      p.a = rim;
-      p.rrect(gx, gy - gfs * 0.75, gw, gh, gfs * 0.75, null, '#f87171', 3);
-      p.a = 1;
+    const rim0 = goldRim(f.ui.goldFlash ?? 0), rim = rim0 > 0.01 ? rim0 : 0;
+    if (this.goldSig.start().add(gx).add(gy).add(gfs).add(gw).add(rim).add(pk).changed()) {
+      const p = this.goldG.p.clear();
+      this.bezel(p, gx, gy - gfs * 0.75, gw, gh, gfs * 0.75);
+      p.rrect(gx, gy - gfs * 0.75, gw, gh, gfs * 0.75, grad(CHROME.slot), CHROME.line, 1.5);
+      if (rim > 0) {
+        p.a = rim;
+        p.rrect(gx, gy - gfs * 0.75, gw, gh, gfs * 0.75, null, '#f87171', 3);
+        p.a = 1;
+      }
+      this.goldMarks.coin(gx + gfs * 0.8, gy, gfs * 0.52 * pk);
     }
-    new Marks(p).coin(gx + gfs * 0.8, gy, gfs * 0.52 * pk);
     gt.position.set(snapPx(gx + gfs * 1.55), snapPx(gy + 1));
 
     this.plate.draw(this.status, W, bt, cam.hudBot, this.btns.top, dt, calm);
@@ -285,7 +295,7 @@ export class Hud {
    *  It is dark leather now, the lobby's own corner material (index.html .tok), and lights green
    *  for the moment it is finished. */
   /** Draws it and returns where its sign ends on the right (-Infinity when there is no room for it). */
-  private quest(f: Frame, p: Pen, gy: number, gx: number): number {
+  private quest(f: Frame, gy: number, gx: number): number {
     const eng = f.eng, cam = f.cam, me = f.local, Tme = eng.team[me]!, dt = f.dt;
     const calm = motion.reduce();
     const qp = eng.economy.questOf(me);
@@ -294,6 +304,7 @@ export class Hud {
       for (const k of ['quest', 'qprog', 'qreward']) this.hide(k);
       this.qIcon.visible = false;
       this.gilt.hide();
+      if (this.questSig.start().add(-1).changed()) this.questG.p.clear();
       return -Infinity;
     }
     // the sign stays inside the bar: its frame's drop hung off the bottom of the screen on every
@@ -313,24 +324,28 @@ export class Hud {
     const age = Math.max(0, eng.tick - Tme.questT - 1 + f.alpha) / TICK_RATE;
     const flash = Tme.questT > 0 ? questFlash(age) : 0;
     const qh = qfs * 3.8;
-    p.rrect(qx, gy - qfs * 1.9, qw, qh, 10, grad(QUEST_BACK), CHROME.line, 1.5);
     // gilt brackets on its corners, small enough to keep off the mark, the bar and the reward
     this.gilt.place(qx, gy - qfs * 1.9, qw, qh, Math.min(QUEST_GILT_MAX, qh * 0.28), 1.5);
-    if (flash > 0.01) {
-      p.a = flash;
-      p.rrect(qx, gy - qfs * 1.9, qw, qh, 10, 'rgba(34,140,60,0.92)');
-      p.a = 1;
-    }
     const pbw = qw - 20 - qfs * 3.5, pbh = qfs * 0.8, pby = gy + qfs * 0.35;
-    p.rrect(qx + 10, pby, pbw, pbh, pbh / 2, 'rgba(18,10,3,0.6)', CHROME.line, 1);
-    // nothing done yet is an empty bar: the round nub a bar's fill never went under read as a
-    // stray green light beside the 0
-    if (pbw * fill > 0.5) {
-      const pfw = Math.max(pbh, pbw * fill);
-      p.rrect(qx + 10, pby, pfw, pbh, pbh / 2, grad(QUEST_FILL));
-      p.rrect(qx + 10 + pbh * 0.3, pby + 1, Math.max(0, pfw - pbh * 0.6), pbh * 0.38, pbh * 0.19, grad(CHROME.gloss));
+    const lit = flash > 0.01 ? flash : 0;
+    if (this.questSig.start().add(qx).add(gy).add(qfs).add(qw).add(lit).add(fill).changed()) {
+      const p = this.questG.p.clear();
+      p.rrect(qx, gy - qfs * 1.9, qw, qh, 10, grad(QUEST_BACK), CHROME.line, 1.5);
+      if (lit > 0) {
+        p.a = lit;
+        p.rrect(qx, gy - qfs * 1.9, qw, qh, 10, 'rgba(34,140,60,0.92)');
+        p.a = 1;
+      }
+      p.rrect(qx + 10, pby, pbw, pbh, pbh / 2, 'rgba(18,10,3,0.6)', CHROME.line, 1);
+      // nothing done yet is an empty bar: the round nub a bar's fill never went under read as a
+      // stray green light beside the 0
+      if (pbw * fill > 0.5) {
+        const pfw = Math.max(pbh, pbw * fill);
+        p.rrect(qx + 10, pby, pfw, pbh, pbh / 2, grad(QUEST_FILL));
+        p.rrect(qx + 10 + pbh * 0.3, pby + 1, Math.max(0, pfw - pbh * 0.6), pbh * 0.38, pbh * 0.19, grad(CHROME.gloss));
+      }
+      this.questMarks.coin(qx + qw - qfs * 2.6, gy + qfs * 0.75, qfs * 0.45);
     }
-    new Marks(p).coin(qx + qw - qfs * 2.6, gy + qfs * 0.75, qfs * 0.45);
     // what to build, as a mark and then in words
     const ty = gy - qfs * 0.75, ik = qfs * 1.25;
     this.qIcon.visible = true;

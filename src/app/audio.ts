@@ -60,6 +60,8 @@ const SFX_LEVEL = 0.9;
  *  is only suspended once that has run: suspending stops the clock, so a ramp started in the same
  *  breath never gets to run and the pause cuts rather than ducks. */
 const PAUSE_FADE = 0.12;
+/** The gestures that can open the audio (installUnlock). */
+const GESTURES = ['pointerdown', 'pointerup', 'touchend', 'keydown'] as const;
 
 /** The files behind the cues, each once. */
 const cueFiles = (): string[] => [...new Set((Object.keys(CUES) as Cue[]).map((k) => cueDef(k).file ?? k))];
@@ -128,6 +130,12 @@ export class Sound {
   /** Cue samples fetched before there was a context to decode them with. */
   private raw = new Map<string, Promise<ArrayBuffer>>();
   private freezeT: ReturnType<typeof setTimeout> | undefined;
+  /** A gesture's way in (installUnlock): one function, so the listeners can be taken off again. */
+  private readonly gesture = (): void => this.unlock();
+  /** installUnlock was called: the gesture listeners are on whenever the audio is locked. */
+  private unlockOn = false;
+  /** The gesture listeners are on the window now. */
+  private listening = false;
 
   constructor(
     private readonly st: MuteState,
@@ -146,6 +154,8 @@ export class Sound {
       return;
     }
     this.ctx = c;
+    // suspended by our pause, or taken away by iOS: the gesture listeners go back on (listen)
+    c.onstatechange = () => this.listen();
     this.master = c.createGain();
     this.master.connect(c.destination);
     const comp = c.createDynamicsCompressor();
@@ -174,6 +184,8 @@ export class Sound {
     this.decks = [0, 1].map(() => {
       const el = new Audio();
       el.preload = 'auto';
+      // a deck the browser stopped (a tab in the background) waits for the next gesture
+      el.onpause = el.onplaying = () => this.listen();
       const g = c.createGain();
       g.gain.value = 0;
       try {
@@ -198,10 +210,11 @@ export class Sound {
     for (const f of cueFiles()) this.raw.set(f, this.fetchCue(f));
   }
 
-  /** The browser keeps audio locked until a gesture: every kind of gesture tries to open it. */
+  /** The browser keeps audio locked until a gesture: every kind of gesture tries to open it, for
+   *  as long as it is locked (listen). */
   installUnlock(): void {
-    const go = () => this.unlock();
-    for (const ev of ['pointerdown', 'pointerup', 'touchend', 'keydown']) window.addEventListener(ev, go, true);
+    this.unlockOn = true;
+    this.listen();
   }
 
   unlock(): void {
@@ -209,6 +222,29 @@ export class Sound {
     // applyMute is the one place that knows how to come back: it resumes the context and starts
     // every deck that is meant to be sounding
     this.applyMute();
+    this.listen();
+  }
+
+  /** Whether a gesture still has something to open: no context yet, a context that is not running
+   *  (not resumed yet, suspended by our pause, iOS's 'interrupted'), or a deck meant to be sounding
+   *  that the browser would not start or stopped. */
+  private locked(): boolean {
+    const c = this.ctx;
+    if (!c || c.state !== 'running') return true;
+    return !this.st.paused() && this.decks.some((d) => d.playing && d.el.paused);
+  }
+
+  /** The four capture listeners are on only while the audio is locked (D179): once it is open they
+   *  come off, instead of running the unlock on every tap and key of the session, and they go back
+   *  on when it locks again (the context's statechange, a deck's pause, a play the browser refused). */
+  private listen(): void {
+    const on = this.unlockOn && this.locked();
+    if (on === this.listening) return;
+    this.listening = on;
+    for (const ev of GESTURES) {
+      if (on) window.addEventListener(ev, this.gesture, true);
+      else window.removeEventListener(ev, this.gesture, true);
+    }
   }
 
 
@@ -225,7 +261,7 @@ export class Sound {
       this.freezeT = setTimeout(() => this.freeze(), PAUSE_FADE * 1000);
       return;
     }
-    for (const d of this.decks) if (d.playing && d.el.paused) d.el.play().catch(() => {});
+    for (const d of this.decks) if (d.playing && d.el.paused) d.el.play().catch(() => this.listen());
     // suspended by our pause, or 'interrupted': iOS's state for a context a phone call, Siri or
     // another app's sound took away, which does not come back by itself on every version and used
     // to leave the game silent for the rest of the session (the next gesture's unlock lands here)
@@ -323,7 +359,7 @@ export class Sound {
       const el = this.decks[this.live]!.el;
       if (el.ended) {
         // missed the wrap (throttled frames): restart
-        el.play().catch(() => {});
+        el.play().catch(() => this.listen());
         return;
       }
       if (el.duration > XFADE * 2 && el.currentTime >= el.duration - XFADE) {
@@ -361,7 +397,7 @@ export class Sound {
         /* not loaded yet */
       }
       deck.playing = true;
-      if (!this.st.paused()) deck.el.play().catch(() => {});
+      if (!this.st.paused()) deck.el.play().catch(() => this.listen());
     }
     this.applyFade();
   }

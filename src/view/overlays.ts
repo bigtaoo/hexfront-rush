@@ -14,7 +14,7 @@ import { Marks } from './bodies';
 import { easeInQuad, easeOutCubic } from './ease';
 import { AGE_PRI, textW, type LiveBox } from './floatLayout';
 import type { Frame, Juice } from './frame';
-import { Num, snapPx } from './digits';
+import { Num, snapPx, type NumOpts } from './digits';
 import { motion } from './motion';
 import { label, liveGraphics, setLabel } from './pen';
 
@@ -31,6 +31,11 @@ interface DmgNum {
   out?: number;
   color: string;
   view: Num;
+  /** Its box in the float layout, made once with the number and refilled on each placement. */
+  box: LiveBox;
+  /** The text it shows, kept with the rounded value it was made for. */
+  text: string;
+  shown: number;
 }
 
 /** A hit whose number found no room when it came (another target's new number held the spot): it
@@ -53,6 +58,9 @@ interface FlyCoin {
 
 /** The hint slip's paper, ink and wooden rim (the panels' own colours, index.html). */
 const HINT_PAPER = '#fff6e2', HINT_INK = '#3b2412', HINT_RIM = '#6e4320';
+/** The goal's ring and the hand's tap ring: they breathe by the pen's alpha, not by a new colour
+ *  string each frame. */
+const GOAL_RING = '#ffd666', TAP_RING = '#ffffff';
 
 /** How the gold pill's pop settles: a land (1) in 0.2 s, a spend's dip (-0.5) in 0.125 s, each on
  *  easeOut (fast first, then softly home), from wherever it stands now. */
@@ -127,16 +135,24 @@ export function dmgAlpha(age: number): number {
  *  after the hit on a camera of `scale` pixels per view unit. The rise slows on easeOut, as the
  *  floaters' does; with reduced motion it holds at the lift. */
 export function dmgLook(age: number, scale: number, calm = false): { lift: number; px: number } {
-  return {
-    lift: DMG_LIFT + (calm ? 0 : easeOutCubic(age / DMG_LIFE) * DMG_LIFE * DMG_RISE),
-    px: Math.min(Math.max(DMG_MIN_PX, scale * DMG_H), scale * DMG_H_MAX),
-  };
+  return { lift: dmgLift(age, calm), px: dmgPx(scale) };
+}
+/** dmgLook's lift alone (the draw loop asks it of every number, every frame, without an object). */
+function dmgLift(age: number, calm: boolean): number {
+  return DMG_LIFT + (calm ? 0 : easeOutCubic(age / DMG_LIFE) * DMG_LIFE * DMG_RISE);
+}
+/** dmgLook's height alone. */
+function dmgPx(scale: number): number {
+  return Math.min(Math.max(DMG_MIN_PX, scale * DMG_H), scale * DMG_H_MAX);
 }
 
 export class Overlays {
   readonly root = new Container();
   private dmgBox = new Container();
   private coinG = liveGraphics();
+  private readonly marks = new Marks(this.coinG.p);
+  /** The look handed to a damage number each frame, refilled rather than made anew. */
+  private readonly numOpts: NumOpts = { h: 0 };
   private ringG = liveGraphics();
   private hand = new Sprite(atlas.tex('hand'));
   private pill = liveGraphics();
@@ -145,7 +161,7 @@ export class Overlays {
   private banners = new BannerLayer();
   private dmg = new Map<number, DmgNum>();
   private queue = new Map<number, QueuedDmg>();
-  private coins: FlyCoin[] = [];
+  private readonly coins: FlyCoin[] = [];
   /** The hint slip's edges while it shows (screen px, its rim's shadow included), for what must not cover it. */
   hintBox: Span | null = null;
   private readonly hintSpan: Span = { top: 0, bottom: 0 };
@@ -177,7 +193,7 @@ export class Overlays {
     for (const d of this.dmg.values()) d.view.destroy();
     this.dmg.clear();
     this.queue.clear();
-    this.coins = [];
+    this.coins.length = 0;
   }
 
   banner(text: string, opts: BannerOpts = {}): void {
@@ -213,7 +229,22 @@ export class Overlays {
     if (d) d.view.destroy();
     const view = new Num();
     this.dmgBox.addChild(view);
-    this.dmg.set(id, { v: amount, x, y, t: 0, age: 0, color, view });
+    const box: LiveBox = { x: 0, y: 0, w: 0, h: 0, pri: 0, evict: () => {}, refresh: () => {} };
+    const n: DmgNum = { v: amount, x, y, t: 0, age: 0, color, view, box, text: '', shown: NaN };
+    box.evict = () => {
+      if (this.dmg.get(id) === n) n.out = DMG_OUT;
+    };
+    this.dmg.set(id, n);
+  }
+
+  /** The text of `d`'s value, made again only when its rounded value changes. */
+  private dmgText(d: DmgNum): string {
+    const v = Math.round(d.v);
+    if (v !== d.shown) {
+      d.shown = v;
+      d.text = String(v);
+    }
+    return d.text;
   }
 
   /** Whether `id` has a number waiting for room (its new hits add to it rather than being placed). */
@@ -225,7 +256,12 @@ export class Overlays {
   enqueue(id: number, x: number, y: number, amount: number, color: string): void {
     const q = this.queue.get(id);
     if (!q) this.queue.set(id, { v: amount, x, y, color, t: 0 });
-    else Object.assign(q, { v: q.v + amount, x, y, color });
+    else {
+      q.v += amount;
+      q.x = x;
+      q.y = y;
+      q.color = color;
+    }
   }
 
   /** Each frame, before the draw: the waiting numbers that `place` finds room for go up, oldest
@@ -243,18 +279,16 @@ export class Overlays {
   /** The damage numbers up now, as boxes for the float layout (view units); `self`: the target the
    *  newcomer is for, whose own number does not hold against it (dmgPri). */
   floatBoxes(out: LiveBox[], scale: number, self = -1): void {
+    const calm = motion.reduce(), h = dmgPx(scale) / scale;
     for (const [id, d] of this.dmg) {
       if (d.out !== undefined) continue;
-      const look = dmgLook(d.t, scale, motion.reduce());
-      const h = look.px / scale;
-      out.push({
-        x: d.x, y: d.y - look.lift, w: textW(String(Math.round(d.v)), h), h, pri: dmgPri(d.age, d.t, id === self),
-        evict: () => {
-          const e = this.dmg.get(id);
-          if (e === d) d.out = DMG_OUT;
-        },
-        refresh: () => {},
-      });
+      const b = d.box;
+      b.x = d.x;
+      b.y = d.y - dmgLift(d.t, calm);
+      b.w = textW(this.dmgText(d), h);
+      b.h = h;
+      b.pri = dmgPri(d.age, d.t, id === self);
+      out.push(b);
     }
   }
 
@@ -278,14 +312,17 @@ export class Overlays {
         this.dmg.delete(id);
         continue;
       }
-      const look = dmgLook(d.t, cam.scale, calm);
-      const p = cam.worldToScreen(d.x, d.y - look.lift);
+      const px = dmgPx(cam.scale);
+      const sx = cam.ox + d.x * cam.scale, sy = cam.oy + (d.y - dmgLift(d.t, calm)) * cam.scale;
       // this layer is over the HUD: a fight at the field's top edge floated its numbers onto the
       // clock and the tug bar, so a number shows only over the field
-      d.view.visible = p.y > cam.hudTop + look.px * 0.6 && p.y < H - cam.hudBot - look.px * 0.6;
+      d.view.visible = sy > cam.hudTop + px * 0.6 && sy < H - cam.hudBot - px * 0.6;
       if (!d.view.visible) continue;
-      d.view.set(String(Math.round(d.v)), { h: look.px, tint: d.color });
-      d.view.position.set(snapPx(p.x), snapPx(p.y));
+      const o = this.numOpts;
+      o.h = px;
+      o.tint = d.color;
+      d.view.set(this.dmgText(d), o);
+      d.view.position.set(snapPx(sx), snapPx(sy));
       d.view.scale.set(1 + dmgPop(d.t, calm));
       d.view.alpha = dmgAlpha(d.t) * (d.out === undefined ? 1 : Math.max(0, d.out / DMG_OUT));
     }
@@ -315,8 +352,12 @@ export class Overlays {
       // screen in no material); it breathes by its rim, not by flashing its whole face
       const a = 0.75 + 0.25 * Math.sin(f.time * 5);
       const pr = Math.min(fs, th / 2);
-      this.pill.p.rrect(W / 2 - tw / 2, yb - th + 3, tw, th, pr, HINT_RIM);
-      this.pill.p.rrect(W / 2 - tw / 2, yb - th, tw, th, pr, HINT_PAPER, `rgba(110,67,32,${a.toFixed(3)})`, 3);
+      const pp = this.pill.p;
+      pp.rrect(W / 2 - tw / 2, yb - th + 3, tw, th, pr, HINT_RIM);
+      pp.rrect(W / 2 - tw / 2, yb - th, tw, th, pr, HINT_PAPER);
+      pp.a = a;
+      pp.rrect(W / 2 - tw / 2, yb - th, tw, th, pr, null, HINT_RIM, 3);
+      pp.a = 1;
       this.hintText.position.set(W / 2, yb - th / 2 + 1);
       this.hintSpan.top = yb - th;
       this.hintSpan.bottom = yb + 3;
@@ -340,7 +381,7 @@ export class Overlays {
   }
 
   private flyCoins(f: Frame): void {
-    const p = this.coinG.p.clear();
+    this.coinG.p.clear();
     const to = this.juice.goldAt;
     if (!to) {
       this.coins.length = 0;
@@ -348,20 +389,26 @@ export class Overlays {
     }
     const r = Math.max(6, f.cam.hudBot * 0.09);
     // quadratic bezier with a sideways bend, eased in so they snap into the pill
-    this.coins = this.coins.filter((k) => {
+    // the ones still flying are packed down in place: a filter made a new array every frame
+    const coins = this.coins;
+    let n = 0;
+    for (let i = 0; i < coins.length; i++) {
+      const k = coins[i]!;
       k.t += f.dt;
-      if (k.t < 0) return true;
-      const u = Math.min(1, k.t / k.life), e = easeInQuad(u);
-      const mx = (k.x0 + to.x) / 2 + k.bend, my = Math.min(k.y0, to.y) - 60;
-      const x = (1 - e) * (1 - e) * k.x0 + 2 * (1 - e) * e * mx + e * e * to.x;
-      const y = (1 - e) * (1 - e) * k.y0 + 2 * (1 - e) * e * my + e * e * to.y;
-      new Marks(p).coin(x, y, r * (1 + 0.3 * Math.sin(u * Math.PI)));
-      if (u >= 1) {
-        this.juice.goldPop = 1;
-        return false;
+      if (k.t >= 0) {
+        const u = Math.min(1, k.t / k.life), e = easeInQuad(u);
+        const mx = (k.x0 + to.x) / 2 + k.bend, my = Math.min(k.y0, to.y) - 60;
+        const x = (1 - e) * (1 - e) * k.x0 + 2 * (1 - e) * e * mx + e * e * to.x;
+        const y = (1 - e) * (1 - e) * k.y0 + 2 * (1 - e) * e * my + e * e * to.y;
+        this.marks.coin(x, y, r * (1 + 0.3 * Math.sin(u * Math.PI)));
+        if (u >= 1) {
+          this.juice.goldPop = 1;
+          continue;
+        }
       }
-      return true;
-    });
+      coins[n++] = k;
+    }
+    coins.length = n;
   }
 
   /** The tutorial hand: taps the guided tile, with a ring on each tap. The goal, if there is one,
@@ -373,10 +420,11 @@ export class Overlays {
     const cam = f.cam;
     const goal = this.goal && play ? cam.tv[this.goal.i] : null;
     if (goal) {
-      const g = cam.worldToScreen(goal.x, goal.y);
       const b = 0.5 + 0.5 * Math.sin(f.time * 3);
       const r = Math.max(14, cam.scale * 0.62) * (1 + 0.06 * b);
-      rp.circle(g.x, g.y, r, null, `rgba(255,214,102,${(0.55 + 0.35 * b).toFixed(3)})`, 3);
+      rp.a = 0.55 + 0.35 * b;
+      rp.circle(cam.ox + goal.x * cam.scale, cam.oy + goal.y * cam.scale, r, null, GOAL_RING, 3);
+      rp.a = 1;
     }
     const at = this.guide && play ? cam.tv[this.guide.i] : null;
     this.hand.visible = !!at;
@@ -387,7 +435,9 @@ export class Overlays {
     const s = Math.max(20, cam.scale * 0.7);
     if (u > 0.25 && u < 0.85) {
       const k = (u - 0.25) / 0.6;
-      rp.circle(p.x, p.y, s * (0.3 + k * 0.9), null, `rgba(255,255,255,${(1 - k).toFixed(3)})`, 3);
+      rp.a = 1 - k;
+      rp.circle(p.x, p.y, s * (0.3 + k * 0.9), null, TAP_RING, 3);
+      rp.a = 1;
     }
     this.hand.scale.set((s * HAND_S) / HAND_PX);
     // the fingertip taps the card's top edge and the whole hand stands above it: the hand used to

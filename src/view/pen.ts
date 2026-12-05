@@ -11,11 +11,19 @@ export type LineCap = 'butt' | 'round' | 'square';
 /** What a shape is filled with: a CSS colour, or a gradient from grad(). */
 export type Paint = string | FillGradient;
 
+type Stops = readonly (readonly [number, string])[];
 const grads = new Map<string, FillGradient>();
+/** The same, by the stops array itself (one per direction): most callers pass a constant
+ *  (viewConst.ts CHROME), and spelling its key out on every call cost more than the lookup. A stops
+ *  array is never changed after it is first passed in (Stops is readonly): an edited one would keep
+ *  its old gradient. */
+const gradsOf = { v: new WeakMap<Stops, FillGradient>(), h: new WeakMap<Stops, FillGradient>() };
 /** A linear gradient across the box of whatever shape it fills (0..1 of it, so one gradient serves
  *  every size), top to bottom (`dir` 'v') or left to right ('h'). Built once per set of stops: a
- *  gradient is a texture, and the HUD redraws its fills every frame. */
-export function grad(stops: readonly (readonly [number, string])[], dir: 'v' | 'h' = 'v'): FillGradient {
+ *  gradient is a texture. */
+export function grad(stops: Stops, dir: 'v' | 'h' = 'v'): FillGradient {
+  const known = gradsOf[dir].get(stops);
+  if (known) return known;
   const key = dir + stops.map((s) => `${s[0]}:${s[1]}`).join('|');
   let g = grads.get(key);
   if (!g) {
@@ -28,6 +36,7 @@ export function grad(stops: readonly (readonly [number, string])[], dir: 'v' | '
     });
     grads.set(key, g);
   }
+  gradsOf[dir].set(stops, g);
   return g;
 }
 
@@ -212,12 +221,17 @@ export function fitAtLeast(t: Text, room: number, min = HUD_MIN_PX): boolean {
   t.scale.set(k);
   return true;
 }
-/** Restyle a label only when something changed (Pixi re-rasterises a Text on every style write). */
+/** What a label was last styled with (setLabel): the size to a hundredth of a px, the rest as given. */
+type Styled = { size: number; color: string; weight: number; stroke: string; align: string };
+/** Restyle a label only when something changed (Pixi re-rasterises a Text on every style write).
+ *  Compared field by field: the HUD calls this for a dozen labels a frame, and a key string built
+ *  for each was garbage every frame. */
 export function setLabel(t: Text, text: string, o: LabelOpts): void {
-  const key = `${o.size.toFixed(2)}|${o.color}|${o.weight ?? 800}|${o.stroke ?? ''}|${o.align ?? 'center'}`;
-  const tt = t as Text & { _lk?: string };
-  if (tt._lk !== key) {
-    tt._lk = key;
+  const tt = t as Text & { _ls?: Styled };
+  const size = Math.round(o.size * 100), weight = o.weight ?? 800, stroke = o.stroke ?? '', align = o.align ?? 'center';
+  const was = tt._ls;
+  if (!was || was.size !== size || was.color !== o.color || was.weight !== weight || was.stroke !== stroke || was.align !== align) {
+    tt._ls = { size, color: o.color, weight, stroke, align };
     t.style = labelStyle(o);
     t.anchor.set(o.align === 'left' ? 0 : o.align === 'right' ? 1 : 0.5, 0.5);
   }

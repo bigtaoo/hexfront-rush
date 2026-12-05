@@ -4,7 +4,7 @@
 // still loading (Playgama's setGameLoadingProgress, platform/types.ts loadingProgress).
 //
 // The same screen covers the short wait before a match whose troops' pages are not in yet
-// (boot.ts, art.ts whenArt): then the bar is that page's bytes, and the platform hears nothing (the
+// (boot.ts, art.ts whenPages): then the bar is that page's bytes, and the platform hears nothing (the
 // game told it long ago it was ready).
 
 import type { Platform } from '../platform/types';

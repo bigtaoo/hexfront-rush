@@ -11,8 +11,8 @@
 
 import { ImageSource, Rectangle, Sprite, Texture, type TextureSource } from 'pixi.js';
 import type { Obstacle } from '../sim/map';
-import { PAGES } from './atlasPages';
-import { TEAM_BLUE, type BuildingType, type UnitKey } from '../sim/rules';
+import { FRAMES, PAGES } from './atlasPages';
+import { TEAM_BLUE, TEAM_RED, type BuildingType, type UnitKey } from '../sim/rules';
 import { CAST, CAST_PROP, ONLY3 } from './lookB';
 import { SQUASH } from './viewConst';
 
@@ -37,7 +37,9 @@ export const RETRY_MS = 2_000;
 // frames are in `frames` from the start, on a stand-in source, so every unit* check below answers
 // the same before and after, and a sprite made early simply shows nothing until its page is in,
 // then the picture (the frames are `dynamic`: a sprite follows its texture's change of source). A
-// match never starts before every page is in (boot.ts artGate).
+// solo match starts on the small troops' pages and is held while a troop whose page is still out is
+// on the field; an online match waits for every page (app/artGate.ts, D179). The menu's demo match
+// does not wait: a troop of a page still out stands there unseen until its page is in.
 //
 // On a phone short of memory (setHalfArt) each page is its half-size picture read at resolution
 // 0.5: the frames keep their full-size rectangles and so every sprite its size on screen, at a
@@ -100,6 +102,11 @@ export class Atlas {
   private lateChain: Promise<void>[] | null = null;
   /** Bottom bands of textures (bandTex), by frame and band. */
   private readonly bands = new Map<string, Texture>();
+  /** The pages each troop's frames are on (unitPages). */
+  private readonly troopPages = new Map<UnitKey, number[]>();
+  /** Told of each late page's texture the moment it is in (boot.ts sends it to the GPU ahead of its
+   *  first draw: gpuWarm.ts). */
+  onSource: ((source: TextureSource) => void) | null = null;
 
   /** Half-size pages from now on (before loadArt; boot.ts decides). */
   setHalfArt(on: boolean): void {
@@ -124,7 +131,10 @@ export class Atlas {
       if (!res.ok) throw new Error(`atlas ${url}: ${res.status}`);
       load.size = Number(res.headers.get('content-length')) || 0;
       let blob: Blob;
-      if (res.body && load.size > 0) {
+      // read as a stream even without a length (D179): Chromium's res.blob() on an answer that the
+      // page's <link rel=preload> (atlasPreload.mjs) had been taking in for a while failed with
+      // "Failed to fetch" once it was in, and the page waited RETRY_MS and fetched it again
+      if (res.body) {
         const reader = res.body.getReader();
         const parts: BlobPart[] = [];
         for (;;) {
@@ -173,6 +183,7 @@ export class Atlas {
     load.got = load.size = Math.max(load.size, load.got, 1);
     load.ready = true;
     this.progressListeners.forEach((fn) => fn());
+    if (!p.first) this.onSource?.(source);
   }
 
   private startPage(n: number): Promise<void> {
@@ -191,7 +202,7 @@ export class Atlas {
   }
 
   /** Loads the first atlas pages (boot awaits it before the first frame); `progress` gets 0..1 of
-   *  their bytes. The late pages' frames are in place from here on, empty until whenArt has them. */
+   *  their bytes. The late pages' frames are in place from here on, empty until whenPages has them. */
   async loadArt(progress?: (f: number) => void): Promise<void> {
     if (this.frames) return;
     const tell = progress && (() => progress(this.fraction(FIRST)));
@@ -201,14 +212,14 @@ export class Atlas {
     } finally {
       if (tell) this.progressListeners.delete(tell);
     }
-    // a late page already in (a whenArt that ran ahead of this) keeps the frames it made
+    // a late page already in (a whenPages that ran ahead of this) keeps the frames it made
     for (const n of LATE) {
       for (const [name, f] of Object.entries(PAGES[n]!.data.frames)) this.pageFrames[n]![name] ??= frameTex(name, f, Texture.EMPTY.source, true);
     }
     this.frames = Object.assign({}, ...this.pageFrames) as Record<string, Texture>;
   }
 
-  /** Whether every page is in (a page given up is not: the next whenArt tries it again). */
+  /** Whether every page is in (a page given up is not: the next whenPages tries it again). */
   artReady(): boolean {
     return this.loads.every((l) => l.ready && !l.failed);
   }
@@ -246,19 +257,34 @@ export class Atlas {
     return this.lateChain;
   }
 
-  /** Every page, the late ones loaded now if they were not on their way (one after another, see
-   *  late()); `progress` gets 0..1 of the late pages' bytes. */
-  async whenArt(progress?: (f: number) => void): Promise<void> {
-    const tell = progress && (() => progress(this.fraction(LATE)));
+  /** `pages` in (or given up), the late ones loaded now if they were not on their way; `progress`
+   *  gets 0..1 of their bytes. The late pages after the last of them keep coming in behind. */
+  async whenPages(pages: readonly number[], progress?: (f: number) => void): Promise<void> {
+    const late = pages.filter((n) => LATE.includes(n));
+    const tell = progress && (() => progress(this.fraction(late)));
     if (tell) {
       this.progressListeners.add(tell);
       tell();
     }
     try {
-      await Promise.all(this.late());
+      const chain = this.late();
+      await Promise.all(late.map((n) => chain[LATE.indexOf(n)]!));
     } finally {
       if (tell) this.progressListeners.delete(tell);
     }
+  }
+
+  /** The pages a troop's frames are on, either team's (?only3: its stand-in's). */
+  unitPages(type: UnitKey): readonly number[] {
+    let pages = this.troopPages.get(type);
+    if (!pages) {
+      const bases = [unitBase(type, TEAM_BLUE), unitBase(type, TEAM_RED)];
+      const set = new Set<number>();
+      for (const [name, f] of Object.entries(FRAMES)) if (bases.some((b) => name === b || name.startsWith(`${b}_`))) set.add(f.page);
+      pages = [...set].sort((a, b) => a - b);
+      this.troopPages.set(type, pages);
+    }
+    return pages;
   }
 
   /** Page `n` in or given up: a late page waits only for the late pages ahead of it, not for all

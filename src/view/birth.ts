@@ -47,6 +47,8 @@ const ARC_H = 0.55, ARC_SIZE = 0.25;
 /** How far up the barracks' facade its door is, view units: the orb leaves the doorway, not the
  *  building's foot, so the toss starts where a troop would actually walk out. */
 const DOOR_H = 0.38;
+/** A flying orb's shadow on the ground (its depth rides on the pen's alpha, by the orb's height). */
+const ORB_SHADOW = '#3a2612';
 /** At most this many births animate at once; past it a troop simply sets into the board where it
  *  stands. A wave of training rarely finishes together, so this is a ceiling, not a working number. */
 export const MAX_LIVE = 12;
@@ -111,6 +113,8 @@ export class BirthFx {
   land: ((x: number, y: number, team: number) => void) | null = null;
   private groundPen: Live = liveGraphics();
   private airPen: Live = liveGraphics();
+  /** A flying orb's trail, four points refilled for each orb (Pen.line reads it at once). */
+  private readonly trail = [0, 0, 0, 0, 0, 0, 0, 0];
   private live = new Map<number, Live1>();
   /** Troops past the ceiling, which are announced without animating: ids only, so each is announced
    *  once. It only fills during a flood of births and goes with the match (`reset`). */
@@ -208,13 +212,16 @@ export class BirthFx {
     // the shadow stays on the ground and shrinks with the height: the board's way of saying "up"
     const gp = this.groundPen.p;
     const sh = 1 - 0.45 * st.arc;
-    gp.ellipse(b.x0 + (p.x - b.x0) * st.t, b.y0 + (p.y - b.y0) * st.t, 0.22 * sh, 0.11 * sh, `rgba(58,38,18,${(0.2 * sh).toFixed(3)})`);
+    gp.a = 0.2 * sh;
+    gp.ellipse(b.x0 + (p.x - b.x0) * st.t, b.y0 + (p.y - b.y0) * st.t, 0.22 * sh, 0.11 * sh, ORB_SHADOW);
+    gp.a = 1;
     // a short trail of where the orb just was
     const pen = this.airPen.p;
-    const tr: number[] = [];
-    for (let i = 3; i >= 0; i--) {
+    const tr = this.trail;
+    for (let i = 3, k = 0; i >= 0; i--, k += 2) {
       const tt = Math.max(0, st.t - i * 0.05);
-      tr.push(b.x0 + (p.x - b.x0) * tt, b.y0 + (p.y - b.y0) * tt - b.h * 4 * tt * (1 - tt));
+      tr[k] = b.x0 + (p.x - b.x0) * tt;
+      tr[k + 1] = b.y0 + (p.y - b.y0) * tt - b.h * 4 * tt * (1 - tt);
     }
     pen.a = 0.25;
     pen.line(tr, COL.coin, 0.07, 'round');

@@ -33,6 +33,7 @@
 
 import { Particle, ParticleContainer, Texture } from 'pixi.js';
 import { EVENT_LIST, TEAM_BLUE } from '../sim/rules';
+import { hexNum } from './color';
 import { inView, type Frame } from './frame';
 import { fxLevel } from './fxLevel';
 import { AMBIENT, DUST, FX, MINOR, type FxName, type Preset } from './fxPresets';
@@ -75,16 +76,6 @@ export const FX_DT_MAX = 0.5;
 /** Start an effect at a view position, in the layer that drew last (fxRouter.ts). See the file head. */
 export function emitFx(name: FxName, x: number, y: number, o?: FxOpts): void {
   fxRouter.current?.emit(name, x, y, o);
-}
-
-const hexCache = new Map<string, number>();
-function hex(c: string): number {
-  let v = hexCache.get(c);
-  if (v === undefined) {
-    v = parseInt(c.slice(1), 16);
-    hexCache.set(c, v);
-  }
-  return v;
 }
 
 const rnd = (r: readonly [number, number]): number => r[0] + Math.random() * (r[1] - r[0]);
@@ -182,7 +173,7 @@ export class FxLayer {
     else if (col === 'dust') col = DUST[this.theme] ?? DUST.meadow!;
     const p = this.pool.pop() ?? new Particle({ texture: tex, anchorX: 0.5, anchorY: 0.5 });
     p.texture = tex;
-    p.tint = hex(col);
+    p.tint = hexNum(col);
     p.alpha = 0;
     p.rotation = pre.angle ? rnd(pre.angle) : 0;
     p.scaleX = p.scaleY = 0;

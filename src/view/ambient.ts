@@ -10,6 +10,10 @@
 // Moved by the frame's dt, which is 0 while paused, so a paused board holds still (fxPause.test.ts);
 // thinned on the low tier and gone on the battery saver (fx.ts fxAmbient). View only: Math.random
 // is free to use, none of it reaches the sim.
+// Drawn so that the air costs nothing on a frame with no birds: each mote is a small Graphics on its
+// land's one shared dot, moved and faded by its transform; only a flock in flight is drawn afresh
+// (its wings beat), and the birds' Graphics is cleared once when the last of them is gone. One
+// Graphics redrawn with every mote and bird in it was the largest picture made again every frame.
 
 import { Container, FillGradient, Graphics, GraphicsContext } from 'pixi.js';
 import type { ThemeKey } from '../sim/map';
@@ -73,6 +77,11 @@ const MOTE: Record<ThemeKey, { col: string; r: number; vx: number; vy: number; w
 
 const rnd = (a: number, b: number): number => a + Math.random() * (b - a);
 
+/** One land's mote, drawn once at the origin and shared by every mote over that land. */
+function moteShape(m: { col: string; r: number }): GraphicsContext {
+  return new GraphicsContext().circle(0, 0, m.r).fill(m.col);
+}
+
 /** One cloud's shadow: a few soft blots on a unit radius. */
 function cloudShape(): GraphicsContext {
   const soft = new FillGradient({
@@ -105,15 +114,23 @@ export class AmbientLayer {
   private flocks: Flock[] = [];
   private motes: Mote[] = [];
   private nextFlock = rnd(4, 10);
+  /** The flocks in flight, drawn afresh each frame they are up. */
   private air = liveGraphics();
+  /** Whether `air` holds a flock from the last frame (so it is cleared once when they are gone). */
+  private airUsed = false;
+  /** The motes' Graphics, one per mote drawn, kept and reused (the ones over the count hidden). */
+  private readonly moteBox = new Container();
+  private readonly moteGs: Graphics[] = [];
   /** The board's extent in view units, from the tile positions it was last laid out for. */
   private box = { x0: 0, x1: 0, y0: 0, y1: 0 };
   private tv: Pt[] | null = null;
   /** The cloud's shadow, drawn once and shared by every cloud. */
   private static cloud: GraphicsContext | null = null;
+  /** Each land's mote, drawn once and shared. */
+  private static readonly moteCtx = new Map<ThemeKey, GraphicsContext>();
 
   constructor() {
-    this.high.addChild(this.air.g);
+    this.high.addChild(this.air.g, this.moteBox);
     for (let i = 0; i < CLOUD_N; i++) {
       const g = new Graphics((AmbientLayer.cloud ??= cloudShape()));
       this.low.addChild(g);
@@ -158,7 +175,10 @@ export class AmbientLayer {
       c.g.position.set(c.x, c.y);
       c.g.scale.set(c.r);
     }
-    const p = this.air.p.clear();
+    const fly = this.flocks.length > 0 || (this.nextFlock - dt * amb <= 0 && dt > 0);
+    const p = this.air.p;
+    if (fly || this.airUsed) p.clear();
+    this.airUsed = fly;
     // ---- the birds: in and out beyond whichever is wider, the board or the view
     const lo = Math.max(Math.min(b.x0, f.vis.x0), b.x0 - BIRD_REACH);
     const hi = Math.min(Math.max(b.x1, f.vis.x1), b.x1 + BIRD_REACH);
@@ -173,7 +193,9 @@ export class AmbientLayer {
       fl.y += fl.vy * dt;
       // gone once the hindmost bird is past the far edge, not the leader: the ones behind trail it
       // by up to a tile and a half and would vanish in mid-air
-      const back = fl.x + fl.birds.reduce((m, bd) => (fl.vx > 0 ? Math.min(m, bd.dx) : Math.max(m, bd.dx)), 0);
+      let back = 0;
+      for (const bd of fl.birds) back = fl.vx > 0 ? Math.min(back, bd.dx) : Math.max(back, bd.dx);
+      back += fl.x;
       if ((fl.vx > 0 && back > hi + BIRD_CLEAR) || (fl.vx < 0 && back < lo - BIRD_CLEAR)) {
         this.flocks.splice(i, 1);
         continue;
@@ -189,7 +211,11 @@ export class AmbientLayer {
       }
     }
     // ---- the motes, where the camera looks
-    const m = MOTE[f.eng.themeKey] ?? MOTE.meadow;
+    const theme = MOTE[f.eng.themeKey] ? f.eng.themeKey : 'meadow';
+    const m = MOTE[theme];
+    let ctx = AmbientLayer.moteCtx.get(theme);
+    if (!ctx) AmbientLayer.moteCtx.set(theme, (ctx = moteShape(m)));
+    let k = 0;
     const want = Math.round(MOTE_N * amb);
     const v = f.vis;
     for (let i = this.motes.length - 1; i >= 0; i--) {
@@ -206,10 +232,19 @@ export class AmbientLayer {
       o.x += o.vx * dt;
       o.y += o.vy * dt;
       const a = Math.sin((Math.PI * o.t) / o.life) * (0.55 + 0.45 * Math.sin(o.ph + o.t * 2.3));
-      p.a = Math.max(0, a) * 0.9;
-      p.circle(o.x + Math.sin(o.ph + o.t * 1.3) * m.wob, o.y, m.r, m.col);
+      let g = this.moteGs[k];
+      if (!g) {
+        g = new Graphics(ctx);
+        this.moteGs.push(g);
+        this.moteBox.addChild(g);
+      }
+      k++;
+      g.context = ctx;
+      g.visible = true;
+      g.alpha = Math.max(0, a) * 0.9;
+      g.position.set(o.x + Math.sin(o.ph + o.t * 1.3) * m.wob, o.y);
     }
-    p.a = 1;
+    for (let i = k; i < this.moteGs.length; i++) this.moteGs[i]!.visible = false;
     // the ones gone come back where the camera looks now (after the culling, so none is born only
     // to be thrown out for a view it was not born in); each waits a moment before it fades in
     if (dt > 0) while (this.motes.length < want) this.motes.push({ x: rnd(v.x0, v.x1), y: rnd(v.y0, v.y1), vx: m.vx * rnd(0.6, 1.4), vy: m.vy * rnd(0.6, 1.4), t: -rnd(0, 4), life: rnd(5, 9), ph: rnd(0, 7) });

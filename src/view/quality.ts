@@ -61,11 +61,36 @@ export function canvasDensity(dpr: number, cap: number, cssPixels = 0): number {
 /** At or under this much memory (navigator.deviceMemory, GB) the atlas loads at half size (art.ts). */
 export const HALF_ATLAS_GB = 4;
 
+/** What an Apple phone or tablet tells of itself that decides its atlas pages (Safari says nothing
+ *  of its memory): its pixel ratio, the host (the iOS app caps the canvas: densityCap) and the long
+ *  side of its screen in logical pixels. */
+export interface AppleScreen {
+  dpr: number;
+  host: string;
+  long: number;
+}
+/** iPhones with a screen's long side under this are the ones from before the iPhone X (the Plus
+ *  models, 414 x 736 at 3x), with 2 or 3 GB: they get the half pages at any pixel ratio. */
+export const IOS_SMALL_LONG = 812;
+
+/** An iPhone, iPad or iPod: by name, or an iPad asking for the desktop site (it says it is a Mac,
+ *  but one with a touch screen), or the iOS app. */
+export function isApple(ua: string, touchPoints: number, host: string): boolean {
+  return host === 'ios' || /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && touchPoints > 1);
+}
+
 /** Whether the atlas pages load at half size, a quarter of their texture memory (art.ts setHalfArt):
  *  on a device that says it has HALF_ATLAS_GB or less, and in the battery saver. The sprites keep
- *  their size on screen. Read once at the start: switching the saver later takes a reload. */
-export function halfAtlas(memoryGB: number, mode: QualityMode): boolean {
-  return mode === 'saver' || (memoryGB > 0 && memoryGB <= HALF_ATLAS_GB);
+ *  their size on screen. Read once at the start: switching the saver later takes a reload.
+ *  An iPhone or iPad (`apple`; Safari keeps its memory to itself) gets them too unless it draws the
+ *  battle at a full 3x, the one case the full pages are seen at all (D179): a page's texel is 1/PPU of
+ *  a hex radius, and under 3x the board shows fewer device pixels a hex than the half page holds,
+ *  so with the nearest mip level (art.ts) the full page is drawn from its half-size mip anyway. The
+ *  older 3x iPhones (IOS_SMALL_LONG) get them as well: 2 to 3 GB shared by the GPU and the page. */
+export function halfAtlas(memoryGB: number, mode: QualityMode, apple: AppleScreen | null = null): boolean {
+  if (mode === 'saver' || (memoryGB > 0 && memoryGB <= HALF_ATLAS_GB)) return true;
+  if (!apple || memoryGB > 0) return false;
+  return Math.min(apple.dpr || 1, densityCap(apple.host)) < MAX_RESOLUTION || apple.long < IOS_SMALL_LONG;
 }
 
 /** The most pixels per logical pixel the canvas gets on host `host`. */

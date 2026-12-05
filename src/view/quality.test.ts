@@ -9,9 +9,11 @@
 import { describe, expect, it } from 'vitest';
 import { FrameGate } from './frameGate';
 import { FrameGovernor, GOVERNOR, refreshCap, type GovernorOptions } from './frameGovernor';
+import { PPU } from './art';
+import { MAX_CELL_PX } from './camera';
 import {
   CALM_FPS, canvasDensity, densityCap, frameResolution,
-  halfAtlas, IOS_RESOLUTION, LEVELS, levelRange, MAX_RESOLUTION, PIXEL_CAP, startLevel, SUPERSAMPLE,
+  halfAtlas, IOS_RESOLUTION, isApple, LEVELS, levelRange, MAX_RESOLUTION, PIXEL_CAP, startLevel, SUPERSAMPLE,
   targetFps, type DeviceInfo,
 } from './quality';
 
@@ -91,6 +93,37 @@ describe('how many pixels a screen gets', () => {
     expect(halfAtlas(8, 'auto')).toBe(false);
     expect(halfAtlas(0, 'auto')).toBe(false); // not said: the full pages
     expect(halfAtlas(8, 'saver')).toBe(true);
+  });
+
+  it('loads the half pages on an iPhone or iPad unless it draws the battle at 3x (D179)', () => {
+    const iphone15 = { dpr: 3, host: 'web', long: 852 };
+    expect(halfAtlas(0, 'auto', iphone15)).toBe(false); // the full pages are seen there
+    expect(halfAtlas(0, 'auto', { ...iphone15, host: 'ios' })).toBe(true); // the app draws at 2
+    expect(halfAtlas(0, 'auto', { dpr: 2, host: 'web', long: 667 })).toBe(true); // iPhone SE
+    expect(halfAtlas(0, 'auto', { dpr: 2, host: 'playgama', long: 1180 })).toBe(true); // iPad
+    expect(halfAtlas(0, 'auto', { dpr: 3, host: 'web', long: 736 })).toBe(true); // iPhone 8 Plus
+    expect(halfAtlas(0, 'high', { dpr: 3, host: 'web', long: 812 })).toBe(false);
+    expect(halfAtlas(0, 'saver', iphone15)).toBe(true);
+    expect(halfAtlas(8, 'auto', { dpr: 2, host: 'web', long: 1180 })).toBe(false); // a memory said wins
+  });
+
+  it("under 3x the battle never shows the full page's own level: its half-size mip is the one drawn", () => {
+    // the most device pixels a hex radius gets in a battle at 2x: the camera's largest cell
+    const devPerUnit = (MAX_CELL_PX / Math.sqrt(3)) * 2;
+    // the nearest mip level (art.ts) leaves level 0 once a texel covers more than 1/sqrt(2) of a pixel
+    expect(PPU / devPerUnit).toBeGreaterThan(Math.SQRT2);
+    // and at 3x it is level 0: the full page is seen
+    expect(PPU / ((MAX_CELL_PX / Math.sqrt(3)) * 3)).toBeLessThan(Math.SQRT2);
+  });
+
+  it('knows an iPhone, an iPad (also one asking for the desktop site) and the iOS app', () => {
+    const SAFARI = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15';
+    const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15';
+    expect(isApple(SAFARI, 5, 'web')).toBe(true);
+    expect(isApple(MAC, 5, 'web')).toBe(true);
+    expect(isApple(MAC, 0, 'web')).toBe(false);
+    expect(isApple('Mozilla/5.0 (Linux; Android 14)', 5, 'ios')).toBe(true);
+    expect(isApple('Mozilla/5.0 (Linux; Android 14)', 5, 'web')).toBe(false);
   });
 
   it('caps the iOS app lower than the web, because its 3x bundle never booted', () => {

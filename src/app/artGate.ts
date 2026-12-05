@@ -1,37 +1,77 @@
 // What waits for the art that comes in behind the menu (art.ts: the troops' atlas pages; digits.ts:
 // the number glyphs): a match or the online lobby asked for before it is in waits under the loading
 // screen. Taken out of boot.ts, which only builds it.
+//
+// A solo match waits only for the pages of the troops it fields first (D179): every match can turn
+// up a big troop (each side's opening holds a mystery, and a mystery can roll an epic or legendary
+// squad), so no match can be told in advance that it will never need the big troops' page; instead
+// the match is held, under the loading screen, the moment a troop whose page is not in yet stands
+// on the field or a barracks trains one (holds(), every frame before the game's). Almost always
+// the page is in long before that, and nothing waits.
 
+import { UNITS_BY_RARITY, type UnitKey } from '../sim/rules';
+import type { Engine } from '../sim/engine';
 import { atlas } from '../view/art';
+import { PAGES } from '../view/atlasPages';
 import { digitsReady, loadDigits } from '../view/digits';
 import type { Game } from './game';
 import type { Loading } from './loading';
 
 /** The number glyphs' share of the loading bar while both wait under it (their sheet is small). */
 const DIGITS_SHARE = 0.06;
+/** Every atlas page. */
+const ALL_PAGES: readonly number[] = PAGES.map((_, n) => n);
 
 /** What comes in behind the menu, one after another: the number glyphs (digits.ts, small, and the
- *  menu's board already shows prices), then the troops' atlas pages; `progress` is 0..1 of both. */
-export const lateArt = (progress?: (f: number) => void): Promise<void> => {
+ *  menu's board already shows prices), then the troops' atlas pages, `pages` of them (the late ones
+ *  after those keep coming in behind); `progress` is 0..1 of both. */
+export const lateArt = (progress?: (f: number) => void, pages: readonly number[] = ALL_PAGES): Promise<void> => {
   progress?.(digitsReady() ? DIGITS_SHARE : 0);
-  return loadDigits().then(() => atlas.whenArt(progress && ((f) => progress(DIGITS_SHARE + (1 - DIGITS_SHARE) * f))));
+  return loadDigits().then(() => atlas.whenPages(pages, progress && ((f) => progress(DIGITS_SHARE + (1 - DIGITS_SHARE) * f))));
 };
-export const lateReady = (): boolean => digitsReady() && atlas.artReady();
+/** Whether the number glyphs and `pages` are in (one given up is not: the next ask tries it again). */
+export const lateReady = (pages: readonly number[] = ALL_PAGES): boolean => digitsReady() && pages.every((n) => atlas.pageIn(n));
 
-/** No match before every atlas page and the number glyphs are in (art.ts: the troops' pages come in
- *  behind the menu). A solo match (every button and the results' "again" end in beginMatch) and the
- *  online lobby wait for it under the loading screen, its bar on the bytes still to come; almost
- *  always it is in long before a player gets that far, and nothing waits. A replay starts at once
- *  (its controls - replayBar.ts - drive it the moment watch() answers) and is only covered.
- *  `untilArt` is the cover itself: one loading screen until the art is in, however many ask for it. */
+/** The pages a solo match starts on: those of the troops of the two lower rarities, the ones its
+ *  first barracks and cards train. A troop of the two higher ones holds the match if its page is
+ *  still out (ArtGate.holds). */
+export const startPages = (): number[] => [...new Set(UNITS_BY_RARITY.slice(0, 2).flatMap((list) => list.flatMap((t) => atlas.unitPages(t))))].sort((a, b) => a - b);
+
+/** No solo match before the number glyphs and the small troops' pages are in, no online match or
+ *  lobby before every page is (art.ts: the troops' pages come in behind the menu). They wait for it
+ *  under the loading screen, its bar on the bytes still to come; almost always it is in long before
+ *  a player gets that far, and nothing waits. A solo match that comes to field a troop whose page is
+ *  still out is held under the same screen until it is in (holds). A replay starts at once (its
+ *  controls - replayBar.ts - drive it the moment watch() answers) and is only covered until all of
+ *  its art is in. One loading screen, however many wait under it. */
 export class ArtGate {
-  private cover: Promise<void> | null = null;
-  /** The way into a match asked for last while the art was still coming: the one taken. */
-  private waiting: (() => void) | null = null;
+  /** The way into a match asked for last while its art was still coming: the one taken. */
+  private waiting: { go: () => void; pages: readonly number[] } | null = null;
+  /** Why the loading screen is up, and how many times for each reason. */
+  private readonly covers = new Map<string, number>();
+  /** The wait the bar shows (the one started last). */
+  private bar = 0;
+  /** The pages a solo match is held for; null: not held. */
+  private held: readonly number[] | null = null;
+  private readonly solo: readonly number[] = [...startPages()];
 
-  constructor(g: Game, private readonly loading: Loading) {
+  /** The pages still on their way (not in, not given up) of the troops `eng` has on the field or in
+   *  training: a page given up holds nothing, as it did not hold the match back before (D157). */
+  static missingPages(eng: Engine): number[] {
+    const types = new Set<UnitKey>();
+    for (const u of eng.units) types.add(u.type);
+    for (const b of eng.blds) if (b.unit) types.add(b.unit);
+    const out = new Set<number>();
+    for (const t of types) for (const n of atlas.unitPages(t)) if (!atlas.pageReady(n)) out.add(n);
+    return [...out].sort((a, b) => a - b);
+  }
+
+  constructor(
+    private readonly g: Game,
+    private readonly loading: Loading,
+  ) {
     const begin = g.beginMatch.bind(g);
-    g.beginMatch = this.gate(begin);
+    g.beginMatch = this.gate(begin, this.solo);
     const watch = g.watch.bind(g);
     g.watch = (rep) => {
       const ok = watch(rep);
@@ -39,36 +79,84 @@ export class ArtGate {
       return ok;
     };
     const online = g.online.open.bind(g.online);
-    g.online.open = this.gate(online);
+    g.online.open = this.gate(online, ALL_PAGES);
   }
 
+  /** The loading screen until every page and the number glyphs are in (or given up). */
   untilArt(): Promise<void> {
-    const loading = this.loading;
-    return (this.cover ??= (loading.cover(),
-    lateArt((f) => loading.set(f))
-      // a throw on the way (none is expected: a page or the glyphs that fail are given up, not
-      // thrown) must not leave the cover up and every match waiting on it for good
-      .catch((err: unknown) => console.warn('[hexfront] late art failed', err))
-      .then(() => {
-        loading.uncover();
-        // a page or the glyphs given up are tried again on the next ask, under a cover of its own
-        this.cover = null;
-      })));
+    this.show('all');
+    return this.fetch(ALL_PAGES).then(() => this.hide('all'));
   }
 
-  /** `fn` at once when the art is in, else once it is (the last one asked for wins). */
-  private gate<A extends unknown[]>(fn: (...a: A) => unknown): (...a: A) => void {
+  /** Every frame, before the game's (boot.ts): true while a solo match is held because a troop it
+   *  fields is drawn from a page still on its way; the game's frame is skipped then (no tick, no
+   *  draw of it, no tutorial, no clock) under the loading screen, and the troop appears drawn. */
+  holds(): boolean {
+    if (!this.held && atlas.artReady()) return false;
+    const g = this.g;
+    const want = g.state === 'match' && g.mode === 'solo' ? ArtGate.missingPages(g.eng) : [];
+    if (want.length === 0) {
+      if (this.held) {
+        this.held = null;
+        this.hide('hold');
+      }
+      return false;
+    }
+    if (!this.held) {
+      this.held = want;
+      this.show('hold');
+      void this.fetch(want);
+    }
+    return true;
+  }
+
+  /** `pages` and the number glyphs fetched, the bar on them; never throws. */
+  private fetch(pages: readonly number[]): Promise<void> {
+    const token = ++this.bar;
+    return (
+      lateArt((f) => {
+        if (this.bar === token) this.loading.set(f);
+      }, pages)
+        // a throw on the way (none is expected: a page or the glyphs that fail are given up, not
+        // thrown) must not leave the cover up and every match waiting on it for good
+        .catch((err: unknown) => console.warn('[hexfront] late art failed', err))
+    );
+  }
+
+  private show(why: string): void {
+    if (this.covers.size === 0) this.loading.cover();
+    this.covers.set(why, (this.covers.get(why) ?? 0) + 1);
+  }
+  private hide(why: string): void {
+    const n = (this.covers.get(why) ?? 0) - 1;
+    if (n > 0) this.covers.set(why, n);
+    else this.covers.delete(why);
+    if (this.covers.size === 0) this.loading.uncover();
+  }
+
+  /** `fn` at once when `pages` and the number glyphs are in, else once they are (the last one asked
+   *  for wins, and its pages are the ones waited for). */
+  private gate<A extends unknown[]>(fn: (...a: A) => unknown, pages: readonly number[]): (...a: A) => void {
     return (...a: A): void => {
-      if (lateReady()) return void fn(...a);
+      if (lateReady(pages)) return void fn(...a);
       const first = !this.waiting;
-      // the last way asked for is the one taken
-      this.waiting = () => fn(...a);
-      if (!first) return;
-      void this.untilArt().then(() => {
-        const go = this.waiting;
-        this.waiting = null;
-        go?.();
-      });
+      this.waiting = { go: () => fn(...a), pages };
+      if (first) void this.wait();
     };
+  }
+
+  private async wait(): Promise<void> {
+    this.show('gate');
+    // a page given up is waited for once (it is tried again on the next ask); a later ask may want
+    // more pages than the one that started the wait (the online lobby after a solo match)
+    do await this.fetch(this.waiting!.pages);
+    while (!this.waiting!.pages.every((n) => atlas.pageReady(n)));
+    const go = this.waiting!.go;
+    this.waiting = null;
+    go();
+    // a troop the match fields at once (a stage's first barracks of a higher rarity) whose page is
+    // still out keeps the screen up from here, without a frame of the board in between
+    this.holds();
+    this.hide('gate');
   }
 }
