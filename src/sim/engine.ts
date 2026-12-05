@@ -60,6 +60,8 @@ export interface EngineState {
   playT: number;
   /** Ticks of the opening hold so far; present only in a config with a hold (setup.ts hold). */
   held?: number;
+  /** The opening hold is over for good; present only in a config with a hold. */
+  holdOver?: boolean;
   lastCount: number;
   nextId: number;
   result: MatchResult | null;
@@ -94,6 +96,9 @@ export class Engine {
   playT = 0;
   /** Ticks the opening hold has lasted (config.hold): play went on, the clock did not. */
   held = 0;
+  /** The opening hold has let go and will not come back (config.hold): set the first tick it
+   *  does not hold, so blue's troops dying off cannot freeze red again. */
+  holdOver = false;
   /** The side the opening hold keeps still this tick, else TEAM_NONE. Worked out from the state at
    *  the top of each tick of play (holding), so it is not state of its own. */
   holdTeam = TEAM_NONE;
@@ -198,7 +203,7 @@ export class Engine {
     const r = this.rng;
     return {
       v: ENGINE_VERSION, config: this.config, tick: this.tick, phase: this.phase, introT: this.introT,
-      playT: this.playT, ...(this.config.hold ? { held: this.held } : {}), lastCount: this.lastCount,
+      playT: this.playT, ...(this.config.hold ? { held: this.held, holdOver: this.holdOver } : {}), lastCount: this.lastCount,
       nextId: this.nextId, result: this.result,
       tiles: { owner, bld, rubble, event },
       guards: [this.guards[1], this.guards[2]], units: this.units, blds: this.blds, projs: this.projs,
@@ -223,7 +228,7 @@ export class Engine {
     if (snap.v !== ENGINE_VERSION) throw new Error(`snapshot from engine v${snap.v}, this is v${ENGINE_VERSION}`);
     const s = JSON.parse(JSON.stringify(snap)) as EngineState;
     const e = new Engine(s.config);
-    e.tick = s.tick; e.phase = s.phase; e.introT = s.introT; e.playT = s.playT; e.held = s.held ?? 0; e.lastCount = s.lastCount;
+    e.tick = s.tick; e.phase = s.phase; e.introT = s.introT; e.playT = s.playT; e.held = s.held ?? 0; e.holdOver = s.holdOver ?? false; e.lastCount = s.lastCount;
     e.nextId = s.nextId; e.result = s.result;
     for (let i = 0; i < NTILES; i++) {
       const t = e.tiles[i];
@@ -277,11 +282,14 @@ export class Engine {
     return this.playT + this.held;
   }
   /** Whether the opening hold (config.hold) keeps red still this tick: it lasts until blue has
-   *  built a barracks (a count that only goes up) or the hold's seconds are spent, whichever is
-   *  first, and once over it never comes back. */
+   *  built a barracks, or has a unit of any kind on the board (a mystery squad, a map event's
+   *  troops: anything that can march on a red that may not answer), or the hold's seconds are
+   *  spent, whichever is first; and once over it never comes back (holdOver). */
   holding(): boolean {
     const h = this.config.hold;
-    return !!h && this.held < ticks(h) && this.team[TEAM_BLUE].built.barracks === 0;
+    if (!h || this.holdOver || this.held >= ticks(h) || this.team[TEAM_BLUE].built.barracks > 0) return false;
+    for (const u of this.units) if (u.alive && u.team === TEAM_BLUE) return false;
+    return true;
   }
   radiusOf(e: Entity): number {
     return e.kind === 'guard' ? GUARD.radius : e.kind === 'bld' ? BLD_RADIUS : UNITS[e.type].size;
@@ -394,6 +402,7 @@ export class Engine {
       for (const owner of TEAMS) for (const c of cmds) if (c.owner === owner) this.applyCommand(c);
     }
 
+    this.holdTeam = TEAM_NONE;
     if (this.phase === PHASE_INTRO) {
       this.introT--;
       const c = Math.ceil(this.introT / TICK_RATE);
@@ -410,6 +419,7 @@ export class Engine {
       this.holdTeam = this.holding() ? TEAM_RED : TEAM_NONE;
       if (this.holdTeam) this.held++;
       else {
+        if (this.config.hold) this.holdOver = true;
         this.playT++;
         if (this.playT >= this.siegeAt && (this.playT - this.siegeAt) % SIEGE.every === 0) this.emit('siege', { n: this.siegeLevel() });
       }

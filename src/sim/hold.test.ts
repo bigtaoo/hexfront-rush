@@ -64,6 +64,27 @@ describe('the opening hold', () => {
     expect(flips(e, TEAM_RED)).toBeGreaterThan(0);
   });
 
+  it('lets go for good as soon as blue has a unit from anywhere (a mystery squad, an event)', () => {
+    const e = opening();
+    run(e, 5);
+    // what a mystery squad or an event's troops do (economy.ts): a unit with no barracks behind it
+    const g = e.guards[TEAM_BLUE]!;
+    const u = e.spawnUnit(TEAM_BLUE, 'militia', g.x, g.y - 600, 0);
+    run(e, 1);
+    expect(e.holding()).toBe(false);
+    // the squad dying off does not freeze red again, and a snapshot keeps it that way
+    u.alive = 0;
+    run(e, 1);
+    expect(e.holding()).toBe(false);
+    const b = Engine.restore(JSON.parse(JSON.stringify(e.snapshot())));
+    expect(b.holding()).toBe(false);
+    run(e, 10);
+    run(b, 10);
+    expect(b.hash()).toBe(e.hash());
+    expect(e.elapsed()).toBe(12 * TICK_RATE); // free from the first tick after the unit came
+    expect(flips(e, TEAM_RED)).toBeGreaterThan(0);
+  });
+
   it('is not there without the config field', () => {
     const e = opening(0);
     run(e, 10);
