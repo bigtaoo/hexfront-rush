@@ -37,14 +37,14 @@ export class WatchCtl {
 
   /** A replay is being watched. */
   get active(): boolean {
-    return this.g.mode === 'watch' && !!this.g.watching;
+    return this.g.mode === 'watch' && !!this.g.watchMode.rep;
   }
   get replay(): Replay | null {
     return this.rep;
   }
   /** Paused is the game's watch speed at 0 (the HUD's speed button unpauses too). */
   get paused(): boolean {
-    return this.active && this.g.watchSpeed === 0;
+    return this.active && this.g.watchMode.speed === 0;
   }
   get sel(): number {
     return this.g.renderer.debug.sel;
@@ -63,15 +63,15 @@ export class WatchCtl {
       }
       return;
     }
-    if (g.watching !== this.rep) {
-      this.rep = g.watching;
-      this.cursor = new ReplayCursor(g.watching!);
+    if (g.watchMode.rep !== this.rep) {
+      this.rep = g.watchMode.rep;
+      this.cursor = new ReplayCursor(g.watchMode.rep!);
       this.stand = new StandWatch();
-      this.speed = g.watchSpeed || 1;
+      this.speed = g.watchMode.speed || 1;
       dbg.sel = 0;
       dbg.clearTrail();
     }
-    if (g.watchSpeed) this.speed = g.watchSpeed;
+    if (g.watchMode.speed) this.speed = g.watchMode.speed;
     g.eng.probe = this.probe;
     dbg.on = this.overlay !== 'off';
     dbg.all = this.overlay === 'all';
@@ -80,7 +80,7 @@ export class WatchCtl {
   }
 
   private ticked(e: Engine): void {
-    if (!this.active || !this.cursor || this.g.watching !== this.rep) return;
+    if (!this.active || !this.cursor || this.g.watchMode.rep !== this.rep) return;
     this.cursor.note(e);
     // a long seek feeds only its last stretch: StandWatch and the trail start afresh at the gap
     if (this.seekTo < 0 || this.seekTo - e.tick <= STAND_WIN + 30) {
@@ -94,7 +94,7 @@ export class WatchCtl {
   }
 
   setPaused(p: boolean): void {
-    this.g.setWatchSpeed(p ? 0 : this.speed);
+    this.g.watchMode.setSpeed(p ? 0 : this.speed);
     // a paused frame draws the tick it stands on, not partway to the next
     if (p) this.g.loop.acc = 0.999;
   }
@@ -102,7 +102,7 @@ export class WatchCtl {
   setSpeed(s: number): void {
     const was = this.paused;
     this.speed = s;
-    if (!was) this.g.setWatchSpeed(s);
+    if (!was) this.g.watchMode.setSpeed(s);
   }
 
   /** `n` ticks on (paused after). */
@@ -129,7 +129,7 @@ export class WatchCtl {
     e.probe = this.probe;
     g.eng = e;
     g.stats.reset(e);
-    g.pendingResult = 0;
+    g.timers.pendingResult = 0;
     g.renderer.resync(e);
     this.stand = new StandWatch();
     if (g.state === 'result') {

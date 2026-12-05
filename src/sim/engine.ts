@@ -58,6 +58,8 @@ export interface EngineState {
   phase: number;
   introT: number;
   playT: number;
+  /** Ticks of the opening hold so far; present only in a config with a hold (setup.ts hold). */
+  held?: number;
   lastCount: number;
   nextId: number;
   result: MatchResult | null;
@@ -90,6 +92,11 @@ export class Engine {
   introT = INTRO_TICKS;
   /** Ticks of play so far (no clock runs down: a match ends when a castle falls). */
   playT = 0;
+  /** Ticks the opening hold has lasted (config.hold): play went on, the clock did not. */
+  held = 0;
+  /** The side the opening hold keeps still this tick, else TEAM_NONE. Worked out from the state at
+   *  the top of each tick of play (holding), so it is not state of its own. */
+  holdTeam = TEAM_NONE;
   lastCount = 4;
   nextId = 1;
   result: MatchResult | null = null;
@@ -191,7 +198,7 @@ export class Engine {
     const r = this.rng;
     return {
       v: ENGINE_VERSION, config: this.config, tick: this.tick, phase: this.phase, introT: this.introT,
-      playT: this.playT, lastCount: this.lastCount,
+      playT: this.playT, ...(this.config.hold ? { held: this.held } : {}), lastCount: this.lastCount,
       nextId: this.nextId, result: this.result,
       tiles: { owner, bld, rubble, event },
       guards: [this.guards[1], this.guards[2]], units: this.units, blds: this.blds, projs: this.projs,
@@ -216,7 +223,7 @@ export class Engine {
     if (snap.v !== ENGINE_VERSION) throw new Error(`snapshot from engine v${snap.v}, this is v${ENGINE_VERSION}`);
     const s = JSON.parse(JSON.stringify(snap)) as EngineState;
     const e = new Engine(s.config);
-    e.tick = s.tick; e.phase = s.phase; e.introT = s.introT; e.playT = s.playT; e.lastCount = s.lastCount;
+    e.tick = s.tick; e.phase = s.phase; e.introT = s.introT; e.playT = s.playT; e.held = s.held ?? 0; e.lastCount = s.lastCount;
     e.nextId = s.nextId; e.result = s.result;
     for (let i = 0; i < NTILES; i++) {
       const t = e.tiles[i];
@@ -263,6 +270,18 @@ export class Engine {
   }
   elapsed(): number {
     return this.playT;
+  }
+  /** Ticks since the fight started, the opening hold's included: the time a person has spent in
+   *  play, where elapsed() is the match clock's. The same outside the tutorial. */
+  playedTicks(): number {
+    return this.playT + this.held;
+  }
+  /** Whether the opening hold (config.hold) keeps red still this tick: it lasts until blue has
+   *  built a barracks (a count that only goes up) or the hold's seconds are spent, whichever is
+   *  first, and once over it never comes back. */
+  holding(): boolean {
+    const h = this.config.hold;
+    return !!h && this.held < ticks(h) && this.team[TEAM_BLUE].built.barracks === 0;
   }
   radiusOf(e: Entity): number {
     return e.kind === 'guard' ? GUARD.radius : e.kind === 'bld' ? BLD_RADIUS : UNITS[e.type].size;
@@ -387,10 +406,15 @@ export class Engine {
         this.emit('fight');
       }
     } else if (this.phase === PHASE_PLAY) {
-      this.playT++;
-      if (this.playT >= this.siegeAt && (this.playT - this.siegeAt) % SIEGE.every === 0) this.emit('siege', { n: this.siegeLevel() });
+      // the opening hold: the clock waits, and so does red (its AI, its income, its barracks)
+      this.holdTeam = this.holding() ? TEAM_RED : TEAM_NONE;
+      if (this.holdTeam) this.held++;
+      else {
+        this.playT++;
+        if (this.playT >= this.siegeAt && (this.playT - this.siegeAt) % SIEGE.every === 0) this.emit('siege', { n: this.siegeLevel() });
+      }
       this.economy.update();
-      if (this.config.aiRed) this.aiPlayer.update(TEAM_RED);
+      if (this.config.aiRed && this.holdTeam !== TEAM_RED) this.aiPlayer.update(TEAM_RED);
       if (this.config.aiBlue) this.aiPlayer.update(TEAM_BLUE);
       this.castleGuard.update();
       this.combat.updateBuildings();

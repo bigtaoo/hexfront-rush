@@ -70,8 +70,8 @@ export class MatchEvents {
           // the slip on the gold pill (alerts.ts) and the pill's red rim last as long as each other;
           // a second tap inside the window shakes the pill lightly and says it again quietly
           if (!mine) break;
-          if (g.needGoldT <= 0) {
-            g.needGoldT = SLIP_LIFE;
+          if (g.timers.needGoldT <= 0) {
+            g.timers.needGoldT = SLIP_LIFE;
             g.ui.goldFlash = SLIP_LIFE;
             R.needGold(false);
             S.play('error');
@@ -193,7 +193,7 @@ export class MatchEvents {
         });
       }
     }
-    g.pendingResult = loud ? 2.0 : 0.01;
+    g.timers.pendingResult = loud ? 2.0 : 0.01;
     g.renderer.hint = null;
     g.renderer.guide = null;
     g.renderer.goal = null;

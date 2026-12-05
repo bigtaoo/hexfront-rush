@@ -221,12 +221,12 @@ export class Controls {
     const pauseKey = (ev.code === 'Escape' && this.esc) || ev.code === 'KeyP';
     const ownKey = keyboardFocused(t) && (ev.code === 'Enter' || ev.code === 'NumpadEnter' || ev.code === 'Space');
     const closes = pauseKey || ev.code === 'Enter' || ev.code === 'Space' || ev.code === backKey(this.esc);
-    if (g.userPause && !ownKey && closes) {
+    if (g.pause.userPause && !ownKey && closes) {
       ev.preventDefault();
       if (!ev.repeat) $('pResume').click();
       return;
     }
-    if (pauseKey && g.canPause()) {
+    if (pauseKey && g.pause.canPause()) {
       ev.preventDefault();
       if (!ev.repeat) $('pauseBtn').click();
       return;

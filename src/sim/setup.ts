@@ -35,6 +35,12 @@ export interface EngineConfig {
   siege: number;
   /** Seconds of play the match may last: then the tiles decide (more tiles wins, even is a draw). */
   limit: number;
+  /** The opening hold (the tutorial's, DECISIONS.md "开局让步"): for at most this many seconds after the fight
+   *  starts, until blue has a barracks, red stands still -- its AI makes no move, its buildings
+   *  neither pay nor train -- and the match clock (playT: the time limit, the siege) does not run.
+   *  Absent when 0, so a config without it (every match but the tutorial, every older replay) is
+   *  the same object and hashes the same as before the field existed. */
+  hold?: number;
 }
 
 /** What a caller may leave out: everything but the seed has a standard value. */
@@ -46,6 +52,7 @@ export interface ConfigInput {
   red?: Partial<SideSetup>;
   siege?: number;
   limit?: number;
+  hold?: number;
 }
 
 export const AI_SKILL_MAX = 3;
@@ -81,6 +88,8 @@ export const LIMIT_MAX = 60 * 60;
 // the siege stops early enough that a limit LIMIT_MIN_AFTER_SIEGE past it still fits
 const SIEGE_RANGE = [60, LIMIT_MAX - LIMIT_MIN_AFTER_SIEGE] as const;
 const LIMIT_RANGE = [60, LIMIT_MAX] as const;
+/** The opening hold's range, seconds (0: none). */
+const HOLD_RANGE = [0, 120] as const;
 const SIDE_KEYS: readonly (keyof SideSetup)[] = ['skill', 'style', 'gold', 'castle', 'income', 'barracks', 'towers', 'luck'];
 /** Keys a stored setup may leave out (they came later than the replays that lack them): missing is
  *  the standard value. */
@@ -104,7 +113,8 @@ export function makeConfig(c: ConfigInput): EngineConfig {
     typeof v === 'number' && Number.isFinite(v) ? clampInt(v, r[0], r[1]) : std;
   const siege = num(c.siege, SIEGE_RANGE, STD_SIEGE);
   const limit = Math.max(num(c.limit, LIMIT_RANGE, stdLimit(siege)), siege + LIMIT_MIN_AFTER_SIEGE);
-  return { seed: c.seed >>> 0, aiBlue: !!c.aiBlue, aiRed: !!c.aiRed, blue: sideSetup(c.blue), red: sideSetup(c.red), siege, limit };
+  const hold = num(c.hold, HOLD_RANGE, 0);
+  return { seed: c.seed >>> 0, aiBlue: !!c.aiBlue, aiRed: !!c.aiRed, blue: sideSetup(c.blue), red: sideSetup(c.red), siege, limit, ...(hold ? { hold } : {}) };
 }
 
 const isInt = (v: unknown, lo: number, hi: number): v is number => Number.isSafeInteger(v) && (v as number) >= lo && (v as number) <= hi;
@@ -131,5 +141,7 @@ export function parseConfig(c: unknown): EngineConfig | null {
   if (x.limit !== undefined && !isInt(x.limit, LIMIT_RANGE[0], LIMIT_RANGE[1])) return null;
   const siege = (x.siege as number | undefined) ?? STD_SIEGE, limit = (x.limit as number | undefined) ?? stdLimit(siege);
   if (limit < siege + LIMIT_MIN_AFTER_SIEGE) return null;
-  return { seed: x.seed, aiBlue: x.aiBlue, aiRed: x.aiRed, blue, red, siege, limit };
+  if (x.hold !== undefined && !isInt(x.hold, HOLD_RANGE[0], HOLD_RANGE[1])) return null;
+  const hold = (x.hold as number | undefined) ?? 0;
+  return { seed: x.seed, aiBlue: x.aiBlue, aiRed: x.aiRed, blue, red, siege, limit, ...(hold ? { hold } : {}) };
 }

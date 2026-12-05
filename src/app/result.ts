@@ -98,7 +98,7 @@ export class ResultPanel {
     const reason = !res ? null : res.reason;
     $('resultReason').textContent =
       reason === null ? '' : reason === 'base' ? T(won ? 'baseWon' : lost ? 'baseLost' : 'baseDestroyed') : reason === 'forfeit' ? (won ? T('rivalLeft') : T('youLeft')) : res!.winner === TEAM_NONE ? T('timeTie') : T('timeUp');
-    $('watchBtn').classList.toggle('hidden', !g.replayToWatch());
+    $('watchBtn').classList.toggle('hidden', !g.watchMode.toWatch());
     // the team's colour by class: an inline background took the chip's gloss (--gloss) with it
     $('chipMe').className = `chip ${me === TEAM_BLUE ? 'b' : 'r'}`;
     $('chipFoe').className = `chip ${me === TEAM_BLUE ? 'r' : 'b'}`;

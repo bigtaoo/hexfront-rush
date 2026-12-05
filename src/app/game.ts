@@ -1,5 +1,7 @@
-// The game: the screens' flow (menu, how-to, match, results), the fixed-step loop and the pause
-// (the player's own in a solo match, pauseMenu.ts, and the page's, the host's and an ad's).
+// The game: the screens' flow (menu, how-to, match, results) and the fixed-step loop. The pause
+// (the player's own in a solo match, pauseMenu.ts, and the page's, the host's and an ad's) is
+// pauseState.ts, the short clocks (the demo's hold, the refused-buy slip, the wait for the results)
+// matchTimers.ts, a replay on screen watchMode.ts.
 //
 // The loop: the sim advances in fixed 30 Hz ticks from an accumulator (StepLoop); each tick takes
 // that tick's commands from an input source (LocalInput offline, NetInput online) and stops when
@@ -12,7 +14,7 @@
 // Replays: every match records checkpoint hashes as it goes (Engine.recordChecks); its end leaves
 // lastReplay, every match is kept on this machine (recorder.ts), a solo match goes to the relay's
 // collector too (replayUpload.ts), and watch() shows any replay again with a ReplayInput in place
-// of the player (watchCtl.ts: pause, step, seek and the debug overlay on a local host).
+// of the player (watchMode.ts; watchCtl.ts adds pause, step, seek and the debug overlay on a local host).
 
 import type { Application, Ticker } from 'pixi.js';
 import type { Platform } from '../platform/types';
@@ -20,11 +22,12 @@ import { Engine } from '../sim/engine';
 import { TICK_RATE } from '../sim/fixed';
 import { InputCollector, type Cmd, type InputSource, type PackedCmd } from '../sim/input';
 import { LocalInput } from '../sim/localInput';
-import { ReplayInput, type Replay } from '../sim/replay';
-import { ENGINE_VERSION, PHASE_END, PHASE_INTRO, PHASE_PLAY, TEAM_BLUE, TEAM_RED } from '../sim/rules';
+import type { Replay } from '../sim/replay';
+import { PHASE_END, PHASE_INTRO, PHASE_PLAY, TEAM_BLUE } from '../sim/rules';
 import type { ConfigInput } from '../sim/setup';
 import type { MatchResult } from '../sim/types';
 import type { DrawUi } from '../view/frame';
+import type { Status } from '../view/hud';
 import { hudIntro } from '../view/introSeen';
 import { Renderer } from '../view/renderer';
 import { Sound } from './audio';
@@ -33,7 +36,7 @@ import { dayNumber } from './campaign';
 import { allStars, chapterOfNext, goalTrack, matchConfig, stageOf, type MatchKind } from './campaignUi';
 import { Controls } from './controls';
 import type { DevSwitches } from './dev';
-import { $, show, updateMuteIcon, type Panel } from './dom';
+import { show, updateMuteIcon, type Panel } from './dom';
 import { IntroFlag } from './introFlag';
 import { MenuBoard } from './menuBoard';
 import { Ads } from './ads';
@@ -44,7 +47,9 @@ import { T } from './i18n';
 import { MatchStats } from './matchStats';
 import { LuckModel } from './luckModel';
 import { JUMP_BACKLOG, Online } from './online';
+import { MatchTimers } from './matchTimers';
 import { matchLabel, Recorder } from './recorder';
+import { PauseState } from './pauseState';
 import type { ReplayUpload } from './replayUpload';
 import { ResultPanel } from './result';
 import { Screens } from './screens';
@@ -53,7 +58,8 @@ import { loadSave, persist, type Save } from './save';
 import { StepLoop } from './stepLoop';
 import { simPace } from './tickLoop';
 import { levelTag, matchFacts, matchSecs, matchStars, Telemetry } from './telemetry';
-import { Tutorial } from './tutorial';
+import { Tutorial, TUTORIAL_HOLD } from './tutorial';
+import { WatchMode } from './watchMode';
 
 export type AppState = 'boot' | 'menu' | 'howto' | 'online' | 'campaign' | 'brief' | 'match' | 'result';
 /** solo: against the AI; online: 1v1 through the relay; demo: the AI match behind the menu;
@@ -61,13 +67,9 @@ export type AppState = 'boot' | 'menu' | 'howto' | 'online' | 'campaign' | 'brie
 export type Mode = 'solo' | 'online' | 'demo' | 'watch';
 /** An input source that logs what it fed the engine, for the replay. */
 export type LoggedSource = InputSource & { readonly log: PackedCmd[] };
-/** The replay speeds the speed button steps through. */
-export const WATCH_SPEEDS = [1, 2, 4, 8] as const;
 
 /** Online state checkpoint interval, ticks. */
 const HASH_EVERY = TICK_RATE;
-/** The menu's demo match holds this long once it is over, so its last blow reads. */
-const DEMO_HOLD = 2.5;
 
 const randomSeed = (): number => (Math.random() * 1e9) | 0;
 
@@ -98,17 +100,13 @@ export class Game {
   source: LoggedSource = new LocalInput();
   collector = new InputCollector(TEAM_BLUE);
   tut: Tutorial | null = null;
-  needGoldT = 0;
-  /** Seconds until the results panel comes up after the end. */
-  pendingResult = 0;
   lastReplay: Replay | null = null;
   /** Every match played, kept on this machine (boot() gives it its sinks). */
   readonly recorder = new Recorder(typeof __HF_BUILD__ === 'string' ? __HF_BUILD__ : 'test');
   /** Where solo replays go; null when they go nowhere (no relay, dev without ?upload). */
   uploads: ReplayUpload | null = null;
-  /** The replay being watched, and how fast. */
-  watching: Replay | null = null;
-  watchSpeed: number = WATCH_SPEEDS[0];
+  /** The replay being watched, and how fast (watchMode.ts). */
+  readonly watchMode = new WatchMode(this);
   /** Called after every sim tick (watchCtl.ts keeps a replay's seek points and stuck troops). */
   onTick: ((eng: Engine) => void) | null = null;
   /** The match being played (or the last one): a campaign stage, a quick match or the daily one. */
@@ -126,19 +124,19 @@ export class Game {
   /** The funnel events (telemetry.ts). */
   readonly tele = new Telemetry((name, data) => this.platform.track(name, data));
 
-  // the pause: any of these stops a solo match; all but the player's own silence the game
-  paused = false;
-  /** The player's pause menu is open (a solo match). */
-  userPause = false;
-  private hidden = false;
-  private hostPaused = false;
+  /** The pause: the player's own, the page's, the host's, an ad's (pauseState.ts). */
+  readonly pause = new PauseState(this);
+  /** The demo's hold, the refused-buy slip, the wait for the results (matchTimers.ts). */
+  readonly timers = new MatchTimers(this);
   /** The ads and the head start they pay for (ads.ts). */
   readonly ads = new Ads(this);
   private readonly matchEvents = new MatchEvents(this);
   hostMuted = false;
   private readySent = false;
-  /** How long the menu's demo match has stood finished (seconds). */
-  private demoEnd = 0;
+  /** The status line while a replay plays, and the clock the renderer is drawn on: one each, kept,
+   *  so a frame makes no new objects for them. */
+  private readonly watchLine: Status = { text: '' };
+  private readonly clock = { pace: 1, paused: false };
 
   constructor(
     readonly app: Application,
@@ -153,7 +151,7 @@ export class Game {
       // squared: the slider's middle sounds like half as loud
       sfxVol: () => (this.save.sfxVol / 100) ** 2,
       musicVol: () => (this.save.musicVol / 100) ** 2,
-      paused: () => this.sysPaused(),
+      paused: () => this.pause.sysPaused(),
     });
     // the spawn cue waits for the piece to touch the board (see Renderer.onLand); the menu's demo
     // is silent, as it is for every other cue
@@ -187,22 +185,26 @@ export class Game {
     this.input = source instanceof LocalInput ? source : null;
     this.collector = new InputCollector(local);
     this.loop.reset();
-    this.pendingResult = 0;
+    this.timers.reset();
     this.stats.reset(this.eng);
     this.hints.reset();
-    this.dropPause();
+    this.pause.drop();
     this.controls.clear();
     this.renderer.reset();
     this.renderer.setView(this.eng, local);
   }
 
-  /** Confirmed frames waiting to be stepped (always 0 offline). */
-  /** A fresh AI-vs-AI match behind the menu. */
-  private newDemo(): void {
-    this.demoEnd = 0;
+  /** A fresh AI-vs-AI match behind the menu (matchTimers.ts starts the next when one is over). */
+  newDemo(): void {
     this.setupEngine({ seed: randomSeed(), aiBlue: true, aiRed: true }, TEAM_BLUE, new LocalInput());
   }
 
+  /** Some pause is on (pauseState.ts). */
+  get paused(): boolean {
+    return this.pause.paused;
+  }
+
+  /** Confirmed frames waiting to be stepped (always 0 offline). */
   backlog(): number {
     return this.source.backlog(this.eng.tick);
   }
@@ -245,7 +247,7 @@ export class Game {
     this.recorder.end();
     this.platform.gameplayStop();
     this.online.stop();
-    this.watching = null;
+    this.watchMode.rep = null;
     this.state = 'menu';
     this.mode = 'demo';
     this.tut = null;
@@ -278,7 +280,7 @@ export class Game {
   beginMatch(m: MatchKind = this.match): void {
     this.mode = 'solo';
     this.match = m;
-    this.watching = null;
+    this.watchMode.rep = null;
     this.state = 'match';
     // the tutorial is the first stage, on its own map (TUTORIAL_SEED: the card layout comes from the seed)
     const tutorial = !this.save.tutorialDone && !this.dev.autoplay && m.kind === 'stage' && m.id === 0;
@@ -287,6 +289,8 @@ export class Game {
     // whether the head start goes into this match, for its match_end (asked before it is used up)
     const headStart = this.ads.headStart.readyFor(m);
     this.ads.headStart.apply(m, config);
+    // the tutorial's rival stands still while the player learns the first two cards (tutorial.ts)
+    if (tutorial) config.hold = TUTORIAL_HOLD;
     const input = new LocalInput();
     this.setupEngine({ ...config, aiBlue: this.dev.autoplay, blue: { ...config.blue, luck: this.dev.autoplay ? -1 : config.blue?.luck } }, TEAM_BLUE, input);
     this.show(null);
@@ -296,50 +300,24 @@ export class Game {
     // a boss opens with its banner and its own music (rival.ts)
     this.sound.music(isBoss(m) ? 'boss' : 'battle');
     if (isBoss(m)) this.renderer.banner(...bossBanner(stageOf(m)!));
-    const secs = matchSecs(this.eng);
+    // the funnel counts seconds since the fight started (with the opening hold, which the match's
+    // clock skips: Engine.playedTicks); the par star counts the clock, as the results show it
+    const eng = this.eng;
+    const played = (): number => Math.floor(eng.playedTicks() / TICK_RATE);
     const facts = matchFacts(m, this.save, config, headStart);
-    this.platform.level('level_started', this.tele.start(levelTag(m, tutorial), secs, facts, matchStars(m, this.stats, TEAM_BLUE, secs)));
+    this.platform.level('level_started', this.tele.start(levelTag(m, tutorial), played, facts, matchStars(m, this.stats, TEAM_BLUE, matchSecs(eng))));
     this.platform.gameplayStart();
   }
 
   /** Shows a replay from its start (the results' "watch replay", Hexfront.watch on the console);
-   *  false when this engine cannot play it (another ENGINE_VERSION). The player's side is the one
-   *  the AI did not play (blue when both or neither did). */
+   *  false when this engine cannot play it (watchMode.ts). A method of Game's: artGate.ts wraps it. */
   watch(rep: Replay): boolean {
-    if (rep.v !== ENGINE_VERSION) {
-      console.warn(`[hexfront] that replay is from engine v${rep.v}, this is v${ENGINE_VERSION}`);
-      return false;
-    }
-    this.tele.quit();
-    this.uploads?.end();
-    this.recorder.end();
-    this.platform.gameplayStop();
-    this.online.stop();
-    this.mode = 'watch';
-    this.watching = rep;
-    this.state = 'match';
-    this.show(null);
-    this.tut = null;
-    const { aiBlue, aiRed } = rep.config;
-    this.setupEngine(rep.config, aiBlue && !aiRed ? TEAM_RED : TEAM_BLUE, new ReplayInput(rep));
-    this.setWatchSpeed(WATCH_SPEEDS[0]);
-    this.sound.music('battle');
-    return true;
-  }
-
-  setWatchSpeed(speed: number): void {
-    this.watchSpeed = speed;
-    $('speedBtn').textContent = speed ? `${speed}×` : '❚❚';
+    return this.watchMode.start(rep);
   }
 
   /** The results panel; `res` null for a replay cut short (result.ts). */
   showResult(res: MatchResult | null): void {
     this.result.show(res);
-  }
-
-  /** What the results' "watch replay" shows: the replay being watched, else the last match. */
-  replayToWatch(): Replay | null {
-    return this.mode === 'watch' ? this.watching : this.lastReplay;
   }
 
   /** The results panel's "play again": the same match again (a solo one after a replay). */
@@ -348,51 +326,6 @@ export class Game {
       this.toMenu();
       this.online.open();
     } else this.beginMatch();
-  }
-
-  // ---------------- pause ----------------
-  setHidden(hidden: boolean): void {
-    this.hidden = hidden;
-    this.refreshPause();
-  }
-  setHostPaused(paused: boolean): void {
-    this.hostPaused = paused;
-    this.refreshPause();
-  }
-
-  /** The pause menu (pauseMenu.ts): only in a solo match being played. */
-  canPause(): boolean {
-    return this.mode === 'solo' && this.state === 'match' && this.eng.phase !== PHASE_END;
-  }
-  setUserPause(on: boolean): void {
-    if (on && !this.canPause()) return;
-    this.userPause = on;
-    this.refreshPause();
-    this.show(on ? 'pause' : null);
-  }
-  /** Out of the pause menu without restarting the platform's gameplay (a new match or the menu does). */
-  private dropPause(): void {
-    if (!this.userPause) return;
-    this.userPause = false;
-    this.paused = this.sysPaused();
-  }
-
-  /** The pauses that silence the game: the player's own keeps the music and the buttons' taps. */
-  private sysPaused(): boolean {
-    return this.hidden || this.hostPaused || this.ads.paused;
-  }
-
-  /** Takes the pause state as the flags now stand (ads.ts calls it when an ad comes and goes). */
-  refreshPause(): void {
-    const p = this.sysPaused() || this.userPause;
-    this.sound.applyMute();
-    if (p === this.paused) return;
-    if (this.state === 'match' && this.mode !== 'watch' && this.eng.phase !== PHASE_END) {
-      if (p) this.platform.gameplayStop();
-      else this.platform.gameplayStart();
-    }
-    this.paused = p;
-    if (p) this.controls.clear();
   }
 
   // ---------------- what input may do ----------------
@@ -417,25 +350,30 @@ export class Game {
     if (this.mode === 'online' && eng.tick % HASH_EVERY === 0) this.online.sendHash(eng);
   }
 
-  /** Advance the sim by real time dt (seconds). Returns the interpolation alpha. */
-  private advance(dt: number): number {
-    const fx: Fx = this.mode === 'demo' ? 'visual' : 'full';
-    if (this.mode === 'online') {
-      this.online.sendInput();
-      const back = this.backlog();
-      if (back > JUMP_BACKLOG) {
-        const until = this.eng.tick + back - 6;
-        while (this.eng.tick < until) {
-          const c = this.source.take(this.eng.tick);
-          if (!c) break;
-          this.simStep(c, 'none');
-        }
-        this.loop.reset();
-        this.renderer.reset();
-      }
+  /** Before the frame's ticks: online, sends the player's input and, when the relay has run far
+   *  ahead (a tab back from the background), jumps to near its front without drawing. Returns the
+   *  confirmed frames still waiting: the frame's one reading of the backlog. */
+  private catchUp(): number {
+    if (this.mode !== 'online') return this.backlog();
+    this.online.sendInput();
+    const back = this.backlog();
+    if (back <= JUMP_BACKLOG) return back;
+    const until = this.eng.tick + back - 6;
+    while (this.eng.tick < until) {
+      const c = this.source.take(this.eng.tick);
+      if (!c) break;
+      this.simStep(c, 'none');
     }
-    const rate = TICK_RATE * simPace(this.mode, this.watchSpeed, this.dev.speed, this.backlog());
-    return this.loop.run(dt * rate, () => {
+    this.loop.reset();
+    this.renderer.reset();
+    return this.backlog();
+  }
+
+  /** Advance the sim by real time dt (seconds) at `pace` (tickLoop.ts simPace). Returns the
+   *  interpolation alpha. */
+  private advance(dt: number, pace: number): number {
+    const fx: Fx = this.mode === 'demo' ? 'visual' : 'full';
+    return this.loop.run(dt * TICK_RATE * pace, () => {
       this.input?.push(this.collector.drain());
       const cmds = this.source.take(this.eng.tick);
       // a stall: the relay has not confirmed this frame yet
@@ -451,38 +389,33 @@ export class Game {
     const dt = Math.min(0.05, ms / 1000);
     const realDt = Math.min(1, ms / 1000);
     const online = this.mode === 'online';
-    const active = this.state === 'match' || this.state === 'result' || this.mode === 'demo';
+    const match = this.state === 'match';
+    const active = match || this.state === 'result' || this.mode === 'demo';
     // online the sim cannot pause: the rival keeps playing, so it always follows the relay
     const run = active && (online || !this.paused);
-    const pace = run ? simPace(this.mode, this.watchSpeed, this.dev.speed, this.backlog()) : 1;
     let alpha = 1;
+    let pace = 1;
     if (run) {
-      if (this.mode === 'demo' && this.eng.phase === PHASE_END) {
-        // the castle has just fallen: the blow lands and the smoke clears before the next map
-        this.demoEnd += dt;
-        if (this.demoEnd >= DEMO_HOLD) this.newDemo();
-      }
-      alpha = this.advance(online ? realDt : dt);
+      this.timers.demo(dt);
+      pace = simPace(this.mode, this.watchMode.speed, this.dev.speed, this.catchUp());
+      alpha = this.advance(online ? realDt : dt, pace);
       this.tut?.update(dt);
       this.hints.update(this, dt);
-      if (this.needGoldT > 0) this.needGoldT -= dt * pace;
-      if (this.ui.goldFlash > 0) this.ui.goldFlash -= dt * pace;
-      if (this.pendingResult > 0) {
-        this.pendingResult -= dt;
-        if (this.pendingResult <= 0 && this.state === 'match' && this.eng.result) this.showResult(this.eng.result);
-      }
-      // a replay cut short holds its last tick: the results say it is over
-      const w = this.watching;
-      if (w && this.mode === 'watch' && this.state === 'match' && !this.eng.result && this.eng.tick >= w.endTick) this.showResult(null);
+      this.timers.update(dt, pace);
+      this.watchMode.update();
     }
     this.ui.demo = this.mode === 'demo';
     this.ui.look = this.canLook();
-    this.ui.covered = this.paused || this.state !== 'match';
-    if (online && this.state === 'match') this.renderer.status = this.online.statusLine();
-    else if (this.mode === 'watch' && this.state === 'match') this.renderer.status = { text: T('watching') };
-    else if (this.mode === 'solo' && this.state === 'match') this.renderer.status = this.tut ? null : goalTrack(this.match, this.stats.taken(this.localTeam));
+    this.ui.covered = this.paused || !match;
+    if (online && match) this.renderer.status = this.online.statusLine();
+    else if (this.mode === 'watch' && match) {
+      this.watchLine.text = T('watching');
+      this.renderer.status = this.watchLine;
+    } else if (this.mode === 'solo' && match) this.renderer.status = this.tut ? null : goalTrack(this.match, this.stats.taken(this.localTeam));
     this.controls.keyPan(realDt);
-    this.renderer.draw(this.eng, alpha, this.paused && !online ? 0 : dt, this.ui, { pace, paused: this.paused && this.state === 'match' });
+    this.clock.pace = pace;
+    this.clock.paused = this.paused && match;
+    this.renderer.draw(this.eng, alpha, this.paused && !online ? 0 : dt, this.ui, this.clock);
     this.sound.update(dt);
     if (!this.readySent && this.state === 'menu') {
       this.readySent = true;

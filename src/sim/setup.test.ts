@@ -109,3 +109,20 @@ describe('parseConfig: a config from outside', () => {
     expect(parseConfig('{}')).toBeNull();
   });
 });
+
+describe('the opening hold (the tutorial’s, engine.ts holding)', () => {
+  it('is left out of a config without it, so every other match hashes as before', () => {
+    expect('hold' in makeConfig({ seed: 1 })).toBe(false);
+    expect('hold' in makeConfig({ seed: 1, hold: 0 })).toBe(false);
+    expect(makeConfig({ seed: 1, hold: 45 }).hold).toBe(45);
+    expect(makeConfig({ seed: 1, hold: 9999 }).hold).toBe(120);
+  });
+
+  it('comes back from a replay as it went, and out of range is refused', () => {
+    const held = makeConfig({ seed: 7, hold: 45 });
+    expect(parseConfig(JSON.parse(JSON.stringify(held)))).toEqual(held);
+    expect(parseConfig({ ...held, hold: 121 })).toBeNull();
+    expect(parseConfig({ ...held, hold: 1.5 })).toBeNull();
+    expect('hold' in parseConfig({ ...held, hold: 0 })!).toBe(false);
+  });
+});

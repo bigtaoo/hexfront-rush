@@ -8,7 +8,8 @@ import { enterFrames, play } from './anim';
 import { CHAPTERS, dayNumber, SKIRMISH, STAGES_PER_CHAPTER } from './campaign';
 import { updateMenu } from './campaignUi';
 import { $, applyTexts, fitTools, openPanel, refit, scrollsUnder, updateMuteIcon, updateShare } from './dom';
-import { WATCH_SPEEDS, type Game } from './game';
+import type { Game } from './game';
+import { WATCH_SPEEDS } from './watchMode';
 import { panelFocus } from './panelKeys';
 import { PauseMenu } from './pauseMenu';
 import { privacyUrl } from './replayUpload';
@@ -21,12 +22,12 @@ export class PageWiring {
       g.hostMuted = m;
       S.applyMute();
     });
-    platform.onHostPause((p) => g.setHostPaused(p));
+    platform.onHostPause((p) => g.pause.setHostPaused(p));
     document.addEventListener('visibilitychange', () => {
-      g.setHidden(document.hidden);
+      g.pause.setHidden(document.hidden);
       if (document.hidden) platform.flush();
     });
-    g.setHidden(document.hidden);
+    g.pause.setHidden(document.hidden);
     S.preload();
     S.installUnlock();
     applyTexts(g.save);
@@ -155,14 +156,14 @@ export class PageWiring {
     });
     $('watchBtn').addEventListener('click', () => {
       tap();
-      const r = g.replayToWatch();
+      const r = g.watchMode.toWatch();
       if (r) g.ads.afterAd(() => g.watch(r));
     });
     $('speedBtn').addEventListener('click', (e) => {
       e.stopPropagation();
       tap();
-      const i = WATCH_SPEEDS.indexOf(g.watchSpeed as (typeof WATCH_SPEEDS)[number]);
-      g.setWatchSpeed(WATCH_SPEEDS[(i + 1) % WATCH_SPEEDS.length]!);
+      const i = WATCH_SPEEDS.indexOf(g.watchMode.speed as (typeof WATCH_SPEEDS)[number]);
+      g.watchMode.setSpeed(WATCH_SPEEDS[(i + 1) % WATCH_SPEEDS.length]!);
     });
     $('share').classList.toggle('hidden', !g.uploads);
     const privacy = privacyUrl(g.uploads?.url);

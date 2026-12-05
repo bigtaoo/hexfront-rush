@@ -40,7 +40,7 @@ function rig(match: MatchKind = { kind: 'stage', id: 4 }) {
     state: 'result' as string,
     pauses: 0,
     sound: { play: (c: string) => log.push(`sound:${c}`) },
-    refreshPause: () => void g.pauses++,
+    pause: { refresh: () => void g.pauses++ },
     again: () => log.push('again'),
     platform: {
       midgame: (onStart: () => void): Promise<boolean> => {

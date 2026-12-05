@@ -37,7 +37,7 @@ export class PageTelemetry {
     const g = this.g;
     if (g.state !== 'match') return g.state;
     if (g.mode === 'watch') return 'replay';
-    return g.userPause ? 'pause' : 'match';
+    return g.pause.userPause ? 'pause' : 'match';
   }
 
   /** page_hidden for the game as it stands. */
