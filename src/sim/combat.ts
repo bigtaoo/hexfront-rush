@@ -219,7 +219,44 @@ export class Combat {
       if (alive[b.team] >= cap || !b.unit) continue;
       b.spawnT = UNITS[b.unit].spawn;
       alive[b.team]++;
-      this.spawnUnit(b.team, b.unit, b.x + e.rng.unit.range(-250, 250), b.y + (b.team === TEAM_BLUE ? -300 : 300), b.id);
+      const pick = e.rng.unit.int(1000);
+      const t = this.birthTile(b, pick);
+      if (t) this.spawnUnit(b.team, b.unit, t.x, t.y, b.id);
+      else this.spawnUnit(b.team, b.unit, b.x + muldiv(pick, 500, 1000) - 250, b.y + (b.team === TEAM_BLUE ? -300 : 300), b.id);
     }
+  }
+
+  /** Where a barracks' new troop stands (D180): the centre of a free tile next to it, so it is not
+   *  drawn on top of the building. Open ground is no rock, no building of either side, no rubble and
+   *  not the enemy's (a troop never lands on enemy ground and takes it without having walked there);
+   *  free is open ground no troop of either side stands on. Among those the side's own ground before
+   *  no-man's-land, then the one nearest the enemy castle on the flow field the troops march down,
+   *  and ties split by `pick` (0..999, from the sim's own stream, so a replay and both online peers
+   *  agree). If every open neighbour has someone on it, the one with the fewest; null when none is
+   *  open ground at all, and the troop comes out on the barracks' own tile as it used to. */
+  private birthTile(b: Building, pick: number): Tile | null {
+    const e = this.e;
+    const home = e.tiles[b.tile];
+    const field = e.flow[enemyOf(b.team)]!;
+    const nb = home.nb;
+    const crowd = [0, 0, 0, 0, 0, 0];
+    for (const u of e.units) {
+      if (!u.alive) continue;
+      const k = nb.indexOf(u.tile);
+      if (k >= 0) crowd[k]++;
+    }
+    const best: Tile[] = [];
+    let bestKey = Infinity;
+    for (let k = 0; k < nb.length; k++) {
+      const t = e.tiles[nb[k]];
+      if (t.obst || t.bld || t.rubble || t.owner === enemyOf(b.team)) continue;
+      const key = crowd[k] * 100000 + (t.owner === b.team ? 0 : 50000) + field[t.i];
+      if (key < bestKey) {
+        bestKey = key;
+        best.length = 0;
+      }
+      if (key === bestKey) best.push(t);
+    }
+    return best.length ? best[Math.trunc((pick * best.length) / 1000)] : null;
   }
 }

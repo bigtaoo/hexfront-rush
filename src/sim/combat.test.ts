@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { Engine } from './engine';
-import { PHASE_END, TEAM_BLUE, TEAM_NONE, TEAM_RED, UNIT_CAP, type UnitKey } from './rules';
+import { LAND_HOLD, PHASE_END, TEAM_BLUE, TEAM_NONE, TEAM_RED, UNIT_CAP, type UnitKey } from './rules';
 import { baseTile } from './map';
 import type { Building } from './types';
 
@@ -125,5 +125,80 @@ describe('claiming a tile', () => {
     mine.owner = TEAM_NONE;
     e.combat.claimTile(TEAM_RED, mine);
     expect(mine.owner).toBe(TEAM_RED);
+  });
+});
+
+describe('where a trained troop stands (D180)', () => {
+  /** A blue barracks on an inland tile whose six neighbours are all open ground. */
+  function inland(e: Engine): Building {
+    const home = e.tiles.find((t, i) => i > 20 && !t.obst && !t.bld && t.nb.length === 6 &&
+      t.nb.every((n) => !e.tiles[n]!.obst && !e.tiles[n]!.bld && !e.tiles[n]!.rubble))!;
+    const b = e.addBuilding(TEAM_BLUE, 'barracks', home.i, { unit: 'militia', rarity: 0 });
+    for (const n of home.nb) e.tiles[n]!.owner = TEAM_BLUE;
+    e.units.length = 0;
+    return b;
+  }
+  const train = (e: Engine, b: Building) => {
+    b.spawnT = 0;
+    e.combat.updateBuildings();
+    return e.units.at(-1)!;
+  };
+
+  it('is the centre of a free tile beside the barracks, the one nearest the enemy castle', () => {
+    const e = fresh();
+    const b = inland(e);
+    const u = train(e, b);
+    const t = e.tileAt(u.x, u.y)!;
+    expect(e.tiles[b.tile]!.nb).toContain(t.i);
+    expect([u.x, u.y]).toEqual([t.x, t.y]);
+    expect(u.tile).toBe(t.i);
+    const field = e.flow[TEAM_RED]!;
+    expect(field[t.i]).toBe(Math.min(...e.tiles[b.tile]!.nb.map((n) => field[n]!)));
+  });
+
+  it('skips a tile someone stands on, a building, a rock, rubble and enemy ground', () => {
+    const e = fresh();
+    const b = inland(e);
+    const nb = e.tiles[b.tile]!.nb;
+    e.tiles[nb[0]!]!.obst = 'rock';
+    e.tiles[nb[1]!]!.rubble = 1;
+    e.addBuilding(TEAM_BLUE, 'mine', nb[3]!, null); // claims the ground around it: before the red tile
+    e.tiles[nb[2]!]!.owner = TEAM_RED;
+    e.combat.spawnUnit(TEAM_RED, 'militia', e.tiles[nb[4]!]!.x, e.tiles[nb[4]!]!.y, 0);
+    const u = train(e, b);
+    expect(u.tile).toBe(nb[5]);
+    // the next one has nowhere empty left: it stands with the fewest, and still not on enemy ground
+    const v = train(e, b);
+    expect([nb[4], nb[5]]).toContain(v.tile);
+  });
+
+  it('comes out on the barracks tile when no neighbour is open ground', () => {
+    const e = fresh();
+    const b = inland(e);
+    for (const n of e.tiles[b.tile]!.nb) e.tiles[n]!.obst = 'rock';
+    const u = train(e, b);
+    expect(e.tileAt(u.x, u.y)!.i).toBe(b.tile);
+  });
+
+  it('stands on that centre while it lands, then marches', () => {
+    const e = fresh();
+    const b = inland(e);
+    const u = train(e, b);
+    const at = [u.x, u.y];
+    for (let k = 0; k < LAND_HOLD; k++, e.tick++) {
+      e.troops.update();
+      expect([u.x, u.y]).toEqual(at);
+    }
+    for (let k = 0; k < 5; k++, e.tick++) e.troops.update();
+    expect([u.x, u.y]).not.toEqual(at);
+  });
+
+  it('is the same on a second run of the same match', () => {
+    const at = () => {
+      const e = fresh();
+      const b = inland(e);
+      return [train(e, b), train(e, b), train(e, b)].map((u) => [u.x, u.y]);
+    };
+    expect(at()).toEqual(at());
   });
 });

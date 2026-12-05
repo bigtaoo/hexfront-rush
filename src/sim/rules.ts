@@ -7,7 +7,7 @@ import { TILE } from './hex';
 import { LIMIT_MAX } from './setup';
 
 /** Bump when a rules change alters the outcome of a replay. */
-export const ENGINE_VERSION = 26;
+export const ENGINE_VERSION = 27;
 
 /** A match ends when a castle falls, a player leaves, or its time limit (setup.ts `limit`, set per
  *  map) runs out and the tiles decide. This is the longest a limit may be set to. */
@@ -72,6 +72,10 @@ export const BUILD: Record<BuildingType, BuildingDef> = {
   barracks: { hp: 300 },
 };
 export const BLD_RADIUS = 800;
+/** A barracks' new troop stands where it was trained for this long before it moves or strikes
+ *  (D180): the view keeps it in the air for BIRTH_TOTAL (view/birth.ts), and it should land on the
+ *  centre of the tile it was trained onto, not half a tile on, where its march had taken it. */
+export const LAND_HOLD = ticks(0.55);
 /** Elbow room between two troops of the same side, on top of the two bodies (troops.ts
  *  `separate`). Bodies alone put a squad in a heap: eight militia round a barracks were one
  *  blob with legs, and the board is read at a glance from above, where a blob says nothing about

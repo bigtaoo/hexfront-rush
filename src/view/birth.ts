@@ -249,8 +249,10 @@ export class BirthFx {
    *  x0 === p.x and y0 === p.y, so the "arc" collapsed to a 0.55 s vertical bob on the spot the
    *  piece was about to stand on, with nothing to say it had come out of anywhere. With the door as
    *  the origin the orb crosses the ground between the doorway and the piece, which is the whole
-   *  point of the beat; and since `p` is read fresh every frame and a trained troop marches off at once
-   *  (troops.ts, D148), the orb chases a target that is itself walking away from the door. */
+   *  point of the beat. `p` is read fresh every frame; a trained troop used to march off at once
+   *  (D148), so the orb chased a target walking away and landed half a tile on. Since D180 it is
+   *  trained onto the centre of a free tile beside the barracks and stands there for LAND_HOLD
+   *  (sim/rules.ts), so the orb comes down on that centre. */
   private born(u: Unit, p: Pt, door: Pt | null): Live1 {
     const h = ARC_H + ARC_SIZE * (UNITS[u.type].size / 1000);
     if (u.bar) {

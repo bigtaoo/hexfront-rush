@@ -6,7 +6,7 @@ import type { Engine } from './engine';
 import { dist, isqrt, muldiv } from './fixed';
 import { WORLD_H, WORLD_W } from './hex';
 import { baseTile } from './map';
-import { ALLY_BUBBLE, enemyOf, PROJ, UNITS } from './rules';
+import { ALLY_BUBBLE, enemyOf, LAND_HOLD, PROJ, UNITS } from './rules';
 import type { Entity, Unit } from './types';
 
 /** The troops at work (Engine.troops): each one picks a target, fights or walks, the crowd is
@@ -34,6 +34,8 @@ export class Troops {
       if (!u.alive) continue;
       const def = UNITS[u.type];
       if (u.cd > 0) u.cd--;
+      // still coming down onto the tile beside its barracks: it lands, then sets off (D180)
+      if (u.bar && e.tick - u.bornT < LAND_HOLD) continue;
       if (--u.retT <= 0) {
         u.retT = 9 + e.rng.unit.int(4);
         // Preferred prey first, hunted across the wider `seek` radius, then whatever is nearest.

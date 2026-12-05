@@ -2,6 +2,8 @@
 // renderer, but the timing does not, so this is where the timing is pinned down.
 
 import { describe, expect, it } from 'vitest';
+import { TICK_RATE } from '../sim/fixed';
+import { LAND_HOLD } from '../sim/rules';
 import { BIRTH, BIRTH_MAX, BIRTH_TOTAL, birthAt } from './birth';
 
 describe('birthAt', () => {
@@ -53,5 +55,12 @@ describe('birthAt', () => {
     expect(age(BIRTH.fly - 0.01)).toBeLessThan(0);
     expect(age(BIRTH.fly)).toBeCloseTo(0, 6);
     expect(age(BIRTH_TOTAL)).toBeCloseTo(BIRTH.settle, 6);
+  });
+});
+
+describe('the sim holds a trained troop for its birth (D180)', () => {
+  it('stands still until the light has landed and the piece set into the board', () => {
+    // within a tick: if the sim let it walk before the view landed it, it would land off the centre
+    expect(Math.abs(LAND_HOLD / TICK_RATE - BIRTH_TOTAL)).toBeLessThan(1 / TICK_RATE);
   });
 });

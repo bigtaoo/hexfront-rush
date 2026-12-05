@@ -16,7 +16,7 @@ import { matchLabel, Recorder, recordId } from './recorder';
 import { ReplayCursor } from './replayCursor';
 import { recordOf, replayFromJson, versionNote } from './replayFile';
 import { MemoryStore, type ReplayRecord } from './replayStore';
-import { StandWatch } from '../sim/standWatch';
+import { STAND_WIN, StandWatch } from '../sim/standWatch';
 import { ReplayRun } from '../sim/replayRun';
 
 /** A recorder whose saves land in `saved`, with a fixed clock and salt. */
@@ -272,7 +272,9 @@ describe('watching a recording', () => {
     const w = new StandWatch();
     const pin = { x: u.x, y: u.y };
     let free = 0;
-    for (let i = 0; i < 260 && u.alive && !u.tgt; i++) {
+    // the window may start afresh on the tick it is nailed (the walk took it past STAND_MOVED), so
+    // it runs a whole STAND_WIN after that tick, not 240 ticks counted from the start
+    for (let i = 0; i < 20 + STAND_WIN + 20 && u.alive && !u.tgt; i++) {
       e.step(null);
       if (i < 20) free = Math.max(free, Math.abs(u.x - pin.x) + Math.abs(u.y - pin.y));
       // walked the first ticks; then nailed down after each tick, as a jam would
