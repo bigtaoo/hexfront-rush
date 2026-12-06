@@ -6851,4 +6851,5 @@ snapshot/restore 带着它，回放照旧确定（hold.test.ts 新增一条：�
 | skill 3 | 99% / 94 s | 98% / 92 s |
 
 和 v27 时一样都在噪声内，D180 的出兵落格和落地站住没有改变让步的效果。"先发呆 N 秒"那张表没有重测。
-`npm run check`（1131 tests）、`npm run build` 通过。
+`npm run check`（1131 tests）、`npm run build` 通过。浏览器 375×812、清空 localStorage 开第一局：倒数和 FIGHT! 横幅期间没有字和手，
+横幅放完才出第一句和手指；不点任何东西等了十几秒，时钟一直停在 8:00，控制台没有报错。
