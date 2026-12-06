@@ -238,7 +238,7 @@ samples its mip levels with `mipmapFilter = 'nearest'`: trilinear blending mixed
 level under slight minification, which blurred the sprites as much as the stretch had.
 `sprite.py --from-k 2` rescales the area it matches when it rebuilds sprites made at the old density.
 
-## Ground and colour (src/view/ground.ts)
+## Ground and colour (src/view/groundLook.ts, src/view/color.ts)
 
 - Blue and red belong to the teams alone. Snow is a warm ivory, not blue-white and not grey either.
   The old sticker set's ice crystals were bright blue and drew as rocks; the wooden-toy crystals are

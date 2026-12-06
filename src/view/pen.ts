@@ -16,7 +16,7 @@ const grads = new Map<string, FillGradient>();
 /** The same, by the stops array itself (one per direction): most callers pass a constant
  *  (viewConst.ts CHROME), and spelling its key out on every call cost more than the lookup. A stops
  *  array is never changed after it is first passed in (Stops is readonly): an edited one would keep
- *  its old gradient. */
+ *  its old gradient, so it is frozen as it is taken in, and an edit throws instead of going unseen. */
 const gradsOf = { v: new WeakMap<Stops, FillGradient>(), h: new WeakMap<Stops, FillGradient>() };
 /** A linear gradient across the box of whatever shape it fills (0..1 of it, so one gradient serves
  *  every size), top to bottom (`dir` 'v') or left to right ('h'). Built once per set of stops: a
@@ -36,7 +36,8 @@ export function grad(stops: Stops, dir: 'v' | 'h' = 'v'): FillGradient {
     });
     grads.set(key, g);
   }
-  gradsOf[dir].set(stops, g);
+  for (const s of stops) Object.freeze(s);
+  gradsOf[dir].set(Object.freeze(stops), g);
   return g;
 }
 

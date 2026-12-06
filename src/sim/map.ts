@@ -18,7 +18,7 @@ export const THEME_KEYS: readonly ThemeKey[] = ['meadow', 'desert', 'snow'];
 
 /** All a theme means to the sim: which obstacles its map scatters, drawn from this list. How the
  *  theme looks (the ground's two tops, the side wall, the backdrop) is the view's business and
- *  lives in view/ground.ts GROUND, keyed by the same ThemeKey; the sim used to carry a second,
+ *  lives in view/skins.ts SKINS, each skin naming its ThemeKey; the sim used to carry a second,
  *  stale copy of those colours that nothing drew with. */
 export const THEME_OBST: Record<ThemeKey, readonly Obstacle[]> = {
   meadow: ['tree', 'tree', 'rock'],

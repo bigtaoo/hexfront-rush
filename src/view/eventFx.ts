@@ -58,11 +58,12 @@ export class EventFx {
   private castleCue = false;
   /** The labels up now, gathered afresh for each placement into the one array. */
   private readonly live: LiveBox[] = [];
-  /** The buildings by id, rebuilt when the engine or its count of buildings changes: a damage
-   *  event looked its target up with a linear `find` over every building, on every hit. */
-  private readonly blds = new Map<number, Building>();
-  private bldEng: Engine | null = null;
-  private bldN = -1;
+  /** The castles' ids, read off the engine's buildings when it hands over a new list (a new match,
+   *  or a snapshot restored): a damage event looked its target up with a linear `find` over every
+   *  building, on every hit. Castles are only ever placed as a match is set up (engine.ts), so the
+   *  buildings raised and razed during play never change this set, whatever they do to the count. */
+  private readonly baseIds = new Set<number>();
+  private bldList: readonly Building[] | null = null;
   /** A waiting damage number's placement (overlays.ts flushQueue), made once and not every frame. */
   readonly placeQueued = (id: number, q: QueuedDmg): boolean => this.placeDmg(id, q.x, q.y, q.v);
 
@@ -140,13 +141,12 @@ export class EventFx {
 
   /** Whether building `id` of `eng` is a castle. */
   private isBase(eng: Engine, id: number): boolean {
-    if (eng !== this.bldEng || eng.blds.length !== this.bldN) {
-      this.blds.clear();
-      for (const b of eng.blds) this.blds.set(b.id, b);
-      this.bldEng = eng;
-      this.bldN = eng.blds.length;
+    if (eng.blds !== this.bldList) {
+      this.baseIds.clear();
+      for (const b of eng.blds) if (b.type === 'base') this.baseIds.add(b.id);
+      this.bldList = eng.blds;
     }
-    return this.blds.get(id)?.type === 'base';
+    return this.baseIds.has(id);
   }
 
   /** Visual reaction to one sim event of `eng`, seen from `local`'s side; `wall`: the renderer's

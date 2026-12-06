@@ -53,6 +53,8 @@ export class ArtGate {
   private bar = 0;
   /** The pages a solo match is held for; null: not held. */
   private held: readonly number[] | null = null;
+  /** Ends wait()'s current round early: a later ask replaced the one it waits for. */
+  private wake: (() => void) | null = null;
   private readonly solo: readonly number[] = [...startPages()];
 
   /** The pages still on their way (not in, not given up) of the troops `eng` has on the field or in
@@ -92,7 +94,8 @@ export class ArtGate {
    *  fields is drawn from a page still on its way; the game's frame is skipped then (no tick, no
    *  draw of it, no tutorial, no clock) under the loading screen, and the troop appears drawn. */
   holds(): boolean {
-    if (!this.held && atlas.artReady()) return false;
+    // every page in or given up (a page given up holds nothing): nothing to look for, every frame
+    if (!this.held && ALL_PAGES.every((n) => atlas.pageReady(n))) return false;
     const g = this.g;
     const want = g.state === 'match' && g.mode === 'solo' ? ArtGate.missingPages(g.eng) : [];
     if (want.length === 0) {
@@ -142,21 +145,32 @@ export class ArtGate {
       const first = !this.waiting;
       this.waiting = { go: () => fn(...a), pages };
       if (first) void this.wait();
+      else this.wake?.();
     };
   }
 
   private async wait(): Promise<void> {
     this.show('gate');
-    // a page given up is waited for once (it is tried again on the next ask); a later ask may want
-    // more pages than the one that started the wait (the online lobby after a solo match)
-    do await this.fetch(this.waiting!.pages);
-    while (!this.waiting!.pages.every((n) => atlas.pageReady(n)));
-    const go = this.waiting!.go;
-    this.waiting = null;
-    go();
-    // a troop the match fields at once (a stage's first barracks of a higher rarity) whose page is
-    // still out keeps the screen up from here, without a frame of the board in between
-    this.holds();
-    this.hide('gate');
+    try {
+      // a page given up is waited for once (it is tried again on the next ask). A later ask may want
+      // more pages than the one that started the wait (the online lobby after a solo match), or fewer
+      // (a solo match after the lobby): it wakes the round, which then ends as soon as its pages are in
+      for (;;) {
+        const woke = await Promise.race([this.fetch(this.waiting!.pages).then(() => false), new Promise<boolean>((r) => (this.wake = () => r(true)))]);
+        const pages = this.waiting!.pages;
+        if (woke ? lateReady(pages) : pages.every((n) => atlas.pageReady(n))) break;
+      }
+      const go = this.waiting!.go;
+      this.waiting = null;
+      go();
+      // a troop the match fields at once (a stage's first barracks of a higher rarity) whose page is
+      // still out keeps the screen up from here, without a frame of the board in between
+      this.holds();
+    } finally {
+      // a way in that throws must not leave the screen up, and every later ask waiting behind it
+      this.wake = null;
+      this.waiting = null;
+      this.hide('gate');
+    }
   }
 }

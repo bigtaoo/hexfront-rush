@@ -27,7 +27,7 @@ export { groundBg } from './groundLook';
  *  seam between two fills rather than as a front between two countries. 0.10 is the reference's
  *  own width (11 px against a tile radius of 117); 0.16, where this started, drew a front thicker
  *  than the reference's and started to eat the corner tiles. */
-const LINE_W = LOOK_B ? 0.1 : 0.1;
+const LINE_W = 0.1;
 /** How fast a guard's leash ring comes up and goes away, in alpha per second.
  *
  *  THE RING IS NOT ON ALL MATCH ANY MORE. Two of these, 2.8 tiles in radius, are 632 device px

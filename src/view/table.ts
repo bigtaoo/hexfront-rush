@@ -22,7 +22,7 @@ const SLAB = [
   { dy: 0.34, c: 0x241708 },
   { dy: 0.24, c: 0x332110 },
   { dy: 0.14, c: 0x432c18 },
-  // the groove floor: with the tiles cut back (ground.ts TILE_R) this is what shows between them
+  // the groove floor: with the tiles cut back (groundLook.ts TILE_R) this is what shows between them
   { dy: 0.0, c: 0x4e351d },
 ];
 /** The board's cast shadow, down and to the right of the light (lookB CAST): a tight contact edge

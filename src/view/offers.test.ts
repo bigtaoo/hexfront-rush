@@ -4,6 +4,7 @@ import { TEAM_BLUE, TEAM_RED } from '../sim/rules';
 import { installCanvas } from '../test/canvasFakes';
 import { Camera } from './camera';
 import { CardCover } from './cardCover';
+import { rgbOf } from './color';
 import { cardDim, cardUp, DIM_PRICE, DIM_TINT, priceLook } from './offers';
 import { SKINS } from './skins';
 import { COL } from './viewConst';
@@ -25,20 +26,18 @@ installCanvas();
 // cannot, nothing dims, and the red is never the red team's. See DECISIONS.md D87.
 
 const hsv = (hex: string): { h: number; s: number; v: number } => {
-  const n = parseInt(hex.slice(1), 16);
-  const [r, g, b] = [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
-  const mx = Math.max(r!, g!, b!), mn = Math.min(r!, g!, b!), d = mx - mn;
+  const [r, g, b] = rgbOf(hex).map((c) => c / 255) as [number, number, number];
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
   let h = 0;
   if (d > 0) {
-    if (mx === r) h = 60 * (((g! - b!) / d + 6) % 6);
-    else if (mx === g) h = 60 * ((b! - r!) / d + 2);
-    else h = 60 * ((r! - g!) / d + 4);
+    if (mx === r) h = 60 * (((g - b) / d + 6) % 6);
+    else if (mx === g) h = 60 * ((b - r) / d + 2);
+    else h = 60 * ((r - g) / d + 4);
   }
   return { h, s: mx === 0 ? 0 : d / mx, v: mx };
 };
 const lum = (hex: string): number => {
-  const n = parseInt(hex.slice(1), 16);
-  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+  const ch = rgbOf(hex).map((v) => {
     const c = v / 255;
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   }) as [number, number, number];
@@ -167,7 +166,7 @@ describe('how a card steps back', () => {
     expect(tl).toBeLessThan(200);
     expect(tl).toBeGreaterThan(110);
     // the dim price is a red still, quieter than the bright one
-    const r = parseInt(DIM_PRICE.slice(1, 3), 16), g = parseInt(DIM_PRICE.slice(3, 5), 16);
+    const [r, g] = rgbOf(DIM_PRICE);
     expect(r).toBeGreaterThan(g + 60);
     expect(r).toBeLessThan(0xf2);
   });

@@ -73,7 +73,7 @@ describe('mix', () => {
     expect(mix('#ffffff', '#000000', 0.5)).toBe('#808080');
   });
 
-  it('lands the reference territory within a few steps (ground.ts teamLook)', () => {
+  it('lands the reference territory within a few steps (groundLook.ts teamLook)', () => {
     // sand #daa75c mixed 55% toward the red line is the reference's #ee6745 to within 6 a channel
     const got = rgbOf(mix('#daa75c', '#ff3333', 0.55)), want = rgbOf('#ee6745');
     for (let i = 0; i < 3; i++) expect(Math.abs(got[i]! - want[i]!)).toBeLessThanOrEqual(6);

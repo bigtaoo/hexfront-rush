@@ -32,8 +32,10 @@ export const HALF_RULE =
   `(function(m,a){return s.quality===${SAVER}||(m>0&&m<=${HALF_GB})||(a&&!m&&(Math.min(w.devicePixelRatio||1,${MAX_RES})<${MAX_RES}||Math.max(w.screen.width,w.screen.height)<${SMALL_LONG}))})` +
   `(n.deviceMemory||0,/iPhone|iPad|iPod/.test(n.userAgent)||(/Macintosh/.test(n.userAgent)&&(n.maxTouchPoints||0)>1))`;
 
-/** Whether the language in use draws in the font: the saved one, else the browser's. */
-export const FONT_RULE = `!/^(${NO_FONT.join('|')})\\b/.test(s.lang||n.language||'')`;
+/** Whether the language in use draws in the font, picked as boot.ts picks it (settings.ts langFor):
+ *  ?lang=, else the saved one, else the browser's first, by its first two letters. */
+export const FONT_RULE =
+  `!/^(${NO_FONT.join('|')})$/.test((new URLSearchParams(w.location&&w.location.search||'').get('lang')||s.lang||(n.languages||[])[0]||n.language||'en').slice(0,2).toLowerCase())`;
 
 /** The script for <head>: a preload link for `full` or `half` (each the first pages' urls), and one
  *  for the font. Anything it cannot read (no storage, a broken save) counts as nothing saved. */

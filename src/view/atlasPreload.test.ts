@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { FONT, FONT_RULE, HALF_RULE, SAVE_KEY, SAVER, assetFile, firstPages, headScript } from '../../scripts/atlasPreload.mjs';
 import { SAVE_KEY as SAVE_KEY_TS } from '../app/save';
 import { I18n, LANGS } from '../app/i18n';
+import { langFor } from '../app/settings';
 import { PAGES } from './atlasPages';
 import { QUALITY_MODES, halfAtlas, isApple } from './quality';
 
@@ -17,9 +18,9 @@ interface Device {
   w: number;
   h: number;
 }
-const run = (rule: string, d: Device, save: Record<string, unknown>, language = 'en-US'): boolean => {
-  const n = { userAgent: d.ua, maxTouchPoints: d.touch, deviceMemory: d.memory || undefined, language };
-  const w = { devicePixelRatio: d.dpr, screen: { width: d.w, height: d.h } };
+const run = (rule: string, d: Device, save: Record<string, unknown>, language = 'en-US', languages?: string[], search = ''): boolean => {
+  const n = { userAgent: d.ua, maxTouchPoints: d.touch, deviceMemory: d.memory || undefined, language, languages };
+  const w = { devicePixelRatio: d.dpr, screen: { width: d.w, height: d.h }, location: { search } };
   return new Function('n', 's', 'w', `return ${rule};`)(n, save, w) as boolean;
 };
 const boot = (d: Device, quality: number): boolean =>
@@ -62,6 +63,24 @@ describe('the head script', () => {
       expect(run(FONT_RULE, device, { lang }), lang).toBe(!i.systemFont());
       expect(run(FONT_RULE, device, {}, `${lang}-XX`), `${lang}-XX`).toBe(!i.systemFont());
     }
+  });
+
+  it('takes the language boot takes: ?lang=, the saved one, the browser first', () => {
+    const i = new I18n();
+    const device = { ua: UAS[4]!, touch: 0, memory: 8, dpr: 1, w: 1920, h: 1080 };
+    let cases = 0;
+    for (const asked of ['', 'zh', 'DE'])
+      for (const saved of ['', 'ja', 'fr'])
+        for (const first of [undefined, 'ru-RU', 'en-GB'])
+          for (const language of ['ko', 'es-ES']) {
+            const languages = first ? [first, language] : undefined;
+            // boot.ts: langFor(?lang= || save.lang, platform.languages()[0]), web.ts puts ?lang= first
+            i.set(langFor(asked || saved, [...(asked ? [asked] : []), ...(languages ?? []), language][0]));
+            const label = JSON.stringify({ asked, saved, first, language });
+            expect(run(FONT_RULE, device, saved ? { lang: saved } : {}, language, languages, asked ? `?lang=${asked}` : ''), label).toBe(!i.systemFont());
+            cases++;
+          }
+    expect(cases).toBe(54);
   });
 
   it('runs in a page and adds the links, without throwing on a broken save', () => {

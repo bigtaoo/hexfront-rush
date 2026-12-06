@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { installCanvas } from '../test/canvasFakes';
 import { TEAM_BLUE, TEAM_RED } from '../sim/rules';
-import { mix } from './color';
+import { mix, rgbOf } from './color';
 import { PATCH_D, PATCH_N, TEAM_LINE, groundPatches, teamLook } from './groundLook';
 import { generateMap } from '../sim/map';
 import { SKINS } from './skins';
@@ -32,8 +32,7 @@ installCanvas();
 
 /** Hue in degrees, saturation and value, from a #rrggbb string. */
 function hsv(hex: string): { h: number; s: number; v: number } {
-  const n = Number.parseInt(hex.slice(1), 16);
-  const r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const [r, g, b] = rgbOf(hex).map((c) => c / 255) as [number, number, number];
   const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
   let h = 0;
   if (d > 0) {
@@ -50,11 +49,7 @@ function hueGap(a: number, b: number): number {
 }
 /** The largest difference between two #rrggbb colours, in channel steps out of 255. */
 function apart(a: string, b: string): number {
-  const ch = (hex: string) => {
-    const n = Number.parseInt(hex.slice(1), 16);
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-  };
-  const x = ch(a), y = ch(b);
+  const x = rgbOf(a), y = rgbOf(b);
   return Math.max(...x.map((v, i) => Math.abs(v - y[i]!)));
 }
 /** The hue the blue team owns: nothing on the ground may wear it. */
@@ -138,7 +133,7 @@ describe("the map's palette", () => {
       // A tenth of value down and an eighth of saturation up. Measured twice off the reference, and
       // the second reading is the one these numbers keep: on *bright* sand its line is only 0.855 ->
       // 0.827, a thirtieth of value, and the cell reads from the lit rim along its lower edges
-      // instead (ground.ts). The first reading, 14% down, came off a shadowed patch and made our
+      // instead (groundLook.ts). The first reading, 14% down, came off a shadowed patch and made our
       // line nearly four times the reference's -- an inked outline on every hex, which is what made
       // the board look drawn. A 5% line, where this started, was the other extreme: at a phone's
       // zoom there was no honeycomb at all. The floor is a tenth of the *dark* boards' value, which
@@ -241,7 +236,7 @@ describe("the map's palette", () => {
     for (const tm of [TEAM_BLUE, TEAM_RED]) {
       const l = hsv(TEAM_LINE[tm]!);
       // the front, not a seam: nothing else on the board comes near this, which is what lets one
-      // hairline carry what sixty bevels used to (ground.ts, D87)
+      // hairline carry what sixty bevels used to (groundLook.ts, D87)
       expect(l.s).toBeGreaterThanOrEqual(0.7);
       expect(l.v).toBeGreaterThanOrEqual(0.95);
       expect(l.s).toBeGreaterThan(Math.max(...tops.map((t) => hsv(t.c).s)) + 0.1);

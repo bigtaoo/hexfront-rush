@@ -342,7 +342,8 @@ describe('the music decks', () => {
 });
 
 describe('the gesture listeners (D179)', () => {
-  /** The window's listeners, by event; the fake window keeps them so a test can tap. */
+  /** The window's listeners, by event; the fake window keeps them so a test can tap (installWebAudio
+   *  puts a fresh window in before every test, so nothing of this outlives the test that made it). */
   function listening() {
     const on = new Map<string, () => void>();
     const w = (globalThis as unknown as { window: Record<string, unknown> }).window;

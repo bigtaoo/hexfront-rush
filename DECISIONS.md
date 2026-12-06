@@ -6712,6 +6712,7 @@ AI 对决（标准对新手，40 个种子 × 两种颜色）：站住和不站�
 而且 mip 用的是最近一级（art.ts），全尺寸页本来就是从它的半尺寸那一级取的。
 所以苹果设备除非 `min(dpr, 设备上限) ≥ 3` 并且屏幕长边 ≥ 812（IOS_SMALL_LONG，老的 3× iPhone 只有 2–3 GB 共享内存，也给半尺寸），否则都用半尺寸（`quality.ts halfAtlas` 加了 `apple` 参数，`isApple` 用 UA 和 iPadOS 的 Macintosh + 触屏来判断）。
 代价：2× 的 iPad 在菜单上兵画得比对局大，那里能看出半尺寸稍软一点；对局里看不出来。
+3× 的大屏 iPhone 仍用全尺寸：菜单不管画质档位都按整个画布密度画（`sharp()`），那里看得见全尺寸。对局里画质调节器降档不会换页，所以它在菜单上的好处保留，显存照旧。
 半尺寸也让下载变小：三页从 2.96 MB 降到 1.58 MB。
 
 **后面的页提前上传到 GPU。** Pixi 在第一次用到纹理时才上传，而且这是一次切不开的长调用。在这台台式机上，atlas-2 全尺寸加 mip 约 50 ms，半尺寸约 6 ms（三页 16–55 ms）。
@@ -6726,14 +6727,18 @@ AI 对决（标准对新手，40 个种子 × 两种颜色）：站住和不站�
 - 一页加载失败、被放弃了，它就不拦对局，和 D157 一样。
 - 联机大厅仍然等所有页。
 - 加载屏按原因计数（gate / hold / all），揭开之间不会闪出一帧棋盘。
+- 联机大厅还在等全部页时又点了单人对局：后来的请求会把正在等的那一轮叫醒（`wake`），单人对局只要它自己那几页到了就开始，不再等大厅的全部页。
+- 开局的回调（`beginMatch` / `online.open`）抛异常时，`wait()` 的 finally 仍会揭开加载屏、清掉排着的请求，下一次请求不会卡在它后面。
+- `holds()` 在所有页都到了（或都放弃了）之后第一句就返回，每帧不再遍历场上的兵、不再分配数组。
+- 一页下载停住也不会无限挡着对局：art.ts 两个字节之间超过 STALL_MS（15 s）就中止，RETRY_MS 后重试一次，再失败就放弃；放弃的页不拦对局，所以最多挡约 32 s。
 
 限速线路上（1.6 Mbit/s，RTT 150 ms）atlas-1 在 13.2 s 到，atlas-2 在 20.8 s 到，第一局可以早约 7.6 s 开始。
 
 **`<head>` 里预加载第一页和字体（只在网页版）。** 以前 atlas-0 要等主包下载并运行之后才开始请求，字体要等加载屏排好版才开始。
 现在 `scripts/atlasPreload.mjs` 这个 vite 插件在 `</title>` 后面插一小段脚本：
 - 它按 halfAtlas 的规则（`HALF_RULE`，读本地存档里的画质和语言）选择全尺寸或半尺寸的哈希文件名，加上 `<link rel=preload as=fetch crossorigin>`。
-- 只有用这个字体的语言，才再加字体的 `as=font type=font/ttf crossorigin`。
-- `atlasPreload.test.ts` 用 1000 多种组合把 HALF_RULE 和 halfAtlas、FONT_RULE 和 `I18n.systemFont`、存档键和 save.ts 锁在一起。
+- 只有用这个字体的语言，才再加字体的 `as=font type=font/ttf crossorigin`。语言按 boot.ts 的取法（settings.ts `langFor`）：先看 `?lang=`，再看存档，再看浏览器的第一语言，取前两个字母。
+- `atlasPreload.test.ts` 用 1000 多种组合把 HALF_RULE 和 halfAtlas、FONT_RULE 和 `I18n.systemFont`（连同 `langFor` 的取语言顺序）、存档键和 save.ts 锁在一起。
 
 测试时发现，Chromium 对一个预加载已经接收了一阵子的响应调 `res.blob()`，会在收完时报 "Failed to fetch"，然后页面等 RETRY_MS 再下载一次，反而更慢。
 所以 art.ts 改成：只要有 body 就按流读，不再看有没有 content-length。

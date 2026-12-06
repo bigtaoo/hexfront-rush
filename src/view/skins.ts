@@ -72,7 +72,7 @@
 // at all, and 14% -- measured off a *shadowed* patch of the reference's sand -- inked an outline
 // round every hex, which is what made the board look drawn rather than made of anything.
 //
-// How far down is the board's to decide, like the guard leash's dash (ground.ts). A tenth of value
+// How far down is the board's to decide, like the guard leash's dash (groundLook.ts). A tenth of value
 // is 0.082 on sand and 0.043 on the meadow's deep green, and 0.043 is a line you cannot see: by the
 // time a hex is 58 CSS px across, a thin stroke four hundredths off its tile is gone. Measured on
 // the reference's own two bare biomes (D:/new/ref), its line is about 0.05 of value below bright
@@ -80,18 +80,18 @@
 // times the absolute step on the dark board, and about the same again in L*. It draws the line
 // deeper where there is less light to spend, not in proportion. So desert keeps its tenth (0.082)
 // and snow its 0.090. What closes the cell on the light boards is the lit rim along each tile's
-// lower edges (ground.ts) as much as the line; on the dark ones the line has to do it alone.
+// lower edges (groundLook.ts) as much as the line; on the dark ones the line has to do it alone.
 //
 // AND THE MEADOW'S NUMBER IS 0.120, MEASURED, NOT 0.110. This note said 0.110 for ten versions and
 // the four meadow skins below were all written at 0.149 -- the note and the data never agreed, and
 // nothing checks them against each other. Folding 148 of the reference's own bare forest cells
-// (ground.ts RIM_W has how) puts its line 0.120 of value under the interior it edges, so that is
-// what the four meadow greens take now. It is a distance, not a colour: ground.ts lifts the line
+// (groundLook.ts RIM_W has how) puts its line 0.120 of value under the interior it edges, so that is
+// what the four meadow greens take now. It is a distance, not a colour: groundLook.ts lifts the line
 // with the tile's own ground patch, because a tile +0.048 above the skin's top with a fixed line
 // under it runs 0.197 deep, and 0.197 is the outline this note's second bad cut drew. D110.
 //
 // The two territories are no longer painted here at all: they are mixed off whichever ground they
-// sit on, 0.55 of the way to the team's line colour (ground.ts teamLook), which is the rule the
+// sit on, 0.55 of the way to the team's line colour (groundLook.ts teamLook), which is the rule the
 // reference's own four territory patches fit. See DECISIONS.md D85, D86, D87, D88, D89, D91, D92, D94, D96.
 
 import type { ThemeKey } from '../sim/map';
@@ -106,7 +106,7 @@ export interface MapSkin {
   top: readonly [Shades, Shades, Shades];
   /** The hex grid: this skin's colour a touch up in saturation (an eighth on desert and snow, a
    *  fiftieth on meadow), and down in value by what the board needs -- 0.082 on desert, 0.090 on
-   *  snow, 0.120 on the dark meadow boards (D92, D110). ground.ts adds the tile's own patch lift to
+   *  snow, 0.120 on the dark meadow boards (D92, D110). groundLook.ts adds the tile's own patch lift to
    *  it, so what the skin sets is the DISTANCE under the tile and not a fixed colour. */
   grid: string;
   /** Below the tile, so only the map's rim shows it. */

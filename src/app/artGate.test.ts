@@ -166,6 +166,51 @@ describe('the art gate', () => {
     expect(g.opened).toBe(1);
   });
 
+  it('a solo match asked for after the lobby waits only for its own pages', async () => {
+    const pages = new FakePages();
+    const g = fakeGame();
+    const loading = fakeLoading();
+    new ArtGate(g as unknown as Game, loading as unknown as Loading);
+    g.online.open();
+    await pages.arrive();
+    g.beginMatch();
+    await pages.arrive(...startPages());
+    // the big troops' page is still out, and the match is under way all the same
+    expect(bigOnly().every((n) => !pages.in.has(n))).toBe(true);
+    expect(g.started).toBe(1);
+    expect(g.opened).toBe(0);
+    expect(loading.up).toBe(false);
+  });
+
+  it('a way in that throws does not leave the screen up, nor the next ask waiting behind it', async () => {
+    const pages = new FakePages();
+    const g = fakeGame();
+    const loading = fakeLoading();
+    type Waits = { wait: () => Promise<void> };
+    const real = (ArtGate.prototype as unknown as Waits).wait;
+    const runs: Promise<void>[] = [];
+    vi.spyOn(ArtGate.prototype as unknown as Waits, 'wait').mockImplementation(function (this: Waits) {
+      const run = real.call(this);
+      run.catch(() => {});
+      runs.push(run);
+      return run;
+    });
+    g.beginMatch = () => {
+      throw new Error('boom');
+    };
+    const gate = new ArtGate(g as unknown as Game, loading as unknown as Loading);
+    g.beginMatch();
+    expect(loading.up).toBe(true);
+    await pages.arrive(...startPages());
+    await expect(runs[0]).rejects.toThrow('boom');
+    expect(loading.up).toBe(false);
+    expect(gate.holds()).toBe(false);
+    // the next ask is not taken for one still waiting
+    g.online.open();
+    await pages.arrive(...PAGES.keys());
+    expect(g.opened).toBe(1);
+  });
+
   it('nothing waits once the art is in', () => {
     const pages = new FakePages();
     for (const n of PAGES.keys()) pages.in.add(n);
