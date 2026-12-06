@@ -235,7 +235,9 @@ export class Game {
    *  the player's luck (luckModel.ts quit, D169). A fault sending the game to the menu does not. */
   leaveSolo(): void {
     if (this.mode !== 'solo' || this.state !== 'match' || this.eng.result) return;
-    const secs = Math.floor(this.eng.elapsed() / TICK_RATE);
+    // the seconds the player sat in it, the tutorial's opening hold included (the tutorial plays
+    // without luck, so today this only matters if a hold ever comes to a match that has it)
+    const secs = Math.floor(this.eng.playedTicks() / TICK_RATE);
     if (LuckModel.quit(this.save, this.eng.fortune.luckOf(TEAM_BLUE), secs, dayNumber(Date.now()))) this.persist();
   }
 
@@ -305,7 +307,8 @@ export class Game {
     const eng = this.eng;
     const played = (): number => Math.floor(eng.playedTicks() / TICK_RATE);
     const facts = matchFacts(m, this.save, config, headStart);
-    this.platform.level('level_started', this.tele.start(levelTag(m, tutorial), played, facts, matchStars(m, this.stats, TEAM_BLUE, matchSecs(eng))));
+    const held = eng.config.hold ? (): number => Math.floor(eng.held / TICK_RATE) : undefined;
+    this.platform.level('level_started', this.tele.start(levelTag(m, tutorial), played, facts, matchStars(m, this.stats, TEAM_BLUE, matchSecs(eng)), held));
     this.platform.gameplayStart();
   }
 
@@ -399,7 +402,7 @@ export class Game {
       this.timers.demo(dt);
       pace = simPace(this.mode, this.watchMode.speed, this.dev.speed, this.catchUp());
       alpha = this.advance(online ? realDt : dt, pace);
-      this.tut?.update(dt);
+      this.tut?.update(dt, pace);
       this.hints.update(this, dt);
       this.timers.update(dt, pace);
       this.watchMode.update();

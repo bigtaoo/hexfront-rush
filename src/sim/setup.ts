@@ -36,8 +36,11 @@ export interface EngineConfig {
   /** Seconds of play the match may last: then the tiles decide (more tiles wins, even is a draw). */
   limit: number;
   /** The opening hold (the tutorial's, DECISIONS.md "开局让步"): for at most this many seconds after the fight
-   *  starts, until blue has a barracks, red stands still -- its AI makes no move, its buildings
-   *  neither pay nor train -- and the match clock (playT: the time limit, the siege) does not run.
+   *  starts, until blue has a barracks or any unit on the board, red stands still -- its AI makes
+   *  no move, its buildings neither pay nor train -- and the match clock (playT: the time limit,
+   *  the siege) does not run. The sides are fixed, not configured: red is held and blue lets it
+   *  go, because blue is the player in every match that has a hold (the tutorial, solo); a
+   *  stand-in on blue (aiBlue, the balance tools) plays the player's part.
    *  Absent when 0, so a config without it (every match but the tutorial, every older replay) is
    *  the same object and hashes the same as before the field existed. */
   hold?: number;

@@ -258,6 +258,17 @@ describe('the steps', () => {
     expect(g.renderer.guide).not.toBeNull();
     expect(g.sent).toContain('tutorial_step');
   });
+
+  it("waits on the banners' clock: at the sim's pace, not the frame's", () => {
+    const e = tutorialEngine();
+    const g = fake(e, 0, freshSave(), FIGHT_WAIT);
+    const tut = g.tut!;
+    // at double pace (the dev speed switch) the banner is gone in half the time, and so is the wait
+    for (let i = 0; i < Math.round((FIGHT_WAIT / 2 + 0.05) * 60); i++) tut.update(1 / 60, 2);
+    expect(tut.wait).toBeLessThanOrEqual(0);
+    tut.update(1 / 60, 2);
+    expect(g.renderer.hint).toBe(en.tip_mine);
+  });
 });
 
 describe('the tutorial map and step 2 (D166)', () => {

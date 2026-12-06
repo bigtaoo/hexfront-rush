@@ -125,15 +125,16 @@ export class Tutorial {
     return best;
   }
 
-  /** One frame: the line, the hand and the mark for this step, and the next step when it is due. */
-  update(dt: number): void {
+  /** One frame: the line, the hand and the mark for this step, and the next step when it is due.
+   *  pace: the sim's (game.ts frame), which the banners' clock runs at too (renderer.ts draw). */
+  update(dt: number, pace = 1): void {
     const g = this.g;
     const eng = g.eng;
     if (eng.phase !== PHASE_PLAY) return;
     if (this.wait > 0) {
       // the fight banner is still up: no line, no hand, and the step has not opened yet (its
       // telemetry and its clocks start when it shows)
-      this.wait -= dt;
+      this.wait -= dt * pace;
       return;
     }
     g.tele.tutorial(this.step);

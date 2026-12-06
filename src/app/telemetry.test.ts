@@ -35,6 +35,17 @@ describe('Telemetry', () => {
     expect(sent).toEqual([['match_end', { world: 'campaign', level: '1-3', outcome: 'won', reason: 'base', duration_sec: 95, game_version: GAME_VERSION, stars: 0 }]]);
   });
 
+  it("says the opening hold's seconds for a match that has one, and nothing for one that does not", () => {
+    const { t, sent } = tele();
+    const tag = levelTag({ kind: 'stage', id: 0 }, true);
+    t.start(tag, () => 70, {}, () => 0, () => 20);
+    t.quit();
+    t.start(tag, () => 70);
+    t.quit();
+    expect(sent.map(([, d]) => [d.duration_sec, d.hold_sec])).toEqual([[70, 20], [70, undefined]]);
+    expect('hold_sec' in sent[1]![1]).toBe(false);
+  });
+
   it('says what a solo match was: its stars, the head start, the rival as played, the player', () => {
     const { t, sent } = tele();
     const m = { kind: 'stage', id: 4 } as const;
