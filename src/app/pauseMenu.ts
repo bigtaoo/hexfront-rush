@@ -20,11 +20,11 @@ export class PauseMenu {
     $('pauseBtn').addEventListener('click', (e) => {
       e.stopPropagation();
       tap();
-      g.setUserPause(true);
+      g.pause.setUserPause(true);
     });
     $('pResume').addEventListener('click', () => {
       tap();
-      g.setUserPause(false);
+      g.pause.setUserPause(false);
     });
     // Restart and Menu throw the match away, so each asks for a second tap: the first one turns the
     // button into "Tap again to confirm" for a few seconds (a stray tap on a phone lost a whole match)

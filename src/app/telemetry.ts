@@ -10,7 +10,8 @@
 //                       a solo one also says the stars this match earned, whether the head start
 //                       was on, the rival's skill and income as played, the relief steps
 //                       (campaignUi.ts), the player's session number and days since their first,
-//                       and a quick match's difficulty
+//                       and a quick match's difficulty; the tutorial also hold_sec, the seconds of
+//                       its opening hold (D181), which duration_sec and every match_sec include
 //   brief_open          a stage's or the daily challenge's brief was opened
 //   brief_back          that brief was left by its back button, without playing (seconds on it)
 //   first_tap           the first touch or click of the page's life, and on which screen
@@ -95,6 +96,8 @@ interface Open {
   secs: () => number;
   facts: TrackData;
   stars: (won: boolean) => number;
+  /** Seconds the opening hold has lasted (EngineConfig.hold), for a match that has one. */
+  held?: () => number;
 }
 
 export class Telemetry {
@@ -117,11 +120,12 @@ export class Telemetry {
 
   /** A match begins (its tag goes with level_started). One still open was left unfinished: a
    *  restart from the pause menu. `facts` and `stars` go with its match_end (matchFacts,
-   *  matchStars); an online match has neither. */
-  start(tag: LevelTag, secs: () => number, facts: TrackData = {}, stars: (won: boolean) => number = () => 0): LevelTag {
+   *  matchStars); an online match has neither. `held`: the opening hold's seconds so far, for a
+   *  match that has one (the tutorial), sent as hold_sec. */
+  start(tag: LevelTag, secs: () => number, facts: TrackData = {}, stars: (won: boolean) => number = () => 0, held?: () => number): LevelTag {
     this.quit();
     this.brief = null;
-    this.open = { tag, secs, facts, stars };
+    this.open = { tag, secs, facts, stars, ...(held ? { held } : {}) };
     this.step = -1;
     this.tutDone = false;
     this.ended = null;
@@ -227,6 +231,6 @@ export class Telemetry {
 
   private matchEnd(o: Open, outcome: Outcome | 'quit', reason: string): void {
     const stars = outcome === 'quit' ? 0 : o.stars(outcome === 'won');
-    this.send('match_end', { world: o.tag.world, level: o.tag.level, outcome, reason, duration_sec: o.secs(), game_version: GAME_VERSION, stars, ...o.facts });
+    this.send('match_end', { world: o.tag.world, level: o.tag.level, outcome, reason, duration_sec: o.secs(), ...(o.held ? { hold_sec: o.held() } : {}), game_version: GAME_VERSION, stars, ...o.facts });
   }
 }

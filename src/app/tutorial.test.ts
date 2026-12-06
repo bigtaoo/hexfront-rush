@@ -18,7 +18,7 @@ import en from './lang/en';
 import { freshSave, type Save } from './save';
 import { Telemetry } from './telemetry';
 import { HINT_MINE } from './hints';
-import { MIN_READ, STEP_GIVE_UP, Tutorial, TUTORIAL_SEED } from './tutorial';
+import { FIGHT_WAIT, MIN_READ, STEP_GIVE_UP, Tutorial, TUTORIAL_SEED } from './tutorial';
 
 /** The tutorial's own match, played to the moment the player may tap. */
 function tutorialEngine(): Engine {
@@ -28,8 +28,8 @@ function tutorialEngine(): Engine {
 }
 
 /** Everything a Tutorial touches, and a count of the saves it asked for; holding a tutorial at
- *  `step`, or none (null). */
-function fake(e: Engine, step: number | null, save: Save = freshSave()) {
+ *  `step`, or none (null), that has already waited out the fight banner unless `wait` says. */
+function fake(e: Engine, step: number | null, save: Save = freshSave(), wait = 0) {
   const g = {
     eng: e,
     save,
@@ -49,7 +49,7 @@ function fake(e: Engine, step: number | null, save: Save = freshSave()) {
     }),
   };
   const game = g as typeof g & Game;
-  if (step !== null) game.tut = new Tutorial(game, step);
+  if (step !== null) game.tut = new Tutorial(game, step, wait);
   return game;
 }
 
@@ -238,6 +238,36 @@ describe('the steps', () => {
     tick(g, 1);
     expect(g.renderer.hint).toBeNull();
     expect(tut.t).toBe(0);
+  });
+
+  it('waits for the fight banner before its first line and hand, and only at its start', () => {
+    const e = tutorialEngine();
+    const g = fake(e, 0, freshSave(), FIGHT_WAIT);
+    const tut = g.tut!;
+    // a fresh tutorial waits by itself; one picked up later does not
+    expect(new Tutorial(g, 0).wait).toBe(FIGHT_WAIT);
+    expect(new Tutorial(g, 1).wait).toBe(0);
+    run(g, FIGHT_WAIT - 0.1);
+    expect(g.renderer.hint).toBeNull();
+    expect(g.renderer.guide).toBeNull();
+    // the step has not opened: no tutorial_step yet, and its clock has not started
+    expect(g.sent).not.toContain('tutorial_step');
+    expect(tut.t).toBe(0);
+    run(g, 0.2);
+    expect(g.renderer.hint).toBe(en.tip_mine);
+    expect(g.renderer.guide).not.toBeNull();
+    expect(g.sent).toContain('tutorial_step');
+  });
+
+  it("waits on the banners' clock: at the sim's pace, not the frame's", () => {
+    const e = tutorialEngine();
+    const g = fake(e, 0, freshSave(), FIGHT_WAIT);
+    const tut = g.tut!;
+    // at double pace (the dev speed switch) the banner is gone in half the time, and so is the wait
+    for (let i = 0; i < Math.round((FIGHT_WAIT / 2 + 0.05) * 60); i++) tut.update(1 / 60, 2);
+    expect(tut.wait).toBeLessThanOrEqual(0);
+    tut.update(1 / 60, 2);
+    expect(g.renderer.hint).toBe(en.tip_mine);
   });
 });
 

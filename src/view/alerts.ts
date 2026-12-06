@@ -48,7 +48,7 @@ export function goldShakePx(s: number): number {
   return Math.sin(s * 60) * 22 * GOLD_SHAKE * easeInQuad(s / GOLD_SHAKE);
 }
 
-/** How long the slip stays (the same window as the repeat tap, game.ts needGoldT), its fade in,
+/** How long the slip stays (the same window as the repeat tap, matchTimers.ts needGoldT), its fade in,
  *  its pop and its fade out, seconds. */
 export const SLIP_LIFE = 1.2;
 const SLIP_IN = 0.12, SLIP_OUT = 0.25;

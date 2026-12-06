@@ -9,6 +9,10 @@
 // mine, a barracks and a mystery among the six cards around the castle, as on every map.
 // Game holds one (Game.tut) while the tutorial runs, and steps it each frame (update); it lets go of
 // it when the last step is over.
+// Its first line waits for the fight banner (FIGHT_WAIT): the line and the hand came up on the very
+// frame "FIGHT!" did, under it, and the one thing a new player reads first was hidden by the other.
+// The match it runs in opens with the opening hold (TUTORIAL_HOLD, engine.ts holding): the rival
+// stands still while the player is still learning the first two cards.
 
 import { cardCost } from '../sim/economy';
 import { NTILES } from '../sim/hex';
@@ -16,6 +20,7 @@ import { baseTile, type Tile } from '../sim/map';
 import { OFFER_LIST, PHASE_PLAY } from '../sim/rules';
 import type { Game } from './game';
 import { HINT_MINE } from './hints';
+import { BANNER_LIFE } from '../view/banners';
 import { T } from './i18n';
 
 /** The tutorial's map: a meadow. */
@@ -30,6 +35,15 @@ export const MIN_READ = 3;
  *  of the step's own: a player who has flipped none in it has not taken it up yet (for step 1 the
  *  mine step 0 asked for does not count), and the line is all they have to go on. */
 export const STEP_GIVE_UP = [25, 25, 20, 12] as const;
+
+/** Seconds the first step waits after the fight starts: the "FIGHT!" banner's life (events.ts
+ *  shows it with life 'medium'), so the first line and the hand come up as it goes. */
+export const FIGHT_WAIT = BANNER_LIFE.medium;
+/** The tutorial match's opening hold, seconds (EngineConfig.hold, DECISIONS.md "开局让步"): the
+ *  rival stands still and the clock does not run until the player has a barracks, for at most this
+ *  long. Long enough for a slow first mine and barracks (steps 0 and 1 give way at 25 s each only to
+ *  a player who flips something), short enough that a player who does nothing still meets a rival. */
+export const TUTORIAL_HOLD = 45;
 
 /** Each step's line. */
 const STEP_KEYS = ['tip_mine', 'tip_barracks', 'tip_event', 'tip_win'] as const;
@@ -55,6 +69,9 @@ export class Tutorial {
   constructor(
     private readonly g: Game,
     public step = 0,
+    /** Seconds of play still to wait before the first line (FIGHT_WAIT for a tutorial that starts
+     *  at its beginning; none for one picked up at a later step). */
+    public wait = step === 0 ? FIGHT_WAIT : 0,
   ) {}
 
   /** The map event step 2 is about: the one nearest the own castle, or null when none is left. */
@@ -108,11 +125,18 @@ export class Tutorial {
     return best;
   }
 
-  /** One frame: the line, the hand and the mark for this step, and the next step when it is due. */
-  update(dt: number): void {
+  /** One frame: the line, the hand and the mark for this step, and the next step when it is due.
+   *  pace: the sim's (game.ts frame), which the banners' clock runs at too (renderer.ts draw). */
+  update(dt: number, pace = 1): void {
     const g = this.g;
     const eng = g.eng;
     if (eng.phase !== PHASE_PLAY) return;
+    if (this.wait > 0) {
+      // the fight banner is still up: no line, no hand, and the step has not opened yet (its
+      // telemetry and its clocks start when it shows)
+      this.wait -= dt * pace;
+      return;
+    }
     g.tele.tutorial(this.step);
     const b = eng.team[g.localTeam]!.built;
     const total = b.mine + b.tower + b.barracks + b.mystery;

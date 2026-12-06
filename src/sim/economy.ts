@@ -94,7 +94,7 @@ export class Economy {
     const e = this.e;
     for (const b of e.blds) {
       const def = BUILD[b.type];
-      if (!def.income) continue;
+      if (!def.income || b.team === e.holdTeam) continue;
       if (++b.timer >= def.incomeEvery!) {
         b.timer = 0;
         // the handicap and the surge both in hundredths, so the pair is ten-thousandths: what the

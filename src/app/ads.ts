@@ -11,7 +11,7 @@
 //   retry at once with the gold. The bonus is granted only when the ad said `rewarded`
 //   (Platform.rewarded resolves true), never on a bare close.
 // Either way the ad is on screen over the canvas, so the game pauses and mutes while it is there
-// and picks up when it goes (Game.refreshPause). Only one ad is in flight at a time.
+// and picks up when it goes (PauseState.refresh). Only one ad is in flight at a time.
 //
 // A tap that lands while one is in flight is not dropped. There is a real gap between asking for
 // an ad and the ad opening -- the host still has to fetch it -- and the panel underneath is live
@@ -193,6 +193,6 @@ export class Ads {
 
   private screen(on: boolean): void {
     this.onScreen = on;
-    this.g.refreshPause();
+    this.g.pause.refresh();
   }
 }

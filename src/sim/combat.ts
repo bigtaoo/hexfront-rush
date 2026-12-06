@@ -205,7 +205,8 @@ export class Combat {
           }
         }
       }
-      if (b.type === 'barracks' && b.unit) {
+      // a barracks the opening hold keeps still trains nothing (Engine.holding)
+      if (b.type === 'barracks' && b.unit && b.team !== e.holdTeam) {
         if (b.spawnT > 0) b.spawnT--;
         if (b.spawnT <= 0) ready.push(b);
       }
