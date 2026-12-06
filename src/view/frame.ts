@@ -63,6 +63,9 @@ export class Juice {
   goldPill: GoldPill | null = null;
   /** Screen trauma 0..1; the offset grows with its square. */
   shake = 0;
+  /** The card popup (a barracks or mystery roll) is up, as overlays.ts drew it last frame: it hangs
+   *  under the top bar, where the first match's labels go (hudIntro.ts), and they wait for it. */
+  cardUp = false;
 
   reset(): void {
     this.goldPop = 0;
@@ -71,5 +74,6 @@ export class Juice {
     this.goldAt = null;
     this.goldPill = null;
     this.shake = 0;
+    this.cardUp = false;
   }
 }

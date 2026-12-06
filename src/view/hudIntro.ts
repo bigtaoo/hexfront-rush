@@ -9,7 +9,7 @@
 // memory and the labels come back once per page load.
 
 import { T } from '../app/i18n';
-import { introAlpha, INTRO_S, type TopLayout } from './hudFx';
+import { introAlpha, introVeil, INTRO_S, type TopLayout } from './hudFx';
 import { DrawSig } from './drawSig';
 import { HUD_MIN_PX, liveGraphics } from './pen';
 import { hudIntro } from './introSeen';
@@ -26,6 +26,10 @@ export const OVERVIEW_CLEAR = 60;
 
 export class IntroTags {
   private age = 0;
+  /** 0..1: how far the labels stand out from under the card popup. It hangs under the bar right
+   *  where they do, and the first barracks of the first match rolls it about five seconds in, so
+   *  it hid them for most of their only showing; now they fade under it and keep their seconds. */
+  private veil = 1;
   /** The pills, on their own so they are redrawn only while they fade or move (drawSig.ts): after
    *  the first match they are never drawn again, and an empty context is never rebuilt. */
   private pills = liveGraphics();
@@ -38,16 +42,19 @@ export class IntroTags {
   /** A new match: the labels start over (unless they have been seen). */
   reset(): void {
     this.age = 0;
+    this.veil = 1;
   }
 
   /** Ages the labels by the frame's dt while the match is in play, and draws them under a rail
    *  `top` tall. Paused (dt 0) they hold. `right` is how far in from the right-hand edge the
-   *  right badge's label must stop (OVERVIEW_CLEAR while the overview button is up). */
-  draw(s: Slots, L: TopLayout, W: number, top: number, dt: number, playing: boolean, right = 4): void {
+   *  right badge's label must stop (OVERVIEW_CLEAR while the overview button is up). While
+   *  `covered` (the card popup is up) they fade out and their time stands still. */
+  draw(s: Slots, L: TopLayout, W: number, top: number, dt: number, playing: boolean, right = 4, covered = false): void {
     let a = 0;
     if (!hudIntro.seen && playing) {
-      this.age += Math.max(0, dt);
-      a = introAlpha(this.age);
+      this.veil = introVeil(this.veil, dt, covered);
+      if (!covered) this.age += Math.max(0, dt);
+      a = introAlpha(this.age) * this.veil;
       if (this.age >= INTRO_S) {
         hudIntro.seen = true;
         hudIntro.onSeen?.();

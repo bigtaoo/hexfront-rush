@@ -225,7 +225,7 @@ export class Hud {
     const me = f.local;
     if (cam.W !== this.W || cam.H !== this.H) this.layout(cam);
     const W = cam.W, H = cam.H;
-    this.top.draw(f, this);
+    this.top.draw(f, this, J.cardUp);
     const calm = motion.reduce();
     const fresh = eng !== this.eng;
     if (fresh) {
@@ -326,7 +326,11 @@ export class Hud {
     const qh = qfs * 3.8;
     // gilt brackets on its corners, small enough to keep off the mark, the bar and the reward
     this.gilt.place(qx, gy - qfs * 1.9, qw, qh, Math.min(QUEST_GILT_MAX, qh * 0.28), 1.5);
-    const pbw = qw - 20 - qfs * 3.5, pbh = qfs * 0.8, pby = gy + qfs * 0.35;
+    // the count is written on the bar, never under 12 px: on a phone held upright the bar (0.8 of a
+    // 12 px qfs) was lower than that, and the count stood out of it above and below with the green
+    // fill's round end showing through its digits; the bar is as tall as the count needs
+    const cfs = Math.max(HUD_MIN_PX, qfs * 0.7);
+    const pbw = qw - 20 - qfs * 3.5, pbh = Math.max(qfs * 0.8, cfs * 1.15), pby = gy + qfs * 0.35;
     const lit = flash > 0.01 ? flash : 0;
     if (this.questSig.start().add(qx).add(gy).add(qfs).add(qw).add(lit).add(fill).changed()) {
       const p = this.questG.p.clear();
@@ -363,7 +367,7 @@ export class Hud {
       if (!fitAtLeast(t, room)) fitWidth(t, Math.max(1, room));
     }
     const pop = calm ? 1 : popScale(this.qAge, 0.25);
-    this.num('qprog', `${qp.prog}/${qp.q.need}`, qx + 10 + pbw / 2, gy + qfs * 0.77, { size: Math.max(HUD_MIN_PX, qfs * 0.7), color: '#fff', weight: 800, stroke: 'rgba(0,0,0,0.45)' }).scale.set(pop);
+    this.num('qprog', `${qp.prog}/${qp.q.need}`, qx + 10 + pbw / 2, pby + pbh / 2 + 0.5, { size: cfs, color: '#fff', weight: 800, stroke: 'rgba(0,0,0,0.6)' }).scale.set(pop);
     this.num('qreward', String(qp.q.reward), qx + qw - qfs * 2.0, gy + qfs * 0.78, { size: Math.max(HUD_MIN_PX, qfs * 0.85), color: COL.coin, weight: 900, align: 'left' });
     return qx + qw;
   }

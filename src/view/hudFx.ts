@@ -163,3 +163,9 @@ export function introAlpha(age: number): number {
   if (!(age > 0) || age >= INTRO_S) return 0;
   return Math.min(easeOutQuad(age / INTRO_IN), easeOutQuad((INTRO_S - age) / INTRO_OUT));
 }
+/** The first-match labels' veil after `dt` more seconds: 1 in the open, down to 0 while the card
+ *  popup covers their place (hudIntro.ts), at the speed they fade in, both ways. */
+export function introVeil(v: number, dt: number, covered: boolean): number {
+  const step = Math.max(0, dt) / INTRO_IN;
+  return covered ? Math.max(0, v - step) : Math.min(1, v + step);
+}

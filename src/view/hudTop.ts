@@ -185,7 +185,8 @@ export class TopBar {
     return L;
   }
 
-  draw(f: Frame, s: Slots): void {
+  /** `covered`: the card popup is up under the bar (Juice.cardUp). */
+  draw(f: Frame, s: Slots, covered = false): void {
     const eng = f.eng, me = f.local, foe = enemyOf(me), dt = f.dt;
     const top = f.cam.hudTop, W = f.cam.W, cx = W / 2;
     const L = this.layout(W, top, me);
@@ -275,7 +276,7 @@ export class TopBar {
     s.num('tugA', String(a), B.x + tin, ty, { size: tfs, color: '#fff', weight: 900, align: 'left' }).scale.set(ta);
     s.num('tugB', String(b), B.x + B.w - tin, ty, { size: tfs, color: '#fff', weight: 900, align: 'right' }).scale.set(tb);
     // the first match's words under the badges and the bar (hudIntro.ts)
-    this.intro.draw(s, L, W, top, dt, playing, f.cam.canZoom ? OVERVIEW_CLEAR : 4);
+    this.intro.draw(s, L, W, top, dt, playing, f.cam.canZoom ? OVERVIEW_CLEAR : 4, covered);
   }
 
   /** The plaque round the clock: the gold pill's polished frame round a dark sunk slot, a thin rule

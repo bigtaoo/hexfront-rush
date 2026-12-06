@@ -375,6 +375,7 @@ export class Overlays {
       }
     }
     this.cardView.root.visible = !!this.card;
+    this.juice.cardUp = !!this.card;
     // what a banner must clear: the card popup (on a landscape phone 0.32 of the height is inside
     // it, and "Lucky!" comes with the card)
     this.banners.draw(f, this.card && !this.cardLeft(f) ? [[0, cam.hudTop + 14 + 92 + 4]] : []);

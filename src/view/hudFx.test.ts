@@ -4,7 +4,7 @@ import { Engine } from '../sim/engine';
 import { TICK_RATE } from '../sim/fixed';
 import { TEAM_BLUE } from '../sim/rules';
 import { installCanvas } from '../test/canvasFakes';
-import { badgeR, BAR_RIM, beat, clockCue, clockText, COUNT_S, FLASH_S, glide, GOLD_RIM_S, goldRim, HOT_SECONDS, INTRO_IN, INTRO_OUT, INTRO_S, introAlpha, LAST_S, lastFlash, PLAQUE_BEZEL, POP_S, popScale, QUEST_FLASH_S, questFlash, timeClock, topLayout, TUG_MAX } from './hudFx';
+import { badgeR, BAR_RIM, beat, clockCue, clockText, COUNT_S, FLASH_S, glide, GOLD_RIM_S, goldRim, HOT_SECONDS, INTRO_IN, INTRO_OUT, INTRO_S, introAlpha, introVeil, LAST_S, lastFlash, PLAQUE_BEZEL, POP_S, popScale, QUEST_FLASH_S, questFlash, timeClock, topLayout, TUG_MAX } from './hudFx';
 import { Roll, ROLL_S } from './roll';
 import { SPARK_CAP, Sparks } from './sparks';
 import { Renderer } from './renderer';
@@ -264,6 +264,16 @@ describe("the bottom bar's motion (ui-fix B)", () => {
     expect(introAlpha(INTRO_S / 2)).toBe(1);
     expect(introAlpha(INTRO_S - INTRO_OUT / 2)).toBeLessThan(1);
     expect(introAlpha(INTRO_S)).toBe(0);
+  });
+
+  it('veils the first-match labels under the card popup and brings them back, both at the fade-in speed', () => {
+    expect(introVeil(1, INTRO_IN / 2, true)).toBeCloseTo(0.5);
+    expect(introVeil(0.2, 1, true)).toBe(0);
+    expect(introVeil(0, INTRO_IN / 2, false)).toBeCloseTo(0.5);
+    expect(introVeil(0.9, 1, false)).toBe(1);
+    // paused (dt 0) or a stray negative dt: it holds
+    expect(introVeil(0.4, 0, true)).toBe(0.4);
+    expect(introVeil(0.4, -1, false)).toBe(0.4);
   });
 
   it('keeps the top bar still with reduced motion on: no sparks, no pops, the split snapped', () => {
