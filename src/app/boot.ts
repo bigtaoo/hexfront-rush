@@ -92,7 +92,8 @@ export async function boot(platform: Platform, loading = new Loading(platform)):
   await Promise.all([
     app.init({ background: BACKGROUND, resizeTo: window, resolution, autoDensity: true, antialias: resolution < 2, preference: 'webgl' }),
     fontReady(),
-    atlas.loadArt(loading.stretch(STAGES.art)),
+    // a first visit goes on into the tutorial under the same screen: its troops' page fills the rest
+    atlas.loadArt(loading.stretch(save.tutorialDone ? STAGES.art : STAGES.firstArt)),
     loadLang(),
   ]);
   app.canvas.id = 'game';
@@ -136,15 +137,17 @@ export async function boot(platform: Platform, loading = new Loading(platform)):
   game.toMenu();
   // a save the host answered with too late for the boot replaces the empty one this session began on
   platform.onLateSave?.(() => game.onLateSave());
-  loading.done();
-  // a saved online match rejoins at once (the server forfeits a seat left empty for long), under
-  // the loading screen while its art is still on the way
-  game.online.resume();
-  if (game.online.phase !== 'off' && !lateReady()) void gate.untilArt();
-  // a first run goes straight into the tutorial, under the loading screen until its troops are in
-  // (artGate.ts); not when an online match is being rejoined, nor when the page was opened to
-  // watch a recording (replayBar.ts)
-  if (game.online.phase === 'off' && !new URLSearchParams(location.search).has('replay')) game.firstRun();
+  // what goes on under the start's screen without it going carries on its bar (loading.ts done)
+  loading.done(() => {
+    // a saved online match rejoins at once (the server forfeits a seat left empty for long), under
+    // the loading screen while its art is still on the way
+    game.online.resume();
+    if (game.online.phase !== 'off' && !lateReady()) void gate.untilArt();
+    // a first run goes straight into the tutorial, under the loading screen until its troops are in
+    // (artGate.ts); not when an online match is being rejoined, nor when the page was opened to
+    // watch a recording (replayBar.ts)
+    if (game.online.phase === 'off' && !new URLSearchParams(location.search).has('replay')) game.firstRun();
+  });
   // behind the menu: the number glyphs (the menu's board shows a few prices), then the troops' pages
   void lateArt();
   // every match is recorded; on a local host the replay bar, the list and ?replay= (replayBar.ts)

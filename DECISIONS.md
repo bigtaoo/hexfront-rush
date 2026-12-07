@@ -6907,3 +6907,50 @@ camera.ts 的 `castleFrame` 只保证两座城堡不压在这些盒子下面。�
 两座城堡都在屏幕内；`besideSide` 只在盒子全在一边时给出方向）、`npm run build` 通过。浏览器：
 清空存档打开页面，加载画面后直接是 1-1，手指指着金矿卡、"Tap the gold mine card…"；1805×855、1920×1080、1280×720 的大厅里棋盘在左边空白处，
 和右栏不重叠；375×812 的任务牌 "1/2" 在一条半满的宽条上，开地任务显示 "51" 在快满的条上。
+
+## D184 页面自带的加载进度条：按真实字节走、慢网不回退、卡住给重载按钮（2026-12-07，只改加载，引擎 v29 不变，版本仍 0.5.6）
+
+用户：有些玩家网速很慢，HTML 页要有一个加载进度条，参考之前其他游戏的加载规则。
+原来的加载画面是一条来回弹的条（CSS `@keyframes load`），不说走到哪了；游戏的入口块有 ~840 KB，下完之前页面上没有任何东西会动、会报数。
+慢网（120 KB/s）上要等七八秒才开始有反应，看起来像死了。
+
+**参考的规则（Tidehook）。** 页面里先有一段内联脚本管加载画面：一开始就在，什么都还不知道时条自己慢慢爬一点；
+有真实进度就按真实的走；25 秒没有任何新进度就换成一个圆形 ↻ 重载按钮；只有真的前进才重新计时。Playgama 的规矩照旧：
+SDK 是 head 里第一个脚本、initialize() 之前不加载游戏本身、进度走 `setGameLoadingProgress`、首帧之后才发 game_ready。
+
+**一、加载画面归页面自己（index.html）。** `#loading` 里是标志、进度条（`role="progressbar"`，aria-valuenow 跟着走）、百分比和隐藏的 ↻ 按钮；
+紧跟着一段内联经典脚本，在任何模块之前就跑，挂出 `window.__hfLoad = {set, fail, done, show, hide}`：
+- 条用 `clip-path: inset(0 X% 0 0 round 6px)` 画，0.3 s 过渡；减弱动态（`.calm` / prefers-reduced-motion）时不过渡。百分比向下取整，只有真的满了才写 100%。
+- 什么都还不知道时每 200 ms 爬 0.2%，最多爬到 4%（停在 Bridge 那一步 5% 之前）。
+- 看门狗从页面打开就开始：25 s 没有比上次更大的读数就 `fail()`——条和数字收起，出 ↻ 按钮，点了 `location.reload()`。之后再来新进度就自动收回按钮。
+- `done()` 之后不再看门：游戏起来以后借这块画面去等图集（artGate.ts）不会冒出重载按钮。启动抛错时 main.ts / main.playgama.ts 直接 `fail()`。
+- 原来的来回弹动画、`.calm` 下的弹动规则一并删掉。
+
+**二、代码按字节计入（src/app/codeLoad.ts）。** 慢网的大头是代码，所以入口块现在只剩加载这几行（网页版 index ~5.6 KB）：
+- 构建时 scripts/codeMeta.mjs 找出 boot 块和 Pixi 的起步块（WebGLRenderer、browserAll、webworkerAll，连同它们的 import，减去入口已带的），
+  把"文件名:字节数"写进 `<meta name="hf-code">`（现在 7 个文件，boot 834 KB）。找不到 boot 块就让构建失败。
+- `CodeLoad.run` 并行 fetch 这些文件，按流读、按解压后的字节数计入（每个文件以 meta 里的大小为上限，来的比说的少也在结束时补齐），
+  再给每个文件加 `modulepreload`，然后 `import('./app/boot')` 从 HTTP 缓存里拿，不重复下载（限速服务器日志里每个块都只请求一次）。
+- 请求失败、不是 200、没有 body、`Cache-Control: no-store` 的，取消读并当作已到——真出错交给紧接着的 import 去报（然后 `fail()`）。
+  dev 服务器没有 meta，什么都不做。
+- 原来 pixiPreload.mjs 的 `preloadPixi` / `addPreloads`（往 head 塞 modulepreload）和 Playgama 版的 `hf-preload` meta 都不要了：
+  modulepreload 不报进度，现在由 CodeLoad 在下完之后补。
+- `public/_headers`（Cloudflare Pages）让 `/assets/*` 一年不变（immutable），带哈希的块第二次打开直接用缓存；pack_playgama.py 不把它打进 Playgama 的 zip。
+
+**三、条怎么分段（src/app/loading.ts）。** `Loading` 只管算数，画交给 `__hfLoad`：
+Bridge 起来 5% → 代码到 62% → 首批图集到 97%（首次打开到 80%）→ 菜单 100%；条在启动期间不回退，同样的数报给平台（Playgama 的 setGameLoadingProgress），`done()` 之后不再报。
+- **首次打开不回 0。** D183 起首次打开直接进教程，教程的小兵图页（~1 MB）在加载画面下等（artGate.ts）。原来 `done()` 把条推到 100%，
+  紧接着 artGate 的 `cover()` 把它重置到 0% 再走一遍——慢网玩家看到"97% → 0%"，像重新开始。
+  现在 `done(then)` 在画面还没真的消失的同一刻跑 `then`（boot.ts 把重连在线对局、firstRun 放进去）：这期间盖上的画面接着启动时的位置走，
+  `waitAt(f)` 把等待的 0..1 画在"剩下的那段"上；之后再盖上的画面（比如打完教程开在线大厅时图页还没到）仍从 0 开始。
+  首次打开（存档里 `tutorialDone` 为假）首批图集只走到 80%，留出 80→100% 给教程图页。
+- artGate 的 `fetch` 改调 `waitAt`；`cover()` 不再带参数。
+
+**没做的。** Playgama 版在本地没有 Bridge，限速只测了网页版；boot 块 834 KB 超过 Vite 的 800 KB 提示线，原来就超（838 KB），不在这次拆。
+
+**验证。** `npm run check`（1147 tests；新加 loadScreen.test.ts 把 index.html 的内联脚本抠出来在假元素和假时钟上跑：爬到 4% 停、数字和裁剪、25 s 出按钮、新进度收回、
+done 之后不看门、done 之后 fail 仍能出按钮；codeLoad.test.ts 测 meta 解析、逐块进度、各种失败当作已到、大小上限、dev 不动、构建侧挑块；
+loading.test.ts 加"接着启动的条走、只接一次"）、`npm run build`、`npm run build:playgama`（SDK 仍在 head 第 5 行，zip 里没有 _headers）通过。
+浏览器：本地限速服务器（120 KB/s、assets immutable）新开一个源（空缓存、空存档）打开，每 100 ms 记一次：
+0.1 s 28% → 代码一路 1% 一格走到 5.1 s 61% → 首批图集（head 预载已到）80% → 教程图页 7 s 81% … 16.4 s 100% → 画面收起，直接是教程 1-1；全程没有回退。
+手动 `__hfLoad.fail()` 看到标志下只剩一个圆形 ↻ 按钮；`set(0.42)` 看到绿条四成、"42%"。

@@ -66,7 +66,7 @@ const fakeGame = () => {
   return g;
 };
 const fakeLoading = () => {
-  const l = { up: false, cover: () => void (l.up = true), uncover: () => void (l.up = false), set: () => {} };
+  const l = { up: false, cover: () => void (l.up = true), uncover: () => void (l.up = false), waitAt: () => {} };
   return l;
 };
 

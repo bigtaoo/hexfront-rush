@@ -118,7 +118,7 @@ export class ArtGate {
     const token = ++this.bar;
     return (
       lateArt((f) => {
-        if (this.bar === token) this.loading.set(f);
+        if (this.bar === token) this.loading.waitAt(f);
       }, pages)
         // a throw on the way (none is expected: a page or the glyphs that fail are given up, not
         // thrown) must not leave the cover up and every match waiting on it for good

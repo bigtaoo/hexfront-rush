@@ -1,7 +1,8 @@
 import { defineConfig } from 'vite';
 import { buildDefine } from './scripts/buildId.mjs';
 import { WATCH_IGNORED } from './scripts/devWatch.mjs';
-import { CHUNK_WARN_KB, startChunks } from './scripts/pixiPreload.mjs';
+import { codeMeta } from './scripts/codeMeta.mjs';
+import { CHUNK_WARN_KB } from './scripts/pixiPreload.mjs';
 
 // The Playgama build: `npm run build:playgama` writes dist-playgama/ and zips it into
 // ../dist/hexfront-playgama.zip (scripts/pack_playgama.py), index.html at the archive's root.
@@ -10,8 +11,9 @@ import { CHUNK_WARN_KB, startChunks } from './scripts/pixiPreload.mjs';
 //  2. the entry is src/main.playgama.ts instead of src/main.ts;
 //  3. the Bridge SDK <script> (Playgama's CDN, its current stable v2) is the first script in <head>,
 //     a plain blocking one, as Playgama asks; nothing of the game is fetched before Bridge is up:
-//     the page's pictures wait in data-src and Pixi's start chunks in a <meta> (main.playgama.ts
-//     sets both going once initialize() answered), and the game itself is a dynamic import there;
+//     the page's pictures wait in data-src, and the game's code (its own chunk and Pixi's start
+//     chunks) is only named in a <meta> (scripts/codeMeta.mjs): main.playgama.ts sets both going
+//     once initialize() answered, counting the code's bytes for the loading bar;
 //  4. playgama-bridge-config.json sits next to index.html, where Bridge reads it from;
 //  5. solo replays go nowhere unless the build names a collector (REPLAY_URL): then the menu's share
 //     switch and privacy link appear, and finished solo matches go there for players who share them.
@@ -48,22 +50,6 @@ export function rewritePlaygamaHtml(html) {
   return out;
 }
 
-/** The start chunks Pixi would import on its way to the first frame (scripts/pixiPreload.mjs), named
- *  in a <meta> rather than linked: main.playgama.ts asks for them once Bridge is up. */
-export const preloadMeta = () => ({
-  name: 'preload-pixi-later',
-  apply: 'build',
-  transformIndexHtml: {
-    order: 'post',
-    handler(html, ctx) {
-      if (!ctx.bundle) return html;
-      const files = startChunks(ctx.bundle);
-      if (!files.length) return html;
-      return html.replace('</head>', `  <meta name="hf-preload" content="${files.join(',')}">\n  </head>`);
-    },
-  },
-});
-
 const playgama = () => {
   let applied = false;
   const apply = (html) => {
@@ -97,7 +83,7 @@ const playgama = () => {
 export default defineConfig({
   base: './',
   define: { ...buildDefine(), 'import.meta.env.VITE_REPLAY_URL': JSON.stringify(REPLAY_URL) },
-  plugins: [playgama(), preloadMeta()],
+  plugins: [playgama(), codeMeta()],
   server: { port: 5208, strictPort: true, host: true, watch: { ignored: WATCH_IGNORED } },
   build: { target: 'es2020', outDir: 'dist-playgama', emptyOutDir: true, chunkSizeWarningLimit: CHUNK_WARN_KB },
 });

@@ -1,9 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { barClip, Loading, STAGES } from './loading';
+import { Loading, STAGES, type LoadScreen } from './loading';
 
 const told = () => {
   const got: number[] = [];
   return { got, platform: { loadingProgress: (p: number) => void got.push(Math.round(p)) } };
+};
+
+/** A screen that writes down what it was told. */
+const screen = (): LoadScreen & { log: string[] } => {
+  const log: string[] = [];
+  return {
+    log,
+    set: (v) => void log.push(v.toFixed(2)),
+    fail: () => void log.push('fail'),
+    done: () => void log.push('done'),
+    show: () => void log.push('show'),
+    hide: () => void log.push('hide'),
+  };
 };
 
 describe('the loading bar', () => {
@@ -19,21 +32,45 @@ describe('the loading bar', () => {
     art(1);
     art(2);
     l.done();
-    l.cover(0.3);
-    l.set(0.9);
-    expect(got).toEqual([8, 18, 55, 92, 100]);
+    l.cover();
+    l.waitAt(0.9);
+    expect(got).toEqual([5, 62, 80, 97, 100]);
+  });
+
+  it('moves the page’s screen with it, then hands it over and borrows it back for a wait', () => {
+    const s = screen();
+    const l = new Loading(undefined, s);
+    l.set(0.3);
+    l.set(0.2);
+    l.done();
+    l.cover();
+    l.waitAt(0.5);
+    l.uncover();
+    expect(s.log).toEqual(['0.30', '1.00', 'done', '0.00', 'show', '0.50', 'hide']);
+  });
+
+  it('carries the start’s bar on into a wait that takes the screen over from it, and only that one', () => {
+    const s = screen();
+    const l = new Loading(undefined, s);
+    l.set(STAGES.firstArt);
+    l.done(() => {
+      l.cover();
+      l.waitAt(0);
+      l.waitAt(0.5);
+    });
+    l.waitAt(1);
+    l.uncover();
+    expect(s.log).toEqual(['0.80', '1.00', 'done', '0.80', 'show', '0.90', '1.00', 'hide']);
+    // a later wait has a bar of its own
+    s.log.length = 0;
+    l.cover();
+    l.waitAt(0.5);
+    expect(s.log).toEqual(['0.00', 'show', '0.50']);
   });
 
   it('starts the stages in order and ends them at the full bar', () => {
-    const v = [STAGES.bridge, STAGES.code, STAGES.art, STAGES.menu];
+    const v = [STAGES.bridge, STAGES.code, STAGES.firstArt, STAGES.art, STAGES.menu];
     expect([...v].sort((a, b) => a - b)).toEqual(v);
     expect(STAGES.menu).toBe(1);
-  });
-
-  it('fills by a clip from the right that keeps the end round, never past either end', () => {
-    expect(barClip(0.06)).toBe('inset(0 94.0% 0 0 round 6px)');
-    expect(barClip(1)).toBe('inset(0 0.0% 0 0 round 6px)');
-    expect(barClip(-1)).toBe('inset(0 100.0% 0 0 round 6px)');
-    expect(barClip(2)).toBe('inset(0 0.0% 0 0 round 6px)');
   });
 });

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { easeOutCubic, smoothstep } from '../view/ease';
+import { easeOutCubic } from '../view/ease';
 import { enterFrames, exitFrames, popFrames, riseFrames, sampled } from './anim';
 import { scrollsUnder } from './dom';
 import { usableButton } from './panelKeys';
@@ -9,8 +9,7 @@ import { HOLD_MS, NEW_STAR, POP_MS, REVEAL, revealEnd } from './result';
 
 // The DOM's animations (anim.ts) are view/ease.ts's curves sampled into keyframes. What has to stay
 // true: the samples are the curves, reduced motion keeps only the fades, the results are all in
-// sight within half a second while their buttons wait out the hold, and the loading bar's slide
-// in index.html is the same smoothstep, moved by transform.
+// sight within half a second while their buttons wait out the hold.
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const html = (): string => readFileSync(`${ROOT}index.html`, 'utf8');
@@ -95,15 +94,5 @@ describe('a touch that may scroll', () => {
       if (['card', 'howScroll', 'briefScroll', 'achGrid'].some((c) => cls.includes(c))) expect(cls, tag[0]).toContain('scroll');
     }
     expect(/<ol id="boardList" class="scroll">/.test(body)).toBe(true);
-  });
-});
-
-describe('the loading bar’s slide', () => {
-  it('is smoothstep across the groove, by transform', () => {
-    const kf = /@keyframes load \{([^\n]*)\}\s*\n/.exec(html())?.[1] ?? '';
-    const stops = [...kf.matchAll(/([\d.]+)% \{ transform: translateX\(([\d.]+)%\); \}/g)].map((m) => [Number(m[1]) / 100, Number(m[2])]);
-    expect(stops.length).toBeGreaterThanOrEqual(8);
-    for (const [k, x] of stops) expect(x).toBeCloseTo(smoothstep(k!) * 150, 0);
-    expect(kf).not.toContain('margin');
   });
 });

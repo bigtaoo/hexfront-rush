@@ -21,6 +21,9 @@ def pack(src, out):
     for root, dirs, files in os.walk(src):
         dirs.sort()
         for f in sorted(files):
+            # the web host's header rules (public/_headers), nothing to the portal
+            if root == src and f == "_headers":
+                continue
             path = os.path.join(root, f)
             names.append((path, os.path.relpath(path, src).replace(os.sep, "/")))
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)

@@ -1,14 +1,17 @@
 // The Playgama start. The page holds the Bridge SDK as its first script (vite.playgama.config.js) and
 // nothing of the game's: this small chunk brings Bridge up, and only then lets the rest come in - the
-// page's pictures (held in data-src), Pixi's start chunks (named in <meta name="hf-preload">) and the
-// game itself, a dynamic import - while the save is read (one storage.get; the game looks at it only
-// once its code is in, so a read that answers on the way is not lost: bridgeStore.ts). The loading
-// screen's own logo comes at once: the SDK script has run by the time this module does, and the
-// screen would otherwise show its alt text for as long as Bridge takes. The bar on the loading
-// screen moves with each step and Bridge hears the same numbers (app/loading.ts).
+// page's pictures (held in data-src) and the game's code, counted in as it comes and then imported
+// (app/codeLoad.ts) - while the save is read (one storage.get; the game looks at it only once its
+// code is in, so a read that answers on the way is not lost: bridgeStore.ts). The loading screen's
+// own logo comes at once: the SDK script has run by the time this module does, and the screen would
+// otherwise show its alt text for as long as Bridge takes. The bar on the loading screen moves with
+// each step and Bridge hears the same numbers (app/loading.ts), from initialize() on. A start that
+// fails leaves the screen with a button that loads the page again (index.html window.__hfLoad).
 
 import { BOOT_KEYS } from './app/bootKeys';
+import { CodeLoad } from './app/codeLoad';
 import { Loading, STAGES } from './app/loading';
+import { PlaygamaBridge } from './platform/playgama/bridge';
 import { PlaygamaPlatform } from './platform/playgama/PlaygamaPlatform';
 
 /** What the page held back until Bridge was up (`sel`: only those pictures). */
@@ -17,35 +20,30 @@ function release(sel = 'img[data-src]'): void {
     img.src = img.dataset['src']!;
     img.removeAttribute('data-src');
   }
-  if (sel !== 'img[data-src]') return;
-  const names = document.querySelector<HTMLMetaElement>('meta[name="hf-preload"]')?.content;
-  // the chunks sit next to this one: the same base as this module's own url
-  const base = new URL('.', import.meta.url);
-  for (const name of names ? names.split(',') : []) {
-    const link = document.createElement('link');
-    link.rel = 'modulepreload';
-    link.crossOrigin = '';
-    link.href = new URL(name.replace(/^.*\//, ''), base).href;
-    document.head.append(link);
-  }
 }
 
 async function start(): Promise<void> {
   release('#loading img[data-src]');
+  const bridge = new PlaygamaBridge();
+  // Bridge hears the bar directly: the platform is made only once the save is read, and the code
+  // comes in meanwhile; Loading stops telling it at done(), before game_ready
+  const loading = new Loading({ loadingProgress: (p) => bridge.progress(p) });
   let code: Promise<typeof import('./app/boot')> | null = null;
-  const platform = await PlaygamaPlatform.create([...BOOT_KEYS], undefined, undefined, undefined, () => {
+  const platform = await PlaygamaPlatform.create([...BOOT_KEYS], bridge, undefined, undefined, () => {
+    loading.set(STAGES.bridge);
     release();
-    code = import('./app/boot');
+    // the chunks sit next to this one: the same base as this module's own url
+    code = CodeLoad.fromPage(new URL('.', import.meta.url).href)
+      .run(loading.stretch(STAGES.code))
+      .then(() => import('./app/boot'));
     // awaited below; until then a failed fetch is not an unhandled rejection
     code.catch(() => {});
   });
-  const loading = new Loading(platform);
-  loading.set(STAGES.bridge);
   const { boot } = await (code ?? import('./app/boot'));
   await boot(platform, loading);
 }
 
 start().catch((err) => {
   console.error(err);
-  document.body.textContent = `Boot failed: ${String(err)}`;
+  window.__hfLoad?.fail();
 });
