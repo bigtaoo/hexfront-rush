@@ -155,12 +155,12 @@ export class TopBar {
     this.root.addChild(this.boxA, this.boxB, this.frame.g, this.flash.g, this.fillBox, this.fillMask.g, this.groove.g, this.over.g, this.intro.g, this.landA, this.landB);
   }
 
-  /** What the bar lays out by; redrawn when the screen or the side changes. */
-  layout(W: number, top: number, me: number): TopLayout {
-    const key = `${W}|${top}|${me}`;
+  /** What the bar lays out by; redrawn when the screen, the side or the board's lie changes. */
+  layout(W: number, top: number, me: number, tab = false): TopLayout {
+    const key = `${W}|${top}|${me}|${tab ? 1 : 0}`;
     if (this.L && key === this.key) return this.L;
     this.key = key;
-    const L = (this.L = topLayout(W, top));
+    const L = (this.L = topLayout(W, top, tab));
     const cr = CHIP_K * L.r, chip = cr >= CHIP_MIN;
     this.badge(this.badgeA.p.clear(), L.r, me, chip ? cr : 0);
     this.badge(this.badgeB.p.clear(), L.r, enemyOf(me), chip ? cr : 0);
@@ -189,7 +189,7 @@ export class TopBar {
   draw(f: Frame, s: Slots, covered = false): void {
     const eng = f.eng, me = f.local, foe = enemyOf(me), dt = f.dt;
     const top = f.cam.hudTop, W = f.cam.W, cx = W / 2;
-    const L = this.layout(W, top, me);
+    const L = this.layout(W, top, me, f.cam.turned);
     const Tme = eng.team[me]!, Tfoe = eng.team[foe]!;
     const a = Tme.tiles, b = Tfoe.tiles;
     const target = a + b ? a / (a + b) : 0.5;

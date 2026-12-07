@@ -26,7 +26,7 @@ import { Num, snapPx } from './digits';
 import { digitSheet } from './digitSheet';
 import { DrawSig } from './drawSig';
 import type { Frame, Juice } from './frame';
-import { glide, goldRim, popScale, questFlash } from './hudFx';
+import { glide, goldRim, popScale, questFlash, topLayout } from './hudFx';
 import { TopBar } from './hudTop';
 import { RailWood } from './hudRail';
 import { StatusPlate, type Status } from './hudStatus';
@@ -116,6 +116,8 @@ export class Hud {
   private nums = new Map<string, Num>();
   private W = 0;
   private H = 0;
+  /** The board lay down when the rails were last laid out (camera.ts `turned`). */
+  private turned = false;
   status: Status | null = null;
   /** The match the moving parts below were last drawn for: a new one starts them where they are. */
   private eng: Engine | null = null;
@@ -214,16 +216,19 @@ export class Hud {
     return (this.gs = lo);
   }
 
+  /** The rails: across the screen, or on a board lying down (D187) a tab behind the top bar's
+   *  parts and nothing under the bottom one's, so the board shows round them. */
   private layout(cam: Camera): void {
     this.W = cam.W;
     this.H = cam.H;
-    this.rails.layout(cam.W, cam.H, cam.hudTop, cam.hudBot);
+    this.turned = cam.turned;
+    this.rails.layout(cam.W, cam.H, cam.hudTop, cam.hudBot, cam.turned ? topLayout(cam.W, cam.hudTop, true) : null);
   }
 
   draw(f: Frame): void {
     const eng = f.eng, cam = f.cam, J = this.juice, dt = f.dt;
     const me = f.local;
-    if (cam.W !== this.W || cam.H !== this.H) this.layout(cam);
+    if (cam.W !== this.W || cam.H !== this.H || cam.turned !== this.turned) this.layout(cam);
     const W = cam.W, H = cam.H;
     this.top.draw(f, this, J.cardUp);
     const calm = motion.reduce();

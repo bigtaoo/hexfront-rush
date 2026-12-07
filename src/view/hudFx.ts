@@ -30,10 +30,17 @@ export interface TopLayout {
   plaque: Box;
   /** The tug bar's slot. */
   bar: Box;
+  /** Where the bar's parts end left and right, their badges' rings and a margin: the wooden tab
+   *  hung behind them on a board lying down (hudRail.ts, D187). */
+  x0: number;
+  x1: number;
 }
 
 /** The tug bar is never wider than this (px): across a monitor it was a metre-long strip. */
 export const TUG_MAX = 620;
+/** On a board lying down (D187) the bar is a tab hung from the top, not a rail across: the tug bar
+ *  takes at most this share of the screen's width, so the board shows either side of it. */
+export const TAB_SHARE = 0.4;
 /** The plaque's wooden frame, px round its slot. */
 export const PLAQUE_BEZEL = 2;
 /** The bar's groove: a dark rim this wide round its slot. */
@@ -47,11 +54,12 @@ const RAIL_EDGE = RAIL_LINE + RAIL_BEAD;
 export const badgeR = (top: number): number => Math.max(4, Math.min(top * 0.32, top * 0.42 - 6.5));
 
 /** Where the top bar's parts sit on a screen W wide under a rail `top` tall. Two rows between the
- *  badges: the plaque (the time left, the one loud thing) over the tug bar. */
-export function topLayout(W: number, top: number): TopLayout {
+ *  badges: the plaque (the time left, the one loud thing) over the tug bar. `tab`: on a board lying
+ *  down, a shorter bar in a tab of its own (TAB_SHARE, D187). */
+export function topLayout(W: number, top: number, tab = false): TopLayout {
   const r = badgeR(top);
   const pad = 10, gap = 10;
-  const bw = Math.max(40, Math.min(TUG_MAX, W - 2 * (pad + r * 2 + gap)));
+  const bw = Math.max(40, Math.min(TUG_MAX, W - 2 * (pad + r * 2 + gap), tab ? W * TAB_SHARE : Infinity));
   const bx = (W - bw) / 2;
   // the bar sits low and as thick as the rail allows above its own bottom edge: its numbers are
   // the tiles each side holds, and at a fifth of the rail they were 8 px tall
@@ -66,6 +74,8 @@ export function topLayout(W: number, top: number): TopLayout {
     by: top * 0.45,
     plaque: { x: bx, y: plaqueY, w: bw, h: plaqueH },
     bar: { x: bx, y: barY, w: bw, h: barH },
+    x0: bx - gap - 2 * r - pad,
+    x1: bx + bw + gap + 2 * r + pad,
   };
 }
 

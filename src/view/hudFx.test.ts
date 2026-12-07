@@ -4,7 +4,7 @@ import { Engine } from '../sim/engine';
 import { TICK_RATE } from '../sim/fixed';
 import { TEAM_BLUE } from '../sim/rules';
 import { installCanvas } from '../test/canvasFakes';
-import { badgeR, BAR_RIM, beat, clockCue, clockText, COUNT_S, FLASH_S, glide, GOLD_RIM_S, goldRim, HOT_SECONDS, INTRO_IN, INTRO_OUT, INTRO_S, introAlpha, introVeil, LAST_S, lastFlash, PLAQUE_BEZEL, POP_S, popScale, QUEST_FLASH_S, questFlash, timeClock, topLayout, TUG_MAX } from './hudFx';
+import { badgeR, BAR_RIM, beat, clockCue, clockText, COUNT_S, FLASH_S, glide, GOLD_RIM_S, goldRim, HOT_SECONDS, INTRO_IN, INTRO_OUT, INTRO_S, introAlpha, introVeil, LAST_S, lastFlash, PLAQUE_BEZEL, POP_S, popScale, QUEST_FLASH_S, questFlash, TAB_SHARE, timeClock, topLayout, TUG_MAX } from './hudFx';
 import { Roll, ROLL_S } from './roll';
 import { SPARK_CAP, Sparks } from './sparks';
 import { Renderer } from './renderer';
@@ -49,6 +49,20 @@ describe('top bar layout', () => {
       expect(L.plaque.h, `${W} plaque`).toBeGreaterThanOrEqual(18);
       expect(L.bar.h, `${W} bar`).toBeGreaterThanOrEqual(12);
     }
+  });
+
+  it('hangs the tab of a board lying down round its parts, in the middle of a wide screen (D187)', () => {
+    for (const W of [568, 844, 1280, 1920, 2560])
+      for (const top of [48, 64.8, 84]) {
+        const L = topLayout(W, top, true), where = `${W}x${top}`;
+        expect(L.bar.w, where).toBeLessThanOrEqual(W * TAB_SHARE + 1e-9);
+        // the tab holds the badges with their rings, and leaves board showing either side
+        expect(L.x0, where).toBeLessThan(L.la - L.r - 3);
+        expect(L.x1, where).toBeGreaterThan(L.ra + L.r + 3);
+        expect(L.x0, where).toBeGreaterThan(W * 0.1);
+        expect(L.x1, where).toBeLessThan(W * 0.9);
+        expect((L.x0 + L.x1) / 2, where).toBeCloseTo(W / 2, 6);
+      }
   });
 
   it('keeps the badge inside a rail however slim', () => {
