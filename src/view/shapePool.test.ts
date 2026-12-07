@@ -9,7 +9,7 @@ import { mixNum } from './color';
 import { DepthOrder } from './depthOrder';
 import { ftag } from './gait';
 import { Pen } from './pen';
-import { ShapePool } from './shapePool';
+import { ShapePool, TRIM_FRAMES } from './shapePool';
 
 const dot = new GraphicsContext().circle(0, 0, 1).fill(0xffffff);
 const box = new GraphicsContext().rect(0, 0, 1, 1).fill(0xffffff);
@@ -51,6 +51,30 @@ describe('the shape pool', () => {
       p.end();
     }
     expect(p.kept).toBe(5 + 1);
+  });
+
+  it('lets go of what a peak left behind once it has gone unused for a trim (D190)', () => {
+    const p = new ShapePool();
+    const ctx = Pen.shared('shapePool.trim', (pen) => pen.circle(0, 0, 1, '#ffffff'));
+    p.begin();
+    const peak = Array.from({ length: 50 }, (_, i) => p.take(ctx, i, 0));
+    p.end();
+    // two trims: the first still remembers the peak, the second sees only the quiet frames
+    for (let f = 1; f < 2 * TRIM_FRAMES; f++) {
+      p.begin();
+      p.take(ctx, 0, 0);
+      p.take(ctx, 1, 0);
+      p.end();
+    }
+    expect(p.kept).toBe(2);
+    expect(peak[0]!.destroyed).toBe(false);
+    expect(peak[2]!.destroyed).toBe(true);
+    expect(ctx.destroyed).toBe(false);
+    // and it grows again when needed
+    p.begin();
+    for (let i = 0; i < 5; i++) p.take(ctx, i, 0);
+    p.end();
+    expect(p.kept).toBe(5);
   });
 
   it('clear() fades them all and keeps them for later', () => {

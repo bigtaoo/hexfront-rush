@@ -161,17 +161,27 @@ function dotCtx(color: string): GraphicsContext {
   if (!c) DOTS.set(color, (c = Pen.shared(`dot|${color}`, (p) => p.circle(0, 0, 1, color))));
   return c;
 }
-/** Each shot's shape, drawn once at the origin pointing along +x (its flight turns it). */
 /** The steps a shock ring and the tap marker are drawn in, through their life (each a shared
  *  drawing; their strokes must not scale as they grow). */
 const GROW_N = 16;
+/** The shock rings' drawings by colour, then radius, then step: found without a key string made
+ *  for each ring each frame (D190), as the sparks' are. */
+const RINGS = new Map<string, Map<number, GraphicsContext[]>>();
 /** A shock ring of radius `r` in `color`, `k` GROW_N steps into its life (it grows to `r`). */
-const ringShape = (color: string, r: number, k: number) =>
-  Pen.shared(`shock|${color}|${r}|${k}`, (p) => p.circle(0, 0, r * (0.5 + (0.5 * k) / GROW_N), null, color, 0.1));
+function ringShape(color: string, r: number, k: number): GraphicsContext {
+  let byR = RINGS.get(color);
+  if (!byR) RINGS.set(color, (byR = new Map()));
+  let steps = byR.get(r);
+  if (!steps) byR.set(r, (steps = []));
+  return (steps[k] ??= Pen.shared(`shock|${color}|${r}|${k}`, (p) => p.circle(0, 0, r * (0.5 + (0.5 * k) / GROW_N), null, color, 0.1)));
+}
+/** The tap marker's drawings, upright and lying down, by step. */
+const MARKS: [GraphicsContext[], GraphicsContext[]] = [[], []];
 /** The white hex over a tapped tile, `k` GROW_N steps grown, upright or lying down. */
-const markShape = (k: number, flat: boolean) =>
-  Pen.shared(`tapHex|${flat ? 1 : 0}|${k}`, (p) => p.hex(0, 0, 0.55 + (0.2 * k) / GROW_N, null, '#ffffff', 0.08, flat));
+const markShape = (k: number, flat: boolean): GraphicsContext =>
+  (MARKS[flat ? 1 : 0][k] ??= Pen.shared(`tapHex|${flat ? 1 : 0}|${k}`, (p) => p.hex(0, 0, 0.55 + (0.2 * k) / GROW_N, null, '#ffffff', 0.08, flat)));
 
+/** Each shot's shape, drawn once at the origin pointing along +x (its flight turns it). */
 const SHOT_CTX = {
   bolt: () => Pen.shared('shot|bolt', (p) => p.line([-0.35, 0, 0, 0], '#fef3c7', 0.07)),
   arrow: () => Pen.shared('shot|arrow', (p) => p.line([-0.35, 0, 0, 0], '#d6d3d1', 0.07)),

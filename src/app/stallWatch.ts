@@ -71,14 +71,16 @@ export class StallWatch {
   /** A frame drawn at `now` (ms); `active` while a match is being played on a visible page. */
   frame(now: number, active: boolean): void {
     if (this.pending && --this.pending.wait <= 0) this.send();
-    if (!active) return void (this.last = null);
+    // `last` is only ever an active frame's, so this is checked on the first inactive one too: a
+    // frame that ends or pauses the match is measured from the played one before it (D190), and
+    // a freeze in the frame that took the match away -- a base falling -- is the likeliest one
     if (this.last !== null && now - this.last > STALL_MS && this.sent + (this.pending ? 1 : 0) < MAX_STALLS) {
       if (this.pending) this.send();
       // the context is taken now, on the frame after the stall: the match as the player came back to it
       const data: TrackData = { frame_ms: Math.round(now - this.last), ...this.context(), game_version: this.version };
       this.pending = { from: this.last, to: now, data, wait: SETTLE_FRAMES };
     }
-    this.last = now;
+    this.last = active ? now : null;
   }
 
   /** The frames stopped without a frame saying so (the page hidden): the next one starts afresh. */

@@ -64,12 +64,22 @@ describe('the stall watch', () => {
   it('leaves out the time between inactive frames: a pause, the menus, a hidden page', () => {
     const { w, sent } = make();
     let t = run(w, 0, 10);
+    // the frame that pauses is an ordinary one; the long ones come after it
+    t = run(w, t, 1, 1000 / 60, false);
     t = run(w, t, 3, 5000, false);
     t = run(w, t, 10);
     w.gap();
     w.frame((t += 9000), true);
     run(w, t, 10);
     expect(sent).toEqual([]);
+  });
+
+  it('sends a stall in the frame that ended the match, measured from the last one played (D190)', () => {
+    const { w, sent } = make();
+    let t = run(w, 0, 10);
+    w.frame((t += 6000), false);
+    run(w, t, 10, 1000 / 60, false);
+    expect(sent).toEqual([expect.objectContaining({ frame_ms: 6000 })]);
   });
 
   it('sends a few at most', () => {

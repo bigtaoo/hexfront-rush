@@ -276,6 +276,17 @@ describe('the governor', () => {
     expect(g.level).toBe(HIGH);
   });
 
+  it('takes a hitch in window after window for load, but not two of them (D190)', () => {
+    // a 0.75 s frame and a quarter second of smooth ones: slow as a whole, smooth without that frame
+    const g = new FrameGovernor(auto, OPTS);
+    for (let k = 0; k < 3; k++) {
+      expect(g.sample(0.75)).toBe(false);
+      expect(feed(g, FAST_FPS, 0.25)).toEqual([]);
+    }
+    expect(g.sample(0.75)).toBe(false);
+    expect(feed(g, FAST_FPS, 0.25)).toEqual([HIGH - 1]);
+  });
+
   it('steps down one level at a time and stops at the floor', () => {
     const g = new FrameGovernor(auto, OPTS);
     expect(feed(g, SLOW_FPS, 30)).toEqual([HIGH - 1, HIGH - 2]);

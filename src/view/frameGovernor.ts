@@ -66,8 +66,8 @@ export class FrameGovernor {
 
   /** Feeds one frame's length in seconds and the display's frame cap (refreshCap); true when the level changed. */
   sample(dt: number, cap = Infinity): boolean {
-    // pauses (hidden tab, app in background) say nothing about load; a single hitch is one frame
-    // among a window's worth and cannot make a window slow on its own
+    // pauses (hidden tab, app in background) say nothing about load; a frame of up to a second
+    // is counted (D188), so a lone hitch is weighed below, by the window without its longest frame
     if (!(dt > 0 && dt < PAUSE_S)) return false;
     this.frames++;
     this.time += dt;
@@ -82,7 +82,10 @@ export class FrameGovernor {
     if (fps < target * SLOW) {
       this.stable = 0;
       if (trimmed < target * VERY_SLOW) this.slow = this.opts.slowWindows - 1;
-      if (++this.slow < this.opts.slowWindows || this.level <= this.range.min) return false;
+      // a window slow only for its longest frame -- a collection, a texture upload -- counts half:
+      // a hitch or two says nothing about the load, a hitch in every window for four is load (D190)
+      this.slow += trimmed < target * SLOW ? 1 : 0.5;
+      if (this.slow < this.opts.slowWindows || this.level <= this.range.min) return false;
       if (this.sinceUp < this.opts.probe) this.upAfter = Math.min(this.upAfter * 2, this.opts.maxUpAfter);
       this.slow = 0;
       this.level--;

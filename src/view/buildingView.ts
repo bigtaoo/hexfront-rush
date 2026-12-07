@@ -258,7 +258,6 @@ export class BuildingView {
     this.paySpot = spot ? { x: (spot.u - 0.5) * artW(t) * k, y: TILE_FOOT - (1 - spot.v) * artH(t) * k } : { x: at.x, y: at.y - 0.12 };
     if (b.type !== 'tower') this.pop.addChild(makeBadge(b));
     this.dyn.position.set(at.x, at.y);
-    this.dyn.visible = false;
     this.pop.addChild(this.dyn);
     this.root.addChild(this.pop, this.hp.g);
     // the meshes never destroy the geometry they share (Pixi leaves it to its owner)
@@ -301,15 +300,17 @@ export class BuildingView {
     if (step !== this.ringStep || tint !== this.ringTint) {
       this.ringStep = step;
       this.ringTint = tint;
-      this.dyn.visible = step > 0;
+      // an empty ring is its pieces faded out, not the ring hidden: hiding it and showing it again
+      // at every spawn rebuilt the board's draw list twice a barracks cycle (D190)
+      const ring = this.ring;
+      ring.begin();
       if (step > 0) {
-        const len = ringPiece(step), ctx = ringCtx(len), ring = this.ring;
-        ring.begin();
+        const len = ringPiece(step), ctx = ringCtx(len);
         ring.take(ctx, 0, 0);
         ring.take(ctx, 0, 0, ((step - len) / RING_STEPS) * Math.PI * 2);
-        ring.end();
         this.dyn.tint = tint;
       }
+      ring.end();
     }
     const k = b.hp / b.maxhp;
     const own = b.team === f.local;
@@ -421,7 +422,9 @@ export class BuildingView {
   private hpBar(b: Building, k: number, own: boolean): void {
     // to 1/HP_STEPS: under a pixel of the widest bar at the closest zoom, and a bar under fire is
     // drawn again only when that much has gone, not at every hit (D189)
-    const hq = b.hp < b.maxhp ? Math.round(k * HP_STEPS) : -1;
+    // never 0 while it stands nor HP_STEPS once it is hit: rounded to either, a building on its
+    // last few hp showed an empty bar and one just hit a full one (D190)
+    const hq = b.hp < b.maxhp ? Math.min(HP_STEPS - 1, Math.max(1, Math.ceil(k * HP_STEPS))) : -1;
     if (hq !== this.hpQ || own !== this.hpOwn) {
       this.hpQ = hq;
       this.hpOwn = own;

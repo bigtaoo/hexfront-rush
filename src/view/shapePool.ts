@@ -7,7 +7,10 @@
 // Each Graphics keeps its one context for good, and one a frame does not use is faded out (alpha
 // 0), never hidden: giving a Graphics another context, hiding it or showing it again makes Pixi
 // rebuild the draw list of the whole board, while a move or a fade only updates that Graphics.
-// So the pool keeps, per context, as many Graphics as that context has ever shown at once.
+// So the pool keeps, per context, as many Graphics as that context has shown at once lately: the
+// ones over that are let go every TRIM_FRAMES frames (D190), since a faded Graphics is still
+// batched and drawn every frame, and the peak of one big fight would otherwise be kept for good.
+// Letting them go rebuilds the draw list once, every ten seconds at most.
 //
 // A frame: begin(), take() one Graphics for each shape to show, end().
 
@@ -18,13 +21,20 @@ interface Slot {
   readonly gs: Graphics[];
   n: number;
   was: number;
+  /** The most it showed in one frame since the last trim. */
+  peak: number;
 }
+
+/** Frames between trims (ten seconds at 60 Hz). */
+export const TRIM_FRAMES = 600;
 
 export class ShapePool {
   readonly root = new Container();
   private readonly slots = new Map<GraphicsContext, Slot>();
   private readonly order: Slot[] = [];
   private n = 0;
+  /** Frames ended since the last trim. */
+  private ended = 0;
 
   /** Starts a frame: every Graphics is free again. */
   begin(): void {
@@ -37,7 +47,7 @@ export class ShapePool {
   take(ctx: GraphicsContext, x: number, y: number, rot = 0, sx = 1, sy = sx, alpha = 1): Graphics {
     let s = this.slots.get(ctx);
     if (!s) {
-      s = { gs: [], n: 0, was: 0 };
+      s = { gs: [], n: 0, was: 0, peak: 0 };
       this.slots.set(ctx, s);
       this.order.push(s);
     }
@@ -63,6 +73,21 @@ export class ShapePool {
       const s = order[k]!;
       for (let i = s.n; i < s.was; i++) s.gs[i]!.alpha = 0;
       s.was = s.n;
+      if (s.n > s.peak) s.peak = s.n;
+    }
+    if (++this.ended >= TRIM_FRAMES) this.trim();
+  }
+
+  /** Lets go of the Graphics over what each context showed at most since the last trim (all of
+   *  them faded: the ones shown this frame are under that). */
+  private trim(): void {
+    this.ended = 0;
+    const order = this.order;
+    for (let k = 0; k < order.length; k++) {
+      const s = order[k]!;
+      // a Graphics made on a context it was given leaves that context alone when destroyed
+      while (s.gs.length > s.peak) s.gs.pop()!.destroy();
+      s.peak = 0;
     }
   }
 

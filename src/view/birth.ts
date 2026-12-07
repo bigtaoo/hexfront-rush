@@ -59,8 +59,10 @@ const shadowShape = () => Pen.shared('birth|shadow', (p) => p.ellipse(0, 0, 0.22
 const coreShape = () => Pen.shared('birth|core', (p) => p.circle(0, 0, 0.1, COL.coin));
 /** A piece of the orb's trail: one unit long along x (stretched to the piece), as wide as the trail. */
 const trailShape = () => Pen.shared('birth|trail', (p) => p.rect(0, -0.035, 1, 0.07, COL.coin));
-/** The trail's round ends. */
-const trailEnd = () => Pen.shared('birth|trailEnd', (p) => p.circle(0, 0, 0.035, COL.coin));
+/** A round end of the trail: a half disc bulging along +x, turned to face out of the trail. Half,
+ *  not whole: a whole disc lay half over its piece, and the two faint fills over each other drew
+ *  a darker bead at each end (D190). */
+const trailEnd = () => Pen.shared('birth|trailEnd', (p) => p.pie(0, 0, 0.035, -Math.PI / 2, Math.PI / 2, COL.coin));
 /** The team's ring round the orb, `k` RING_N steps into the flight (it widens as it comes). */
 const orbRing = (team: number, k: number) =>
   Pen.shared(`birth|orb|${team}|${k}`, (p) => p.circle(0, 0, 0.2 * (1 + (0.4 * k) / RING_N), null, teamSpark(team), 0.07));
@@ -252,13 +254,17 @@ export class BirthFx {
       tr[k] = b.x0 + (p.x - b.x0) * tt;
       tr[k + 1] = b.y0 + (p.y - b.y0) * tt - b.h * 4 * tt * (1 - tt);
     }
-    // three pieces stretched and turned between the points, and the two round ends
+    // three pieces stretched and turned between the points, and the two round ends facing out (the
+    // pieces meet end to end on an arc this gentle, with no overlap to show)
+    let tail = 0, head = 0;
     for (let k = 0; k < 6; k += 2) {
-      const dx = tr[k + 2]! - tr[k]!, dy = tr[k + 3]! - tr[k + 1]!;
-      air.take(trailShape(), tr[k]!, tr[k + 1]!, Math.atan2(dy, dx), Math.hypot(dx, dy), 1, 0.25);
+      const dx = tr[k + 2]! - tr[k]!, dy = tr[k + 3]! - tr[k + 1]!, a = Math.atan2(dy, dx);
+      if (k === 0) tail = a;
+      head = a;
+      air.take(trailShape(), tr[k]!, tr[k + 1]!, a, Math.hypot(dx, dy), 1, 0.25);
     }
-    air.take(trailEnd(), tr[0]!, tr[1]!, 0, 1, 1, 0.25);
-    air.take(trailEnd(), tr[6]!, tr[7]!, 0, 1, 1, 0.25);
+    air.take(trailEnd(), tr[0]!, tr[1]!, tail + Math.PI, 1, 1, 0.25);
+    air.take(trailEnd(), tr[6]!, tr[7]!, head, 1, 1, 0.25);
     const g = 1 + 0.4 * st.t;
     this.glow(1, x, y, 0.3 * g, Math.min(1, st.t * 6));
     air.take(orbRing(u.team, Math.min(RING_N, Math.round(st.t * RING_N))), x, y);
