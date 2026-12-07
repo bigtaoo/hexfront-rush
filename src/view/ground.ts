@@ -64,7 +64,7 @@ export class GroundLayer {
     const order = eng.tiles.map((t) => t.i).sort((a, b) => cam.tv[a]!.y - cam.tv[b]!.y || a - b);
     this.tiles = new Array<Graphics>(eng.tiles.length);
     this.owner = new Int8Array(eng.tiles.length).fill(-2);
-    this.look.build(eng);
+    this.look.build(eng, cam.turned);
     for (const i of order) {
       const v = cam.tv[i]!;
       const g = new Graphics();
@@ -77,8 +77,9 @@ export class GroundLayer {
       const v = cam.tv[t.i]!;
       const out: { j: number; a: Pt; b: Pt }[] = [];
       for (let k = 0; k < 6; k++) {
-        // pointy-top hex (corners at 60k - 30 degrees): edge k faces 60k degrees
-        const ang = (60 * k * Math.PI) / 180;
+        // pointy-top hex (corners at 60k - 30 degrees): edge k faces 60k degrees; flat-top, on a
+        // board lying down (D186), everything a twelfth of a turn on
+        const ang = ((60 * k + (cam.turned ? 30 : 0)) * Math.PI) / 180;
         const mx = v.x + Math.cos(ang) * 0.866, my = v.y + Math.sin(ang) * 0.866 * SQUASH;
         const j = t.nb.find((n) => {
           const w = cam.tv[n]!;

@@ -66,6 +66,8 @@ export class Renderer {
    *  here and not on the event. */
   onLand: ((team: number) => void) | null = null;
   private eng: Engine | null = null;
+  /** The camera's tile positions the board was last drawn from (layOut). */
+  private laid: readonly Pt[] | null = null;
   private local = TEAM_BLUE;
   private time = 0;
   /** The `wall` seconds drawn (none while a solo game is paused; an online one runs on), for the
@@ -132,9 +134,16 @@ export class Renderer {
     this.local = local || TEAM_BLUE;
     this.cam.setView(eng, this.local);
     this.app.renderer.background.color = groundBg(eng.themeKey, eng.config.seed);
+    this.layOut(eng);
+  }
+  /** The board drawn from the camera's tile positions: on a new match, and again whenever the
+   *  camera lays them out anew -- the board lying down or standing up as the screen turns or a match
+   *  starts from the menu (camera.ts `turned`, D186). What is in flight is not carried across. */
+  private layOut(eng: Engine): void {
+    this.laid = this.cam.tv;
     this.ground.build(eng, this.cam);
     this.decor.build(eng, this.cam);
-    this.table?.build(this.cam.tv);
+    this.table?.build(this.cam.tv, this.cam.turned);
     this.sprites.build(eng, this.cam);
     this.offers.reset();
     this.effects.reset();
@@ -236,6 +245,7 @@ export class Renderer {
     this.time += dt;
     this.wallTime += wall;
     cam.update(eng, wall, !!ui.demo);
+    if (cam.tv !== this.laid) this.layOut(eng);
     this.publishRails();
     let sx = 0, sy = 0;
     // a stopped clock (a pause, a replay at speed 0) holds the board at rest, not mid-swing; what

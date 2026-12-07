@@ -80,19 +80,29 @@ describe('the screen layout', () => {
     }
   });
 
-  /** The play zoom VIEW alone asks for (the small-screen rule, before the cell cap). */
+  /** The play zoom VIEW alone asks for (the small-screen rule, before the cell cap): so many hexes
+   *  across the board and rows along it, the rows running across the screen when it lies down. */
   const asked = (c: Camera): number =>
-    Math.min((c.W - 12) / (SQRT3 * VIEW.hexes), c.availH / ((1.5 * VIEW.rows + 1.5) * SQUASH));
+    c.turned
+      ? Math.min((c.W - 12) / (1.5 * VIEW.rows + 1.5), c.availH / (SQRT3 * VIEW.hexes * SQUASH))
+      : Math.min((c.W - 12) / (SQRT3 * VIEW.hexes), c.availH / ((1.5 * VIEW.rows + 1.5) * SQUASH));
+  /** View units of board shown at play zoom: across it (hexes) and along it (rows), either way up. */
+  const shown = (c: Camera): { across: number; along: number } => {
+    const sx = (c.W - 12) / c.playScale, sy = c.availH / (c.playScale * SQUASH);
+    return c.turned ? { across: sy, along: sx } : { across: sx, along: sy };
+  };
 
   it('shows about the intended stretch of board at play zoom', () => {
     // the zoom takes whichever axis runs out first, so one of the two is tight and neither is
-    // ever looser than asked for -- unless the cell cap took over, and then it is looser on purpose
-    for (const [W, H] of [[390, 844], [1920, 1080], [844, 390]] as [number, number][]) {
+    // ever looser than asked for -- unless the cell cap took over, and then it is looser on purpose,
+    // or the whole board fits (a desktop with the board lying down, D186)
+    for (const [W, H] of [[390, 844], [1920, 1080], [844, 390], [1366, 768]] as [number, number][]) {
       const c = fresh(W, H);
-      const across = (c.W - 12) / c.playScale, down = c.availH / (c.playScale * SQUASH);
-      const tight = across <= SQRT3 * VIEW.hexes + 1e-9 || down <= 1.5 * VIEW.rows + 1.5 + 1e-9;
+      const { across, along } = shown(c);
+      const tight = across <= SQRT3 * VIEW.hexes + 1e-9 || along <= 1.5 * VIEW.rows + 1.5 + 1e-9;
       const capped = Math.abs(c.playScale * SQRT3 - MAX_CELL_PX) < 1e-9;
-      expect([W, H, tight || capped]).toEqual([W, H, true]);
+      const all = c.playScale === c.fitScale;
+      expect([W, H, tight || capped || all]).toEqual([W, H, true]);
     }
   });
 
@@ -102,22 +112,28 @@ describe('the screen layout', () => {
       const c = fresh(W, H);
       expect([W, H, c.playScale]).toEqual([W, H, Math.max(c.fitScale, asked(c))]);
     }
-    // a desktop: no cell wider than the cap, and more rows down than the small-screen rule's
+    // a desktop: no cell wider than the cap (unless that is the whole board), and more rows along
+    // the board than the small-screen rule's
     for (const [W, H] of [[1280, 720], [1366, 768], [1920, 1080]] as [number, number][]) {
       const c = fresh(W, H);
-      const rows = c.availH / (c.playScale * 1.5 * SQUASH);
-      expect([W, H, c.playScale * SQRT3 <= MAX_CELL_PX + 1e-9, rows > VIEW.rows + 3]).toEqual([W, H, true, true]);
+      const rows = shown(c).along / 1.5;
+      const cell = c.playScale * SQRT3 <= MAX_CELL_PX + 1e-9 || c.playScale === c.fitScale;
+      expect([W, H, cell, rows > VIEW.rows + 3]).toEqual([W, H, true, true]);
       expect(c.playScale).toBeLessThan(asked(c));
     }
   });
 
   it('always has an overview worth opening: the map is taller than any screen shows', () => {
-    // the map is 25 rows and a play view is about 8; no screen shape fits the whole of it at play
-    // zoom, so the zoom button is always live during a match
+    // the map is 25 rows and a play view is about 8; no screen held upright fits the whole of it at
+    // play zoom, so the zoom button is always live during a match. Lying down (D186) a desktop may
+    // show the whole board at play zoom, and then there is no button: never a button for nothing
     for (const [W, H] of SCREENS) {
       const c = fresh(W, H);
-      expect([W, H, c.canZoom, c.fitAll]).toEqual([W, H, true, false]);
+      if (c.turned) expect([W, H, c.canZoom]).toEqual([W, H, !c.fitAll]);
+      else expect([W, H, c.canZoom, c.fitAll]).toEqual([W, H, true, false]);
     }
+    // a phone lying down still has more board than it shows
+    expect(fresh(844, 390).canZoom).toBe(true);
   });
 
   it('takes the whole map in once the overview is open', () => {
@@ -140,9 +156,10 @@ describe('screen and world', () => {
       for (const [vx, vy] of [[0, 0], [3.5, 7.25], [MAP_X1, MAP_Y1], [-2, -2]]) {
         const s = c.worldToScreen(vx!, vy!);
         const w = c.screenToWorld(s.x, s.y);
-        // screenToWorld answers in world fixed point and un-flips y on the way
-        expect(Math.abs(w.x / FP - vx!)).toBeLessThan(2 / FP);
-        expect(Math.abs(c.vy(w.y / FP) - vy!)).toBeLessThan(2 / FP);
+        // screenToWorld answers in world fixed point, un-flipped and, turned, turned back
+        const back = c.view(w.x, w.y);
+        expect(Math.abs(back.x - vx!)).toBeLessThan(2 / FP);
+        expect(Math.abs(back.y - vy!)).toBeLessThan(2 / FP);
       }
     }
   });
@@ -150,15 +167,19 @@ describe('screen and world', () => {
   it('draws what flies above the ground under it on both sides (D139)', () => {
     // the sim bakes a projectile's height into world y; red's flip used to turn it down, under the body
     const eng = { tiles: [{ x: 0, y: 0 }] } as unknown as Engine;
-    for (const team of [TEAM_BLUE, TEAM_RED]) {
-      const c = fresh(390, 844);
-      c.setView(eng, team);
-      const h = 300, x = 1500, groundY = 4000;
-      const ground = c.view(x, groundY);
-      const air = c.view(x, groundY - h);
-      air.y += c.lift(h);
-      expect(ground.y - air.y).toBeCloseTo((h / FP) * SQUASH, 10);
-    }
+    // and on a board turned on its side (D186) up the board is across the screen: the lift moves it
+    // back to straight over the ground point, and up
+    for (const [W, H] of [[390, 844], [1920, 1080]] as const)
+      for (const team of [TEAM_BLUE, TEAM_RED]) {
+        const c = fresh(W, H);
+        c.setView(eng, team);
+        expect(c.turned).toBe(W > H);
+        const h = 300, x = 1500, groundY = 4000;
+        const ground = c.view(x, groundY);
+        const air = c.air({ x: 0, y: 0 }, x, groundY - h, h);
+        expect(air.x).toBeCloseTo(ground.x, 10);
+        expect(ground.y - air.y).toBeCloseTo((h / FP) * SQUASH, 10);
+      }
   });
 
   it('flips the board for red and only for red, and the flip is its own inverse', () => {
@@ -169,12 +190,15 @@ describe('screen and world', () => {
     expect(blue.flip).toBe(false);
     expect(red.flip).toBe(true);
     // the board is foreshortened, so a world y arrives in view units SQUASH times shorter -- and
-    // that is why vy is no longer its own inverse on the red side: wy undoes both the flip and
-    // the squash (screenToWorld is the only caller that needs it).
+    // that is why view is not its own inverse on the red side: unview undoes both the flip and
+    // the squash (screenToWorld is the one caller that needs it).
     expect(blue.tv[1]).toEqual({ x: 1.5, y: 3 * SQUASH });
     expect(red.tv[1]).toEqual({ x: 1.5, y: (VIEW_FLIP_Y - 3) * SQUASH });
-    expect(red.wy(red.vy(3))).toBeCloseTo(3, 10);
-    expect(blue.wy(blue.vy(3))).toBeCloseTo(3, 10);
+    for (const c of [red, blue]) {
+      const w = c.unview(c.tv[1]!.x, c.tv[1]!.y);
+      expect(w.x).toBeCloseTo(1.5, 10);
+      expect(w.y).toBeCloseTo(3, 10);
+    }
     // forward is up for both sides: the far row is above the near one on screen
     const near = blue.tv[0]!, far = blue.tv[1]!;
     expect(far.y).toBeGreaterThan(near.y);
@@ -223,9 +247,10 @@ describe('keeping the board on screen', () => {
 
   it('centres an axis the screen is wider than, rather than pinning it to an edge', () => {
     const c = fresh(1920, 1080); // wide enough to show the whole map across: x is the free axis
+    const b = c.bounds;
     c.placeCamera(-50, 6);
-    expect(c.cam!.x).toBeCloseTo((MAP_X0 + MAP_X1) / 2, 9);
-    expect(c.ox).toBeCloseTo(c.W / 2 - ((MAP_X0 + MAP_X1) / 2) * c.scale, 9);
+    expect(c.cam!.x).toBeCloseTo((b.x0 + b.x1) / 2, 9);
+    expect(c.ox).toBeCloseTo(c.W / 2 - ((b.x0 + b.x1) / 2) * c.scale, 9);
   });
 
   it('drags with the finger 1:1, and not at all when the whole map is already shown', () => {
@@ -348,6 +373,7 @@ describe('the menu backdrop lying down (ui-fix B)', () => {
     for (const [W, H] of [[1280, 720], [1366, 768], [1920, 1080], [1024, 768], [860, 560]] as [number, number][]) {
       const c = fresh(W, H), eng = real();
       c.setView(eng, TEAM_BLUE);
+      c.update(eng, 1 / 60, true); // the menu's board, upright
       const castles = [c.tv[baseTile(TEAM_BLUE)]!, c.tv[baseTile(TEAM_RED)]!];
       const avoid: Rect[] = [{ x: 0.46 * W, y: 0, w: 0.54 * W, h: H }, { x: 2, y: 2, w: 124, h: 66 }];
       const f = castleFrame(W, H, castles, avoid, c.coverScale)!;
@@ -365,6 +391,7 @@ describe('the menu backdrop lying down (ui-fix B)', () => {
       for (const right of [true, false]) {
         const c = fresh(W, H), eng = real();
         c.setView(eng, TEAM_BLUE);
+        c.update(eng, 1 / 60, true); // the menu's board, upright
         const castles = [c.tv[baseTile(TEAM_BLUE)]!, c.tv[baseTile(TEAM_RED)]!];
         const menu: Rect = right ? { x: 0.46 * W, y: 0, w: 0.54 * W, h: H } : { x: 0, y: 0, w: 0.54 * W, h: H };
         const f = castleFrame(W, H, castles, [menu], c.coverScale)!;
@@ -382,6 +409,7 @@ describe('the menu backdrop lying down (ui-fix B)', () => {
   it('steps out or aside when a button stands on a castle', () => {
     const eng = real(), c = fresh(1280, 720);
     c.setView(eng, TEAM_BLUE);
+    c.update(eng, 1 / 60, true); // the menu's board, upright
     const castles = [c.tv[baseTile(TEAM_BLUE)]!, c.tv[baseTile(TEAM_RED)]!];
     const plain = castleFrame(1280, 720, castles, [], c.coverScale)!;
     // a panel right over the red castle, then one over both columns' middle
@@ -401,6 +429,7 @@ describe('the menu backdrop lying down (ui-fix B)', () => {
     for (const [W, H] of [[1805, 855], [1920, 1080], [1280, 720], [1366, 768]] as [number, number][]) {
       const c = fresh(W, H), eng = real();
       c.setView(eng, TEAM_BLUE);
+      c.update(eng, 1 / 60, true); // the menu's board, upright
       const castles = [c.tv[baseTile(TEAM_BLUE)]!, c.tv[baseTile(TEAM_RED)]!];
       const beside: Rect[] = [{ x: 0.527 * W, y: 0.12 * H, w: 0.394 * W, h: 0.5 * H }, { x: 0.56 * W, y: 0.62 * H, w: 0.33 * W, h: 0.3 * H }];
       const f = castleFrame(W, H, castles, beside, c.coverScale, beside)!;

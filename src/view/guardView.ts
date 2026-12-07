@@ -3,7 +3,8 @@
 // card, so it keeps its own view here instead of going through UnitView.
 
 import { Container, Graphics, Sprite } from 'pixi.js';
-import { GUARD } from '../sim/rules';
+import { GUARD, TEAM_BLUE } from '../sim/rules';
+import type { Guard } from '../sim/types';
 import { artH, artSprite, atlas, PPU, setCast } from './art';
 import { Marks, shadowCtx } from './bodies';
 import { easeOutQuad } from './ease';
@@ -14,7 +15,7 @@ import { type Live, liveGraphics, Pen } from './pen';
 import { CAST, LOOK_B } from './lookB';
 import {
   awayNext, BACK_FRAMES, backSign, DEATH_S, fallTag, idleTag, lungeK, LUNGE_S, STRIKE_S, STRIKE_T, TURN_MIN, TURN_RATE, turnTag,
-  screenVy, walkPhase, WALK_FRAMES,
+  screenVy, turnedFace, walkPhase, WALK_FRAMES,
 } from './gait';
 
 /** The castle guard's foot, below its position. */
@@ -84,6 +85,8 @@ export class GuardView {
   private lungeAt = -1;
   /** When it went down, in frame time, -1 while it stands: a guard falls and comes back. */
   private deadAt = -1;
+  /** The way it faces on a board lying down (gait.ts turnedFace), 0 until it has been drawn so. */
+  private lying = 0;
   update(f: Frame, tm: number): void {
     const g = f.eng.guards[tm]!;
     if (g.team !== this.team) {
@@ -105,7 +108,7 @@ export class GuardView {
     // no hop here either once the frames are drawn (unitView.ts): theirs runs twice a step and
     // in the opposite phase to this one, and the two beating against each other is the shake
     const bob = this.anim ? 0 : Math.abs(step) * 0.06;
-    const face = g.face || 1;
+    const face = f.cam.turned ? this.lyingFace(f, g) : g.face || 1;
     // written out, like the troops' (unitView.ts): no array per frame. The guard keeps its shape
     // too (unitView.ts): it hops and tips, it never squashes.
     const gap = this.lastT < 0 ? 9 : Math.max(0, f.time - this.lastT);
@@ -125,7 +128,7 @@ export class GuardView {
     // up it face first, which reads as walking backwards. A shot turns it to the front for good,
     // the crossbow being drawn from the front only, and it turns away again once it walks off.
     if (shot || this.lungeAt >= 0) this.awayCur = false;
-    else this.awayCur = awayNext(this.awayCur, g.moving ? screenVy(g.x - g.px, g.y - g.py, f.cam.flip) : 0);
+    else this.awayCur = awayNext(this.awayCur, g.moving ? screenVy(g.x - g.px, g.y - g.py, f.cam.flip, f.cam.turned) : 0);
     const away = this.anim && this.backs && this.awayCur;
     // it turns through the drawn views the atlas carries, like a troop (unitView.ts turnTag):
     // at full width throughout, rather than squashing to a sliver and back. Those are drawn from
@@ -220,6 +223,23 @@ export class GuardView {
     }
     if (away) return `_u${Math.min(BACK_FRAMES - 1, Math.floor(ph * BACK_FRAMES))}`;
     return `_w${Math.min(WALK_FRAMES - 1, Math.floor(ph * WALK_FRAMES))}`;
+  }
+
+  /** Its facing on a board lying down (D186), as a troop's (sprites.ts lyingFace): to what it is
+   *  shooting at when in range, else the way it walks on the screen, else as it was. */
+  private lyingFace(f: Frame, g: Guard): number {
+    const cam = f.cam;
+    const prev = this.lying || (cam.stepX(0, g.team === TEAM_BLUE ? -1 : 1) > 0 ? 1 : -1);
+    const tg = g.aim ? f.eng.live(g.aim) : null;
+    let dx = 0, dy = 0;
+    if (tg && Math.hypot(tg.x - g.x, tg.y - g.y) <= GUARD.range) {
+      dx = tg.x - g.x;
+      dy = tg.y - g.y;
+    } else if (g.moving) {
+      dx = g.x - g.px;
+      dy = g.y - g.py;
+    }
+    return (this.lying = turnedFace(prev, cam.stepX(dx, dy), cam.stepY(dx, dy)));
   }
 
   /** The guard has been felled: it topples where it stood and fades out, and is hidden once it

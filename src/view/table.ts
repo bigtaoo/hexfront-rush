@@ -97,21 +97,22 @@ export class TableLayer {
   }
 
   /** The board's shadow for this map: every tile's hex in one union per pass, so the overlaps do
-   *  not stack up, drawn once per match. `tv` is the camera's per tile view position. */
-  build(tv: readonly Pt[]): void {
+   *  not stack up, drawn once per match. `tv` is the camera's per tile view position; `flat`, the
+   *  board lying down (D186). */
+  build(tv: readonly Pt[], flat = false): void {
     const ctx = this.shade.context;
     ctx.clear();
     for (const s of SHADOW) {
       ctx.beginPath();
-      for (const v of tv) ctx.poly(hexPts(v.x + s.dx, v.y + s.dy, s.r), true);
+      for (const v of tv) ctx.poly(hexPts(v.x + s.dx, v.y + s.dy, s.r, flat), true);
       ctx.fill({ color: 0x26180c, alpha: s.a });
     }
     ctx.beginPath();
-    for (const v of tv) ctx.poly(hexPts(v.x, v.y + LIP.dy, 1.01), true);
+    for (const v of tv) ctx.poly(hexPts(v.x, v.y + LIP.dy, 1.01, flat), true);
     ctx.fill({ color: LIP.c });
     for (const s of SLAB) {
       ctx.beginPath();
-      for (const v of tv) ctx.poly(hexPts(v.x, v.y + s.dy, 1.01), true);
+      for (const v of tv) ctx.poly(hexPts(v.x, v.y + s.dy, 1.01, flat), true);
       ctx.fill({ color: s.c });
     }
   }

@@ -4,7 +4,6 @@
 
 import { Container, Text } from 'pixi.js';
 import type { Engine } from '../sim/engine';
-import { FP } from '../sim/fixed';
 import { PROJ, TEAM_BLUE, type Missile } from '../sim/rules';
 import type { Projectile } from '../sim/types';
 import type { Camera } from './camera';
@@ -16,7 +15,7 @@ import { emitFx, fxMul, FxLayer } from './fx';
 import { motion } from './motion';
 import type { FxName } from './fxPresets';
 import { label, liveGraphics, setLabel } from './pen';
-import { COL } from './viewConst';
+import { COL, type Pt } from './viewConst';
 
 interface Particle {
   x: number;
@@ -172,6 +171,10 @@ export class EffectLayer {
   private seen = new WeakMap<Projectile, { x: number; y: number; acc: number }>();
   /** A bolt's or tower shot's two ends, refilled for each one drawn (Pen.line reads it at once). */
   private readonly seg = [0, 0, 0, 0];
+  /** A shot's view points this frame, where it is and the two ends of its last tick (scratch). */
+  private readonly q: Pt = { x: 0, y: 0 };
+  private readonly from: Pt = { x: 0, y: 0 };
+  private readonly to: Pt = { x: 0, y: 0 };
   /** The look handed to a picture number each frame, refilled rather than made anew. */
   private readonly numOpts: NumOpts = { h: 0.5, screen: 1 };
 
@@ -245,7 +248,7 @@ export class EffectLayer {
     if (m && m.t > 0) {
       m.t -= dt;
       mp.a = Math.max(0, Math.min(1, m.t * 2));
-      mp.hex(m.x, m.y, 0.55 + (1 - m.t) * 0.2, null, '#ffffff', 0.08);
+      mp.hex(m.x, m.y, 0.55 + (1 - m.t) * 0.2, null, '#ffffff', 0.08, f.cam.turned);
       mp.a = 1;
     }
     this.pics.update(f);
@@ -309,13 +312,13 @@ export class EffectLayer {
     const p = this.fx.p;
     for (const pr of eng.projs) {
       if (pr.life <= 0) continue;
-      // cam.lerpPos and cam.view, worked out here: they made three points a shot, every frame
-      const qx = (pr.px + (pr.x - pr.px) * alpha) / FP;
-      const qy = cam.vy((pr.py + (pr.y - pr.py) * alpha) / FP) + cam.lift(flightHeight(pr, alpha));
+      // into scratch points, not cam.lerpPos and cam.view: they made three points a shot, every frame
+      const q = cam.air(this.q, pr.px + (pr.x - pr.px) * alpha, pr.py + (pr.y - pr.py) * alpha, flightHeight(pr, alpha));
+      const qx = q.x, qy = q.y;
       if (!inView(f.vis, qx, qy)) continue;
-      const fy = cam.vy(pr.py / FP) + cam.lift(flightHeight(pr, 0));
-      const ty = cam.vy(pr.y / FP) + cam.lift(flightHeight(pr, 1));
-      const a = Math.atan2(ty - fy, (pr.x - pr.px) / FP);
+      const fr = cam.air(this.from, pr.px, pr.py, flightHeight(pr, 0));
+      const to = cam.air(this.to, pr.x, pr.y, flightHeight(pr, 1));
+      const a = Math.atan2(to.y - fr.y, to.x - fr.x);
       const ca = Math.cos(a), sa = Math.sin(a);
       this.trail(pr, qx, qy, a, f.dt, cam, alpha);
       const seg = this.seg;
@@ -363,7 +366,7 @@ export class EffectLayer {
       if (m && pr.life >= PROJ.life - 2) {
         const l = launchPoint(pr, alpha);
         const v = cam.view(l.x, l.y);
-        emitFx(m, v.x, v.y + cam.lift(PROJ.launchDy), { dir: a });
+        emitFx(m, v.x + cam.liftX(PROJ.launchDy), v.y + cam.liftY(PROJ.launchDy), { dir: a });
       }
     }
     const t = TRAIL[pr.kind];

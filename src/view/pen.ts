@@ -149,21 +149,27 @@ export class Pen {
     }
     return this.stroke(color, width);
   }
-  /** A pointy-top hex outline path, then painted. */
-  hex(x: number, y: number, r: number, fill?: Paint | null, stroke?: string | null, lw = 0.06): this {
-    return this.poly(hexPts(x, y, r), fill, stroke, lw);
+  /** A hex outline path, then painted: pointy-top, or flat-top on a board lying down (D186). */
+  hex(x: number, y: number, r: number, fill?: Paint | null, stroke?: string | null, lw = 0.06, flat = false): this {
+    return this.poly(hexPts(x, y, r, flat), fill, stroke, lw);
   }
 }
 
-const HEX_COS: number[] = [], HEX_SIN: number[] = [];
+/** A hex's corners: pointy-top at 60k - 30 degrees, flat-top (the board turned a quarter) at 60k.
+ *  Either way corner k goes clockwise from the right, so k = 1..3 are the lower ones upright and
+ *  k = 0..3 lying down. */
+const HEX_COS: number[] = [], HEX_SIN: number[] = [], FLAT_COS: number[] = [], FLAT_SIN: number[] = [];
 for (let k = 0; k < 6; k++) {
-  const a = (Math.PI / 180) * (60 * k - 30);
+  const a = (Math.PI / 180) * (60 * k - 30), b = (Math.PI / 180) * (60 * k);
   HEX_COS.push(Math.cos(a));
   HEX_SIN.push(Math.sin(a));
+  FLAT_COS.push(Math.cos(b));
+  FLAT_SIN.push(Math.sin(b));
 }
-export function hexPts(x: number, y: number, r: number): number[] {
+export function hexPts(x: number, y: number, r: number, flat = false): number[] {
   const pts: number[] = [];
-  for (let k = 0; k < 6; k++) pts.push(x + HEX_COS[k]! * r, y + HEX_SIN[k]! * r * SQUASH);
+  const cs = flat ? FLAT_COS : HEX_COS, sn = flat ? FLAT_SIN : HEX_SIN;
+  for (let k = 0; k < 6; k++) pts.push(x + cs[k]! * r, y + sn[k]! * r * SQUASH);
   return pts;
 }
 

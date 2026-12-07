@@ -95,7 +95,7 @@ export class WatchBar {
       const rect = cv.getBoundingClientRect();
       const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
       const p = g.renderer.screenToWorld(sx, sy), q = g.renderer.screenToWorld(sx + 30, sy);
-      ctl.pick(p.x, p.y, Math.abs(q.x - p.x));
+      ctl.pick(p.x, p.y, Math.hypot(q.x - p.x, q.y - p.y)); // either way up (D186)
     });
     // Captured, and kept from going on: controls.ts listens on window too, and its Space toggles
     // the overview (canLook holds while watching), so one press would pause and swing the camera.

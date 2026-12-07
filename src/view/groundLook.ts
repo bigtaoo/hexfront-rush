@@ -250,22 +250,27 @@ function dropOf(sk: MapSkin): { drop: number; sat: number } {
   return d;
 }
 
-/** The band along a hex's two lower edges, `w` radii deep, as polygon points: the outer three
- *  vertices, then the same three pulled in toward the centre. Scaling a regular polygon moves every
- *  edge in by the same distance, so the band keeps an even depth. */
-function lowerRim(r: number, w: number): number[] {
-  const o = hexPts(0, 0, r), i = hexPts(0, 0, r - w);
-  return [o[6]!, o[7]!, o[4]!, o[5]!, o[2]!, o[3]!, i[2]!, i[3]!, i[4]!, i[5]!, i[6]!, i[7]!];
+/** The band along a hex's lower edges, `w` radii deep, as polygon points: the outer lower
+ *  vertices, then the same pulled in toward the centre. Scaling a regular polygon moves every edge
+ *  in by the same distance, so the band keeps an even depth. Pointy-top that is two edges (corners
+ *  1..3); flat-top, on a board lying down (D186), the bottom edge and the two beside it (0..3). */
+function lowerRim(r: number, w: number, flat: boolean): number[] {
+  const o = hexPts(0, 0, r, flat), i = hexPts(0, 0, r - w, flat);
+  const ks = flat ? [3, 2, 1, 0] : [3, 2, 1];
+  const out: number[] = [];
+  for (const k of ks) out.push(o[2 * k]!, o[2 * k + 1]!);
+  for (const k of ks.reverse()) out.push(i[2 * k]!, i[2 * k + 1]!);
+  return out;
 }
-function tileCtx(side: string, top: string, obst: boolean, grid: string | null, water: boolean) {
-  return Pen.shared(`tile|${side}|${top}|${obst ? 1 : 0}|${grid ?? '-'}|${water ? 1 : 0}`, (p) => {
-    p.hex(0, SIDE_H, TILE_R, side);
-    p.hex(0, 0, TILE_R, top);
+function tileCtx(side: string, top: string, obst: boolean, grid: string | null, water: boolean, flat: boolean) {
+  return Pen.shared(`tile|${side}|${top}|${obst ? 1 : 0}|${grid ?? '-'}|${water ? 1 : 0}|${flat ? 1 : 0}`, (p) => {
+    p.hex(0, SIDE_H, TILE_R, side, null, 0.06, flat);
+    p.hex(0, 0, TILE_R, top, null, 0.06, flat);
     if (water) {
       // a pond sunk into the board: a pale rim where it meets the bank, and two ripples, so it
       // reads as water and not as a flat blue-green hex
-      p.hex(0, 0, TILE_R * 0.9, null, 'rgba(255,255,255,0.3)', 0.07);
-      p.hex(0.06, 0.1, TILE_R * 0.52, 'rgba(255,255,255,0.1)');
+      p.hex(0, 0, TILE_R * 0.9, null, 'rgba(255,255,255,0.3)', 0.07, flat);
+      p.hex(0.06, 0.1, TILE_R * 0.52, 'rgba(255,255,255,0.1)', null, 0.06, flat);
       p.line([-0.4, -0.18, 0.1, -0.24], 'rgba(255,255,255,0.4)', 0.07, 'round');
       p.line([-0.16, 0.26, 0.36, 0.2], 'rgba(255,255,255,0.28)', 0.06, 'round');
       return;
@@ -273,11 +278,11 @@ function tileCtx(side: string, top: string, obst: boolean, grid: string | null, 
     if (grid) {
       // outermost band last, so each one is drawn over the shallower one under it
       for (let k = RIM_N; k >= 1; k--) {
-        p.poly(lowerRim(TILE_R, (TILE_R * RIM_W * k) / RIM_N), vAdd(top, (RIM_D * (RIM_N + 1 - k)) / RIM_N));
+        p.poly(lowerRim(TILE_R, (TILE_R * RIM_W * k) / RIM_N, flat), vAdd(top, (RIM_D * (RIM_N + 1 - k)) / RIM_N));
       }
-      p.hex(0, 0, TILE_R, null, grid, GRID_W);
+      p.hex(0, 0, TILE_R, null, grid, GRID_W, flat);
     }
-    if (obst) p.hex(0, 0, TILE_R * 0.94, 'rgba(60,40,20,0.05)');
+    if (obst) p.hex(0, 0, TILE_R * 0.94, 'rgba(60,40,20,0.05)', null, 0.06, flat);
   });
 }
 
@@ -292,9 +297,12 @@ export class GroundLook {
   private water = new Uint8Array(0);
   /** Per tile, which of the three ground patches it fell in (PATCH_D). Static for the match. */
   private patch = new Int8Array(0);
+  /** Flat-top hexes: the board is lying down (camera.ts `turned`, D186). */
+  private flat = false;
 
-  /** New match: the skin, and every tile's zone, pond and patch. */
-  build(eng: Engine): void {
+  /** New match (or the board turned): the skin, and every tile's zone, pond and patch. */
+  build(eng: Engine, flat = false): void {
+    this.flat = flat;
     this.skin = skinFor(eng.themeKey, eng.config.seed);
     const homes = TEAMS.map((tm) => eng.tiles[baseTile(tm)]!);
     this.zone = new Int8Array(eng.tiles.length);
@@ -327,7 +335,7 @@ export class GroundLook {
     // the eye cannot find, which is the board with no honeycomb in the middle of it. D110.
     const say = dropOf(sk);
     const grid = wet ? null : th ? th.grid : vSat(vAdd(base, lift - say.drop), say.sat);
-    return tileCtx(wet ? wet[1] : sk.side, top, !!t.obst, grid, !!wet);
+    return tileCtx(wet ? wet[1] : sk.side, top, !!t.obst, grid, !!wet, this.flat);
   }
 
   /** The guard leash's one dash. Which way it leans is the board's to decide, not a constant. A

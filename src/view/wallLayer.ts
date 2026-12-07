@@ -29,8 +29,9 @@ export class WallLayer {
       const v = cam.tv[t.i]!;
       const out: { j: number; ax: number; ay: number; bx: number; by: number }[] = [];
       for (let k = 0; k < 6; k++) {
-        // pointy-top hex: side k faces 60k degrees, between the corners at 60k -/+ 30
-        const ang = (60 * k * Math.PI) / 180;
+        // pointy-top hex: side k faces 60k degrees, between the corners at 60k -/+ 30; flat-top,
+        // on a board lying down (D186), a twelfth of a turn on
+        const ang = ((60 * k + (cam.turned ? 30 : 0)) * Math.PI) / 180;
         const mx = v.x + Math.cos(ang) * 1.732, my = v.y + Math.sin(ang) * 1.732 * SQUASH;
         const j = t.nb.find((nb) => {
           const w = cam.tv[nb]!;

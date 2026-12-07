@@ -133,6 +133,8 @@ export class UnitView {
   deadT: number | null = null;
   /** The way it faced last (a fallen troop tips over away from it). */
   face = 1;
+  /** The way it faces on a board lying down (gait.ts turnedFace), 0 until it has been drawn so. */
+  lying = 0;
   /** Frame time the blow in progress began (`-1` once none is). */
   private lungeAt = -1;
   /** The way it is turned right now, -1..1, easing toward `face`; and the last frame time seen. */

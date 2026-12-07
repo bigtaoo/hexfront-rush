@@ -6,6 +6,7 @@
 
 import { Container } from 'pixi.js';
 import type { Engine } from '../sim/engine';
+import type { Unit } from '../sim/types';
 import { FP } from '../sim/fixed';
 import { LUNGE_TICKS, TEAM_BLUE, TEAMS, UNITS } from '../sim/rules';
 import { artSprite, atlas, TILE_FOOT } from './art';
@@ -18,7 +19,7 @@ import { obstacleGroup } from './obstacleView';
 import type { Camera } from './camera';
 import { inView, type Frame } from './frame';
 import { type UnitLook, UnitView } from './unitView';
-import { DEATH_S, screenVy, walkPhase } from './gait';
+import { DEATH_S, screenVy, turnedFace, walkPhase } from './gait';
 
 export class SpriteLayer {
   readonly root = new Container({ sortableChildren: true });
@@ -163,7 +164,7 @@ export class SpriteLayer {
       look.type = u.type;
       look.team = u.team;
       look.s = def.size / FP;
-      look.face = u.face || (u.team === TEAM_BLUE ? 1 : -1);
+      look.face = cam.turned ? this.lyingFace(eng, cam, u, uv, moving) : u.face || (u.team === TEAM_BLUE ? 1 : -1);
       look.lunge = eng.tick - u.lungeT < LUNGE_TICKS;
       look.bob = Math.abs(step) * 0.06 + idle;
       look.step = step;
@@ -171,7 +172,7 @@ export class SpriteLayer {
       // up the screen is away from us: engine.ts stamps px/py at the top of every tick, so which
       // way a piece is walking in depth is already here and the sim needs no third facing. On
       // the red side the board is drawn upside down, and so is depth (gait.ts screenVy)
-      look.vy = screenVy(u.x - u.px, u.y - u.py, cam.flip);
+      look.vy = screenVy(u.x - u.px, u.y - u.py, cam.flip, cam.turned);
       // a newborn troop is still in the air: birth.ts draws the light carrying it, and hands back
       // the age of the piece itself -- below zero while there is no piece to draw yet
       const age = unitAge(eng.tick, u.bornT, f.alpha);
@@ -230,6 +231,23 @@ export class SpriteLayer {
       gv.root.zIndex = p.y + 0.01;
       gv.update(f, tm);
     }
+  }
+
+  /** A troop's facing on a board lying down (D186): to what it is hitting when in reach of it, as
+   *  the sim faces it, else the way it walks on the screen, else as it was -- at first forward,
+   *  which lying down is to the right for one side and to the left for the other. */
+  private lyingFace(eng: Engine, cam: Camera, u: Unit, uv: UnitView, moving: boolean): number {
+    const prev = uv.lying || (cam.stepX(0, u.team === TEAM_BLUE ? -1 : 1) > 0 ? 1 : -1);
+    const tg = u.tgt ? eng.live(u.tgt) : null;
+    let dx = 0, dy = 0;
+    if (tg && Math.hypot(tg.x - u.x, tg.y - u.y) <= UNITS[u.type].range + eng.radiusOf(tg) / 2) {
+      dx = tg.x - u.x;
+      dy = tg.y - u.y;
+    } else if (moving) {
+      dx = u.x - u.px;
+      dy = u.y - u.py;
+    }
+    return (uv.lying = turnedFace(prev, cam.stepX(dx, dy), cam.stepY(dx, dy)));
   }
 
   destroy(): void {

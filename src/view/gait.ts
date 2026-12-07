@@ -54,9 +54,19 @@ export function awayNext(prev: boolean, vy: number): boolean {
  *  flips the board top to bottom (camera.ts `flip`). Reading the sim's y as it stood had a red
  *  player's own army marching up the screen face first - backwards - and the blue army coming
  *  down at them with its back turned (D152). Zero for a piece that did not move. */
-export function screenVy(dx: number, dy: number, flip: boolean): number {
+export function screenVy(dx: number, dy: number, flip: boolean, turned = false): number {
   const d = Math.hypot(dx, dy);
-  return d > 0 ? (flip ? -dy : dy) / d : 0;
+  // on a board lying on its side (camera.ts `turned`, D186) depth is the sim's x
+  return d > 0 ? (turned ? dx : flip ? -dy : dy) / d : 0;
+}
+/** Which way a piece faces (+1 right, -1 left) on a board lying on its side (camera.ts `turned`,
+ *  D186), given the way it was facing and a step it takes or the way to what it is hitting, in
+ *  screen terms (camera.ts stepX, stepY). The sim's `face` is a sign of its x, which lying down is
+ *  up and down the screen: read as it stood, every army would march sideways on to its enemy. A
+ *  step that is mostly up or down the screen keeps the facing it had, as the sim's 50-unit dead
+ *  band does upright, so a piece walking straight across does not flicker. */
+export function turnedFace(prev: number, sx: number, sy: number): number {
+  return Math.abs(sx) > 0.25 * Math.hypot(sx, sy) ? (sx > 0 ? 1 : -1) : prev;
 }
 /** The mirror sign of a back frame for a piece facing `face` (+ walking right, - left). Every front
  *  frame is drawn facing right and shown as it is for a piece going right; the back frames are

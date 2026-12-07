@@ -8,7 +8,7 @@ import { GroundLook } from './groundLook';
 import { Pen } from './pen';
 
 // What each tile on the ground looks like (groundLook.ts), pinned by the Pen cache key it draws
-// under: `tile|side|top|obstacle|grid|water`. The key is the whole look -- two tiles with the same
+// under: `tile|side|top|obstacle|grid|water|flat`. The key is the whole look -- two tiles with the same
 // key share one drawing -- so these strings are the board's colours. They were taken from the code
 // that D176 proved pixel-identical to the ground before the split (12 skins, ground layer only); a
 // change here is a change to the picture and wants the same look in the browser.
@@ -65,37 +65,37 @@ function keys(seed: number): Record<string, string> {
 describe('GroundLook', () => {
   it('desert-oasis (seed 6): bands by distance, a rock becomes a pond, territories off the field', () => {
     expect(keys(6)).toEqual({
-      home: 'tile|#897336|#dab962|0|#b99943|0',
-      field: 'tile|#897336|#ceae59|0|#ad8e3b|0',
-      middle: 'tile|#897336|#c1a451|0|#a08434|0',
-      dry: 'tile|#897336|#ccac58|1|#ab8d3a|0',
-      rock: 'tile|#357164|#5aab9a|1|-|1',
-      blue: 'tile|#897336|#79a3b4|0|#739aaa|0',
-      red: 'tile|#897336|#e96b44|0|#dc6641|0',
+      home: 'tile|#897336|#dab962|0|#b99943|0|0',
+      field: 'tile|#897336|#ceae59|0|#ad8e3b|0|0',
+      middle: 'tile|#897336|#c1a451|0|#a08434|0|0',
+      dry: 'tile|#897336|#ccac58|1|#ab8d3a|0|0',
+      rock: 'tile|#357164|#5aab9a|1|-|1|0',
+      blue: 'tile|#897336|#79a3b4|0|#739aaa|0|0',
+      red: 'tile|#897336|#e96b44|0|#dc6641|0|0',
     });
   });
 
   it('meadow-summer (seed 2): no water, so a rock stays a rock', () => {
     expect(keys(2)).toEqual({
-      home: 'tile|#1e4c45|#37796f|0|#285a52|0',
-      field: 'tile|#1e4c45|#316d63|0|#224e47|0',
-      middle: 'tile|#1e4c45|#2c6159|0|#1d423d|0',
-      dry: 'tile|#1e4c45|#326e65|1|#234f48|0',
-      rock: 'tile|#1e4c45|#326f66|1|#235049|0',
-      blue: 'tile|#1e4c45|#3386ba|0|#307faf|0',
-      red: 'tile|#1e4c45|#a34e4a|0|#994946|0',
+      home: 'tile|#1e4c45|#37796f|0|#285a52|0|0',
+      field: 'tile|#1e4c45|#316d63|0|#224e47|0|0',
+      middle: 'tile|#1e4c45|#2c6159|0|#1d423d|0|0',
+      dry: 'tile|#1e4c45|#326e65|1|#234f48|0|0',
+      rock: 'tile|#1e4c45|#326f66|1|#235049|0|0',
+      blue: 'tile|#1e4c45|#3386ba|0|#307faf|0|0',
+      red: 'tile|#1e4c45|#a34e4a|0|#994946|0|0',
     });
   });
 
   it('snow-field (seed 5): no water, ice stays ice', () => {
     expect(keys(5)).toEqual({
-      home: 'tile|#8b9595|#e2f0f1|0|#c2d2d3|0',
-      field: 'tile|#8b9595|#d9e9ea|0|#b8cbcc|0',
-      middle: 'tile|#8b9595|#c9d9da|0|#a8bbbc|0',
-      dry: 'tile|#8b9595|#d6e4e5|1|#b6c7c7|0',
-      rock: 'tile|#8b9595|#d6e4e5|1|#b6c7c7|0',
-      blue: 'tile|#8b9595|#7cbaf3|0|#75b0e5|0',
-      red: 'tile|#8b9595|#ec8283|0|#df7b7c|0',
+      home: 'tile|#8b9595|#e2f0f1|0|#c2d2d3|0|0',
+      field: 'tile|#8b9595|#d9e9ea|0|#b8cbcc|0|0',
+      middle: 'tile|#8b9595|#c9d9da|0|#a8bbbc|0|0',
+      dry: 'tile|#8b9595|#d6e4e5|1|#b6c7c7|0|0',
+      rock: 'tile|#8b9595|#d6e4e5|1|#b6c7c7|0|0',
+      blue: 'tile|#8b9595|#7cbaf3|0|#75b0e5|0|0',
+      red: 'tile|#8b9595|#ec8283|0|#df7b7c|0|0',
     });
   });
 

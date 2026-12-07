@@ -164,12 +164,13 @@ export class EventFx {
         break;
       // a splash lies on the ground and is centred where the sim measured its reach, the target's
       // feet (D140), so it is drawn there unlifted on both sides; the hit flash is at the shot's end,
-      // aimDy over the target, which camera.lift keeps above the body on the red side too (D139)
+      // aimDy over the target, which camera.liftX/liftY keep above the body on the red side and on a
+      // board turned on its side too (D139, D186)
       case 'ring': // a splash: the ring ends as wide as what it reached
         if (p) emitFx(e.kind === 'fire' ? 'splashFire' : 'splash', p.x, p.y, { scale: (e.r ?? 0) / FP / 0.5 });
         break;
       case 'hit':
-        if (p) emitFx(HIT_FX[e.kind ?? ''] ?? 'hitSpark', p.x, p.y + this.cam.lift(PROJ.aimDy));
+        if (p) emitFx(HIT_FX[e.kind ?? ''] ?? 'hitSpark', p.x + this.cam.liftX(PROJ.aimDy), p.y + this.cam.liftY(PROJ.aimDy));
         break;
       case 'melee':
         if (p) emitFx(e.kind === 'bld' ? 'meleeBld' : 'melee', p.x, p.y);

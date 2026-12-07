@@ -126,6 +126,26 @@ export const MAP_X0 = -0.15;
 export const MAP_X1 = SQRT3 * (COLS + 0.5) + 0.15;
 export const MAP_Y0 = -0.35 * SQUASH;
 export const MAP_Y1 = (1.5 * (ROWS - 1) + 2.4) * SQUASH;
+/** The map's extent in view units, one rectangle per way the board can lie on the screen. */
+export interface Bounds {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+}
+/** Upright: the long side of the map runs up the screen (forward is up). */
+export const UPRIGHT: Bounds = { x0: MAP_X0, x1: MAP_X1, y0: MAP_Y0, y1: MAP_Y1 };
+/** Turned a quarter (D186): on a screen wider than it is tall the map's long side runs across it,
+ *  forward to the right, and its columns stack down the screen. The rows (1.5 apart) are now laid
+ *  along x unforeshortened and the columns (SQRT3 apart) take the squash down the screen. The rim
+ *  keeps the upright one's air: 0.15 at the sides of a column, a little more where the pictures
+ *  stand up out of the top row and their shadows fall past the bottom one. */
+export const TURNED: Bounds = {
+  x0: -0.15,
+  x1: 1.5 * (ROWS - 1) + 2.15,
+  y0: -0.35 * SQUASH,
+  y1: (SQRT3 * (COLS + 0.5) + 0.4) * SQUASH,
+};
 /** How much of the map a play view shows at most: about this many hexes across, rows down. */
 export const VIEW_HEXES = 8.5;
 export const VIEW_ROWS = 13;

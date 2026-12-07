@@ -37,7 +37,7 @@
 
 import { Container, Sprite, Texture, TilingSprite } from 'pixi.js';
 import { lightLevel } from './lightLevel';
-import { MAP_X0, MAP_X1, MAP_Y0, MAP_Y1 } from './viewConst';
+import { TURNED, UPRIGHT } from './viewConst';
 
 /** Size of one grain tile, view units (a hex is 1.73 wide). */
 const GRAIN_TILE = 7;
@@ -99,9 +99,12 @@ export class LightLayer {
 
   constructor() {
     const t = grainTex();
-    this.grain = new TilingSprite({ texture: t, width: (MAP_X1 - MAP_X0 + 4) * 256 / GRAIN_TILE, height: (MAP_Y1 - MAP_Y0 + 4) * 256 / GRAIN_TILE });
+    // over the board standing up or lying down (D186), so it need not be laid again when it turns
+    const x0 = Math.min(UPRIGHT.x0, TURNED.x0) - 2, x1 = Math.max(UPRIGHT.x1, TURNED.x1) + 2;
+    const y0 = Math.min(UPRIGHT.y0, TURNED.y0) - 2, y1 = Math.max(UPRIGHT.y1, TURNED.y1) + 2;
+    this.grain = new TilingSprite({ texture: t, width: ((x1 - x0) * 256) / GRAIN_TILE, height: ((y1 - y0) * 256) / GRAIN_TILE });
     this.grain.scale.set(GRAIN_TILE / 256);
-    this.grain.position.set(MAP_X0 - 2, MAP_Y0 - 2);
+    this.grain.position.set(x0, y0);
     this.grain.blendMode = 'multiply';
     this.falloff.blendMode = 'multiply';
     this.screen.addChild(this.falloff);

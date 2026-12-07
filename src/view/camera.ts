@@ -2,7 +2,8 @@
 // Two zooms: play (about VIEW_HEXES x VIEW_ROWS on screen, the camera pans) and the overview (the
 // whole map, nothing pans); `zoomK` glides between them. Where the whole map fits at play zoom
 // there is only the one.
-// View units: one hex radius = 1, y flipped for the red side so forward is always up.
+// View units: one hex radius = 1, y flipped for the red side so forward is always up -- or, on a
+// screen wider than tall, the whole board turned a quarter so forward is always to the right (D186).
 
 import type { Engine } from '../sim/engine';
 import { FP, ticks } from '../sim/fixed';
@@ -10,7 +11,7 @@ import { baseTile } from '../sim/map';
 import { enemyOf, INTRO_TICKS, PHASE_INTRO, TEAM_BLUE, TEAM_RED } from '../sim/rules';
 import { smoothstep } from './ease';
 import { LOOK_B, LOOKB_VIEW } from './lookB';
-import { MAP_X0, MAP_X1, MAP_Y0, MAP_Y1, SQRT3, SQUASH, VIEW_FLIP_Y, VIEW_HEXES, VIEW_ROWS, type Pt } from './viewConst';
+import { MAP_X0, MAP_X1, SQRT3, SQUASH, TURNED, UPRIGHT, VIEW_FLIP_Y, VIEW_HEXES, VIEW_ROWS, type Bounds, type Pt } from './viewConst';
 
 /** The menu's match: between play zoom (0) and the whole map (1); lookB's toys want a closer look. */
 const DEMO_ZOOM = LOOK_B ? 0.45 : 1;
@@ -186,8 +187,18 @@ export class Camera {
   demo = false;
   local = TEAM_BLUE;
   flip = false;
-  /** Per tile view position. */
+  /** The board turned a quarter (D186): in a match on a play area wider than it is tall. The map
+   *  is a 13 x 25 column, and stood upright on a 16:9 screen it filled a third of the width and
+   *  left the rest to the table; lying along the screen, forward to the right, it fills it. The
+   *  menu's backdrop stays upright: its board shares the screen with the lobby's column of buttons,
+   *  and the part left to it is taller than wide (castleFrame). It is only how the board is drawn:
+   *  the sim, the replays and an online peer never know. */
+  turned = false;
+  /** Per tile view position. A new array whenever the board is laid out again (a new match, the
+   *  screen turning), which is how the layers that keep their own copy know to redo it. */
   tv: Pt[] = [];
+  /** The tiles' world positions (FP), kept to lay `tv` out again when the board turns. */
+  private tiles: readonly Pt[] = [];
   /** What the menu draws over its backdrop (screen px; app/menuBoard.ts measures it). */
   demoAvoid: Rect[] = [];
   /** The lobby's signboard and buttons alone (screen px): when they all stand to one side, the whole
@@ -199,7 +210,8 @@ export class Camera {
   setView(eng: Engine, local: number): void {
     this.local = local || TEAM_BLUE;
     this.flip = this.local === TEAM_RED;
-    this.tv = eng.tiles.map((t) => ({ x: t.x / FP, y: this.vy(t.y / FP) }));
+    this.tiles = eng.tiles;
+    this.tv = this.tiles.map((t) => this.view(t.x, t.y));
     this.cam = null;
     this.camGoal = null;
     this.overview = false;
@@ -225,29 +237,67 @@ export class Camera {
     }
   }
 
-  vy(y: number): number {
-    return (this.flip ? VIEW_FLIP_Y - y : y) * SQUASH;
+  /** The map's extent in view units, as the board lies now. */
+  get bounds(): Bounds {
+    return this.turned ? TURNED : UPRIGHT;
   }
-  /** View units -> world units: vy's inverse (the board is foreshortened, so it is not vy itself
-   *  any more -- screenToWorld used to be able to reuse vy because the flip is an involution). */
-  wy(v: number): number {
-    const y = v / SQUASH;
+  /** How far up the board a world y is (world units): y itself, turned over for the red side. */
+  private fwd(y: number): number {
     return this.flip ? VIEW_FLIP_Y - y : y;
   }
-  /** The view-y correction for a height the sim bakes into world y (a projectile flies at
-   *  `y - height`: PROJ.launchDy over the shooter, aimDy over the target). On the blue side vy
-   *  already turns that up the screen; the red side's flip turns it down, under the body, so it is
-   *  put back up: twice over, once to undo the flip and once to lift it (D139). */
-  lift(h: number): number {
-    return this.flip ? (-2 * h * SQUASH) / FP : 0;
+  /** World units -> view units, into `out`. Upright the board's y runs down the screen and carries
+   *  its foreshortening (viewConst.ts SQUASH); turned (D186) it runs across, the far end on the
+   *  right, and its x runs down the screen in its place. */
+  private place(out: Pt, x: number, y: number): Pt {
+    const g = this.fwd(y);
+    if (this.turned) {
+      out.x = VIEW_FLIP_Y - g;
+      out.y = x * SQUASH;
+    } else {
+      out.x = x;
+      out.y = g * SQUASH;
+    }
+    return out;
+  }
+  /** View units -> world units: `place` undone (the flip is its own inverse; the squash is not). */
+  unview(vx: number, vy: number): Pt {
+    return this.turned ? { x: vy / SQUASH, y: this.fwd(VIEW_FLIP_Y - vx) } : { x: vx, y: this.fwd(vy / SQUASH) };
+  }
+  /** The view correction for a height the sim bakes into world y (a projectile flies at
+   *  `y - height`: PROJ.launchDy over the shooter, aimDy over the target), x and y apart so a
+   *  shot a frame costs no allocation. The sim moved the point a height's worth up the board; on
+   *  the screen it must go up the SCREEN, foreshortened like the rest of the ground. Upright on the
+   *  blue side that is already where it went; the red side's flip turns it down, under the body,
+   *  so it is put back up: twice over (D139). Turned, up the board is sideways, so it is moved back
+   *  across and then up (D186). */
+  liftX(h: number): number {
+    return this.turned ? (this.flip ? h : -h) / FP : 0;
+  }
+  liftY(h: number): number {
+    return this.turned ? (-h * SQUASH) / FP : this.flip ? (-2 * h * SQUASH) / FP : 0;
+  }
+  /** A world point (FP) with a height `h` baked into its y, as view units in `out`, lifted. */
+  air(out: Pt, x: number, y: number, h: number): Pt {
+    this.place(out, x / FP, y / FP);
+    out.x += this.liftX(h);
+    out.y += this.liftY(h);
+    return out;
   }
   /** World fixed point -> view units. */
   view(x: number, y: number): Pt {
-    return { x: x / FP, y: this.vy(y / FP) };
+    return this.place({ x: 0, y: 0 }, x / FP, y / FP);
   }
   /** Interpolated view position of a mobile (px/py = last tick, x/y = this tick). */
   lerpPos(e: Mobile, alpha: number): Pt {
-    return { x: (e.px + (e.x - e.px) * alpha) / FP, y: this.vy((e.py + (e.y - e.py) * alpha) / FP) };
+    return this.place({ x: 0, y: 0 }, (e.px + (e.x - e.px) * alpha) / FP, (e.py + (e.y - e.py) * alpha) / FP);
+  }
+  /** Which way a world step (dx, dy, any unit) goes across the screen, unforeshortened: + right. */
+  stepX(dx: number, dy: number): number {
+    return this.turned ? (this.flip ? dy : -dy) : dx;
+  }
+  /** Which way a world step goes down the screen, unforeshortened: + down, towards the camera. */
+  stepY(dx: number, dy: number): number {
+    return this.turned ? dx : this.flip ? -dy : dy;
   }
 
   resize(W: number, H: number): void {
@@ -264,17 +314,36 @@ export class Camera {
     this.hudBot = bot * squeeze;
     const availH = Math.max(1, H - this.hudTop - this.hudBot - 8);
     const availW = Math.max(1, W - 12);
-    const fit = Math.min(availW / (MAP_X1 - MAP_X0), availH / (MAP_Y1 - MAP_Y0));
+    this.turnTo(!this.demo && availW > availH);
+    const b = this.bounds;
+    const fit = Math.min(availW / (b.x1 - b.x0), availH / (b.y1 - b.y0));
+    // at least so many hexes across the board and rows along it; turned, the rows run across the
+    // screen and the hexes down it
     const vh = LOOK_B ? LOOKB_VIEW.hexes : VIEW_HEXES, vr = LOOK_B ? LOOKB_VIEW.rows : VIEW_ROWS;
-    const zoom = Math.min(availW / (SQRT3 * vh), availH / ((1.5 * vr + 1.5) * SQUASH));
+    const along = 1.5 * vr + 1.5, across = SQRT3 * vh;
+    const zoom = this.turned
+      ? Math.min(availW / along, availH / (across * SQUASH))
+      : Math.min(availW / across, availH / (along * SQUASH));
     this.fitScale = fit;
     this.playScale = Math.max(fit, Math.min(zoom, MAX_CELL_PX / SQRT3));
     this.availH = availH;
     this.viewCY = this.hudTop + 4 + availH / 2;
     // the backdrop's own cap stays on the uncapped zoom: a big screen's menu still fills with board
-    const cover = Math.max((W * COVER_W) / (MAP_X1 - MAP_X0), (H * COVER_H) / (MAP_Y1 - MAP_Y0));
+    const cover = Math.max((W * COVER_W) / (b.x1 - b.x0), (H * COVER_H) / (b.y1 - b.y0));
     this.coverScale = Math.min(cover, Math.max(fit, zoom) * COVER_MAX);
     this.setScale(this.zoomScale());
+  }
+  /** Lays the board upright or turned. The tiles move, so `tv` is laid out again (a new array: the
+   *  renderer rebuilds what was drawn from the old one), and the camera's centre and the point the
+   *  player dragged to are carried across through the world, so the same ground stays in view. */
+  private turnTo(turned: boolean): void {
+    if (turned === this.turned) return;
+    const cam = this.cam && this.unview(this.cam.x, this.cam.y);
+    const goal = this.camGoal && this.unview(this.camGoal.x, this.camGoal.y);
+    this.turned = turned;
+    this.tv = this.tiles.map((t) => this.view(t.x, t.y));
+    this.cam = cam && this.place(cam, cam.x, cam.y);
+    this.camGoal = goal && this.place(goal, goal.x, goal.y);
   }
   /** The scale for the current zoomK (eased, geometric between the two zooms). The menu's backdrop
    *  also fills its screen: the map is a tall column, so at the demo zoom alone the table took half
@@ -292,9 +361,9 @@ export class Camera {
 
   /** A camera centre kept on the map at a given scale. */
   private clamp(scale: number, x: number, y: number): Pt {
-    const hw = this.W / 2 / scale, hh = this.bandH / 2 / scale;
-    x = MAP_X1 - MAP_X0 <= 2 * hw ? (MAP_X0 + MAP_X1) / 2 : Math.max(MAP_X0 + hw, Math.min(MAP_X1 - hw, x));
-    y = MAP_Y1 - MAP_Y0 <= 2 * hh ? (MAP_Y0 + MAP_Y1) / 2 : Math.max(MAP_Y0 + hh, Math.min(MAP_Y1 - hh, y));
+    const hw = this.W / 2 / scale, hh = this.bandH / 2 / scale, b = this.bounds;
+    x = b.x1 - b.x0 <= 2 * hw ? (b.x0 + b.x1) / 2 : Math.max(b.x0 + hw, Math.min(b.x1 - hw, x));
+    y = b.y1 - b.y0 <= 2 * hh ? (b.y0 + b.y1) / 2 : Math.max(b.y0 + hh, Math.min(b.y1 - hh, y));
     return { x, y };
   }
   /** The band the map is drawn in: a match keeps it between the HUD bars, the menu's backdrop has
@@ -313,10 +382,14 @@ export class Camera {
     this.ox = this.W / 2 - x * this.scale;
     this.oy = this.bandCY - y * this.scale;
   }
+  /** `lead` view units up the board from `p`: up the screen and foreshortened (1.6 raw would be
+   *  1.23 rows of lead where it used to be 1.07), or, turned, to the right and not (D186). */
+  private ahead(p: Pt, lead: number): Pt {
+    return this.turned ? { x: p.x + lead, y: p.y } : { x: p.x, y: p.y - lead * SQUASH };
+  }
   /** The enemy castle for the first beat of the intro, then a little ahead of the own castle
-   *  (forward is always up; the lead is a distance UP THE BOARD, so it carries the board's own
-   *  foreshortening -- 1.6 raw would be 1.23 rows of lead where it used to be 1.07), then wherever the player dragged it or zoomed back in on (a tap in
-   *  the overview). */
+   *  (forward is always up the board, `ahead`), then wherever the player dragged it or zoomed back
+   *  in on (a tap in the overview). */
   private goal(eng: Engine): Pt {
     const me = this.local;
     if (eng.phase === PHASE_INTRO && eng.introT > INTRO_TICKS - ticks(1.3)) return this.tv[baseTile(enemyOf(me))]!;
@@ -332,9 +405,9 @@ export class Camera {
           sy += v.y;
           n++;
         }
-        return { x: sx / n, y: sy / n - 1.6 * SQUASH };
+        return this.ahead({ x: sx / n, y: sy / n }, 1.6);
       }
-      return { x: b.x, y: b.y - 2.2 * SQUASH };
+      return this.ahead(b, 2.2);
     }
     return this.camGoal;
   }
@@ -348,7 +421,8 @@ export class Camera {
       sy += u.y;
       n++;
     }
-    if (!n) return { x: (MAP_X0 + MAP_X1) / 2, y: (MAP_Y0 + MAP_Y1) / 2 };
+    const b = this.bounds;
+    if (!n) return { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 };
     return this.view(sx / n, sy / n);
   }
   /** The menu's backdrop frame on this screen, from the two castles' tiles (see castleFrame). */
@@ -369,7 +443,10 @@ export class Camera {
       this.demo = demo;
       this.overview = false;
       this.zoomK = demo ? DEMO_ZOOM : 0;
-      this.setScale(this.zoomScale());
+      // the board may lie down or stand up for the match (`turned`), and every zoom with it; the
+      // menu's frame is then taken again on the board as it now lies
+      this.resize(this.W, this.H);
+      this.frame = demo ? this.castleFrame() : null;
     } else if (demo && (this.frame || was) && this.cam) {
       // the menu's buttons moved (it rose into place, a panel opened) or the frame came or went:
       // glide to the new one rather than jump
@@ -396,8 +473,8 @@ export class Camera {
 
   /** Screen pixel -> world fixed point (what the sim and worldToHex take). */
   screenToWorld(sx: number, sy: number): Pt {
-    const vx = (sx - this.ox) / this.scale, vyy = (sy - this.oy) / this.scale;
-    return { x: Math.round(vx * FP), y: Math.round(this.wy(vyy) * FP) };
+    const w = this.unview((sx - this.ox) / this.scale, (sy - this.oy) / this.scale);
+    return { x: Math.round(w.x * FP), y: Math.round(w.y * FP) };
   }
   /** View point -> screen pixel. */
   worldToScreen(x: number, y: number): Pt {
