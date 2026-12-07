@@ -118,7 +118,7 @@ export async function boot(platform: Platform, loading = new Loading(platform)):
     () => game.state !== 'match',
     cap,
   );
-  const perf = new PageTelemetry(game, () => quality.fps);
+  const perf = new PageTelemetry(game, () => quality.fps, () => quality.settings.name);
   quality.onFault = (err) => {
     perf.fault();
     game.fault.handle(err);

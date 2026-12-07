@@ -3,6 +3,11 @@
 // slowly after a long stable stretch, never past the device's range. A display that can only show
 // 30 frames a second is held on its level (refreshCap). Ported from standing's quality.ts;
 // qualityRuntime.ts feeds it every frame.
+//
+// A device far too slow for its level (D188) does not wait out a second slow window: under half the
+// target, with its one longest frame left out so a lone hitch cannot do it, a single window is
+// enough. And frames of a quarter to a whole second count: they had been thrown out with the pauses,
+// so a device drawing two or three frames a second never measured a window and never stepped down.
 
 import { LEVELS, type LevelRange } from './quality';
 
@@ -35,11 +40,17 @@ export const GOVERNOR: GovernorOptions = { window: 2, slowWindows: 2, upAfter: 3
 /** Under this share of the level's frame rate a window is slow; over the second, stable. */
 const SLOW = 0.8;
 const STABLE = 0.9;
+/** Under this share, with the window's longest frame left out, it steps down at once (D188). */
+const VERY_SLOW = 0.5;
+/** A frame longer than this (s) is a pause -- a hidden tab coming back, a debugger -- not load. */
+export const PAUSE_S = 1;
 
 export class FrameGovernor {
   level: number;
   private frames = 0;
   private time = 0;
+  /** The window's longest frame (s). */
+  private worst = 0;
   private slow = 0;
   private stable = 0;
   private upAfter: number;
@@ -55,18 +66,22 @@ export class FrameGovernor {
 
   /** Feeds one frame's length in seconds and the display's frame cap (refreshCap); true when the level changed. */
   sample(dt: number, cap = Infinity): boolean {
-    // pauses (hidden tab, app in background) and single hitches say nothing about load
-    if (!(dt > 0 && dt < 0.25)) return false;
+    // pauses (hidden tab, app in background) say nothing about load; a single hitch is one frame
+    // among a window's worth and cannot make a window slow on its own
+    if (!(dt > 0 && dt < PAUSE_S)) return false;
     this.frames++;
     this.time += dt;
+    this.worst = Math.max(this.worst, dt);
     this.sinceUp += dt;
     if (this.time < this.opts.window) return false;
     const fps = this.frames / this.time;
+    const trimmed = this.frames > 1 ? (this.frames - 1) / (this.time - this.worst) : fps;
     const span = this.time;
-    this.frames = this.time = 0;
+    this.frames = this.time = this.worst = 0;
     const target = Math.min(LEVELS[this.level].fps, cap);
     if (fps < target * SLOW) {
       this.stable = 0;
+      if (trimmed < target * VERY_SLOW) this.slow = this.opts.slowWindows - 1;
       if (++this.slow < this.opts.slowWindows || this.level <= this.range.min) return false;
       if (this.sinceUp < this.opts.probe) this.upAfter = Math.min(this.upAfter * 2, this.opts.maxUpAfter);
       this.slow = 0;

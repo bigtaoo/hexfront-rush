@@ -2,22 +2,39 @@
 // (perfSample.ts): the first tap and the page going to the background, with the screen each
 // happened on, and the faults the frame times are reported with. boot.ts makes one for the game,
 // and the frame loop calls frame() on every drawn frame and fault() on a fault it caught (that never
-// reaches the window's error event: the frame loop catches it, faultGuard.ts).
+// reaches the window's error event: the frame loop catches it, faultGuard.ts). A frame of over a
+// second goes out on its own as long_frame, with what the match was doing (stallWatch.ts, D188).
 
 import type { Game } from './game';
 import { PerfSampler } from './perfSample';
+import { StallWatch } from './stallWatch';
+import { TICK_RATE } from '../sim/fixed';
 import { countSession, GAME_VERSION } from './telemetry';
 
 export class PageTelemetry {
   private readonly perf: PerfSampler;
+  private readonly stall: StallWatch;
 
   constructor(
     private readonly g: Game,
     fps: () => number,
+    /** The quality level's name (quality.ts LEVELS). */
+    level: () => string,
     private readonly doc: Document = document,
     win: Window = window,
   ) {
     const perf = (this.perf = new PerfSampler((data) => g.platform.track('performance_sample', data), fps, GAME_VERSION));
+    this.stall = new StallWatch((data) => g.platform.track('long_frame', data), () => {
+      const eng = g.eng;
+      const down = g.matchEvents.downAt;
+      return {
+        match_sec: eng ? Math.round(eng.playedTicks() / TICK_RATE) : -1,
+        since_bld_down_ms: down < 0 ? -1 : Math.round(performance.now() - down),
+        quality: level(),
+        units: eng ? eng.units.filter((u) => u.alive).length : -1,
+        mode: g.mode,
+      };
+    }, GAME_VERSION);
     win.addEventListener('error', () => perf.fault('js_error'));
     win.addEventListener('unhandledrejection', () => perf.fault('unhandled_rejection'));
     g.app.canvas.addEventListener('webglcontextlost', () => perf.fault('webgl_context_loss'));
@@ -28,6 +45,7 @@ export class PageTelemetry {
     doc.addEventListener('visibilitychange', () => {
       if (!doc.hidden) return;
       perf.flush(performance.now());
+      this.stall.gap();
       this.hidden();
     });
   }
@@ -49,7 +67,9 @@ export class PageTelemetry {
    *  on a visible page, with nothing paused. */
   frame(now: number): void {
     const g = this.g;
-    this.perf.frame(now, g.state === 'match' && g.mode !== 'watch' && !g.paused && !this.doc.hidden);
+    const active = g.state === 'match' && g.mode !== 'watch' && !g.paused && !this.doc.hidden;
+    this.perf.frame(now, active);
+    this.stall.frame(now, active);
   }
 
   /** A fault the frame loop caught. */

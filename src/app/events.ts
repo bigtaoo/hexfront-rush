@@ -19,6 +19,10 @@ export type Fx = 'full' | 'visual' | 'none';
 
 /** The app's side of the sim's events, one per Game (Game.matchEvents). */
 export class MatchEvents {
+  /** When (performance.now) a building last fell, -1 before any: a stall report says how long
+   *  after one it came (stallWatch.ts, D188). */
+  downAt = -1;
+
   constructor(private readonly g: Game) {}
 
   /** This tick's events: the banners, sounds and card pop, and the end of the match. */
@@ -33,6 +37,7 @@ export class MatchEvents {
       if (v > 0) S.play('beep', v);
     }
     for (const e of eng.events) {
+      if (e.type === 'bldDown') this.downAt = performance.now();
       if (buzz) haptics.onEvent(e, eng, me);
       if (e.type === 'end') {
         if (g.mode !== 'demo') this.matchEnd(eng, e, fx !== 'none');

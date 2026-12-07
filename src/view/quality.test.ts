@@ -239,20 +239,40 @@ describe('the frame gate', () => {
 describe('the governor', () => {
   const OPTS: GovernorOptions = { window: 1, slowWindows: 2, upAfter: 4, maxUpAfter: 16, probe: 3 };
   const auto = { start: HIGH, min: 0, max: HIGH };
-  // 16 and 64 divide a second exactly, so a window closes on the sample it should. 16 is slow for
-  // every level (the saver's own target is 30) and 64 is comfortable for all of them.
-  const SLOW_FPS = 16, FAST_FPS = 64;
+  // 16, 32 and 64 divide a second exactly, so a window closes on the sample it should. 16 is very
+  // slow for every level (under half the saver's own target of 30, which steps down at once), 32
+  // is slow against 60 but not very slow, and 64 is comfortable for all of them.
+  const SLOW_FPS = 16, MID_FPS = 32, FAST_FPS = 64;
 
   it('waits for a run of slow windows before giving anything up', () => {
     const g = new FrameGovernor(auto, OPTS);
-    expect(feed(g, SLOW_FPS, OPTS.window * OPTS.slowWindows - 0.1)).toEqual([]);
+    expect(feed(g, MID_FPS, OPTS.window * OPTS.slowWindows - 0.1)).toEqual([]);
+    expect(feed(g, MID_FPS, 0.1)).toEqual([HIGH - 1]);
+  });
+
+  it('steps down after one window when frames come at under half the target (D188)', () => {
+    const g = new FrameGovernor(auto, OPTS);
+    expect(feed(g, SLOW_FPS, OPTS.window - 0.1)).toEqual([]);
     expect(feed(g, SLOW_FPS, 0.1)).toEqual([HIGH - 1]);
+  });
+
+  it('counts frames of up to a second: a device drawing two a second is slow, not paused (D188)', () => {
+    // these had been thrown out with the pauses, so the slowest devices never measured a window
+    const g = new FrameGovernor(auto, OPTS);
+    expect(feed(g, 2, OPTS.window)).toEqual([HIGH - 1]);
   });
 
   it('ignores a pause and a single hitch, which say nothing about the load', () => {
     const g = new FrameGovernor(auto, OPTS);
     for (let i = 0; i < 100; i++) expect(g.sample(2)).toBe(false); // a hidden tab coming back
     expect(g.sample(-1)).toBe(false);
+    expect(g.level).toBe(HIGH);
+    // a lone near-second hitch in a window of smooth frames: the window reads slow, but not very
+    // slow with that one frame left out, so it waits for a second slow window that never comes
+    for (let k = 0; k < 5; k++) {
+      expect(g.sample(0.9)).toBe(false);
+      expect(feed(g, FAST_FPS, OPTS.window * 2)).toEqual([]);
+    }
     expect(g.level).toBe(HIGH);
   });
 
@@ -276,11 +296,11 @@ describe('the governor', () => {
     // a phone that is hot enough to drop again the moment it is given back its pixels should not
     // be asked every half minute; the wait doubles, so the player gets a steady picture instead
     const g = new FrameGovernor({ start: 2, min: 0, max: 2 }, OPTS);
-    feed(g, SLOW_FPS, 2); // down to 1
+    feed(g, MID_FPS, 2); // down to 1
     expect(g.level).toBe(1);
     feed(g, FAST_FPS, OPTS.upAfter); // stable: back up to 2
     expect(g.level).toBe(2);
-    feed(g, SLOW_FPS, 2); // and straight back down, inside `probe`: the try failed
+    feed(g, MID_FPS, 2); // and straight back down, inside `probe`: the try failed
     expect(g.level).toBe(1);
     expect(feed(g, FAST_FPS, OPTS.upAfter + 0.5)).toEqual([]); // the old wait is no longer enough
     expect(feed(g, FAST_FPS, OPTS.upAfter)).toEqual([2]);

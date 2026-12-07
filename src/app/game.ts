@@ -130,7 +130,7 @@ export class Game {
   readonly timers = new MatchTimers(this);
   /** The ads and the head start they pay for (ads.ts). */
   readonly ads = new Ads(this);
-  private readonly matchEvents = new MatchEvents(this);
+  readonly matchEvents = new MatchEvents(this);
   hostMuted = false;
   private readySent = false;
   /** The status line while a replay plays, and the clock the renderer is drawn on: one each, kept,
