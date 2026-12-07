@@ -122,6 +122,10 @@ export class TopBar {
   private fillSig = new DrawSig();
   private fillMask = liveGraphics();
   private fillBox = new Container();
+  /** The fill in a render group of its own, in the masked box (D191): it is redrawn on most frames
+   *  of a glide, and a Graphics redrawn makes Pixi rebuild the draw list of its whole render group
+   *  -- here that is the fill alone, not the whole HUD. */
+  private fillGroup = new Container({ isRenderGroup: true });
   /** The bar's groove: drawn with the layout. */
   private groove = liveGraphics();
   /** The cap rings round the badges, redrawn only when they change. */
@@ -153,7 +157,8 @@ export class TopBar {
   }
 
   constructor() {
-    this.fillBox.addChild(this.fill.g);
+    this.fillGroup.addChild(this.fill.g);
+    this.fillBox.addChild(this.fillGroup);
     this.fillBox.mask = this.fillMask.g;
     this.boxA.addChild(this.badgeA.g, this.helmA);
     this.boxB.addChild(this.badgeB.g, this.helmB);

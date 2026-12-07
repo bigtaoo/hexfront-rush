@@ -21,12 +21,17 @@ import { inView, type Frame } from './frame';
 import { type UnitLook, UnitView } from './unitView';
 import { DEATH_S, screenVy, turnedFace, walkPhase } from './gait';
 import type { Pt } from './viewConst';
-import { DepthOrder } from './depthOrder';
+import { DepthBands } from './depthBands';
+
+/** Bands of depth over the board's height (depthBands.ts). */
+const BANDS = 12;
 
 export class SpriteLayer {
-  readonly root = new Container({ sortableChildren: true });
-  /** The pieces' draw order, by the foot's y; zIndex is a rank, changed only when one passes another. */
-  private readonly depth = new DepthOrder(this.root);
+  /** The bands of depth (depthBands.ts), drawn in order; the pieces are in the bands. */
+  readonly root = new Container();
+  /** The pieces' draw order, by the foot's y: in bands of depth, each its own render group, and in
+   *  a band by rank, changed only when one passes another. */
+  private readonly depth = new DepthBands(this.root);
   private obst: (Container | null)[] = [];
   private rubble: (Container | null)[] = [];
   private events: (EventView | null)[] = [];
@@ -53,16 +58,15 @@ export class SpriteLayer {
   build(eng: Engine, cam: Camera): void {
     this.clear();
     this.walls.build(eng, cam);
-    this.depth.set(this.walls.g, -1e9);
-    this.root.addChild(this.walls.g);
+    this.depth.size(SpriteLayer.bandDepth(cam));
+    this.depth.put(this.walls.g, -1e9);
     this.obst = eng.tiles.map((t) => {
       if (!t.obst) return null;
       // a tree tile is a little grove, not one tree (obstacleView.ts)
       const g = obstacleGroup(t, eng.themeKey);
       const v = cam.tv[t.i]!;
       g.position.set(v.x, v.y);
-      this.depth.set(g, v.y);
-      this.root.addChild(g);
+      this.depth.put(g, v.y);
       return g;
     });
     this.rubble = eng.tiles.map(() => null);
@@ -70,8 +74,8 @@ export class SpriteLayer {
   }
 
   private clear(): void {
-    this.root.removeChild(this.walls.g);
-    for (const c of this.root.removeChildren()) c.destroy({ children: true });
+    this.walls.g.removeFromParent();
+    this.depth.clear();
     this.blds.clear();
     this.units.clear();
     this.guards = [null, null, null];
@@ -79,7 +83,16 @@ export class SpriteLayer {
     this.obst = [];
     this.rubble = [];
     this.events = [];
-    this.depth.clear();
+  }
+
+  /** The depth one band holds: the board's height in a dozen bands, a row or two each. */
+  private static bandDepth(cam: Camera): number {
+    let lo = Infinity, hi = -Infinity;
+    for (const v of cam.tv) {
+      if (v.y < lo) lo = v.y;
+      if (v.y > hi) hi = v.y;
+    }
+    return hi > lo ? (hi - lo) / BANDS : 1;
   }
 
   draw(f: Frame): void {
@@ -99,8 +112,7 @@ export class SpriteLayer {
         rb = this.rubble[t.i] = new Container();
         rb.addChild(artSprite(atlas.rubbleTex(), TILE_FOOT - 0.08, t.i % 2 ? -1 : 1));
         rb.position.set(v.x, v.y);
-        this.depth.set(rb, v.y - 0.1);
-        this.root.addChild(rb);
+        this.depth.put(rb, v.y - 0.1);
       } else if (!showRubble && rb) {
         rb.destroy({ children: true });
         rb = this.rubble[t.i] = null;
@@ -115,8 +127,7 @@ export class SpriteLayer {
       }
       if (ev && !evv) {
         evv = this.events[t.i] = new EventView(ev);
-        this.depth.set(evv.root, v.y + 0.01);
-        this.root.addChild(evv.root);
+        this.depth.put(evv.root, v.y + 0.01);
       }
       if (evv) {
         evv.root.visible = on;
@@ -130,9 +141,8 @@ export class SpriteLayer {
         bv = new BuildingView(b);
         const v = cam.tv[b.tile]!;
         bv.root.position.set(v.x, v.y);
-        this.depth.set(bv.root, v.y);
+        this.depth.put(bv.root, v.y);
         this.blds.set(b.id, bv);
-        this.root.addChild(bv.root);
       }
       bv.seen = n;
       const v = cam.tv[b.tile]!;
@@ -153,9 +163,9 @@ export class SpriteLayer {
       if (!u.alive) continue;
       let uv = this.units.get(u.id);
       if (!uv) {
+        // into a band once it is first drawn: until then it is nowhere
         uv = new UnitView();
         this.units.set(u.id, uv);
-        this.root.addChild(uv.root);
       }
       uv.seen = n;
       const p = cam.lerpPos(u, f.alpha, this.at);
@@ -166,7 +176,7 @@ export class SpriteLayer {
         continue;
       }
       uv.root.position.set(p.x, p.y);
-      this.depth.set(uv.root, p.y);
+      this.depth.put(uv.root, p.y);
       const def = UNITS[u.type];
       const moving = u.x !== u.px || u.y !== u.py;
       const ph = moving ? walkPhase(f.time + u.id * 0.37, def.speed) : -1;
@@ -234,20 +244,19 @@ export class SpriteLayer {
           const live = gv.down(f.time);
           const p = cam.lerpPos(g, f.alpha, this.at);
           gv.root.position.set(p.x, p.y);
-          this.depth.set(gv.root, p.y + 0.01);
+          this.depth.put(gv.root, p.y + 0.01);
           gv.root.visible = live && inView(vis, p.x, p.y);
         }
         continue;
       }
       if (!gv) {
         gv = this.guards[tm] = new GuardView();
-        this.root.addChild(gv.root);
       }
       const p = cam.lerpPos(g, f.alpha, this.at);
       gv.root.visible = inView(vis, p.x, p.y);
       if (!gv.root.visible) continue;
       gv.root.position.set(p.x, p.y);
-      this.depth.set(gv.root, p.y + 0.01);
+      this.depth.put(gv.root, p.y + 0.01);
       gv.update(f, tm);
     }
     this.depth.apply();

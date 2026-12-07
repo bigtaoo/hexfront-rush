@@ -14,7 +14,8 @@ import { Marks } from './bodies';
 import { easeInQuad, easeOutCubic } from './ease';
 import { AGE_PRI, textW, type LiveBox } from './floatLayout';
 import type { Frame, Juice } from './frame';
-import { Num, snapPx, type NumOpts } from './digits';
+import { snapPx, type Num, type NumOpts } from './digits';
+import { NumPool } from './numPool';
 import { motion } from './motion';
 import { label, liveGraphics, Pen, setLabel } from './pen';
 import { ShapePool } from './shapePool';
@@ -153,6 +154,8 @@ function dmgPx(scale: number): number {
 export class Overlays {
   readonly root = new Container();
   private dmgBox = new Container();
+  /** Damage numbers done with, hidden in dmgBox and used again (D191). */
+  private dmgPool = new NumPool(this.dmgBox);
   /** The coins in flight, each a Graphics on the one coin drawn once (shapePool.ts, D189). */
   private coinG = new ShapePool();
   /** The look handed to a damage number each frame, refilled rather than made anew. */
@@ -194,7 +197,7 @@ export class Overlays {
     this.card = null;
     this.hintBox = null;
     this.banners.reset();
-    for (const d of this.dmg.values()) d.view.destroy();
+    for (const d of this.dmg.values()) this.dmgPool.give(d.view);
     this.dmg.clear();
     this.queue.clear();
     this.coins.length = 0;
@@ -230,9 +233,8 @@ export class Overlays {
       d.y = y;
       return;
     }
-    if (d) d.view.destroy();
-    const view = new Num();
-    this.dmgBox.addChild(view);
+    if (d) this.dmgPool.give(d.view);
+    const view = this.dmgPool.take();
     const box: LiveBox = { x: 0, y: 0, w: 0, h: 0, pri: 0, evict: () => {}, refresh: () => {} };
     const n: DmgNum = { v: amount, x, y, t: 0, age: 0, color, view, box, text: '', shown: NaN };
     box.evict = () => {
@@ -312,7 +314,7 @@ export class Overlays {
       d.age += dt;
       if (d.out !== undefined) d.out -= dt;
       if (d.t > DMG_LIFE || (d.out !== undefined && d.out <= 0)) {
-        d.view.destroy();
+        this.dmgPool.give(d.view);
         this.dmg.delete(id);
         continue;
       }

@@ -37,6 +37,8 @@ export class DebugLayer {
   stuck: ((id: number) => number) | null = null;
   private trail: { x: number; y: number; t: number }[] = [];
   private trailOf = 0;
+  /** Whether the last frame drew anything. */
+  private drawn = false;
 
   constructor() {
     this.root.addChild(this.g);
@@ -65,8 +67,11 @@ export class DebugLayer {
 
   draw(f: Frame): void {
     const g = this.g;
-    g.clear();
-    this.root.visible = this.on;
+    // cleared only when on or just turned off: an empty Graphics cleared every frame still told Pixi
+    // its shape had changed, every frame of every match (D191)
+    if (this.on || this.drawn) g.clear();
+    this.drawn = this.on;
+    if (this.root.visible !== this.on) this.root.visible = this.on;
     if (!this.on) return;
     const { eng, cam } = f;
     const px = 1 / cam.scale;

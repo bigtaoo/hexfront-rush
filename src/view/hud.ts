@@ -102,6 +102,10 @@ export class Hud {
    *  (drawSig.ts): one pen cleared every frame rebuilt both every frame while they stood still. */
   private questG = liveGraphics();
   private goldG = liveGraphics();
+  /** The quest sign in a render group of its own (D191): its bar is redrawn on every frame it
+   *  fills, and a Graphics redrawn makes Pixi rebuild the draw list of its whole render group --
+   *  here the sign alone, not the whole HUD. */
+  private questGroup = new Container({ isRenderGroup: true });
   private questSig = new DrawSig();
   private goldSig = new DrawSig();
   private questMarks = new Marks(this.questG.p);
@@ -152,7 +156,8 @@ export class Hud {
   }
 
   constructor(private juice: Juice) {
-    this.root.addChild(...this.rails.parts, this.top.root, this.questG.g, this.goldG.g, this.goldCoin, this.qIcon, this.gilt.root, this.plate.root);
+    this.questGroup.addChild(this.questG.g);
+    this.root.addChild(...this.rails.parts, this.top.root, this.questGroup, this.goldG.g, this.goldCoin, this.qIcon, this.gilt.root, this.plate.root);
   }
 
   /** A text slot by name, created on first use. */

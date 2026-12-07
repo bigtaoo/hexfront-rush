@@ -52,6 +52,11 @@ export class DepthOrder {
     if (depth.size > 2 * n + 16) for (const c of [...depth.keys()]) if (c.parent !== this.root) depth.delete(c);
   }
 
+  /** Forgets this child's depth (it moved to another container). */
+  forget(c: Container): void {
+    this.depth.delete(c);
+  }
+
   /** Forgets every depth (the children were all taken away). */
   clear(): void {
     this.depth.clear();

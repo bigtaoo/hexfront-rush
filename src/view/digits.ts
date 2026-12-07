@@ -17,6 +17,7 @@
 // offset instead of each landing somewhere else inside a pixel.
 
 import { Container, Sprite } from 'pixi.js';
+import type { DestroyOptions } from 'pixi.js';
 import { digitSheet, META, NAMES, SIZES, tier } from './digitSheet';
 
 /** What a number may hold; other text stays a Text. */
@@ -134,4 +135,11 @@ export class Num extends Container {
 
   /** The number's width in its parent's units, as last set. */
   numW = 0;
+
+  /** Its glyphs are its own and go with it. Pixi's default leaves the children alive, and a Sprite
+   *  once drawn stays on the renderer's GC list until destroyed or a minute unused (D191). The
+   *  glyph textures belong to the shared sheet and are never destroyed here. */
+  override destroy(options?: DestroyOptions): void {
+    super.destroy({ ...(typeof options === 'object' ? options : {}), children: true, texture: false, textureSource: false });
+  }
 }
