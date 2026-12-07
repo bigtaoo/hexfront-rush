@@ -58,6 +58,11 @@ export class Ads {
   get paused(): boolean {
     return this.onScreen;
   }
+  /** The ad is not on screen after all, whatever its promise says (PauseState.wake, D185): the
+   *  promise still settles the ad's own business when it comes. */
+  offScreen(): void {
+    this.onScreen = false;
+  }
   /** An ad is on its way or on screen. */
   get busy(): boolean {
     return this.pending;

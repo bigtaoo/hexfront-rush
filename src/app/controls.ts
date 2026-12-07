@@ -74,6 +74,8 @@ export class Controls {
   private onDown(cv: HTMLCanvasElement, ev: PointerEvent): void {
     ev.preventDefault();
     this.g.sound.unlock();
+    // a press that reaches the board: nothing of the host's or an ad's covers it (D185)
+    this.g.pause.wake();
     if (!this.g.canLook()) return;
     const p = this.xy(cv, ev);
     this.pts.set(ev.pointerId, p);

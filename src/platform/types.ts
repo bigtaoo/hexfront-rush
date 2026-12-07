@@ -72,6 +72,9 @@ export interface Platform {
   onHostMute(listener: (muted: boolean) => void): void;
   /** Called whenever the host pauses (true) or resumes (false) the game. */
   onHostPause(listener: (paused: boolean) => void): void;
+  /** The host's pause outlived what it was for (a press reached the game: app/pauseState.ts wake):
+   *  its silence goes with it, until the host pauses again. */
+  dropHostPause(): void;
   /** Sends any batched save at once (the page may be on its way out). */
   flush(): void;
   /** Called once the host's save answered after the game had already started on an empty one

@@ -205,6 +205,12 @@ export class Telemetry {
     this.send('first_tap', { screen, sec: this.sec() });
   }
 
+  /** A pause of the host's or an ad's outlived what it was for, `heldSec` in: a press reached
+   *  the board while it was on (PauseState.wake, D185). */
+  stalePause(source: 'host' | 'ad', heldSec: number): void {
+    this.send('pause_stale', { source, held_sec: heldSec, match_sec: this.secs(), sec: this.sec() });
+  }
+
   /** The page went to the background, on `screen`; `tutorialStep` -1 outside the tutorial. */
   hidden(screen: string, tutorialStep: number): void {
     if (this.hides >= MAX_HIDDEN) return;

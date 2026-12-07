@@ -108,6 +108,19 @@ describe('PlaygamaPlatform', () => {
     expect(paused).toEqual([true, false]);
   });
 
+  it('lifts the silence of a host pause the game dropped as stale, until the host pauses again', async () => {
+    const { f, pg } = await platform();
+    const muted: boolean[] = [];
+    pg.onHostMute((m) => muted.push(m));
+    pg.dropHostPause();
+    f.emit('pause_state_changed', true);
+    pg.dropHostPause();
+    pg.dropHostPause();
+    f.emit('pause_state_changed', false);
+    f.emit('pause_state_changed', true);
+    expect(muted).toEqual([false, true, false, false, true]);
+  });
+
   it('asks Bridge for an interstitial at every break, with no cooldown of its own (Required steps 7)', async () => {
     const { f, pg } = await platform();
     let on = 0;

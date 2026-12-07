@@ -89,5 +89,6 @@ export class WebPlatform implements Platform {
 
   onHostMute(_listener: (muted: boolean) => void): void {}
   onHostPause(_listener: (paused: boolean) => void): void {}
+  dropHostPause(): void {}
   flush(): void {}
 }

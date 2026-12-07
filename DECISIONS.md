@@ -6954,3 +6954,26 @@ loading.test.ts 加"接着启动的条走、只接一次"）、`npm run build`�
 浏览器：本地限速服务器（120 KB/s、assets immutable）新开一个源（空缓存、空存档）打开，每 100 ms 记一次：
 0.1 s 28% → 代码一路 1% 一格走到 5.1 s 61% → 首批图集（head 预载已到）80% → 教程图页 7 s 81% … 16.4 s 100% → 画面收起，直接是教程 1-1；全程没有回退。
 手动 `__hfLoad.fail()` 看到标志下只剩一个圆形 ↻ 按钮；`set(0.42)` 看到绿条四成、"42%"。
+
+## D185 平台或广告的暂停迟迟不解除时，点一下棋盘就恢复（2026-12-07，只改暂停和遥测，引擎 v29 不变，版本仍 0.5.6）
+
+**问题。** Playgama 资格页（0.5.6）上开了教程局，棋盘画着、时钟停在 8:00、提示线和手指都没有，点格子没反应，也没有暂停面板。
+遥测（当天唯一一局）：`tutorial_step` 0 发出，`match_sec` 1——第一步的提示已经上屏，说明帧在跑、模拟也跑过 FIGHT_WAIT；之后没有任何事件，也没有错误上报。
+提示线只在 `ui.covered = paused || !match` 时藏起来，所以是对局被暂停了；暂停面板没出，就不是玩家自己按的暂停，而是 `sysPaused()` 里的一项：
+页面隐藏（玩家正看着，不是）、平台暂停（Bridge `pause_state_changed`）、我们自己的广告在屏上（`ads.onScreen`）。
+Bridge 2.5.1 的沙盒平台把平台 SDK 的每个广告状态都接进暂停汇总（`advService.subscribeToAdStateChanges`，不分是不是我们要的广告）：
+只来了 "open"、"close" 迟迟不来，暂停就一直挂着，`controls.clear()` 还把每次按下都吞掉。具体是哪一次广告没关上，本地无从复现，遥测里也没有痕迹。
+
+**做法（不管是谁没发"恢复"）。** 平台的遮罩或广告要是真盖在游戏上，按下会落在它们身上，到不了我们的画布；
+所以画布收到一次按下（controls.ts `onDown`），而页面可见、平台暂停或广告暂停还挂着，就说明这个暂停已经过时：
+`PauseState.wake()` 清掉平台暂停（`platform.dropHostPause()`：Playgama 那边连带的静音一起解除，直到平台下次真的暂停）和广告在屏标记（`ads.offScreen()`；广告的 promise 回来时照常收尾），
+发 `pause_stale`（`source` host/ad、`held_sec` 挂了多久、`match_sec`、`sec`），然后按常规 `refresh()` 恢复对局——这次按下照常生效，不吞掉。
+页面隐藏和玩家自己的暂停不动（前者看不见画面，后者有面板盖着）；玩家暂停面板下面挂着的过时平台暂停也一并清掉，面板关了就能接着玩。
+
+**没做的。** 没有加"已暂停，点一下继续"的可见提示：真暂停时游戏看不见，假暂停时第一下点击就恢复，提示只多一层。
+如果 `pause_stale` 在真实玩家里经常出现，再查是哪种广告状态没关、要不要在 Bridge 配置里做别的处理。
+
+**验证。** `npm run check`（1153 tests；新加 pauseState.test.ts：平台暂停与恢复、按下解除过时的平台暂停并报挂了几秒、之后的新暂停另算、广告暂停同理、
+隐藏页面和玩家暂停不受影响、玩家暂停下的过时平台暂停被清但对局仍停；PlaygamaPlatform.test.ts 加 `dropHostPause` 解除静音、平台再暂停时重新静音）。
+浏览器（本地 dev，清空存档直接进教程）：`g.pause.setHostPaused(true)` 后 3 秒 tick 停在 249、`ui.covered` 为真、提示线消失——和用户截图一致；
+在画布上派发一次 pointerdown/up 后 tick 走到 295、`covered` 为假、`paused` 为假，发出 `pause_stale {source: host, held_sec: 3}`。

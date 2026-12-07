@@ -154,6 +154,12 @@ export class PlaygamaPlatform extends WebPlatform implements Platform {
     this.pauseListener = listener;
   }
 
+  override dropHostPause(): void {
+    if (!this.hostPaused) return;
+    this.hostPaused = false;
+    this.mute();
+  }
+
   override flush(): void {
     this.saves?.flush();
   }
