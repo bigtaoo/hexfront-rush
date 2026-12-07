@@ -41,9 +41,10 @@ import { beat, BAR_RIM, clockText, FLASH_S, glide, lastFlash, LAST_S, PLAQUE_BEZ
 import { IntroTags, OVERVIEW_CLEAR } from './hudIntro';
 import { motion } from './motion';
 import { Pop } from './pop';
+import { ShapePool } from './shapePool';
 import { Sparks } from './sparks';
 import { hudGlyph } from './stamp';
-import { fitAtLeast, fitWidth, grad, HUD_MIN_PX, liveGraphics, type LabelOpts, type Paint, type Pen } from './pen';
+import { fitAtLeast, fitWidth, grad, HUD_MIN_PX, liveGraphics, Pen, type LabelOpts, type Paint } from './pen';
 import { CHROME, COL, teamCol, teamDark, teamLight, UI } from './viewConst';
 
 /** The HUD's named text and number slots (hud.ts), which this bar draws its words and numbers in. */
@@ -61,6 +62,8 @@ const STREAK = '#fff8dc';
 const HALO = '#ffecaa';
 /** A spark's colour (its alpha fades with its age). */
 const SPARK = '#fff0be';
+/** A spark off the split: a unit disc, scaled and faded as it flies (D189: shared, not redrawn). */
+const sparkShape = () => Pen.shared('hudSpark', (p) => p.circle(0, 0, 1, SPARK));
 /** How much a badge grows when its army does, and dips when it shrinks. */
 const POP_UP = 0.12, POP_DOWN = -0.05;
 /** A tile count's pop. */
@@ -121,9 +124,11 @@ export class TopBar {
   private fillBox = new Container();
   /** The bar's groove: drawn with the layout. */
   private groove = liveGraphics();
-  /** The cap rings round the badges and the sparks off the split. */
+  /** The cap rings round the badges, redrawn only when they change. */
   private over = liveGraphics();
   private overSig = new DrawSig();
+  /** The sparks off the split, moved and faded every frame. */
+  private dots = new ShapePool();
   private L: TopLayout | null = null;
   private key = '';
   private eng: Engine | null = null;
@@ -152,7 +157,7 @@ export class TopBar {
     this.fillBox.mask = this.fillMask.g;
     this.boxA.addChild(this.badgeA.g, this.helmA);
     this.boxB.addChild(this.badgeB.g, this.helmB);
-    this.root.addChild(this.boxA, this.boxB, this.frame.g, this.flash.g, this.fillBox, this.fillMask.g, this.groove.g, this.over.g, this.intro.g, this.landA, this.landB);
+    this.root.addChild(this.boxA, this.boxB, this.frame.g, this.flash.g, this.fillBox, this.fillMask.g, this.groove.g, this.over.g, this.dots.root, this.intro.g, this.landA, this.landB);
   }
 
   /** What the bar lays out by; redrawn when the screen, the side or the board's lie changes. */
@@ -360,18 +365,18 @@ export class TopBar {
    *  itself is said once, hints.ts), and the sparks off the split. */
   private overlay(L: TopLayout, capA: boolean, capB: boolean, ka: number, kb: number): void {
     const h = L.bar.h, list = this.sparks.list;
+    const dots = this.dots, ctx = sparkShape();
+    dots.begin();
+    for (const sp of list) {
+      const u = sp.age / sp.life, r = Math.max(0.6, h * 0.09 * (1 - u * 0.5));
+      dots.take(ctx, sp.x, sp.y, 0, r, r, 1 - u);
+    }
+    dots.end();
     const sig = this.overSig.start().add(L.la).add(L.ra).add(L.by).add(L.r).add(h).add(capA ? ka : 0).add(capB ? kb : 0);
-    for (const sp of list) sig.add(sp.x).add(sp.y).add(sp.age / sp.life);
     if (!sig.changed()) return;
     const o = this.over.p.clear();
     if (capA) o.circle(L.la, L.by, (L.r + RING + 2) * ka, null, CAP_COL, 2);
     if (capB) o.circle(L.ra, L.by, (L.r + RING + 2) * kb, null, CAP_COL, 2);
-    for (const sp of list) {
-      const u = sp.age / sp.life;
-      o.a = 1 - u;
-      o.circle(sp.x, sp.y, Math.max(0.6, h * 0.09 * (1 - u * 0.5)), SPARK);
-    }
-    o.a = 1;
   }
 
   destroy(): void {

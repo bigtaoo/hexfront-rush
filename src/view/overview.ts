@@ -12,6 +12,7 @@
 // the eye reads as UI to deal with -- on a board the same player has twice called cluttered. What
 // they pointed at is drawn on the board already, and the overview shows all of it at once. D104.
 import { Container } from 'pixi.js';
+import { DrawSig } from './drawSig';
 import type { Frame } from './frame';
 import { liveGraphics } from './pen';
 import { WOOD } from './viewConst';
@@ -24,16 +25,20 @@ export class OverviewBtn {
   private back = liveGraphics();
   /** Where it was drawn last frame, for `hit`: null when it is not on screen. */
   private at: { x: number; y: number } | null = null;
+  /** What it was last drawn from: it stands still, and was drawn afresh every frame (D189). */
+  private sig = new DrawSig();
 
   constructor() {
     this.root.addChild(this.back.g);
   }
 
   draw(f: Frame, look: boolean): void {
-    const cam = f.cam, p = this.back.p.clear();
-    this.at = null;
-    if (!look || f.ui.demo || !cam.canZoom) return;
+    const cam = f.cam, on = look && !f.ui.demo && cam.canZoom;
     const x = cam.W - BR - 10, y = cam.hudTop + BR + 10;
+    if (!this.sig.start().add(on).add(x).add(y).add(cam.overview).changed()) return;
+    const p = this.back.p.clear();
+    this.at = null;
+    if (!on) return;
     this.at = { x, y };
     // a raised wooden button like the page's (sound, pause), the magnifier burnt into it in walnut;
     // minus in the lens to zoom out, plus to come back

@@ -20,6 +20,7 @@ import { liveGraphics, Pen } from './pen';
 import {
   awayNext, BACK_FRAMES, backSign, fallTag, idleTag, lungeK, LUNGE_S, STRIKE_S, STRIKE_T, TURN_MIN,
   TURN_RATE, turnTag, WALK_FRAMES,
+  ftag,
 } from './gait';
 
 /** The rarity ring of an epic or legendary troop: a thin oval lying on the ground round its base,
@@ -343,10 +344,10 @@ export class UnitView {
     if (this.lungeAt >= 0) {
       const el = u.time - this.lungeAt;
       if (this.guards) {
-        for (let n = 0; n < STRIKE_T.length; n++) if (el < STRIKE_T[n]) return `_a${n + 1}`;
+        for (let n = 0; n < STRIKE_T.length; n++) if (el < STRIKE_T[n]) return ftag('a', n + 1);
       } else {
         const k = el / LUNGE_S;
-        if (k < 1) return `_a${Math.min(3, Math.floor(k * 4))}`;
+        if (k < 1) return ftag('a', Math.min(3, Math.floor(k * 4)));
       }
     }
     const ph = u.phase ?? -1;
@@ -366,8 +367,8 @@ export class UnitView {
       // standing: the breath, offset per troop so a squad does not shift its weight as one body
       return this.idles ? idleTag(u.time + u.id * 0.41) : '';
     }
-    if (away) return `_u${Math.min(BACK_FRAMES - 1, Math.floor(ph * BACK_FRAMES))}`;
-    return `_w${Math.min(WALK_FRAMES - 1, Math.floor(ph * WALK_FRAMES))}`;
+    if (away) return ftag('u', Math.min(BACK_FRAMES - 1, Math.floor(ph * BACK_FRAMES)));
+    return ftag('w', Math.min(WALK_FRAMES - 1, Math.floor(ph * WALK_FRAMES)));
   }
 
   /** The troop has fallen: `k` 0..1 over DEATH_S. It goes over backwards on its heels, as a

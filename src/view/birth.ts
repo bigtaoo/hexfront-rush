@@ -22,7 +22,8 @@ import { UNITS } from '../sim/rules';
 import type { Building, Unit } from '../sim/types';
 import type { Frame } from './frame';
 import { emitFx } from './fx';
-import { type Live, liveGraphics } from './pen';
+import { Pen } from './pen';
+import { ShapePool } from './shapePool';
 import { COL, type Pt, teamSpark } from './viewConst';
 
 export const BIRTH = {
@@ -49,6 +50,24 @@ const ARC_H = 0.55, ARC_SIZE = 0.25;
 const DOOR_H = 0.38;
 /** A flying orb's shadow on the ground (its depth rides on the pen's alpha, by the orb's height). */
 const ORB_SHADOW = '#3a2612';
+/** The steps the orb's ring and the landing ring are drawn in, through their beat (each step one
+ *  shared drawing, D189). */
+const RING_N = 16;
+/** A flying orb's shadow, at full size; shrunk and faded by its transform. */
+const shadowShape = () => Pen.shared('birth|shadow', (p) => p.ellipse(0, 0, 0.22, 0.11, ORB_SHADOW));
+/** The orb's gold core, at its size at take-off. */
+const coreShape = () => Pen.shared('birth|core', (p) => p.circle(0, 0, 0.1, COL.coin));
+/** A piece of the orb's trail: one unit long along x (stretched to the piece), as wide as the trail. */
+const trailShape = () => Pen.shared('birth|trail', (p) => p.rect(0, -0.035, 1, 0.07, COL.coin));
+/** The trail's round ends. */
+const trailEnd = () => Pen.shared('birth|trailEnd', (p) => p.circle(0, 0, 0.035, COL.coin));
+/** The team's ring round the orb, `k` RING_N steps into the flight (it widens as it comes). */
+const orbRing = (team: number, k: number) =>
+  Pen.shared(`birth|orb|${team}|${k}`, (p) => p.circle(0, 0, 0.2 * (1 + (0.4 * k) / RING_N), null, teamSpark(team), 0.07));
+/** The team's ring the light opens into, `k` RING_N steps into the settle: wider and thinner. */
+const openRing = (team: number, k: number) =>
+  Pen.shared(`birth|open|${team}|${k}`, (p) => p.circle(0, 0, 0.12 + (0.3 * k) / RING_N, null, teamSpark(team), 0.05 * (1 - k / RING_N)));
+
 /** At most this many births animate at once; past it a troop simply sets into the board where it
  *  stands. A wave of training rarely finishes together, so this is a ceiling, not a working number. */
 export const MAX_LIVE = 12;
@@ -111,9 +130,12 @@ export class BirthFx {
    *  ceiling, which never left the ground. The renderer spends its ring and sparks on it, and the
    *  app sounds the spawn cue, so the cue lands with the piece instead of with the sim's tick. */
   land: ((x: number, y: number, team: number) => void) | null = null;
-  private groundPen: Live = liveGraphics();
-  private airPen: Live = liveGraphics();
-  /** A flying orb's trail, four points refilled for each orb (Pen.line reads it at once). */
+  /** The shadows on the ground, and the orbs, trails and rings in the air: shared drawings moved
+   *  by their transforms (D189); two pens drawn afresh every frame rebuilt their geometry each
+   *  frame a troop was born. */
+  private ground = new ShapePool();
+  private air = new ShapePool();
+  /** A flying orb's trail, four points refilled for each orb. */
   private readonly trail = [0, 0, 0, 0, 0, 0, 0, 0];
   private live = new Map<number, Live1>();
   /** Troops past the ceiling, which are announced without animating: ids only, so each is announced
@@ -128,22 +150,32 @@ export class BirthFx {
   private static glow: Texture | null = null;
 
   constructor() {
-    this.under.addChild(this.groundPen.g);
-    this.root.addChild(this.airPen.g);
+    this.under.addChild(this.ground.root);
+    this.root.addChild(this.air.root);
   }
 
   /** Clears last frame's drawing and retires the sprites it no longer needs. */
   begin(dt: number): void {
     this.n++;
     this.dt = dt;
-    this.groundPen.p.clear();
-    this.airPen.p.clear();
+    this.ground.begin();
+    this.air.begin();
+    this.used[0] = this.used[1] = 0;
+    const old = this.n - 1;
+    this.live.forEach((b, id, all) => {
+      if (b.seen < old) all.delete(id);
+    });
+  }
+
+  /** After the frame's births: what it did not draw is faded out. Faded, not hidden -- hiding and
+   *  showing again changes the board's draw list, which Pixi then rebuilds whole (D189). */
+  end(): void {
+    this.ground.end();
+    this.air.end();
     for (let L = 0; L < 2; L++) {
       const pool = this.pools[L]!;
-      for (let i = this.used[L]!; i < pool.length; i++) pool[i]!.visible = false;
-      this.used[L] = 0;
+      for (let i = this.used[L]!; i < pool.length; i++) pool[i]!.alpha = 0;
     }
-    for (const [id, b] of this.live) if (b.seen < this.n - 1) this.live.delete(id);
   }
 
   /** The light pooling at a barracks that is about to finish a troop. `v` is its foot. */
@@ -205,31 +237,32 @@ export class BirthFx {
       // the light opens and goes; the piece inside it is drawn by unitView
       const o = 1 - st.t;
       this.glow(1, p.x, p.y - 0.3, 0.3 * (1.4 + 0.8 * st.t), o * 0.9);
-      this.airPen.p.circle(p.x, p.y - 0.3, 0.12 + 0.3 * st.t, null, teamSpark(u.team), 0.05 * o);
+      this.air.take(openRing(u.team, Math.min(RING_N, Math.round(st.t * RING_N))), p.x, p.y - 0.3);
       return age - b.delay - BIRTH.fly;
     }
     const x = b.x0 + (p.x - b.x0) * st.t, y = b.y0 + (p.y - b.y0) * st.t - b.h * st.arc;
     // the shadow stays on the ground and shrinks with the height: the board's way of saying "up"
-    const gp = this.groundPen.p;
     const sh = 1 - 0.45 * st.arc;
-    gp.a = 0.2 * sh;
-    gp.ellipse(b.x0 + (p.x - b.x0) * st.t, b.y0 + (p.y - b.y0) * st.t, 0.22 * sh, 0.11 * sh, ORB_SHADOW);
-    gp.a = 1;
+    this.ground.take(shadowShape(), b.x0 + (p.x - b.x0) * st.t, b.y0 + (p.y - b.y0) * st.t, 0, sh, sh, 0.2 * sh);
     // a short trail of where the orb just was
-    const pen = this.airPen.p;
+    const air = this.air;
     const tr = this.trail;
     for (let i = 3, k = 0; i >= 0; i--, k += 2) {
       const tt = Math.max(0, st.t - i * 0.05);
       tr[k] = b.x0 + (p.x - b.x0) * tt;
       tr[k + 1] = b.y0 + (p.y - b.y0) * tt - b.h * 4 * tt * (1 - tt);
     }
-    pen.a = 0.25;
-    pen.line(tr, COL.coin, 0.07, 'round');
-    pen.a = 1;
+    // three pieces stretched and turned between the points, and the two round ends
+    for (let k = 0; k < 6; k += 2) {
+      const dx = tr[k + 2]! - tr[k]!, dy = tr[k + 3]! - tr[k + 1]!;
+      air.take(trailShape(), tr[k]!, tr[k + 1]!, Math.atan2(dy, dx), Math.hypot(dx, dy), 1, 0.25);
+    }
+    air.take(trailEnd(), tr[0]!, tr[1]!, 0, 1, 1, 0.25);
+    air.take(trailEnd(), tr[6]!, tr[7]!, 0, 1, 1, 0.25);
     const g = 1 + 0.4 * st.t;
     this.glow(1, x, y, 0.3 * g, Math.min(1, st.t * 6));
-    pen.circle(x, y, 0.2 * g, null, teamSpark(u.team), 0.07);
-    pen.circle(x, y, 0.1 * g, COL.coin);
+    air.take(orbRing(u.team, Math.min(RING_N, Math.round(st.t * RING_N))), x, y);
+    air.take(coreShape(), x, y, 0, g);
     // sparks shed along the flight (the drawn trail above is the orb's smear; these drift and die):
     // per second, not per frame -- a paused game sheds none, a 144 Hz screen no more than a 60 Hz one
     if (Math.random() < this.dt * 36) emitFx('trail', x, y, { team: u.team });
@@ -239,10 +272,10 @@ export class BirthFx {
   reset(): void {
     this.live.clear();
     this.shown.clear();
-    this.groundPen.p.clear();
-    this.airPen.p.clear();
-    for (const pool of this.pools) for (const s of pool) s.visible = false;
-    this.used = [0, 0];
+    this.ground.clear();
+    this.air.clear();
+    for (const pool of this.pools) for (const s of pool) s.alpha = 0;
+    this.used[0] = this.used[1] = 0;
   }
 
   destroy(): void {
@@ -282,7 +315,6 @@ export class BirthFx {
       pool.push(s);
       (layer ? this.root : this.under).addChildAt(s, 0);
     }
-    s.visible = true;
     s.position.set(x, y);
     s.width = s.height = r * 4;
     s.alpha = Math.max(0, Math.min(1, a));

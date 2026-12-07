@@ -33,7 +33,7 @@ import { StatusPlate, type Status } from './hudStatus';
 import { Roll, ROLL_S } from './roll';
 import { motion } from './motion';
 import { hudGlyph, type HudGlyph } from './stamp';
-import { fitAtLeast, fitWidth, grad, HUD_MIN_PX, label, liveGraphics, setLabel, type LabelOpts, type Pen } from './pen';
+import { fitAtLeast, fitWidth, grad, HUD_MIN_PX, label, liveGraphics, Pen, setLabel, type LabelOpts } from './pen';
 import { CHROME, COL } from './viewConst';
 
 /** A picture number's height over the font size of the label it replaced (its outline is part of it). */
@@ -105,7 +105,9 @@ export class Hud {
   private questSig = new DrawSig();
   private goldSig = new DrawSig();
   private questMarks = new Marks(this.questG.p);
-  private goldMarks = new Marks(this.goldG.p);
+  /** The pill's coin, a unit coin drawn once (D189): it pops with every gold gained, and redrawing
+   *  the pill round it each time rebuilt its whole outline; now the coin is only scaled. */
+  private goldCoin = new Graphics(Pen.shared('hudCoin', (p) => new Marks(p).coin(0, 0, 1)));
   /** Its context is swapped for the quest's shared glyph (stamp.ts) on its first draw, so it starts
    *  on that shared one too, not on a private one left behind. */
   private qIcon = new Graphics(hudGlyph('tile'));
@@ -150,7 +152,7 @@ export class Hud {
   }
 
   constructor(private juice: Juice) {
-    this.root.addChild(...this.rails.parts, this.top.root, this.questG.g, this.goldG.g, this.qIcon, this.gilt.root, this.plate.root);
+    this.root.addChild(...this.rails.parts, this.top.root, this.questG.g, this.goldG.g, this.goldCoin, this.qIcon, this.gilt.root, this.plate.root);
   }
 
   /** A text slot by name, created on first use. */
@@ -279,17 +281,20 @@ export class Hud {
     J.goldPill = { x: gx, y: gy - gfs * 0.75, w: gw, h: gh, fs: gfs };
     // a refused buy: a red rim that fades out with ui.goldFlash
     const rim0 = goldRim(f.ui.goldFlash ?? 0), rim = rim0 > 0.01 ? rim0 : 0;
-    if (this.goldSig.start().add(gx).add(gy).add(gfs).add(gw).add(rim).add(pk).changed()) {
+    // the pill is drawn where it rests and moved by its shake, so a shake does not redraw it
+    if (this.goldSig.start().add(gx0).add(gy).add(gfs).add(gw).add(rim).changed()) {
       const p = this.goldG.p.clear();
-      this.bezel(p, gx, gy - gfs * 0.75, gw, gh, gfs * 0.75);
-      p.rrect(gx, gy - gfs * 0.75, gw, gh, gfs * 0.75, grad(CHROME.slot), CHROME.line, 1.5);
+      this.bezel(p, gx0, gy - gfs * 0.75, gw, gh, gfs * 0.75);
+      p.rrect(gx0, gy - gfs * 0.75, gw, gh, gfs * 0.75, grad(CHROME.slot), CHROME.line, 1.5);
       if (rim > 0) {
         p.a = rim;
-        p.rrect(gx, gy - gfs * 0.75, gw, gh, gfs * 0.75, null, '#f87171', 3);
+        p.rrect(gx0, gy - gfs * 0.75, gw, gh, gfs * 0.75, null, '#f87171', 3);
         p.a = 1;
       }
-      this.goldMarks.coin(gx + gfs * 0.8, gy, gfs * 0.52 * pk);
     }
+    this.goldG.g.x = shake;
+    this.goldCoin.position.set(gx + gfs * 0.8, gy);
+    this.goldCoin.scale.set(gfs * 0.52 * pk);
     gt.position.set(snapPx(gx + gfs * 1.55), snapPx(gy + 1));
 
     this.plate.draw(this.status, W, bt, cam.hudBot, this.btns.top, dt, calm);

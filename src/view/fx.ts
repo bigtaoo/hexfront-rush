@@ -111,6 +111,9 @@ export class FxLayer {
   private layers: ParticleContainer[];
   private live: Live[] = [];
   private pool: Particle[] = [];
+  /** Spent motion records, kept for the next particles: a spark is a few frames long and a fight
+   *  makes hundreds a second (D189). */
+  private free: Live[] = [];
   private dirty = [false, false, false];
   /** Per tile, seconds to its decoration's next breath. */
   private amb: Float32Array = new Float32Array(0);
@@ -199,12 +202,25 @@ export class FxLayer {
     if (pre.outward || pre.flat) vy *= SQUASH;
     if (pre.up) vy -= rnd(pre.up) * Math.sqrt(k);
     const delay = (o.delay ?? 0) + (pre.delay ? rnd(pre.delay) : 0);
-    this.live.push({
-      p, pre, layer, x, y, vx, vy, t: -delay, life: rnd(pre.life), size: rnd(pre.size) * k,
-      spin: pre.spin ? rnd(pre.spin) * (Math.random() < 0.5 ? -1 : 1) : 0,
-      ph: Math.random() * Math.PI * 2, th: tex.frame.height || 1, amb: this.emitting,
-    });
-    this.layers[layer]!.addParticle(p);
+    const e: Live = this.free.pop() ?? { p, pre, layer, x, y, vx, vy, t: 0, life: 0, size: 0, spin: 0, ph: 0, th: 1, amb: '' };
+    e.p = p;
+    e.pre = pre;
+    e.layer = layer;
+    e.x = x;
+    e.y = y;
+    e.vx = vx;
+    e.vy = vy;
+    e.t = -delay;
+    e.life = rnd(pre.life);
+    e.size = rnd(pre.size) * k;
+    e.spin = pre.spin ? rnd(pre.spin) * (Math.random() < 0.5 ? -1 : 1) : 0;
+    e.ph = Math.random() * Math.PI * 2;
+    e.th = tex.frame.height || 1;
+    e.amb = this.emitting;
+    this.live.push(e);
+    // straight onto the list, not addParticle(...rest): an array per call, and update() below
+    // tells the container its list changed
+    this.layers[layer]!.particleChildren.push(p);
     this.dirty[layer] = true;
   }
 
@@ -221,9 +237,11 @@ export class FxLayer {
       const e = arr[i]!;
       e.t += dt;
       if (e.t >= e.life) {
-        this.layers[e.layer]!.removeParticle(e.p);
+        // taken off its layer's list below, all at once (removeParticle is an indexOf and a
+        // splice -- an array -- per particle)
         this.dirty[e.layer] = true;
         this.pool.push(e.p);
+        this.free.push(e);
         if (e.amb) this.ambLive.set(e.amb, (this.ambLive.get(e.amb) ?? 1) - 1);
         continue;
       }
@@ -255,7 +273,13 @@ export class FxLayer {
     }
     arr.length = n;
     for (let i = 0; i < 3; i++) {
-      if (this.dirty[i]) this.layers[i]!.update();
+      if (!this.dirty[i]) continue;
+      // a layer's list is its live particles in the order they came, which is theirs in `live`
+      const pc = this.layers[i]!.particleChildren;
+      let m = 0;
+      for (let j = 0; j < n; j++) if (arr[j]!.layer === i) pc[m++] = arr[j]!.p;
+      pc.length = m;
+      this.layers[i]!.update();
       this.dirty[i] = false;
     }
   }
@@ -288,10 +312,11 @@ export class FxLayer {
   reset(): void {
     fxSheet.ensure();
     for (const e of this.live) {
-      this.layers[e.layer]!.removeParticle(e.p);
       this.pool.push(e.p);
+      this.free.push(e);
     }
     this.live = [];
+    for (const l of this.layers) l.particleChildren.length = 0;
     this.ambLive.clear();
     this.amb = new Float32Array(0);
     for (const l of this.layers) l.update();

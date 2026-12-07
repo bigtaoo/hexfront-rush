@@ -58,8 +58,13 @@ export class Pen {
   a = 1;
   constructor(readonly g: GraphicsContext) {}
 
+  /** Empties the context -- unless it is empty already: clearing marks it dirty, and Pixi then
+   *  rebuilds its geometry on the next render even with nothing in it. A layer cleared every frame
+   *  and drawn into only now and then (the effects' second pen, the castle's edge, the banners, the
+   *  debug overlay) did that some eight times a frame for nothing (D189). No pen draws with the
+   *  context's own transform, so the transform clear() would reset is always the identity. */
   clear(): this {
-    this.g.clear();
+    if (this.g.instructions.length) this.g.clear();
     this.a = 1;
     return this;
   }

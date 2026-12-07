@@ -10,16 +10,18 @@
 // Moved by the frame's dt, which is 0 while paused, so a paused board holds still (fxPause.test.ts);
 // thinned on the low tier and gone on the battery saver (fx.ts fxAmbient). View only: Math.random
 // is free to use, none of it reaches the sim.
-// Drawn so that the air costs nothing on a frame with no birds: each mote is a small Graphics on its
-// land's one shared dot, moved and faded by its transform; only a flock in flight is drawn afresh
-// (its wings beat), and the birds' Graphics is cleared once when the last of them is gone. One
-// Graphics redrawn with every mote and bird in it was the largest picture made again every frame.
+// Drawn so that the air costs no geometry at all: each mote is a small Graphics on its land's one
+// shared dot, moved and faded by its transform, and each bird one on a shared drawing of its wings
+// in one of a few poses (and one on the shared shadow), moved by its transform (D189). One Graphics
+// redrawn with every mote and bird in it was the largest picture made again every frame; a flock
+// drawn afresh while it flew was still the largest after that.
 
 import { Container, FillGradient, Graphics, GraphicsContext } from 'pixi.js';
 import type { ThemeKey } from '../sim/map';
 import type { Frame } from './frame';
 import { fxAmbient, FX_DT_MAX } from './fx';
-import { liveGraphics } from './pen';
+import { Pen } from './pen';
+import { ShapePool } from './shapePool';
 import type { Pt } from './viewConst';
 
 /** The wind, view units a second: the clouds and the dust go with it. */
@@ -38,6 +40,20 @@ const BIRD_HIGH = 2.2;
 const BIRD_REACH = 12;
 /** Room a bird needs to be wholly out of sight: its wing span and its shadow, which falls downwind. */
 const BIRD_CLEAR = 1;
+/** The wing poses drawn, either side of level: a beat is shown in this many steps up and down. */
+const WING_STEPS = 6;
+/** Half a bird's wing span, view units. */
+const WING = 0.19;
+
+/** A bird drawn at the origin with its wing tips at `w` (-1 down .. 1 up), shared by every bird. */
+function birdShape(step: number): GraphicsContext {
+  const w = step / WING_STEPS, s = WING;
+  return Pen.shared(`bird:${step}`, (p) =>
+    p.line([-s, -0.09 * w - 0.02, -s * 0.4, -0.03 * w, 0, 0.03, s * 0.4, -0.03 * w, s, -0.09 * w - 0.02], 'rgba(34,26,22,0.85)', 0.045, 'round'),
+  );
+}
+/** A bird's shadow on the ground, at the origin. */
+const birdShadow = (): GraphicsContext => Pen.shared('bird:shadow', (p) => p.ellipse(0, 0, 0.13, 0.05, 'rgba(10,8,6,0.16)'));
 
 interface Cloud {
   g: Graphics;
@@ -113,14 +129,13 @@ export class AmbientLayer {
   private clouds: Cloud[] = [];
   private flocks: Flock[] = [];
   private motes: Mote[] = [];
+  /** Motes gone, kept to come back as new ones. */
+  private spentMotes: Mote[] = [];
   private nextFlock = rnd(4, 10);
-  /** The flocks in flight, drawn afresh each frame they are up. */
-  private air = liveGraphics();
-  /** Whether `air` holds a flock from the last frame (so it is cleared once when they are gone). */
-  private airUsed = false;
-  /** The motes' Graphics, one per mote drawn, kept and reused (the ones over the count hidden). */
-  private readonly moteBox = new Container();
-  private readonly moteGs: Graphics[] = [];
+  /** The birds in flight and their shadows, on shared drawings. */
+  private air = new ShapePool();
+  /** The motes, on their land's shared dot. */
+  private dust = new ShapePool();
   /** The board's extent in view units, from the tile positions it was last laid out for. */
   private box = { x0: 0, x1: 0, y0: 0, y1: 0 };
   private tv: Pt[] | null = null;
@@ -130,7 +145,7 @@ export class AmbientLayer {
   private static readonly moteCtx = new Map<ThemeKey, GraphicsContext>();
 
   constructor() {
-    this.high.addChild(this.air.g, this.moteBox);
+    this.high.addChild(this.air.root, this.dust.root);
     for (let i = 0; i < CLOUD_N; i++) {
       const g = new Graphics((AmbientLayer.cloud ??= cloudShape()));
       this.low.addChild(g);
@@ -167,7 +182,10 @@ export class AmbientLayer {
     if (amb <= 0) return;
     const dt = Math.min(f.dt, FX_DT_MAX), b = this.box;
     // ---- the clouds: across with the wind, back in at the windward edge once wholly off the board
-    for (const c of this.clouds) {
+    // indexed loops throughout: this runs every frame, and `for...of` made an iterator result per
+    // step wherever the function ran unoptimised (D189)
+    for (let i = 0; i < this.clouds.length; i++) {
+      const c = this.clouds[i]!;
       c.x += WIND.x * dt;
       c.y += WIND.y * dt;
       if (c.x - c.r * 1.3 > b.x1 + 1) this.spawnCloud(c, b.x0 - 1 - c.r * 1.3);
@@ -175,10 +193,8 @@ export class AmbientLayer {
       c.g.position.set(c.x, c.y);
       c.g.scale.set(c.r);
     }
-    const fly = this.flocks.length > 0 || (this.nextFlock - dt * amb <= 0 && dt > 0);
-    const p = this.air.p;
-    if (fly || this.airUsed) p.clear();
-    this.airUsed = fly;
+    const air = this.air;
+    air.begin();
     // ---- the birds: in and out beyond whichever is wider, the board or the view
     const lo = Math.max(Math.min(b.x0, f.vis.x0), b.x0 - BIRD_REACH);
     const hi = Math.min(Math.max(b.x1, f.vis.x1), b.x1 + BIRD_REACH);
@@ -194,28 +210,31 @@ export class AmbientLayer {
       // gone once the hindmost bird is past the far edge, not the leader: the ones behind trail it
       // by up to a tile and a half and would vanish in mid-air
       let back = 0;
-      for (const bd of fl.birds) back = fl.vx > 0 ? Math.min(back, bd.dx) : Math.max(back, bd.dx);
+      const birds = fl.birds;
+      for (let j = 0; j < birds.length; j++) back = fl.vx > 0 ? Math.min(back, birds[j]!.dx) : Math.max(back, birds[j]!.dx);
       back += fl.x;
       if ((fl.vx > 0 && back > hi + BIRD_CLEAR) || (fl.vx < 0 && back < lo - BIRD_CLEAR)) {
         this.flocks.splice(i, 1);
         continue;
       }
-      for (const bd of fl.birds) {
+      for (let j = 0; j < birds.length; j++) {
+        const bd = birds[j]!;
         bd.ph += dt * 11;
         const x = fl.x + bd.dx, y = fl.y + bd.dy;
         // its shadow on the ground, far below and a little downwind
-        p.ellipse(x + 0.4, y + BIRD_HIGH, 0.13, 0.05, 'rgba(10,8,6,0.16)');
+        air.take(birdShadow(), x + 0.4, y + BIRD_HIGH);
         // two wings beating: the tips rise and fall about the body
-        const w = Math.sin(bd.ph), s = 0.19;
-        p.line([x - s, y - 0.09 * w - 0.02, x - s * 0.4, y - 0.03 * w, x, y + 0.03, x + s * 0.4, y - 0.03 * w, x + s, y - 0.09 * w - 0.02], 'rgba(34,26,22,0.85)', 0.045, 'round');
+        air.take(birdShape(Math.round(Math.sin(bd.ph) * WING_STEPS)), x, y);
       }
     }
+    air.end();
     // ---- the motes, where the camera looks
     const theme = MOTE[f.eng.themeKey] ? f.eng.themeKey : 'meadow';
     const m = MOTE[theme];
     let ctx = AmbientLayer.moteCtx.get(theme);
     if (!ctx) AmbientLayer.moteCtx.set(theme, (ctx = moteShape(m)));
-    let k = 0;
+    const dust = this.dust;
+    dust.begin();
     const want = Math.round(MOTE_N * amb);
     const v = f.vis;
     for (let i = this.motes.length - 1; i >= 0; i--) {
@@ -225,29 +244,34 @@ export class AmbientLayer {
       // not while paused, where nothing comes back until play resumes and a pan would empty the air
       const off = dt > 0 && (o.x < v.x0 || o.x > v.x1 || o.y < v.y0 || o.y > v.y1);
       if (o.t >= o.life || off || this.motes.length > want) {
-        this.motes.splice(i, 1);
+        // swapped out with the last (their order is nothing) and kept to come back as a new one
+        this.motes[i] = this.motes[this.motes.length - 1]!;
+        this.motes.length--;
+        this.spentMotes.push(o);
         continue;
       }
       if (o.t < 0) continue;
       o.x += o.vx * dt;
       o.y += o.vy * dt;
       const a = Math.sin((Math.PI * o.t) / o.life) * (0.55 + 0.45 * Math.sin(o.ph + o.t * 2.3));
-      let g = this.moteGs[k];
-      if (!g) {
-        g = new Graphics(ctx);
-        this.moteGs.push(g);
-        this.moteBox.addChild(g);
-      }
-      k++;
-      g.context = ctx;
-      g.visible = true;
-      g.alpha = Math.max(0, a) * 0.9;
-      g.position.set(o.x + Math.sin(o.ph + o.t * 1.3) * m.wob, o.y);
+      dust.take(ctx, o.x + Math.sin(o.ph + o.t * 1.3) * m.wob, o.y, 0, 1, 1, Math.max(0, a) * 0.9);
     }
-    for (let i = k; i < this.moteGs.length; i++) this.moteGs[i]!.visible = false;
+    dust.end();
     // the ones gone come back where the camera looks now (after the culling, so none is born only
     // to be thrown out for a view it was not born in); each waits a moment before it fades in
-    if (dt > 0) while (this.motes.length < want) this.motes.push({ x: rnd(v.x0, v.x1), y: rnd(v.y0, v.y1), vx: m.vx * rnd(0.6, 1.4), vy: m.vy * rnd(0.6, 1.4), t: -rnd(0, 4), life: rnd(5, 9), ph: rnd(0, 7) });
+    if (dt > 0) {
+      while (this.motes.length < want) {
+        const o = this.spentMotes.pop() ?? { x: 0, y: 0, vx: 0, vy: 0, t: 0, life: 1, ph: 0 };
+        o.x = rnd(v.x0, v.x1);
+        o.y = rnd(v.y0, v.y1);
+        o.vx = m.vx * rnd(0.6, 1.4);
+        o.vy = m.vy * rnd(0.6, 1.4);
+        o.t = -rnd(0, 4);
+        o.life = rnd(5, 9);
+        o.ph = rnd(0, 7);
+        this.motes.push(o);
+      }
+    }
   }
 
   /** A flock of two to four, coming in from beyond `lo` or `hi` at a slant, high over the board. */

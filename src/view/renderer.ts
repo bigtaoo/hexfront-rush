@@ -41,7 +41,10 @@ import { COL, teamLight, type Pt } from './viewConst';
 export class Renderer {
   readonly cam = new Camera();
   readonly juice = new Juice();
-  private world = new Container();
+  /** The board, its own render group (D189): the HUD and the overlays redraw often (the score bar,
+   *  a number counting), and each redraw used to make Pixi rebuild the draw list of everything on
+   *  the stage, the whole board with it. Apart, the board's list is rebuilt only for its own changes. */
+  private world = new Container({ isRenderGroup: true });
   private table = LOOK_B ? new TableLayer() : null;
   private ground = new GroundLayer();
   private decor = new DecorLayer();

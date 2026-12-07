@@ -311,11 +311,11 @@ export class OfferLayer {
       c.root.alpha = alpha;
       c.tag.alpha = alpha;
     }
-    for (const [i, c] of this.cards) {
-      if (c.seen === n) continue;
+    this.cards.forEach((c, i, all) => {
+      if (c.seen === n) return;
       this.drop(c);
-      this.cards.delete(i);
-    }
+      all.delete(i);
+    });
   }
 
   private drop(c: CardView): void {

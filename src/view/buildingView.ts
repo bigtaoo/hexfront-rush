@@ -17,12 +17,13 @@ import { FlagPicture, flagsOf, heldCrouch, PAY_SPOT, payHop, PUSH_S, shotHop, tr
 import { SMOKE, smokeGap, smokeLevel } from './bldSmoke';
 import { artH, artSprite, artW, atlas, PPU, setCast, TILE_FOOT } from './art';
 import { Marks, shadowCtx } from './bodies';
-import { mix } from './color';
+import { hexNum, mixNum } from './color';
 import type { Frame } from './frame';
 import { emitFx, fxAmbient, FX_DT_MAX } from './fx';
 import { FlashGate } from './flashGate';
 import { showFlash } from './hitFlash';
 import { type Live, liveGraphics, Pen } from './pen';
+import { ShapePool } from './shapePool';
 import { LOOK_B } from './lookB';
 import { COL, RARITY_COLOR, SQUASH } from './viewConst';
 
@@ -138,6 +139,15 @@ function makeBadge(b: Building): Container {
 
 /** Steps a badge ring fills in (under 1.5 px of arc each on a 3x phone): redrawn only on a new one. */
 const RING_STEPS = 96;
+/** The steps a building's hp bar is drawn in. */
+const HP_STEPS = 200;
+/** A white piece of the badge's ring, `len` RING_STEPS long from twelve o'clock, at the origin;
+ *  drawn once per length and shared. */
+const ringCtx = (len: number) =>
+  Pen.shared(`ring|${len}`, (p) => p.arc(0, 0, BADGE_R + 0.025, -Math.PI / 2, -Math.PI / 2 + (len / RING_STEPS) * Math.PI * 2, '#ffffff', 0.055));
+/** The longest power-of-two piece that fits in `step` steps: two of them, one from twelve
+ *  o'clock and one turned to end at `step`, cover the ring filled to `step`. */
+const ringPiece = (step: number) => 1 << Math.floor(Math.log2(step));
 export class BuildingView {
   readonly root = new Container();
   private pop = new Container();
@@ -173,11 +183,18 @@ export class BuildingView {
   private doorFrom = 1;
   /** Where the coins jump from, view units from the tile centre. */
   private paySpot: { x: number; y: number };
-  private dyn: Live = liveGraphics();
-  /** The ring as last drawn: its RING_STEPS step and colour. */
-  private ring = { step: -1, color: '' };
+  /** The ring round the badge, tinted (D189): two shared white pieces of the same power-of-two
+   *  length overlapping, the second turned to end where the ring does. Each building drew its own
+   *  arc again at every step, two or three rebuilt geometries a frame on a busy board; and a
+   *  Graphics given another context makes Pixi rebuild the board's whole draw list, so the pieces
+   *  are a pool's, which keeps a Graphics for each length and only turns and fades them. */
+  private ring = new ShapePool();
+  private dyn = this.ring.root;
+  /** The ring as last shown: its RING_STEPS step and its tint. */
+  private ringStep = -1;
+  private ringTint = -1;
   private hp: Live = liveGraphics();
-  /** The hp bar's last reading: hp quantised to 1/1000, -1 while it is whole. */
+  /** The hp bar's last reading: hp quantised to 1/HP_STEPS, -1 while it is whole. */
   private hpQ = -1;
   private hpOwn = false;
   /** Picture top, view units from the tile centre (negative: above). */
@@ -240,7 +257,9 @@ export class BuildingView {
     const at = badgeSpot(b.type);
     this.paySpot = spot ? { x: (spot.u - 0.5) * artW(t) * k, y: TILE_FOOT - (1 - spot.v) * artH(t) * k } : { x: at.x, y: at.y - 0.12 };
     if (b.type !== 'tower') this.pop.addChild(makeBadge(b));
-    this.pop.addChild(this.dyn.g);
+    this.dyn.position.set(at.x, at.y);
+    this.dyn.visible = false;
+    this.pop.addChild(this.dyn);
     this.root.addChild(this.pop, this.hp.g);
     // the meshes never destroy the geometry they share (Pixi leaves it to its owner)
     this.root.once('destroyed', () => this.flags?.geometry.destroy());
@@ -257,7 +276,7 @@ export class BuildingView {
     this.idle(b, f);
     // the moving parts: the badge's ring, the castle's coin timer, redrawn only when they move (a
     // Graphics rebuilt every frame was a geometry upload per building per frame)
-    let ring = 0, color: string = COL.coin;
+    let ring = 0, tint = hexNum(COL.coin);
     switch (b.type) {
       case 'base':
         ring = b.timer / BUILD.base.incomeEvery!;
@@ -274,17 +293,23 @@ export class BuildingView {
         const near = full ? 0 : Math.max(0, 1 - b.spawnT / ticks(BIRTH.glow));
         const cold = full ? '#9ca3af' : RARITY_COLOR[b.rarity] ?? '#9aa5b1';
         ring = k;
-        color = mix(cold, COL.coin, near);
+        tint = near > 0 ? mixNum(cold, COL.coin, near) : hexNum(cold);
         break;
       }
     }
     const step = Math.round(Math.max(0, Math.min(1, ring)) * RING_STEPS);
-    if (step !== this.ring.step || color !== this.ring.color) {
-      this.ring = { step, color };
-      const p = this.dyn.p.clear();
-      // the ring round the badge, filled to step / RING_STEPS from twelve o'clock
-      const at = badgeSpot(b.type), a0 = -Math.PI / 2;
-      if (step > 0) p.arc(at.x, at.y, BADGE_R + 0.025, a0, a0 + (step / RING_STEPS) * Math.PI * 2, color, 0.055);
+    if (step !== this.ringStep || tint !== this.ringTint) {
+      this.ringStep = step;
+      this.ringTint = tint;
+      this.dyn.visible = step > 0;
+      if (step > 0) {
+        const len = ringPiece(step), ctx = ringCtx(len), ring = this.ring;
+        ring.begin();
+        ring.take(ctx, 0, 0);
+        ring.take(ctx, 0, 0, ((step - len) / RING_STEPS) * Math.PI * 2);
+        ring.end();
+        this.dyn.tint = tint;
+      }
     }
     const k = b.hp / b.maxhp;
     const own = b.team === f.local;
@@ -394,12 +419,14 @@ export class BuildingView {
   }
 
   private hpBar(b: Building, k: number, own: boolean): void {
-    const hq = b.hp < b.maxhp ? Math.round(k * 1000) : -1;
+    // to 1/HP_STEPS: under a pixel of the widest bar at the closest zoom, and a bar under fire is
+    // drawn again only when that much has gone, not at every hit (D189)
+    const hq = b.hp < b.maxhp ? Math.round(k * HP_STEPS) : -1;
     if (hq !== this.hpQ || own !== this.hpOwn) {
       this.hpQ = hq;
       this.hpOwn = own;
       const q = this.hp.p.clear();
-      if (b.hp < b.maxhp) new Marks(q).hpBar(0, this.top - 0.1, b.type === 'base' ? 1.3 : 0.9, Math.max(0, k), own);
+      if (b.hp < b.maxhp) new Marks(q).hpBar(0, this.top - 0.1, b.type === 'base' ? 1.3 : 0.9, Math.max(0, hq / HP_STEPS), own);
     }
   }
 }

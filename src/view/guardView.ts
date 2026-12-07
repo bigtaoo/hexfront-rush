@@ -16,6 +16,7 @@ import { CAST, LOOK_B } from './lookB';
 import {
   awayNext, BACK_FRAMES, backSign, DEATH_S, fallTag, idleTag, lungeK, LUNGE_S, STRIKE_S, STRIKE_T, TURN_MIN, TURN_RATE, turnTag,
   screenVy, turnedFace, walkPhase, WALK_FRAMES,
+  ftag,
 } from './gait';
 
 /** The castle guard's foot, below its position. */
@@ -205,10 +206,10 @@ export class GuardView {
     if (this.lungeAt >= 0) {
       const el = time - this.lungeAt;
       if (this.six) {
-        for (let n = 0; n < STRIKE_T.length; n++) if (el < STRIKE_T[n]) return `_a${n + 1}`;
+        for (let n = 0; n < STRIKE_T.length; n++) if (el < STRIKE_T[n]) return ftag('a', n + 1);
       } else {
         const k = el / LUNGE_S;
-        if (k < 1) return `_a${Math.min(3, Math.floor(k * 4))}`;
+        if (k < 1) return ftag('a', Math.min(3, Math.floor(k * 4)));
       }
     }
     if (ph < 0) {
@@ -221,8 +222,8 @@ export class GuardView {
       // offset from each other so the pair does not shift its weight on the same beat
       return idleTag(time + tm * 1.1);
     }
-    if (away) return `_u${Math.min(BACK_FRAMES - 1, Math.floor(ph * BACK_FRAMES))}`;
-    return `_w${Math.min(WALK_FRAMES - 1, Math.floor(ph * WALK_FRAMES))}`;
+    if (away) return ftag('u', Math.min(BACK_FRAMES - 1, Math.floor(ph * BACK_FRAMES)));
+    return ftag('w', Math.min(WALK_FRAMES - 1, Math.floor(ph * WALK_FRAMES)));
   }
 
   /** Its facing on a board lying down (D186), as a troop's (sprites.ts lyingFace): to what it is

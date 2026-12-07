@@ -40,7 +40,6 @@ export class EventView {
     const bob = Math.sin(time * 3 + i) * 0.04 - 0.04;
     this.root.position.set(badge ? vx + 0.32 : vx, badge ? vy - 0.75 : vy + 0.01);
     this.root.scale.set(badge ? 0.5 : 1);
-    this.root.zIndex = vy + 0.01;
     this.pool.visible = !badge;
     // it breathes slowly, out of step with the bob so the two do not read as one motion
     this.pool.alpha = 0.8 + 0.2 * Math.sin(time * 1.6 + i * 1.7);

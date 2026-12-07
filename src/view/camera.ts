@@ -283,13 +283,14 @@ export class Camera {
     out.y += this.liftY(h);
     return out;
   }
-  /** World fixed point -> view units. */
-  view(x: number, y: number): Pt {
-    return this.place({ x: 0, y: 0 }, x / FP, y / FP);
+  /** World fixed point -> view units; into `out` when given (a per-frame caller's scratch point). */
+  view(x: number, y: number, out: Pt = { x: 0, y: 0 }): Pt {
+    return this.place(out, x / FP, y / FP);
   }
-  /** Interpolated view position of a mobile (px/py = last tick, x/y = this tick). */
-  lerpPos(e: Mobile, alpha: number): Pt {
-    return this.place({ x: 0, y: 0 }, (e.px + (e.x - e.px) * alpha) / FP, (e.py + (e.y - e.py) * alpha) / FP);
+  /** Interpolated view position of a mobile (px/py = last tick, x/y = this tick); into `out` when
+   *  given: the sprite layer asks for every troop every frame (D189). */
+  lerpPos(e: Mobile, alpha: number, out: Pt = { x: 0, y: 0 }): Pt {
+    return this.place(out, (e.px + (e.x - e.px) * alpha) / FP, (e.py + (e.y - e.py) * alpha) / FP);
   }
   /** Which way a world step (dx, dy, any unit) goes across the screen, unforeshortened: + right. */
   stepX(dx: number, dy: number): number {

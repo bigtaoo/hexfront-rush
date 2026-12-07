@@ -476,16 +476,19 @@ export class Engine {
     };
   }
 
+  /** Every tick; indexed loops, `for...of` made an iterator result per pass (D189). */
   countTiles(): void {
     let a = 0, b = 0;
-    for (const t of this.tiles) {
-      if (t.owner === TEAM_BLUE) a++;
-      else if (t.owner === TEAM_RED) b++;
+    const ts = this.tiles;
+    for (let i = 0; i < ts.length; i++) {
+      if (ts[i]!.owner === TEAM_BLUE) a++;
+      else if (ts[i]!.owner === TEAM_RED) b++;
     }
     this.team[TEAM_BLUE].tiles = a;
     this.team[TEAM_RED].tiles = b;
     let ua = 0, ub = 0;
-    for (const u of this.units) {
+    for (let i = 0, us = this.units; i < us.length; i++) {
+      const u = us[i]!;
       if (!u.alive) continue;
       if (u.team === TEAM_BLUE) ua++;
       else ub++;

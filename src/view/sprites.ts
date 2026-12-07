@@ -20,9 +20,13 @@ import type { Camera } from './camera';
 import { inView, type Frame } from './frame';
 import { type UnitLook, UnitView } from './unitView';
 import { DEATH_S, screenVy, turnedFace, walkPhase } from './gait';
+import type { Pt } from './viewConst';
+import { DepthOrder } from './depthOrder';
 
 export class SpriteLayer {
   readonly root = new Container({ sortableChildren: true });
+  /** The pieces' draw order, by the foot's y; zIndex is a rank, changed only when one passes another. */
+  private readonly depth = new DepthOrder(this.root);
   private obst: (Container | null)[] = [];
   private rubble: (Container | null)[] = [];
   private events: (EventView | null)[] = [];
@@ -34,6 +38,9 @@ export class SpriteLayer {
    *  containers either side of this layer. */
   readonly birth = new BirthFx();
   private frame = 0;
+  /** A troop's and its barracks' view points, refilled for each one drawn (D189). */
+  private readonly at: Pt = { x: 0, y: 0 };
+  private readonly door: Pt = { x: 0, y: 0 };
   /** One troop's look, filled in afresh for each troop drawn. A single object kept between frames
    *  rather than a literal per troop per frame; UnitView reads it and keeps nothing. */
   private readonly look: UnitLook = {
@@ -46,7 +53,7 @@ export class SpriteLayer {
   build(eng: Engine, cam: Camera): void {
     this.clear();
     this.walls.build(eng, cam);
-    this.walls.g.zIndex = -1e9;
+    this.depth.set(this.walls.g, -1e9);
     this.root.addChild(this.walls.g);
     this.obst = eng.tiles.map((t) => {
       if (!t.obst) return null;
@@ -54,7 +61,7 @@ export class SpriteLayer {
       const g = obstacleGroup(t, eng.themeKey);
       const v = cam.tv[t.i]!;
       g.position.set(v.x, v.y);
-      g.zIndex = v.y;
+      this.depth.set(g, v.y);
       this.root.addChild(g);
       return g;
     });
@@ -72,6 +79,7 @@ export class SpriteLayer {
     this.obst = [];
     this.rubble = [];
     this.events = [];
+    this.depth.clear();
   }
 
   draw(f: Frame): void {
@@ -91,7 +99,7 @@ export class SpriteLayer {
         rb = this.rubble[t.i] = new Container();
         rb.addChild(artSprite(atlas.rubbleTex(), TILE_FOOT - 0.08, t.i % 2 ? -1 : 1));
         rb.position.set(v.x, v.y);
-        rb.zIndex = v.y - 0.1;
+        this.depth.set(rb, v.y - 0.1);
         this.root.addChild(rb);
       } else if (!showRubble && rb) {
         rb.destroy({ children: true });
@@ -107,6 +115,7 @@ export class SpriteLayer {
       }
       if (ev && !evv) {
         evv = this.events[t.i] = new EventView(ev);
+        this.depth.set(evv.root, v.y + 0.01);
         this.root.addChild(evv.root);
       }
       if (evv) {
@@ -121,7 +130,7 @@ export class SpriteLayer {
         bv = new BuildingView(b);
         const v = cam.tv[b.tile]!;
         bv.root.position.set(v.x, v.y);
-        bv.root.zIndex = v.y;
+        this.depth.set(bv.root, v.y);
         this.blds.set(b.id, bv);
         this.root.addChild(bv.root);
       }
@@ -133,11 +142,13 @@ export class SpriteLayer {
         this.birth.gather(b, v, f);
       }
     }
-    for (const [id, bv] of this.blds) {
-      if (bv.seen === n) continue;
+    // forEach, not for-of over the entries: that made an [id, view] pair for every piece every
+    // frame (D189); deleting the entry being visited is allowed
+    this.blds.forEach((bv, id, all) => {
+      if (bv.seen === n) return;
       bv.root.destroy({ children: true });
-      this.blds.delete(id);
-    }
+      all.delete(id);
+    });
     for (const u of eng.units) {
       if (!u.alive) continue;
       let uv = this.units.get(u.id);
@@ -147,12 +158,15 @@ export class SpriteLayer {
         this.root.addChild(uv.root);
       }
       uv.seen = n;
-      const p = cam.lerpPos(u, f.alpha);
-      const on = inView(vis, p.x, p.y);
-      uv.root.visible = on;
-      if (!on) continue;
+      const p = cam.lerpPos(u, f.alpha, this.at);
+      // shown only once it is known to be drawn: shown here and hidden again below for a newborn
+      // still in its light, every frame, was two changes to the board's draw list a frame (D189)
+      if (!inView(vis, p.x, p.y)) {
+        uv.root.visible = false;
+        continue;
+      }
       uv.root.position.set(p.x, p.y);
-      uv.root.zIndex = p.y;
+      this.depth.set(uv.root, p.y);
       const def = UNITS[u.type];
       const moving = u.x !== u.px || u.y !== u.py;
       const ph = moving ? walkPhase(f.time + u.id * 0.37, def.speed) : -1;
@@ -178,12 +192,15 @@ export class SpriteLayer {
       const age = unitAge(eng.tick, u.bornT, f.alpha);
       // the orb leaves the barracks door, so the fly needs the door. `live`, not `ent`: a barracks
       // that has just been destroyed has no doorway for anything to come out of
-      const bar = u.bar ? eng.live(u.bar) : null;
-      look.age = age < BIRTH_MAX ? this.birth.step(u, age, p, bar && cam.view(bar.x, bar.y)) : age;
+      if (age < BIRTH_MAX) {
+        const bar = u.bar ? eng.live(u.bar) : null;
+        look.age = this.birth.step(u, age, p, bar && cam.view(bar.x, bar.y, this.door));
+      } else look.age = age;
       if (look.age < 0) {
         uv.root.visible = false;
         continue;
       }
+      uv.root.visible = true;
       look.ranged = !!def.ranged;
       look.cd = u.cd;
       look.flash = uv.gate.at(eng.tick, u.hitT, f.alpha);
@@ -194,16 +211,18 @@ export class SpriteLayer {
       look.time = f.time;
       uv.update(look);
     }
-    for (const [id, uv] of this.units) {
-      if (uv.seen === n) continue;
+    this.birth.end();
+    const time = f.time;
+    this.units.forEach((uv, id, all) => {
+      if (uv.seen === n) return;
       // fallen (or gone): it tips over where it stood, then goes (not off screen: nobody sees it)
-      uv.deadT ??= f.time;
-      const k = (f.time - uv.deadT) / DEATH_S;
+      uv.deadT ??= time;
+      const k = (time - uv.deadT) / DEATH_S;
       if (k >= 1 || !uv.root.visible) {
         uv.destroy();
-        this.units.delete(id);
+        all.delete(id);
       } else uv.dieFrame(k, uv.face);
-    }
+    });
     for (const tm of TEAMS) {
       const g = eng.guards[tm]!;
       let gv = this.guards[tm];
@@ -213,9 +232,9 @@ export class SpriteLayer {
           // screen, or one that fell out of sight would still be standing when the camera
           // arrived and would go over again, long after the sim had it dead
           const live = gv.down(f.time);
-          const p = cam.lerpPos(g, f.alpha);
+          const p = cam.lerpPos(g, f.alpha, this.at);
           gv.root.position.set(p.x, p.y);
-          gv.root.zIndex = p.y + 0.01;
+          this.depth.set(gv.root, p.y + 0.01);
           gv.root.visible = live && inView(vis, p.x, p.y);
         }
         continue;
@@ -224,13 +243,14 @@ export class SpriteLayer {
         gv = this.guards[tm] = new GuardView();
         this.root.addChild(gv.root);
       }
-      const p = cam.lerpPos(g, f.alpha);
+      const p = cam.lerpPos(g, f.alpha, this.at);
       gv.root.visible = inView(vis, p.x, p.y);
       if (!gv.root.visible) continue;
       gv.root.position.set(p.x, p.y);
-      gv.root.zIndex = p.y + 0.01;
+      this.depth.set(gv.root, p.y + 0.01);
       gv.update(f, tm);
     }
+    this.depth.apply();
   }
 
   /** A troop's facing on a board lying down (D186): to what it is hitting when in reach of it, as

@@ -94,9 +94,19 @@ export const IDLE_FRAMES = 2, IDLE_S = 2.2;
  *  Why this is needed at all: a troop that is not walking had exactly one picture, so a squad
  *  waiting for the wave was a row of statues. The only motion it had was a 0.8 degree rock in the
  *  sprite's own rotation, which at 40 px is less than a pixel at the shoulder. */
+/** The kinds of drawn frame a piece has: strike, walk, back walk, breath, topple. */
+type FrameKind = 'a' | 'w' | 'u' | 'i' | 'd';
+/** Each kind's frame names, made once: built with a template every frame, the name of the frame a
+ *  troop shows was a new string per troop per frame (D189). */
+const TAGS: Record<FrameKind, string[]> = { a: [], w: [], u: [], i: [], d: [] };
+for (const k of Object.keys(TAGS) as FrameKind[]) for (let n = 0; n < 16; n++) TAGS[k].push(`_${k}${n}`);
+/** The name of frame `n` of a kind: `ftag('w', 3)` is `_w3`. */
+export function ftag(kind: FrameKind, n: number): string {
+  return TAGS[kind][n] ?? `_${kind}${n}`;
+}
 export function idleTag(time: number): string {
   const b = Math.floor((((time % IDLE_S) + IDLE_S) % IDLE_S) / (IDLE_S / (2 * IDLE_FRAMES)));
-  return b & 1 ? `_i${(b >> 1) % IDLE_FRAMES}` : '';
+  return b & 1 ? ftag('i', (b >> 1) % IDLE_FRAMES) : '';
 }
 /** The share of the topple the piece spends still on its feet. The first drawn frame is already
  *  a third of the way over, so cutting to it on the frame of death snapped the figure into a
@@ -108,7 +118,7 @@ const FALL_HOLD = 0.18;
  *  (sprites.ts), which topples the same way. */
 export function fallTag(k: number): string {
   const p = (Math.min(1, k / FALL_S) - FALL_HOLD) / (1 - FALL_HOLD);
-  return p <= 0 ? '' : `_d${Math.min(FALL_FRAMES - 1, Math.floor(p * p * FALL_FRAMES))}`;
+  return p <= 0 ? '' : ftag('d', Math.min(FALL_FRAMES - 1, Math.floor(p * p * FALL_FRAMES)));
 }
 /** How long a fallen troop takes to tip over and fade. */
 export const DEATH_S = 0.5;

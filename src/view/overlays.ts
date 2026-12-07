@@ -16,7 +16,8 @@ import { AGE_PRI, textW, type LiveBox } from './floatLayout';
 import type { Frame, Juice } from './frame';
 import { Num, snapPx, type NumOpts } from './digits';
 import { motion } from './motion';
-import { label, liveGraphics, setLabel } from './pen';
+import { label, liveGraphics, Pen, setLabel } from './pen';
+import { ShapePool } from './shapePool';
 
 export type { BannerOpts } from './banners';
 export type { CardPop } from './cardView';
@@ -62,6 +63,9 @@ const HINT_PAPER = '#fff6e2', HINT_INK = '#3b2412', HINT_RIM = '#6e4320';
  *  string each frame. */
 const GOAL_RING = '#ffd666', TAP_RING = '#ffffff';
 
+/** The flying coin's drawn radius, px: it is scaled to the size it flies at. */
+const COIN_R = 12;
+const coinCtx = () => Pen.shared('coin|fly', (p) => new Marks(p).coin(0, 0, COIN_R));
 /** How the gold pill's pop settles: a land (1) in 0.2 s, a spend's dip (-0.5) in 0.125 s, each on
  *  easeOut (fast first, then softly home), from wherever it stands now. */
 export function popDecay(v: number, dt: number): number {
@@ -149,8 +153,8 @@ function dmgPx(scale: number): number {
 export class Overlays {
   readonly root = new Container();
   private dmgBox = new Container();
-  private coinG = liveGraphics();
-  private readonly marks = new Marks(this.coinG.p);
+  /** The coins in flight, each a Graphics on the one coin drawn once (shapePool.ts, D189). */
+  private coinG = new ShapePool();
   /** The look handed to a damage number each frame, refilled rather than made anew. */
   private readonly numOpts: NumOpts = { h: 0 };
   private ringG = liveGraphics();
@@ -180,7 +184,7 @@ export class Overlays {
     // sit UNDER the hint line, the tutorial hand and the pick-up card, any of which could eat it at
     // the exact moment a fight turned. The tug band and the banner stay above everything, as they
     // always have: they are the match talking, not the field.
-    this.root.addChild(this.cardView.root, this.pill.g, this.hintText, this.hand, this.ringG.g, this.dmgBox, this.coinG.g, this.banners.band.g, this.banners.box);
+    this.root.addChild(this.cardView.root, this.pill.g, this.hintText, this.hand, this.ringG.g, this.dmgBox, this.coinG.root, this.banners.band.g, this.banners.box);
   }
 
   reset(): void {
@@ -382,7 +386,12 @@ export class Overlays {
   }
 
   private flyCoins(f: Frame): void {
-    this.coinG.p.clear();
+    const pool = this.coinG;
+    pool.begin();
+    this.flyCoinsOn(f, pool);
+    pool.end();
+  }
+  private flyCoinsOn(f: Frame, pool: ShapePool): void {
     const to = this.juice.goldAt;
     if (!to) {
       this.coins.length = 0;
@@ -401,7 +410,8 @@ export class Overlays {
         const mx = (k.x0 + to.x) / 2 + k.bend, my = Math.min(k.y0, to.y) - 60;
         const x = (1 - e) * (1 - e) * k.x0 + 2 * (1 - e) * e * mx + e * e * to.x;
         const y = (1 - e) * (1 - e) * k.y0 + 2 * (1 - e) * e * my + e * e * to.y;
-        this.marks.coin(x, y, r * (1 + 0.3 * Math.sin(u * Math.PI)));
+        const k1 = (r * (1 + 0.3 * Math.sin(u * Math.PI))) / COIN_R;
+        pool.take(coinCtx(), x, y, 0, k1);
         if (u >= 1) {
           this.juice.goldPop = 1;
           continue;

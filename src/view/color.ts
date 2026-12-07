@@ -47,6 +47,19 @@ export function mix(a: string, b: string, t: number): string {
   return hexOf(x[0] + (y[0] - x[0]) * k, x[1] + (y[1] - x[1]) * k, x[2] + (y[2] - x[2]) * k);
 }
 
+/** mix() as the 0xrrggbb number a Pixi tint takes, with no string made: a barracks' ring warms
+ *  through it every frame of a troop's last breath (D189). The same rounding as mix's. */
+export function mixNum(a: string, b: string, t: number): number {
+  const k = Number.isNaN(t) ? 0 : Math.max(0, Math.min(1, t));
+  const x = hexNum(a), y = hexNum(b);
+  let out = 0;
+  for (let sh = 16; sh >= 0; sh -= 8) {
+    const c0 = (x >> sh) & 255, c1 = (y >> sh) & 255;
+    out |= Math.max(0, Math.min(255, Math.round(c0 + (c1 - c0) * k))) << sh;
+  }
+  return out;
+}
+
 /** A colour's value: its brightest channel, 0..1. */
 export function val(hex: string): number {
   return Math.max(...rgbOf(hex)) / 255;

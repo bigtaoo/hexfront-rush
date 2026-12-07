@@ -174,7 +174,7 @@ export class DecorLayer {
       const on = this.piece[t.i];
       if (!on?.length) continue;
       const show = this.clear(eng, t);
-      for (const s of on) s.visible = show;
+      for (let k = 0; k < on.length; k++) on[k]!.visible = show;
     }
   }
 
@@ -182,7 +182,12 @@ export class DecorLayer {
    *  left bare (D167) so nothing small and busy stands against it; once the event is claimed the
    *  litter around it comes back. */
   private clear(eng: Engine, t: Tile): boolean {
-    return bare(t) && !t.nb.some((n) => eng.tiles[n]!.event);
+    if (!bare(t)) return false;
+    // an indexed loop, not nb.some(...): this runs for every decorated tile every frame, and the
+    // callback was a closure made each time (D189)
+    const nb = t.nb, tiles = eng.tiles;
+    for (let k = 0; k < nb.length; k++) if (tiles[nb[k]!]!.event) return false;
+    return true;
   }
 
   /** Whether this tile was given a piece when the board was built (tests, and the layer's own
