@@ -77,7 +77,7 @@ const overlaps = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a
  *  as both castles allow (never closer than `cap`), then, if a button sits on one, a little further
  *  out and/or slid sideways until none does, to where they have the most air round them. Null
  *  upright or on a frame too small to be worth it, where the cover zoom stays. */
-export function castleFrame(W: number, H: number, castles: Pt[], avoid: Rect[], cap: number): { scale: number; x: number; y: number } | null {
+export function castleFrame(W: number, H: number, castles: Pt[], avoid: Rect[], cap: number, beside: Rect[] = []): { scale: number; x: number; y: number } | null {
   if (W < H * 1.2 || H < 480 || castles.length < 2) return null;
   let top = Infinity, bot = -Infinity, cx = 0;
   for (const c of castles) {
@@ -102,18 +102,35 @@ export function castleFrame(W: number, H: number, castles: Pt[], avoid: Rect[], 
     }
     return m;
   };
+  // The lobby's signboard and buttons all down one side (the desktop lobby, D183): the whole board
+  // goes in the empty part beside them, not just its two castles. A wide, tall window (a portal's
+  // frame, 1805 x 855) had the menu's column level with neither castle, so nothing moved the board
+  // and it stood in the middle of the screen, its right half under the menu.
+  const side = besideSide(W, beside);
+  // the empty part's two edges (screen px), and how far the board's column (MAP_X0..MAP_X1) sits
+  // out of it (0 inside) and how much air it has to them (negative when it is wider than the part)
+  const lo = side === 'left' ? Math.max(...beside.map((r) => r.x + r.w)) : 0;
+  const hi = side === 'right' ? Math.min(...beside.map((r) => r.x)) : W;
+  const column = (f: { scale: number; x: number; y: number }): { out: number; air: number } => {
+    const l = W / 2 + (MAP_X0 - f.x) * f.scale, r = W / 2 + (MAP_X1 - f.x) * f.scale;
+    return { out: Math.round(Math.max(0, lo - l) + Math.max(0, r - hi)), air: Math.min(l - lo, hi - r) };
+  };
   for (let s = s0; s >= s0 * 0.6; s *= 0.94) {
     // of the slides that clear, the one with the most air round the castles: in the middle of the
-    // empty part of the screen, not hard against the menu at the first offset that cleared it
-    let best: { scale: number; x: number; y: number } | null = null, bestRoom = -Infinity;
+    // empty part of the screen, not hard against the menu at the first offset that cleared it;
+    // beside a one-sided lobby first the one with the least of the board out of the empty part,
+    // then the most air round the board in it (as much over each side when it is too wide)
+    let best: { scale: number; x: number; y: number } | null = null, bestOut = Infinity, bestRoom = -Infinity;
     for (let i = 0; i <= 2 * SLIDE_STEPS; i++) {
       const k = (i - SLIDE_STEPS) * (SLIDE_MAX / SLIDE_STEPS);
       const f = { scale: s, x: cx - (k * W) / s, y: cy };
       if (!clear(f)) continue;
+      const col = side ? column(f) : { out: 0, air: Infinity };
       // a hair's preference for the middle, so equal room keeps the board centred
-      const r = room(f) - Math.abs(k) * 1e-3;
-      if (r > bestRoom) {
+      const r = Math.min(room(f), col.air) - Math.abs(k) * 1e-3;
+      if (col.out < bestOut || (col.out === bestOut && r > bestRoom)) {
         best = f;
+        bestOut = col.out;
         bestRoom = r;
       }
     }
@@ -121,6 +138,15 @@ export function castleFrame(W: number, H: number, castles: Pt[], avoid: Rect[], 
   }
   // nothing clears the buttons: both castles on screen, the buttons over them
   return { scale: s0, x: cx, y: cy };
+}
+
+/** Which side of the screen the lobby's signboard and buttons (`beside`) all stand on, if they all
+ *  stand on one: past the screen's middle on that side, with a share of the width to spare. */
+export function besideSide(W: number, beside: readonly Rect[]): 'left' | 'right' | null {
+  if (beside.length === 0) return null;
+  if (beside.every((r) => r.x >= W * 0.4)) return 'right';
+  if (beside.every((r) => r.x + r.w <= W * 0.6)) return 'left';
+  return null;
 }
 
 /** Something that moves in the sim: its position now and a tick ago (FP). */
@@ -164,6 +190,9 @@ export class Camera {
   tv: Pt[] = [];
   /** What the menu draws over its backdrop (screen px; app/menuBoard.ts measures it). */
   demoAvoid: Rect[] = [];
+  /** The lobby's signboard and buttons alone (screen px): when they all stand to one side, the whole
+   *  board goes in the empty part beside them (castleFrame, D183). */
+  demoBeside: Rect[] = [];
   /** The menu's backdrop frame while it has both castles in it (castleFrame); null = the cover zoom. */
   private frame: { scale: number; x: number; y: number } | null = null;
 
@@ -325,7 +354,7 @@ export class Camera {
   /** The menu's backdrop frame on this screen, from the two castles' tiles (see castleFrame). */
   private castleFrame(): { scale: number; x: number; y: number } | null {
     const a = this.tv[baseTile(TEAM_BLUE)], b = this.tv[baseTile(TEAM_RED)];
-    return a && b ? castleFrame(this.W, this.H, [a, b], this.demoAvoid, this.coverScale) : null;
+    return a && b ? castleFrame(this.W, this.H, [a, b], this.demoAvoid, this.coverScale, this.demoBeside) : null;
   }
   /** Drag the map by a screen-pixel delta: the camera follows the finger 1:1. */
   panBy(dx: number, dy: number): void {

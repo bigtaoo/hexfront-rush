@@ -217,7 +217,10 @@ export class Game {
   private lateSave = false;
   onLateSave(): void {
     this.lateSave = true;
-    if (this.state !== 'match' && this.state !== 'result' && this.state !== 'online' && this.state !== 'boot') this.toMenu();
+    // the tutorial the first run went into by itself (firstRun) was asked for by the empty save: a
+    // save the host kept is a player who has been here, and goes to their menu now
+    const auto = this.state === 'match' && this.mode === 'solo' && this.tut !== null;
+    if (auto || (this.state !== 'match' && this.state !== 'result' && this.state !== 'online' && this.state !== 'boot')) this.toMenu();
   }
   /** The late save read in place of the session's: the same object, so every holder of g.save sees it. */
   private takeLateSave(): void {
@@ -272,6 +275,14 @@ export class Game {
     this.sound.play('tap');
     if (!this.save.tutorialDone) return this.beginMatch({ kind: 'stage', id: 0 });
     this.screens.campaign(chapterOfNext(this.save));
+  }
+
+  /** The page's first moment (boot.ts): someone who has not played the tutorial yet is put in it
+   *  at once, with no menu in between to read and no Play to find first (D183). The menu is still
+   *  there under it, and is where the tutorial ends. */
+  firstRun(): void {
+    if (this.save.tutorialDone || this.state !== 'menu' || this.dev.autoplay) return;
+    this.beginMatch({ kind: 'stage', id: 0 });
   }
 
   /** A leaderboard (screens.ts), the one last shown unless told. */

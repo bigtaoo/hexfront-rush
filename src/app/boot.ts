@@ -141,6 +141,10 @@ export async function boot(platform: Platform, loading = new Loading(platform)):
   // the loading screen while its art is still on the way
   game.online.resume();
   if (game.online.phase !== 'off' && !lateReady()) void gate.untilArt();
+  // a first run goes straight into the tutorial, under the loading screen until its troops are in
+  // (artGate.ts); not when an online match is being rejoined, nor when the page was opened to
+  // watch a recording (replayBar.ts)
+  if (game.online.phase === 'off' && !new URLSearchParams(location.search).has('replay')) game.firstRun();
   // behind the menu: the number glyphs (the menu's board shows a few prices), then the troops' pages
   void lateArt();
   // every match is recorded; on a local host the replay bar, the list and ?replay= (replayBar.ts)

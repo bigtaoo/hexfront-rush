@@ -10,7 +10,7 @@ import { FP } from '../sim/fixed';
 import { NTILES } from '../sim/hex';
 import { baseTile } from '../sim/map';
 import { PHASE_PLAY, TEAM_BLUE, TEAM_RED } from '../sim/rules';
-import { Camera, castleBox, castleFrame, MAX_CELL_PX, railHeights, type Rect } from './camera';
+import { besideSide, Camera, castleBox, castleFrame, MAX_CELL_PX, railHeights, type Rect } from './camera';
 import { LOOK_B, LOOKB_VIEW } from './lookB';
 import { MAP_X0, MAP_X1, MAP_Y0, MAP_Y1, SQRT3, SQUASH, VIEW_FLIP_Y, VIEW_HEXES, VIEW_ROWS } from './viewConst';
 
@@ -393,6 +393,28 @@ describe('the menu backdrop lying down (ui-fix B)', () => {
         expect(avoid.some((r) => hits(b, r))).toBe(false);
       }
     }
+  });
+
+  it('moves the whole board out from under a lobby column on the right, not just the castles (D183)', () => {
+    // the Playgama page (1805x855) measured the logo/Play column at x 952..1663: a tall window
+    // leaves both castles clear of it with the board still centred, so the board must slide aside
+    for (const [W, H] of [[1805, 855], [1920, 1080], [1280, 720], [1366, 768]] as [number, number][]) {
+      const c = fresh(W, H), eng = real();
+      c.setView(eng, TEAM_BLUE);
+      const castles = [c.tv[baseTile(TEAM_BLUE)]!, c.tv[baseTile(TEAM_RED)]!];
+      const beside: Rect[] = [{ x: 0.527 * W, y: 0.12 * H, w: 0.394 * W, h: 0.5 * H }, { x: 0.56 * W, y: 0.62 * H, w: 0.33 * W, h: 0.3 * H }];
+      const f = castleFrame(W, H, castles, beside, c.coverScale, beside)!;
+      const right = W / 2 + (MAP_X1 - f.x) * f.scale;
+      expect([W, H, right <= 0.527 * W + 1]).toEqual([W, H, true]);
+      for (const v of castles) expect([W, H, inside(castleBox(v, W, H, f), W, H)]).toEqual([W, H, true]);
+    }
+  });
+
+  it('only sides the board with menu boxes that all sit on one side', () => {
+    expect(besideSide(1000, [])).toBeNull();
+    expect(besideSide(1000, [{ x: 520, y: 0, w: 400, h: 100 }])).toBe('right');
+    expect(besideSide(1000, [{ x: 20, y: 0, w: 400, h: 100 }])).toBe('left');
+    expect(besideSide(1000, [{ x: 20, y: 0, w: 400, h: 100 }, { x: 520, y: 0, w: 400, h: 100 }])).toBeNull();
   });
 
   it('glides to a new frame when the buttons move, rather than jumping', () => {

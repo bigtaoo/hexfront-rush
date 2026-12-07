@@ -14,8 +14,14 @@ import type { Game } from './game';
 /** What the lobby draws over its backdrop, which the backdrop's camera keeps the two castles clear
  *  of (ui-fix B, camera.ts castleFrame): the signboard, the buttons, the corner tokens. */
 const MENU_PARTS = ['#menu > .menuSide', '#menu > .menuMain', '#menu > .menuTools', '#muteBtn', '#musicBtn'];
+/** The first MENU_BODY of them, the signboard and the buttons: the lobby's body, which the whole
+ *  board stands beside when it is all on one side (camera.ts castleFrame, D183); the corner tokens
+ *  are on the board's side of the screen whatever the layout. */
+const MENU_BODY = 2;
 /** The air kept between a castle and a button (px). */
 const AVOID_PAD = 8;
+/** The air kept between the board's edge and the lobby's body beside it (px). */
+const BESIDE_PAD = 16;
 
 /** The boxes the camera keeps the castles out of: the parts on screen (a hidden one measures 0 x 0),
  *  each with a little air round it. */
@@ -60,15 +66,17 @@ export class MenuBoard {
     const cam = this.g.renderer.cam;
     if ($('menu').classList.contains('hidden')) {
       cam.demoAvoid = [];
+      cam.demoBeside = [];
       return;
     }
-    const boxes = MENU_PARTS.map((q) => document.querySelector(q))
-      .filter((e): e is Element => !!e)
-      .map((e) => {
-        const r = e.getBoundingClientRect();
-        return { x: r.left, y: r.top, w: r.width, h: r.height };
-      });
+    const boxes = MENU_PARTS.map((q) => {
+      const e = document.querySelector(q);
+      if (!e) return { x: 0, y: 0, w: 0, h: 0 };
+      const r = e.getBoundingClientRect();
+      return { x: r.left, y: r.top, w: r.width, h: r.height };
+    });
     cam.demoAvoid = avoidRects(boxes);
+    cam.demoBeside = avoidRects(boxes.slice(0, MENU_BODY), BESIDE_PAD);
   }
 
   /** A measure on the next frame, one however many asked for it. */

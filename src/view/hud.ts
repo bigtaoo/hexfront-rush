@@ -330,7 +330,9 @@ export class Hud {
     // 12 px qfs) was lower than that, and the count stood out of it above and below with the green
     // fill's round end showing through its digits; the bar is as tall as the count needs
     const cfs = Math.max(HUD_MIN_PX, qfs * 0.7);
-    const pbw = qw - 20 - qfs * 3.5, pbh = Math.max(qfs * 0.8, cfs * 1.15), pby = gy + qfs * 0.35;
+    // the bar runs on to just short of the reward's coin: it stopped 15 px before it, and on a phone
+    // held upright that left a bar no wider than "16/55", the count covering it end to end
+    const pbw = qw - 10 - qfs * 3.05 - Math.max(4, qfs * 0.35), pbh = Math.max(qfs * 0.8, cfs * 1.15), pby = gy + qfs * 0.35;
     const lit = flash > 0.01 ? flash : 0;
     if (this.questSig.start().add(qx).add(gy).add(qfs).add(qw).add(lit).add(fill).changed()) {
       const p = this.questG.p.clear();
@@ -362,12 +364,19 @@ export class Hud {
     // smaller than 12 px could hold anything does it shrink. It used to shrink to 5 px.
     const o: LabelOpts = { size: qfs, color: '#ffffff', weight: 800, align: 'left' };
     let t = this.text('quest', T('quest_' + qp.q.id, { n: qp.q.need }), tx, ty, o);
-    if (!fitAtLeast(t, room)) {
+    const full = fitAtLeast(t, room);
+    if (!full) {
       t = this.text('quest', T('questS_' + qp.q.id), tx, ty, o);
       if (!fitAtLeast(t, room)) fitWidth(t, Math.max(1, room));
     }
     const pop = calm ? 1 : popScale(this.qAge, 0.25);
-    this.num('qprog', `${qp.prog}/${qp.q.need}`, qx + 10 + pbw / 2, pby + pbh / 2 + 0.5, { size: cfs, color: '#fff', weight: 800, stroke: 'rgba(0,0,0,0.6)' }).scale.set(pop);
+    const po: LabelOpts = { size: cfs, color: '#fff', weight: 800, stroke: 'rgba(0,0,0,0.6)' };
+    const px = qx + 10 + pbw / 2, py = pby + pbh / 2 + 0.5;
+    const n = this.num('qprog', `${qp.prog}/${qp.q.need}`, px, py, po);
+    // a count too wide to leave the bar showing at both its ends ("38/55" on a phone held upright)
+    // says how far it has got alone, when the words above already say how far it has to go
+    if (full && n.getLocalBounds().width > pbw - pbh * 1.4) this.num('qprog', String(qp.prog), px, py, po);
+    n.scale.set(pop);
     this.num('qreward', String(qp.q.reward), qx + qw - qfs * 2.0, gy + qfs * 0.78, { size: Math.max(HUD_MIN_PX, qfs * 0.85), color: COL.coin, weight: 900, align: 'left' });
     return qx + qw;
   }
