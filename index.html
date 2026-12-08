@@ -26,7 +26,10 @@
     --leather-rim: #1b1007; --leather-ink: #f6e7c8; --focus-in: #fff6e0;
     /* three radii, one drop shadow under a raised piece, eight sizes of type */
     --r-s: 10px; --r-m: 14px; --r-l: 22px;
-    --drop: 0 10px 16px rgba(0,0,0,.35);
+    /* no blur in a shadow that comes and goes with a panel: a blurred one is a pass of its own on a
+       phone's GPU every time the panel is drawn (the Galaxy A16 held 60-110 ms frames opening the
+       pause card, D196), so the soft edge is stepped from rings of growing spread instead */
+    --drop: 0 8px 0 1px rgba(0,0,0,.1), 0 11px 0 3px rgba(0,0,0,.07);
     --fs-xs: clamp(11px, 2.4vmin, 13px); --fs-s: clamp(13px, 3vmin, 16px); --fs-m: clamp(14px, 3.4vmin, 18px);
     --fs-l: clamp(16px, 3.8vmin, 22px); --fs-xl: clamp(20px, 4.8vmin, 30px); --fs-h: clamp(22px, 5vmin, 32px);
     --fs-big: clamp(26px, 6vmin, 40px); --fs-hero: clamp(40px, 10vmin, 72px);
@@ -243,13 +246,16 @@
   /* panels: a cream board in a wooden frame */
   /* D164: a gilded carved bracket in each corner (public/ui/corner-*.webp, one AI painting mirrored
      four ways) and a thin inlaid groove inside the frame: the plain cream board read as a web form.
-     They are background layers, so they stay in the corners while a long card scrolls. */
+     They are background layers, so they stay in the corners while a long card scrolls. The warm
+     shade along the bottom is a background layer too, and the drop under the card is stepped rings:
+     no blur (see --drop, D196). */
   .card { --corner: clamp(22px, 4.6vmin, 34px); color: var(--ink);
     background: url(ui/corner-tl.webp) left 5px top 5px / var(--corner) no-repeat, url(ui/corner-tr.webp) right 5px top 5px / var(--corner) no-repeat,
       url(ui/corner-bl.webp) left 5px bottom 5px / var(--corner) no-repeat, url(ui/corner-br.webp) right 5px bottom 5px / var(--corner) no-repeat,
-      var(--grain), linear-gradient(var(--paper), var(--paper-lo));
+      linear-gradient(to top, rgba(168,116,61,.2), rgba(168,116,61,0) 30px), var(--grain), linear-gradient(var(--paper), var(--paper-lo));
     border: 6px solid var(--wood-lo); border-radius: var(--r-l); padding: 20px 22px;
-    box-shadow: 0 0 0 3px var(--wood-rim), inset 0 0 0 3px rgba(255,255,255,.55), inset 0 0 0 5px rgba(150,98,48,.3), inset 0 -10px 24px rgba(168,116,61,.18), 0 12px 0 var(--wood-rim), 0 18px 30px rgba(0,0,0,.45);
+    box-shadow: 0 0 0 3px var(--wood-rim), inset 0 0 0 3px rgba(255,255,255,.55), inset 0 0 0 5px rgba(150,98,48,.3), 0 12px 0 var(--wood-rim),
+      0 15px 0 3px rgba(0,0,0,.14), 0 19px 0 8px rgba(0,0,0,.09), 0 23px 0 14px rgba(0,0,0,.05);
     max-width: 520px; width: 100%; box-sizing: border-box; max-height: calc(100% - 30px); overflow: auto; }
   /* every card's heading is painted on a red ribbon (public/ui/ribbon.webp, nine-sliced: the folded
      ends keep their shape, the band stretches with the words) */
