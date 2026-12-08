@@ -76,6 +76,24 @@ describe('depth bands', () => {
     expect(inner.byRoot.get(a.parent!)!.order.depth.get(a)).toBe(16);
   });
 
+  it('drop takes a piece out and forgets its depth, so the band holds nothing of it (D193)', () => {
+    const { root, bands } = make();
+    const a = new Container(), b = new Container();
+    bands.put(a, 1);
+    bands.put(b, 2);
+    const band = a.parent!;
+    bands.drop(a);
+    a.destroy();
+    expect(a.parent).toBe(null);
+    expect(band.children).toEqual([b]);
+    const inner = bands as unknown as { byRoot: Map<Container, { order: { depth: Map<Container, number> } }> };
+    expect(inner.byRoot.get(band)!.order.depth.has(a)).toBe(false);
+    // a piece in no band is left alone
+    const loose = new Container();
+    bands.drop(loose);
+    expect(root.children.length).toBe(1);
+  });
+
   it('clear destroys the bands and what is in them', () => {
     const { root, bands } = make();
     const a = new Container(), kept = new Container();

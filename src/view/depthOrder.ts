@@ -48,8 +48,11 @@ export class DepthOrder {
     }
     for (let i = 0; i < n; i++) if (list[i]!.zIndex !== i) list[i]!.zIndex = i;
     list.length = 0;
-    // a child taken away leaves its depth behind: forget those once they outnumber the rest
-    if (depth.size > 2 * n + 16) for (const c of [...depth.keys()]) if (c.parent !== this.root) depth.delete(c);
+    // a child taken away without forget() leaves its depth behind: forget those once they outnumber
+    // the rest (forEach may delete the entry it visits; spreading the keys made an array, D193)
+    if (depth.size > 2 * n + 16) depth.forEach((_, c, all) => {
+      if (c.parent !== this.root) all.delete(c);
+    });
   }
 
   /** Forgets this child's depth (it moved to another container). */

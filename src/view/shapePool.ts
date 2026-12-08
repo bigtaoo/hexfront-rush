@@ -12,9 +12,11 @@
 // batched and drawn every frame, and the peak of one big fight would otherwise be kept for good.
 // Letting them go rebuilds the draw list once, every ten seconds at most.
 //
-// The pool is a render group of its own (D192), so what it adds or lets go rebuilds only its own
-// draw list: a shape on a new context (a ring a step further round, a shot of a kind not seen for
-// ten seconds) used to rebuild that of the whole board.
+// A layer's pool is a render group of its own (D192), so what it adds or lets go rebuilds only its
+// own draw list: a shape on a new context (a shot of a kind not seen for ten seconds) used to
+// rebuild that of the whole board. Not every pool, though (D193): Pixi breaks the batch around each
+// render group inside another, so one per building -- the badge ring's -- cost the board some
+// thirty draw calls a frame to spare a band's rebuild a few times per training cycle.
 //
 // A frame: begin(), take() one Graphics for each shape to show, end().
 
@@ -32,13 +34,29 @@ interface Slot {
 /** Frames between trims (ten seconds at 60 Hz). */
 export const TRIM_FRAMES = 600;
 
+/** How a pool is set up. */
+export interface ShapePoolOpts {
+  /** Whether it is a render group of its own (default yes): for a layer's pool, not for one of many
+   *  small ones on the board. */
+  group?: boolean;
+  /** end() calls between trims (default TRIM_FRAMES). A pool ended only when what it shows changes
+   *  (the badge ring) trims on each: it would otherwise keep every piece it ever showed. */
+  trimEvery?: number;
+}
+
 export class ShapePool {
-  readonly root = new Container({ isRenderGroup: true });
+  readonly root: Container;
+  private readonly trimEvery: number;
   private readonly slots = new Map<GraphicsContext, Slot>();
   private readonly order: Slot[] = [];
   private n = 0;
   /** Frames ended since the last trim. */
   private ended = 0;
+
+  constructor({ group = true, trimEvery = TRIM_FRAMES }: ShapePoolOpts = {}) {
+    this.root = new Container({ isRenderGroup: group });
+    this.trimEvery = Math.max(1, trimEvery);
+  }
 
   /** Starts a frame: every Graphics is free again. */
   begin(): void {
@@ -79,7 +97,7 @@ export class ShapePool {
       s.was = s.n;
       if (s.n > s.peak) s.peak = s.n;
     }
-    if (++this.ended >= TRIM_FRAMES) this.trim();
+    if (++this.ended >= this.trimEvery) this.trim();
   }
 
   /** Lets go of the Graphics over what each context showed at most since the last trim (all of

@@ -56,6 +56,15 @@ export class DepthBands {
     b.order.set(c, depth);
   }
 
+  /** Takes a piece out of its band and forgets its depth: call it before destroying a piece, or the
+   *  band holds the dead one until its next prune (D193). */
+  drop(c: Container): void {
+    const b = c.parent && this.byRoot.get(c.parent);
+    if (!b) return;
+    b.order.forget(c);
+    b.root.removeChild(c);
+  }
+
   /** Ranks each band's pieces by depth. */
   apply(): void {
     this.bands.forEach((b) => b.order.apply());

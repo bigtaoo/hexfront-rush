@@ -114,6 +114,7 @@ export class SpriteLayer {
         rb.position.set(v.x, v.y);
         this.depth.put(rb, v.y - 0.1);
       } else if (!showRubble && rb) {
+        this.depth.drop(rb);
         rb.destroy({ children: true });
         rb = this.rubble[t.i] = null;
       }
@@ -122,6 +123,7 @@ export class SpriteLayer {
       const ev = t.bld ? 0 : t.event;
       let evv = this.events[t.i];
       if (evv && evv.ev !== ev) {
+        this.depth.drop(evv.root);
         evv.root.destroy({ children: true });
         evv = this.events[t.i] = null;
       }
@@ -156,6 +158,7 @@ export class SpriteLayer {
     // frame (D189); deleting the entry being visited is allowed
     this.blds.forEach((bv, id, all) => {
       if (bv.seen === n) return;
+      this.depth.drop(bv.root);
       bv.root.destroy({ children: true });
       all.delete(id);
     });
@@ -229,6 +232,7 @@ export class SpriteLayer {
       uv.deadT ??= time;
       const k = (time - uv.deadT) / DEATH_S;
       if (k >= 1 || !uv.root.visible) {
+        this.depth.drop(uv.root);
         uv.destroy();
         all.delete(id);
       } else uv.dieFrame(k, uv.face);

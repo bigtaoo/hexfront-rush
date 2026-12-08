@@ -77,6 +77,30 @@ describe('the shape pool', () => {
     expect(p.kept).toBe(5);
   });
 
+  it('a pool ended only when it changes can trim on each end, and need not be a render group (D193)', () => {
+    const p = new ShapePool({ group: false, trimEvery: 1 });
+    expect(p.root.isRenderGroup).toBe(false);
+    expect(new ShapePool().root.isRenderGroup).toBe(true);
+    const a = Pen.shared('shapePool.ringA', (pen) => pen.circle(0, 0, 1, '#ffffff'));
+    const b = Pen.shared('shapePool.ringB', (pen) => pen.circle(0, 0, 2, '#ffffff'));
+    p.begin();
+    const ga = [p.take(a, 0, 0), p.take(a, 0, 0, 1)];
+    p.end();
+    expect(p.kept).toBe(2);
+    // the ring moves on to the next length: the last one's pieces go at once, none stay faded
+    p.begin();
+    p.take(b, 0, 0);
+    p.take(b, 0, 0, 1);
+    p.end();
+    expect(p.kept).toBe(2);
+    expect(ga[0]!.destroyed).toBe(true);
+    expect(a.destroyed).toBe(false);
+    // an empty ring keeps nothing
+    p.begin();
+    p.end();
+    expect(p.kept).toBe(0);
+  });
+
   it('clear() fades them all and keeps them for later', () => {
     const p = new ShapePool();
     p.begin();

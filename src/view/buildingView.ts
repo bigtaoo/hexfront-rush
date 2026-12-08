@@ -187,8 +187,12 @@ export class BuildingView {
    *  length overlapping, the second turned to end where the ring does. Each building drew its own
    *  arc again at every step, two or three rebuilt geometries a frame on a busy board; and a
    *  Graphics given another context makes Pixi rebuild the board's whole draw list, so the pieces
-   *  are a pool's, which keeps a Graphics for each length and only turns and fades them. */
-  private ring = new ShapePool();
+   *  are a pool's, which keeps a Graphics for each length and only turns and fades them.
+   *  Not a render group (D193): one per building split the board's batches some thirty times a
+   *  frame. And trimmed at each update, since it is ended only when the ring moves: the pieces of
+   *  the lengths it has passed go (some eight band rebuilds a cycle) rather than stay faded and
+   *  drawn, up to a dozen a building. */
+  private ring = new ShapePool({ group: false, trimEvery: 1 });
   private dyn = this.ring.root;
   /** The ring as last shown: its RING_STEPS step and its tint. */
   private ringStep = -1;
