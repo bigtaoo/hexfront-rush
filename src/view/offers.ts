@@ -230,9 +230,15 @@ export class OfferLayer {
     const zoom = cam.scale;
     const occ = this.occ;
     occ.clear();
-    for (const u of eng.units) if (u.alive && u.hp > 0) occ.add(u.tile);
+    // indexed loops: every unit every frame (D200)
+    const units = eng.units, guards = eng.guards;
+    for (let i = 0; i < units.length; i++) {
+      const u = units[i]!;
+      if (u.alive && u.hp > 0) occ.add(u.tile);
+    }
     // the castle guard walks the own land, where the cards are thickest
-    for (const g of eng.guards) {
+    for (let i = 0; i < guards.length; i++) {
+      const g = guards[i];
       if (!g || g.dead) continue;
       const t = eng.tileAt(g.x, g.y);
       if (t) occ.add(t.i);

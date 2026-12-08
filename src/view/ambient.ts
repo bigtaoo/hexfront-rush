@@ -221,17 +221,19 @@ export class AmbientLayer {
       fl.x += fl.vx * dt;
       fl.y += fl.vy * dt;
       // gone once the hindmost bird is past the far edge, not the leader: the ones behind trail it
-      // by up to a tile and a half and would vanish in mid-air
+      // by up to a tile and a half and would vanish in mid-air. Without either-or: the hindmost is
+      // the one furthest back against the flight, the dx flipped by the flight's sign `s` so it is
+      // always the least, and the test is the same one turned round. Written as two branches (min or max,
+      // the right edge or the left), the branch no flock had taken yet had no type feedback, and
+      // the first flock flying that way threw the optimised update back to baseline code for
+      // seconds (D200); here every flock runs the same operations, only the numbers differ.
+      const birds = fl.birds, s = fl.vx > 0 ? 1 : -1;
       let back = 0;
-      const birds = fl.birds;
-      // the bird read outside the either-or: read inside it, the side no flock had flown yet had no
-      // type feedback, and the first flock flying that way threw the update back to baseline (D200)
       for (let j = 0; j < birds.length; j++) {
-        const dx = birds[j]!.dx;
-        back = fl.vx > 0 ? Math.min(back, dx) : Math.max(back, dx);
+        const dx = birds[j]!.dx * s;
+        if (dx < back) back = dx;
       }
-      back += fl.x;
-      if ((fl.vx > 0 && back > hi + BIRD_CLEAR) || (fl.vx < 0 && back < lo - BIRD_CLEAR)) {
+      if ((fl.x + back * s - (s > 0 ? hi : lo)) * s > BIRD_CLEAR) {
         this.flocks.splice(i, 1);
         continue;
       }
@@ -308,7 +310,7 @@ export class AmbientLayer {
     const n = 2 + Math.floor(Math.random() * 3);
     const birds: Bird[] = [];
     for (let k = 0; k < n; k++) birds.push({ dx: -dir * k * rnd(0.35, 0.55), dy: (k % 2 ? 1 : -1) * k * rnd(0.18, 0.3), ph: rnd(0, 7) });
-    return { x: dir > 0 ? lo - 2.5 : hi + 2.5, y: rnd(b.y0, b.y1 - BIRD_HIGH), vx: dir * rnd(1.1, 1.6), vy: rnd(-0.15, 0.15), birds };
+    return { x: (dir > 0 ? lo : hi) - dir * 2.5, y: rnd(b.y0, b.y1 - BIRD_HIGH), vx: dir * rnd(1.1, 1.6), vy: rnd(-0.15, 0.15), birds };
   }
 
   /** How much is moving now (for tests): clouds, birds in flight, motes in the air. */

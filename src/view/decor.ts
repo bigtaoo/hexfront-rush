@@ -170,7 +170,11 @@ export class DecorLayer {
    *  pictures on one tile is the only way a piece this small can be mistaken for something. An
    *  event also clears the tiles round it (clear, below). */
   update(eng: Engine): void {
-    for (const t of eng.tiles) {
+    // indexed, not for...of: every tile every frame, and an iterator result per tile wherever this
+    // ran as baseline code (D200)
+    const tiles = eng.tiles;
+    for (let i = 0; i < tiles.length; i++) {
+      const t = tiles[i]!;
       const on = this.piece[t.i];
       if (!on?.length) continue;
       const show = this.clear(eng, t);
