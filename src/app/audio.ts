@@ -54,6 +54,10 @@ export const MUSIC = { battle: 'music/battle.mp3', lobby: 'music/lobby.mp3', bos
 export type Track = keyof typeof MUSIC;
 const MAX_VOICES = 14;
 const XFADE = 2;
+/** How often the playing track is looked at for its end, s: a media element's ended, duration and
+ *  currentTime are calls into the player, and reading them on every frame was most of the music's
+ *  time per frame (D199). The cross-fade starts up to this much earlier instead. */
+const WRAP_CHECK = 0.25;
 const MUSIC_LEVEL = 0.32;
 const SFX_LEVEL = 0.9;
 /** How long everything takes to duck away when the game is paused, and to come back. The context
@@ -124,6 +128,8 @@ export class Sound {
   private voices: Voice[] = [];
   private decks: Deck[] = [];
   private live = -1;
+  /** Seconds until the playing track is next looked at for its end (WRAP_CHECK). */
+  private wrapIn = 0;
   private track: Track | null = null;
   private fade: Fade | null = null;
   private want: Track | null = null;
@@ -356,13 +362,16 @@ export class Sound {
     if (this.fade) this.advance(dt);
     if (this.want !== this.track) this.change(this.want);
     else if (!this.fade && this.track !== null && this.live >= 0) {
+      this.wrapIn -= dt;
+      if (this.wrapIn > 0) return;
+      this.wrapIn = WRAP_CHECK;
       const el = this.decks[this.live]!.el;
       if (el.ended) {
         // missed the wrap (throttled frames): restart
         el.play().catch(() => this.listen());
         return;
       }
-      if (el.duration > XFADE * 2 && el.currentTime >= el.duration - XFADE) {
+      if (el.duration > XFADE * 2 && el.currentTime >= el.duration - XFADE - WRAP_CHECK) {
         const out = this.live;
         this.live = 1 - out;
         this.begin(this.live, out, this.track);

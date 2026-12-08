@@ -73,6 +73,8 @@ export class StatusPlate {
   private star = new Sprite(Texture.EMPTY);
   private text: Text;
   private last: number | null = null;
+  /** The last line's text and count, and its count and words as read from them. */
+  private read: { text: string; count: number | undefined; n: number | null; words: string; star: boolean } = { text: '', count: undefined, n: null, words: '', star: false };
   private age = Infinity;
   /** The plate as last drawn, null while there is no line. */
   box: PlateBox | null = null;
@@ -101,11 +103,22 @@ export class StatusPlate {
       return;
     }
     this.root.visible = true;
-    const n = statusCount(st);
+    // the line is handed in on every frame; its count and words are regexes on its text, read again
+    // only when the text or the count changes (D199)
+    const r = this.read;
+    if (st.text !== r.text || st.count !== r.count) {
+      r.text = st.text;
+      r.count = st.count;
+      r.n = statusCount(st);
+      const sw = statusWords(st);
+      r.words = sw.words;
+      r.star = sw.star;
+    }
+    const n = r.n;
     if (n !== null && this.last !== null && n !== this.last) this.age = 0;
     this.last = n;
     this.age += Math.max(0, dt);
-    const { words, star } = statusWords(st);
+    const { words, star } = r;
     const sfs = Math.max(HUD_MIN_PX, Math.min(W / 40, hudBot * 0.21));
     const padX = sfs * 0.6, ph = sfs * 1.7, x1 = W - 8;
     const sh = star ? sfs * STAR_K : 0, sw = star ? sh * this.starAspect() + sfs * STAR_GAP_K : 0;

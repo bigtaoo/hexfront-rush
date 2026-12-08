@@ -306,11 +306,13 @@ describe('the music decks', () => {
     r.sound.update(2.2);
     const [a, b] = [r.decks()[0]!, r.decks()[1]!];
     a.el.duration = 10;
-    a.el.currentTime = 7.9;
+    a.el.currentTime = 7.6;
     r.sound.update(1 / 60);
-    expect(b.el.plays).toBe(0); // still 2.1 s to go
-    a.el.currentTime = 8.1;
+    expect(b.el.plays).toBe(0); // still 2.4 s to go
+    a.el.currentTime = 7.8;
     r.sound.update(1 / 60);
+    expect(b.el.plays).toBe(0); // looked at four times a second, not every frame (D199)
+    r.sound.update(0.25);
     expect(b.el.plays).toBe(1);
     expect(b.holds).toBe('battle');
     r.sound.update(2.2);
@@ -323,7 +325,7 @@ describe('the music decks', () => {
     r.sound.update(2.2);
     const a = r.decks()[0]!;
     a.el.ended = true;
-    r.sound.update(1 / 60);
+    r.sound.update(0.25);
     expect(a.el.plays).toBe(2);
   });
 
