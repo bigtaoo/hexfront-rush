@@ -115,8 +115,11 @@ export async function boot(platform: Platform, loading = new Loading(platform)):
     app,
     levelRange(QUALITY_MODES[save.quality] ?? 'auto', devInfo),
     () => game.state !== 'match' || game.paused,
-    () => game.state !== 'match',
+    // the results keep the battle's resolution: the board is still behind them, and going to full
+    // density there cost a 50 ms frame as they came in and 120 MB of GPU memory on a phone (D195)
+    () => game.state !== 'match' && game.state !== 'result',
     cap,
+    () => game.result.holdsBoard(performance.now()),
   );
   const perf = new PageTelemetry(game, () => quality.fps, () => quality.settings.name);
   quality.onFault = (err) => {

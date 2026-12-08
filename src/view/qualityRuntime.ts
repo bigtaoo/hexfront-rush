@@ -16,7 +16,8 @@ import { canvasDensity, frameResolution, LEVELS, targetFps, type LevelRange, typ
 // FrameClock (as standing's), so the battle and the view step whole refreshes however late the
 // frame's callback ran. Screens with no battle draw at the canvas's full density and battles at
 // their level's resolution: the canvas is resized as the player goes in or out of a battle, never
-// mid-battle (frameResolution). The full density follows the screen's: a window dragged to another
+// mid-battle (frameResolution); the results stay at the battle's, and while they come in the board
+// is not drawn at all (hold; D195). The full density follows the screen's: a window dragged to another
 // monitor, a page zoom, or a page first laid out hidden at 1x (watchDensity), and the window's size
 // (quality.ts PIXEL_CAP). The light layers follow the level (lightLevel.ts). A frame that throws
 // goes to onFault (boot.ts hands it to Game.fault, a FaultGuard: app/faultGuard.ts).
@@ -72,6 +73,9 @@ export class QualityRuntime {
     private readonly sharp: () => boolean = () => false,
     /** The most the canvas's density may follow the screen's up to (quality.densityCap). */
     private readonly cap = app.renderer.resolution,
+    /** True while the canvas keeps its last frame and nothing is stepped: the results coming in
+     *  over the board (result.ts holdsBoard). */
+    private readonly hold: () => boolean = () => false,
   ) {
     this.governor = new FrameGovernor(range);
     this.dpr = globalThis.window?.devicePixelRatio || 1;
@@ -85,6 +89,7 @@ export class QualityRuntime {
     // stopping the frames, so the density watch above is never unhooked either
     const loop = (now: number) => {
       requestAnimationFrame(loop);
+      if (this.hold()) return;
       const calm = this.calm();
       this.gate.fps = targetFps(this.settings, calm);
       if (!this.gate.pass(now)) return;

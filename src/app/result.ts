@@ -28,12 +28,21 @@ export class ResultPanel {
   private revealing = 0;
   /** The paper thrown over the board on a win. */
   private readonly confetti = new Confetti();
+  /** Till when (performance.now ms) the board behind holds its last frame (holdsBoard). */
+  private boardTill = 0;
 
   constructor(private readonly g: Game) {}
 
   /** The results are being left: the confetti still in the air comes down with them. */
   leave(): void {
     this.confetti.stop();
+  }
+
+  /** The board behind keeps its last frame while the results come in (boot.ts hands this to
+   *  QualityRuntime): the reveal's pieces and the board redrawn under them, both at once, were more
+   *  than a phone's GPU could draw, and the Galaxy A16 showed a second of 100-190 ms frames (D195). */
+  holdsBoard(now: number): boolean {
+    return this.g.state === 'result' && now < this.boardTill;
   }
 
   /** The panel for `res` (null: a replay cut short, the page was hidden or left). */
@@ -124,6 +133,7 @@ export class ResultPanel {
     const panel = $('result');
     panel.dataset.revealing = '';
     panel.dataset.out = out;
+    this.boardTill = performance.now() + BOARD_HOLD_MS;
     g.show('result');
     const still = () => g.state === 'result';
     this.reveal(panel, motion.reduce(), still);
@@ -146,7 +156,7 @@ export class ResultPanel {
     if (calm) play(panel.querySelector('.card')!, popFrames(true), 200);
     else {
       for (const [sel, at] of REVEAL) {
-        for (const el of panel.querySelectorAll<HTMLElement>(sel)) if (el.getClientRects().length) play(el, popFrames(false, sel === '.card' ? 0.85 : 0.4), POP_MS, at);
+        for (const el of panel.querySelectorAll<HTMLElement>(sel)) if (el.getClientRects().length) play(el, popFrames(false, sel === '.card' ? 6 : 18), POP_MS, at);
       }
       for (const b of panel.querySelectorAll('.stars .new b')) play(b, popFrames(false), NEW_STAR[1], NEW_STAR[0]);
     }
@@ -166,6 +176,9 @@ export const REVEAL: readonly (readonly [string, number])[] = [
   ['.card', 0], ['#resCrest', 30], ['#resultReason', 40], ['#resultTitle', 80], ['#chipMe', 130], ['#chipFoe', 190], ['#resTime', 230],
   ['#resStars', 260], ['#resStats', 290], ['#resTip', 320], ['#retryBoost', 340], ['.row', 360], ['#watchBtn', 380], ['#resAch', 400],
 ];
+/** How long the board holds still under the results coming in (holdsBoard): the last piece is in
+ *  at 0.68 s, and the GPU is still drawing the new layers for half a second after. */
+export const BOARD_HOLD_MS = 1200;
 /** The confetti leaves the board's top as the crown lands. */
 const CONFETTI_AT = 200;
 /** How long one piece takes to pop in, and a star won just now after its row is in. */

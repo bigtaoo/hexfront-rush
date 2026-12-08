@@ -6,8 +6,8 @@
 // frame rate stands in for heat. Auto never climbs above the start level.
 //
 // Levels only change looks, never the battle: it runs at its own fixed rate (StepLoop, app/stepLoop.ts).
-// Screens with no battle on them (home, results) draw at the display's full density instead
-// (frameResolution); a battle at its level's. A screen under 2x (a desktop monitor) is drawn at up
+// Screens with no battle on them (home, title) draw at the display's full density instead
+// (frameResolution); a battle and the results over it at its level's. A screen under 2x (a desktop monitor) is drawn at up
 // to 2 and shrunk by the browser (canvasDensity): drawn at 1, the board's sprites and small numbers
 // came from their textures' smaller mip levels and looked soft. Up to: the canvas never holds more
 // than PIXEL_CAP pixels, so a big monitor is drawn at less (a 4K one at 1x had been 33 M pixels). A 30 Hz display (an iPhone in Low
@@ -98,9 +98,9 @@ export function densityCap(host: string): number {
   return host === 'ios' ? IOS_RESOLUTION : MAX_RESOLUTION;
 }
 
-/** The render resolution for a frame. Calm screens with no battle (home, results) barely move,
+/** The render resolution for a frame. Calm screens with no battle (home, title) barely move,
  *  so they get the canvas's full density (`device`, the most the host allows); a battle, its
- *  skill picks and its tutorial draw at the level's resolution. */
+ *  skill picks, its tutorial and the results over it draw at the level's resolution. */
 export function frameResolution(sharp: boolean, level: LevelSettings, device: number): number {
   return sharp ? device : Math.min(device, level.resolution);
 }

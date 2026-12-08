@@ -33,12 +33,15 @@ export const riseFrames = (rise = 12): Frame[] => sampled(easeOutCubic, (e) => (
 /** A panel going: a fade, quicker than the way in. */
 export const exitFrames = (): Frame[] => sampled(easeInQuad, (e) => ({ opacity: num(1 - e) }));
 
-/** A result's piece popping in: from small to a little past full size and back (easeOutBack).
- *  The fade is over in the first third, so the overshoot is seen at full colour. */
-export const popFrames = (calm: boolean, from = 0.4): Frame[] =>
+/** A result's piece popping in: rising into place from `rise` px below, a little past it and back
+ *  (easeOutBack). The fade is over in the first third, so the overshoot is seen at full colour.
+ *  A rise, not a growth: a piece scaled up from small is drawn again at its full size when it lands,
+ *  fourteen of them at once, and on a phone's GPU (the Galaxy A16) that held the screen for a
+ *  second of 100 ms frames; a moved piece is drawn once (D195). */
+export const popFrames = (calm: boolean, rise = 18): Frame[] =>
   calm
     ? sampled(easeOutCubic, (e) => ({ opacity: num(e) }))
-    : sampled((k) => k, (k) => ({ opacity: num(easeOutCubic(Math.min(1, k * 3))), transform: `scale(${num(lerp(from, 1, easeOutBack(k)))})` }));
+    : sampled((k) => k, (k) => ({ opacity: num(easeOutCubic(Math.min(1, k * 3))), transform: `translateY(${px(lerp(rise, 0, easeOutBack(k)))})` }));
 
 /** The browser can animate here (not in a test's node, nor an old engine). */
 const can = (el: Element): boolean => typeof (el as HTMLElement).animate === 'function';

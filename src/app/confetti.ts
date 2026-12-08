@@ -12,6 +12,8 @@ const PAINTS = ['#ffd76a', '#f0a92a', '#7cc24a', '#d9573a', '#3d8fe0', '#fffaf0'
 const BITS = 56;
 /** Keyframes along each bit's path: at 16 the arc is smooth at a bit's size. */
 const STEPS = 16;
+/** How long before they fly the bits are made (Confetti.throw). */
+const MAKE_LEAD = 80;
 /** Gravity in screen heights per second squared. */
 const FALL = 1.6;
 
@@ -19,17 +21,25 @@ const FALL = 1.6;
 export class Confetti {
   /** The bits of the throw in the air, each with its flight. */
   private flights: Animation[] = [];
-  /** The clean-up of the throw in the air (0: none). */
-  private cleanup = 0;
+  /** The making of a throw still to come, then the clean-up of the throw in the air (0: none). */
+  private timer = 0;
   /** The layer the throw in the air is in. */
   private layer: HTMLElement | null = null;
 
-  /** Throws one burst into `layer` after `delay` ms (nothing when `calm`). */
+  /** Throws one burst into `layer` after `delay` ms (nothing when `calm`). The bits are made in a
+   *  task of their own MAKE_LEAD ms before they fly: made with the results, their 56 animations
+   *  were 28 ms of the frame the results came in on a Galaxy A16 (D195). */
   throw(layer: HTMLElement, calm: boolean, delay = 0): void {
     this.stop();
     layer.replaceChildren();
     if (calm) return;
     this.layer = layer;
+    const lead = Math.min(delay, MAKE_LEAD);
+    this.timer = window.setTimeout(() => this.burst(layer, lead), delay - lead);
+  }
+
+  /** Makes the bits and sets them flying after `delay` ms; the clean-up follows the last one down. */
+  private burst(layer: HTMLElement, delay: number): void {
     const w = layer.clientWidth || window.innerWidth, h = layer.clientHeight || window.innerHeight;
     let longest = 0;
     for (let i = 0; i < BITS; i++) {
@@ -45,13 +55,13 @@ export class Confetti {
       const a = play(bit, this.path(w, h, ms), ms, at, { fill: 'both' });
       if (a) this.flights.push(a);
     }
-    this.cleanup = window.setTimeout(() => this.stop(), longest + 100);
+    this.timer = window.setTimeout(() => this.stop(), longest + 100);
   }
 
   /** Takes the throw in the air down at once (the results left early, or a new throw). */
   stop(): void {
-    window.clearTimeout(this.cleanup);
-    this.cleanup = 0;
+    window.clearTimeout(this.timer);
+    this.timer = 0;
     for (const a of this.flights) a.cancel();
     this.flights = [];
     this.layer?.replaceChildren();

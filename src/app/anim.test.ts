@@ -37,13 +37,15 @@ describe('a curve sampled into keyframes', () => {
     expect(exitFrames().at(-1)!.opacity).toBe(0);
   });
 
-  it('pops a result piece past full size and settles it at full size', () => {
+  it('raises a result piece past its place and settles it there', () => {
     const f = popFrames(false);
-    const scales = f.map((k) => Number(/scale\(([\d.]+)\)/.exec(String(k.transform))![1]));
-    expect(scales[0]).toBeCloseTo(0.4);
-    expect(Math.max(...scales)).toBeGreaterThan(1.05);
-    expect(scales.at(-1)).toBe(1);
+    const ys = f.map((k) => Number(/translateY\((-?[\d.]+)px\)/.exec(String(k.transform))![1]));
+    expect(ys[0]).toBeCloseTo(18);
+    expect(Math.min(...ys)).toBeLessThan(-1);
+    expect(ys.at(-1)).toBe(0);
     expect(f.at(-1)!.opacity).toBe(1);
+    // never a scale: a scaled piece is drawn again when it lands (D195)
+    for (const k of f) expect(String(k.transform)).not.toMatch(/scale/);
   });
 });
 
