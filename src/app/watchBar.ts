@@ -24,6 +24,8 @@ export class WatchBar {
   private readonly label = el('span', 'margin-left:6px;');
   private readonly warn = el('span', 'margin-left:8px;color:#f87171;');
   private shown = -2;
+  /** The bar has been hidden and nothing has shown it since. */
+  private off = false;
   private infoKey = '';
   private down: { x: number; y: number } | null = null;
 
@@ -128,12 +130,17 @@ export class WatchBar {
   update(): void {
     const { g, ctl } = this;
     const on = ctl.active;
-    this.root.style.display = on ? '' : 'none';
     if (!on) {
+      // written once on the way out, not on every frame of every match that is not a replay
+      if (this.off) return;
+      this.off = true;
+      this.root.style.display = 'none';
       this.info.style.display = 'none';
       this.shown = -2;
       return;
     }
+    this.off = false;
+    this.root.style.display = '';
     const rep = ctl.replay!, t = g.eng.tick;
     this.play.textContent = ctl.paused ? '▶' : '❚❚';
     this.speed.value = String(ctl.speed);
