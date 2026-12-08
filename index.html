@@ -729,11 +729,14 @@
 
   /* ===== D164: finish -- the ornaments and the idle motion the boards lacked ===== */
   /* the main button of a screen catches a gleam of light now and then: a band of white swept across
-     its lacquer (a background moved under the button's own rim, so nothing is clipped) */
-  :is(.btn.play, #briefGo, #nextBtn, #againBtn:not(.wood), #pResume)::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-    background: linear-gradient(105deg, rgba(255,255,255,0) 42%, rgba(255,255,255,.42) 50%, rgba(255,255,255,0) 58%) no-repeat 85% 0 / 300% 100%;
-    animation: gleam 4.6s ease-in-out 1.4s infinite; }
-  @keyframes gleam { 0% { background-position: 85% 0; } 30%, 100% { background-position: 15% 0; } }
+     its lacquer. The band is a strip three buttons wide slid across by transform, inside the button's
+     own clip (D197): moving its background instead repainted and re-rastered the whole button on
+     every frame of the sweep, ~17 times a second for as long as the screen stood. */
+  :is(.btn.play, #briefGo, #nextBtn, #againBtn:not(.wood), #pResume) { overflow: clip; }
+  :is(.btn.play, #briefGo, #nextBtn, #againBtn:not(.wood), #pResume)::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 300%; pointer-events: none;
+    background: linear-gradient(105deg, rgba(255,255,255,0) 42%, rgba(255,255,255,.42) 50%, rgba(255,255,255,0) 58%);
+    transform: translateX(-56.667%); animation: gleam 4.6s ease-in-out 1.4s infinite; }
+  @keyframes gleam { 0% { transform: translateX(-56.667%); } 30%, 100% { transform: translateX(-10%); } }
   /* the lobby's modes each carry their painted toy (public/ui/icons/: crossed swords, the calendar,
      the two flags), and the three buttons stand on a dark walnut plaque instead of the busy board */
   .menuGrid > .btn::before { content: ''; display: inline-block; width: 1.4em; height: 1.4em; margin: -.3em .45em -.3em 0; vertical-align: -.32em;

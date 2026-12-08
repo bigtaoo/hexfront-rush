@@ -47,6 +47,7 @@ import { T } from './i18n';
 import { MatchStats } from './matchStats';
 import { LuckModel } from './luckModel';
 import { JUMP_BACKLOG, Online } from './online';
+import { MatchLaunch } from './matchLaunch';
 import { MatchTimers } from './matchTimers';
 import { matchLabel, Recorder } from './recorder';
 import { PauseState } from './pauseState';
@@ -130,6 +131,8 @@ export class Game {
   readonly timers = new MatchTimers(this);
   /** The ads and the head start they pay for (ads.ts). */
   readonly ads = new Ads(this);
+  /** Setting a match out once the panels' fade has its first frame (matchLaunch.ts, D197). */
+  readonly launch = new MatchLaunch(this);
   readonly matchEvents = new MatchEvents(this);
   hostMuted = false;
   private readySent = false;
@@ -339,7 +342,7 @@ export class Game {
     if (this.mode === 'online') {
       this.toMenu();
       this.online.open();
-    } else this.beginMatch();
+    } else this.launch.start();
   }
 
   // ---------------- what input may do ----------------

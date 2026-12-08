@@ -93,7 +93,7 @@ export class PageWiring {
         g.persist();
         updateMenu(g.save, g.online.available());
         quickTray(false);
-        g.beginMatch({ kind: 'quick' });
+        g.launch.start({ kind: 'quick' });
       });
     }
     $('dailyBtn').addEventListener('click', () => {
@@ -128,7 +128,7 @@ export class PageWiring {
     $('briefGo').addEventListener('click', () => {
       tap();
       // a rewarded ad may still be on its way: the match starts when it is over, with its gold
-      g.ads.whenFree(() => g.beginMatch());
+      g.ads.whenFree(() => g.launch.start());
     });
     $('briefBack').addEventListener('click', () => {
       if (g.match.kind !== 'stage') return toMenuPanel();
