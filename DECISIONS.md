@@ -7154,7 +7154,7 @@ D191 之后又查了一轮性能和内存（未压缩的生产构建，无头 Ch
 **改法。**
 - `view/art.ts`（loadPage）、`view/digitSheet.ts`、`view/fxSheet.ts`：载入后在纹理源上设 `autoGarbageCollect = false`，常驻显存。
 - `view/offers.ts`：`OfferLayer.root` 和 `tags` 各成一个渲染组，挪卡只重建这两层自己（几十个节点）。
-- `view/shapePool.ts`：池的 `root` 成为渲染组，池里新增或放掉 Graphics 只重建池自己。
+- `view/shapePool.ts`：池的 `root` 成为渲染组，池里新增或放掉 Graphics 只重建池自己。（D193 起，建筑各自的徽章圈池不再成渲染组：每座建筑一个组会打断深度带的合批，见 D193。）
 
 **看过但不改的。**
 - 显存约 108 MB：三页图集连 mip 分别约 51.9、31.6、17.9 MB，数字表 3.8 MB。上传后关掉 ImageBitmap 可以省内存，但实测 WebGL 上下文丢失（`WEBGL_lose_context`）后，Pixi 正是靠这些位图重新上传、画面恢复正常；关掉就恢复不了，所以留着。
