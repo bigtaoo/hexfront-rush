@@ -158,9 +158,12 @@ interface CardView {
 }
 
 export class OfferLayer {
-  readonly root = new Container({ sortableChildren: true });
+  /** Both layers are render groups of their own (D192): a card's symbol and price row move between
+   *  them whenever a soldier walks onto or off it (CardView.up), and with the layers inside the
+   *  world's group each move rebuilt the draw list of the whole board, some twice a second. */
+  readonly root = new Container({ isRenderGroup: true, sortableChildren: true });
   /** The prices, drawn above the units. */
-  readonly tags = new Container();
+  readonly tags = new Container({ isRenderGroup: true });
   /** tile -> seconds since the local player flipped that card */
   readonly flips = new Map<number, number>();
   /** flips whose opening light has played (a paused game keeps a new flip at t = 0 for many frames) */

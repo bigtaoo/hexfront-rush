@@ -15,6 +15,7 @@ export class FxSheet {
     this.loading ??= (async () => {
       // mipmapped: at the overview zoom a 64 px puff is drawn a dozen pixels across
       const tex = await Assets.load<Texture>({ src: fxUrl, data: { autoGenerateMipmaps: true } });
+      tex.source.autoGarbageCollect = false; // never unloaded and uploaded again mid-match (art.ts, D192)
       this.frames = await new Spritesheet(tex, fxJson as unknown as SpritesheetData).parse();
     })().finally(() => {
       this.loading = null; // a failure may be tried again; a success has set frames

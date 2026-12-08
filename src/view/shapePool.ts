@@ -6,11 +6,15 @@
 //
 // Each Graphics keeps its one context for good, and one a frame does not use is faded out (alpha
 // 0), never hidden: giving a Graphics another context, hiding it or showing it again makes Pixi
-// rebuild the draw list of the whole board, while a move or a fade only updates that Graphics.
+// rebuild the draw list of the render group it is in, while a move or a fade only updates it.
 // So the pool keeps, per context, as many Graphics as that context has shown at once lately: the
 // ones over that are let go every TRIM_FRAMES frames (D190), since a faded Graphics is still
 // batched and drawn every frame, and the peak of one big fight would otherwise be kept for good.
 // Letting them go rebuilds the draw list once, every ten seconds at most.
+//
+// The pool is a render group of its own (D192), so what it adds or lets go rebuilds only its own
+// draw list: a shape on a new context (a ring a step further round, a shot of a kind not seen for
+// ten seconds) used to rebuild that of the whole board.
 //
 // A frame: begin(), take() one Graphics for each shape to show, end().
 
@@ -29,7 +33,7 @@ interface Slot {
 export const TRIM_FRAMES = 600;
 
 export class ShapePool {
-  readonly root = new Container();
+  readonly root = new Container({ isRenderGroup: true });
   private readonly slots = new Map<GraphicsContext, Slot>();
   private readonly order: Slot[] = [];
   private n = 0;

@@ -172,6 +172,10 @@ export class Atlas {
     // 114 px hex at about 80 device px), trilinear filtering mixed in half of the half-size level and
     // the sprites went soft; the nearest level keeps them on the full-size one until under 0.7x
     source.style.mipmapFilter = 'nearest';
+    // kept on the GPU for good (D192): an ImageSource is one Pixi's GC unloads after 60 s undrawn
+    // (its constructor sets autoGarbageCollect over the option), and the big-troop page, idle until
+    // the first giant, was then uploaded again inside a frame -- the stall GpuWarm is there to avoid
+    source.autoGarbageCollect = false;
     const own = this.pageFrames[n]!;
     for (const [name, f] of Object.entries(p.data.frames)) {
       const t = own[name];

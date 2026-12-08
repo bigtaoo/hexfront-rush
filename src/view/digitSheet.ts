@@ -80,6 +80,7 @@ export class DigitSheet {
     this.loading ??= fetchSheet()
       .catch(fetchSheet)
       .then((tex) => {
+        tex.source.autoGarbageCollect = false; // never unloaded and uploaded again mid-match (art.ts, D192)
         for (const t of Object.values(this.frames)) {
           t.source = tex.source;
           t.update();
