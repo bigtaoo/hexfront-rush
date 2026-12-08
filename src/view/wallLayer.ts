@@ -46,8 +46,12 @@ export class WallLayer {
   }
 
   update(eng: Engine): void {
+    // indexed loops: this runs every frame, and for the first twenty-odd seconds of a match it runs
+    // as baseline code, where `for...of` made an iterator result per tile per frame (D200)
     let n = 0, same = this.builtN >= 0;
-    for (const t of eng.tiles) {
+    const tiles = eng.tiles;
+    for (let i = 0; i < tiles.length; i++) {
+      const t = tiles[i]!;
       if (!t.bld) continue;
       if (same && this.built[n] !== t.i) same = false;
       this.built[n++] = t.i;

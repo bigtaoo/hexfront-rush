@@ -143,9 +143,19 @@ export class AmbientLayer {
   private static cloud: GraphicsContext | null = null;
   /** Each land's mote, drawn once and shared. */
   private static readonly moteCtx = new Map<ThemeKey, GraphicsContext>();
+  /** The land the motes are for, its mote, and that mote's shared dot. */
+  private land: ThemeKey | null = null;
+  private mote = MOTE.meadow;
+  private moteDot: GraphicsContext | null = null;
 
   constructor() {
     this.high.addChild(this.air.root, this.dust.root);
+    // An empty [] is an array of small integers, and the first flock pushed into it changes its
+    // kind: an update optimised before that push was thrown back to baseline code by the next
+    // one, seconds into the match. Holding an object once makes it an array of objects for good
+    // (lay() empties it in place and keeps that). D200.
+    this.flocks.push(null as unknown as Flock);
+    this.flocks.length = 0;
     for (let i = 0; i < CLOUD_N; i++) {
       const g = new Graphics((AmbientLayer.cloud ??= cloudShape()));
       this.low.addChild(g);
@@ -165,8 +175,11 @@ export class AmbientLayer {
     }
     if (!tv.length) b.x0 = b.x1 = b.y0 = b.y1 = 0;
     this.clouds.forEach((c, i) => this.spawnCloud(c, b.x0 + ((i + Math.random()) / CLOUD_N) * (b.x1 - b.x0)));
-    this.flocks = [];
-    this.motes = [];
+    // emptied in place, not replaced: a fresh [] is an array of small integers again, and the
+    // first flock or mote pushed into it changed its kind under the optimised update (D200)
+    this.flocks.length = 0;
+    for (let i = 0; i < this.motes.length; i++) this.spentMotes.push(this.motes[i]!);
+    this.motes.length = 0;
   }
   private spawnCloud(c: Cloud, x: number): void {
     const b = this.box;
@@ -211,7 +224,12 @@ export class AmbientLayer {
       // by up to a tile and a half and would vanish in mid-air
       let back = 0;
       const birds = fl.birds;
-      for (let j = 0; j < birds.length; j++) back = fl.vx > 0 ? Math.min(back, birds[j]!.dx) : Math.max(back, birds[j]!.dx);
+      // the bird read outside the either-or: read inside it, the side no flock had flown yet had no
+      // type feedback, and the first flock flying that way threw the update back to baseline (D200)
+      for (let j = 0; j < birds.length; j++) {
+        const dx = birds[j]!.dx;
+        back = fl.vx > 0 ? Math.min(back, dx) : Math.max(back, dx);
+      }
       back += fl.x;
       if ((fl.vx > 0 && back > hi + BIRD_CLEAR) || (fl.vx < 0 && back < lo - BIRD_CLEAR)) {
         this.flocks.splice(i, 1);
@@ -229,10 +247,10 @@ export class AmbientLayer {
     }
     air.end();
     // ---- the motes, where the camera looks
-    const theme = MOTE[f.eng.themeKey] ? f.eng.themeKey : 'meadow';
-    const m = MOTE[theme];
-    let ctx = AmbientLayer.moteCtx.get(theme);
-    if (!ctx) AmbientLayer.moteCtx.set(theme, (ctx = moteShape(m)));
+    // looked up when the land changes, not every frame: MOTE[key] with a key it had not seen
+    // before threw the optimised update back to baseline code for seconds at a time (D200)
+    if (f.eng.themeKey !== this.land) this.toLand(f.eng.themeKey);
+    const m = this.mote, ctx = this.moteDot!;
     const dust = this.dust;
     dust.begin();
     const want = Math.round(MOTE_N * amb);
@@ -272,6 +290,16 @@ export class AmbientLayer {
         this.motes.push(o);
       }
     }
+  }
+
+  /** The motes are over another land now: its colour, size and drift, and its dot. */
+  private toLand(key: ThemeKey): void {
+    this.land = key;
+    const theme = MOTE[key] ? key : 'meadow';
+    this.mote = MOTE[theme];
+    let ctx = AmbientLayer.moteCtx.get(theme);
+    if (!ctx) AmbientLayer.moteCtx.set(theme, (ctx = moteShape(this.mote)));
+    this.moteDot = ctx;
   }
 
   /** A flock of two to four, coming in from beyond `lo` or `hi` at a slant, high over the board. */

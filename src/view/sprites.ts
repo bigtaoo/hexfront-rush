@@ -100,7 +100,11 @@ export class SpriteLayer {
     const n = ++this.frame, look = this.look;
     this.birth.begin(f.dt);
     this.walls.update(eng);
-    for (const t of eng.tiles) {
+    // indexed loops over the board's pieces: `for...of` made an iterator result per piece per frame
+    // in this function's optimised code, about 60 KB a second (D200)
+    const tiles = eng.tiles, blds = eng.blds, units = eng.units;
+    for (let i = 0; i < tiles.length; i++) {
+      const t = tiles[i]!;
       const v = cam.tv[t.i]!;
       const on = inView(vis, v.x, v.y);
       const ob = this.obst[t.i];
@@ -136,7 +140,8 @@ export class SpriteLayer {
         if (on) evv.update(t.i, f.time, v.x, v.y, (eng.team[f.local]?.offers[t.i] ?? -1) >= 0);
       }
     }
-    for (const b of eng.blds) {
+    for (let i = 0; i < blds.length; i++) {
+      const b = blds[i]!;
       if (!b.alive) continue;
       let bv = this.blds.get(b.id);
       if (!bv) {
@@ -162,7 +167,8 @@ export class SpriteLayer {
       bv.root.destroy({ children: true });
       all.delete(id);
     });
-    for (const u of eng.units) {
+    for (let i = 0; i < units.length; i++) {
+      const u = units[i]!;
       if (!u.alive) continue;
       let uv = this.units.get(u.id);
       if (!uv) {
