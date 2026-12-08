@@ -8,6 +8,10 @@
 // target, with its one longest frame left out so a lone hitch cannot do it, a single window is
 // enough. And frames of a quarter to a whole second count: they had been thrown out with the pauses,
 // so a device drawing two or three frames a second never measured a window and never stepped down.
+//
+// A step down that keeps the frame rate (high to low: resolution only) is taken below STABLE, not
+// SLOW (D194). Between the two a window was neither slow nor stable, so a phone drawing 52 of 60
+// at 3x (a Galaxy A16) sat on high for good though low would have given it 60.
 
 import { LEVELS, type LevelRange } from './quality';
 
@@ -37,7 +41,8 @@ export function refreshCap(vsync: number): number {
 }
 
 export const GOVERNOR: GovernorOptions = { window: 2, slowWindows: 2, upAfter: 30, maxUpAfter: 240, probe: 10 };
-/** Under this share of the level's frame rate a window is slow; over the second, stable. */
+/** Under this share of the level's frame rate a window is slow; over the second, stable. A level
+ *  whose step down keeps the frame rate counts a window slow under STABLE instead (D194). */
 const SLOW = 0.8;
 const STABLE = 0.9;
 /** Under this share, with the window's longest frame left out, it steps down at once (D188). */
@@ -79,12 +84,15 @@ export class FrameGovernor {
     const span = this.time;
     this.frames = this.time = this.worst = 0;
     const target = Math.min(LEVELS[this.level].fps, cap);
-    if (fps < target * SLOW) {
+    // giving up only pixels for the full frame rate is worth it at a smaller shortfall (D194)
+    const below = this.level > 0 ? LEVELS[this.level - 1] : null;
+    const slowAt = target * (below && below.fps >= LEVELS[this.level].fps ? STABLE : SLOW);
+    if (fps < slowAt) {
       this.stable = 0;
       if (trimmed < target * VERY_SLOW) this.slow = this.opts.slowWindows - 1;
       // a window slow only for its longest frame -- a collection, a texture upload -- counts half:
       // a hitch or two says nothing about the load, a hitch in every window for four is load (D190)
-      this.slow += trimmed < target * SLOW ? 1 : 0.5;
+      this.slow += trimmed < slowAt ? 1 : 0.5;
       if (this.slow < this.opts.slowWindows || this.level <= this.range.min) return false;
       if (this.sinceUp < this.opts.probe) this.upAfter = Math.min(this.upAfter * 2, this.opts.maxUpAfter);
       this.slow = 0;

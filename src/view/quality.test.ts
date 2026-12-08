@@ -163,8 +163,9 @@ describe('the level a device starts on', () => {
     expect(startLevel(device({ cores: 4 }))).toBe(HIGH - 1);
     expect(startLevel(device({ gpu: 'Mali-G52 MC2' }))).toBe(HIGH - 1);
     expect(startLevel(device({ memoryGB: 2, cores: 4, gpu: 'PowerVR GE8320' }))).toBe(0);
-    // a Mali-G57 held 60 fps at 2x through a whole battle on a Galaxy A16, so it is not weak
-    expect(startLevel(device({ gpu: 'Mali-G57 MC2' }))).toBe(HIGH);
+    // a Galaxy A16 (Mali-G57 MC2) holds 60 fps at 2x but 52 at its full 2.75 (D194)
+    expect(startLevel(device({ gpu: 'Mali-G57 MC2' }))).toBe(HIGH - 1);
+    expect(startLevel(device({ gpu: 'Mali-G57' }))).toBe(HIGH - 1);
   });
 
   it('does not read an iPhone"s hidden cores as a slow phone', () => {
@@ -285,6 +286,19 @@ describe('the governor', () => {
     }
     expect(g.sample(0.75)).toBe(false);
     expect(feed(g, FAST_FPS, 0.25)).toEqual([HIGH - 1]);
+  });
+
+  it('gives up pixels, not frames, at a smaller shortfall (D194)', () => {
+    // 52 of 60 is neither slow (under 48) nor stable (54 and up): a Galaxy A16 sat on high at 52
+    // for good, where low draws it at 60. High to low costs only resolution, so it is taken there
+    const g = new FrameGovernor(auto, OPTS);
+    expect(feed(g, 52, OPTS.window * OPTS.slowWindows)).toEqual([HIGH - 1]);
+    // low to saver halves the frame cap as well, so it still waits for a really slow window
+    expect(feed(g, 52, 30)).toEqual([]);
+    expect(g.level).toBe(HIGH - 1);
+    // and smooth frames on high stay there
+    const smooth = new FrameGovernor(auto, OPTS);
+    expect(feed(smooth, 56, 30)).toEqual([]);
   });
 
   it('steps down one level at a time and stops at the floor', () => {
