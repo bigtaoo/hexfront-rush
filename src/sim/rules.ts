@@ -7,7 +7,7 @@ import { TILE } from './hex';
 import { LIMIT_MAX } from './setup';
 
 /** Bump when a rules change alters the outcome of a replay. */
-export const ENGINE_VERSION = 33;
+export const ENGINE_VERSION = 34;
 
 /** A match ends when a castle falls, a player leaves, or its time limit (setup.ts `limit`, set per
  *  map) runs out and the tiles decide. This is the longest a limit may be set to. */
@@ -16,7 +16,7 @@ export const MAX_PLAY_TICKS = ticks(LIMIT_MAX);
  *  buildings `dmgStep` percent harder and the troop cap rises by `capStep`. The same for both: the
  *  side with more and better barracks fills the new room first and breaks through. A normal match
  *  is over long before. */
-export const SIEGE = { after: ticks(6 * 60), every: ticks(60), dmgStep: 45, capStep: 10 };
+export const SIEGE = { after: ticks(6 * 60), every: ticks(60), dmgStep: 80, capStep: 10 };
 /** How many siege steps have come after `playT` ticks of play (0 before the siege). */
 export const siegeLevel = (playT: number, after: number = SIEGE.after): number =>
   playT < after ? 0 : 1 + Math.trunc((playT - after) / SIEGE.every);
@@ -57,12 +57,13 @@ export interface BuildingDef {
 // Ground, not gold, is what both players read off the board, so both outlets hang on tiles. The
 // slack keeps an ordinary lead from paying anybody: only a real gap opens them.
 export const BEHIND_SLACK = 3;
-/** 矿脉涌动: percent added to a mine's payout per tile behind, and its ceiling. */
-export const SURGE_PER_TILE = 5, SURGE_MAX = 60;
+/** 矿脉涌动: percent added to what the mines and the castle pay, per tile behind, and its ceiling
+ *  (D225: the castle too, so a side pushed back to its castle still has an income to come back on). */
+export const SURGE_PER_TILE = 8, SURGE_MAX = 100;
 /** The outlet fades out linearly and are gone when the siege starts: the comeback window is the
  *  part of a match that is still being played for, and after it the match is being closed. A
  *  subsidy that never ends is what turns an even fight into a 17-minute one. */
-export const COMEBACK_END = ticks(4 * 60);
+export const COMEBACK_END = ticks(5 * 60);
 export const comebackPct = (playT: number, after: number = COMEBACK_END): number =>
   playT >= after ? 0 : 100 - Math.trunc((100 * playT) / after);
 
@@ -294,7 +295,7 @@ export interface UnitDef {
 }
 
 /** Troops alive per team; barracks wait (timer full) while the team is at the cap. */
-export const UNIT_CAP = 65;
+export const UNIT_CAP = 80;
 /** The troop cap after `playT` ticks of play (it rises in a siege). */
 export const unitCap = (playT: number, after: number = SIEGE.after): number => UNIT_CAP + SIEGE.capStep * siegeLevel(playT, after);
 export const UNITS = {} as Record<UnitKey, UnitDef>;

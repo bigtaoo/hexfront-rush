@@ -41,8 +41,9 @@ export class Economy {
     return d > 0 ? d : 0;
   }
 
-  /** 矿脉涌动: percent on top of what this team's mines pay, while it is behind on ground. It is
-   *  something to act on, not a hidden hand — being behind makes a mine the best card on the board.
+  /** 矿脉涌动: percent on top of what this team's mines and castle pay (D225), while it is behind
+   *  on ground. It is something to act on, not a hidden hand — being behind makes a mine the best
+   *  card on the board, and the castle's share keeps a side pushed back home in the match.
    *  Since D81 it is the trailing side's only outlet: the 退路价 rebate used to cut every price,
    *  which is what a fixed price cannot allow. */
   surgePct(team: number): number {
@@ -100,7 +101,7 @@ export class Economy {
         // the handicap and the surge both in hundredths, so the pair is ten-thousandths: what the
         // rounding drops is carried to the next payout rather than lost
         const T = e.team[b.team];
-        const surge = b.type === 'mine' ? this.surgePct(b.team) : 0;
+        const surge = this.surgePct(b.team);
         const due = def.income * e.setupOf(b.team).income * (100 + surge) + T.incomeCarry;
         const amount = Math.trunc(due / 10000);
         T.incomeCarry = due - amount * 10000;
