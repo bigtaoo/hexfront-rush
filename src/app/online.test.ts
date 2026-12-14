@@ -41,6 +41,7 @@ function fakeGame(o: { platform?: string; mode?: string; state?: string } = {}) 
     collector: new InputCollector(1),
     setupEngine: vi.fn(),
     toMenu: vi.fn(),
+    tele: { quit: vi.fn() },
   };
 }
 
@@ -284,6 +285,8 @@ describe('the end of a room', () => {
       expect(link.closed).toBe(true);
       expect(on.client).toBe(null);
       expect(g.toMenu).toHaveBeenCalledTimes(toMenu);
+      // a match the relay cut short is a quit of its own kind (D203)
+      expect(g.tele.quit.mock.calls).toEqual(toMenu ? [['dropped']] : []);
     }
   });
 });

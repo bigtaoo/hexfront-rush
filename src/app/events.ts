@@ -11,6 +11,7 @@ import { haptics } from './haptics';
 import type { Game } from './game';
 import { T } from './i18n';
 import { wonMatch } from './outcome';
+import { FLIP_EVENTS } from './funnel';
 import { SLIP_LIFE } from '../view/alerts';
 import { COL, teamCol } from '../view/viewConst';
 
@@ -38,6 +39,7 @@ export class MatchEvents {
     }
     for (const e of eng.events) {
       if (e.type === 'bldDown') this.downAt = performance.now();
+      if (e.team === me && FLIP_EVENTS.has(e.type)) g.tele.flipped();
       if (buzz) haptics.onEvent(e, eng, me);
       if (e.type === 'end') {
         if (g.mode !== 'demo') this.matchEnd(eng, e, fx !== 'none');

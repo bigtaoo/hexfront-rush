@@ -7315,3 +7315,88 @@ D191 之后又查了一轮性能和内存（未压缩的生产构建，无头 Ch
 - V8 日志：天空层开局约 12 秒进 Maglev 后到录制结束不再反优化（改前在 5、11、17、24、29 秒反复；只改了读 `dx` 那一版还会在第一群往左飞的鸟出现时因 `Math.max` 反优化，三次录制里两次撞上）。剩下的反优化都是新玩法第一次出现时的一次性热身（开局、第一次交战），没有在同一个函数里反复的。
 - 剩下的分配大头是 Pixi 自己（渲染组变换、绑定、指令执行，约 0.9 MB/s），游戏侧都在每秒几十 KB 以内；天空层随屏幕上浮尘和鸟群的多少在 50–330 KB/s 之间（Maglev 代码把浮点参数传给没内联的 `ShapePool.take()` 时装箱，都是立刻就死的小对象），CPU 剖面里它不在自耗前 25，新生代回收足够应付，不再追。
 - `npm run check` 全过。
+
+## D201 漏斗遥测补齐：每局开始一条 match_start，对局维度统一，每局事件有上限（2026-12-14，只改 src/app，引擎 v29 不变，版本仍 0.5.9）
+
+**问题。**D155 的漏斗能看到教程每步和每局的结束，但回答不了「玩家在哪流失」：没有对局开始的事件（只能靠 Bridge 的 level_started，它不带难度和模式），match_end 只有 world/level，战役、困难战役、快速局的难度要从几个字段里拼；也没有限制一局最多发多少条，哪天某处循环出错就可能刷屏。
+
+**改法。**
+- 先读了 Playgama 的遥测规范（`get_game_telemetry_guide`，v1.2.0）：事件名固定、语义化，变化的东西放进数据（step_id、level 等），取值有界，不带个人信息，不逐帧发，不重复 Bridge 自己已经统计的（关卡消息、广告、会话）。下面的新事件都按它来。
+- 新文件 `app/funnel.ts`：`matchDims(tag, facts)` 由 world/level 算出 `mode`（campaign 含教程和困难战役 / daily / quick / online）、`difficulty`（战役 normal、困难 hard、快速局取它的难度、每日 daily、联机 pvp）、`chapter`、`stage`（战役的「2-3」拆成 2 和 3，其余 0）；`tileSplit(我方, 对方)` 给 `tile_pct`（我方占双方地块的百分比，都为 0 时 -1）、`tiles_me`、`tiles_foe`。
+- `match_start`：`Telemetry.start()` 每局开始发，字段 world、level、mode、difficulty、chapter、stage、session（单机才有）、game_version。
+- `match_end` 加上 mode、difficulty、chapter、stage 和地块三项（地块由 PageTelemetry 给 `Telemetry.tiles` 接上，读 `g.eng.team[本方/对方].tiles`）。
+- 每局预算：一局开着时除 match_start、match_end 外最多发 `MATCH_CAP`（40）条，超出的丢掉；局外不受影响，下一局重新计。现有事件都是按步骤、按次触发，没有逐帧的。
+
+**验证。**
+- 单元测试（funnel.test.ts）：各模式的维度、地块比、match_start 三种模式的完整数据、match_end 的地块和退出方式、预算（发 200 条只出去 40 条，match_end 照发，局外恢复）。
+- 内置浏览器（5271，临时让 web 平台把 track 记进数组，没提交）：教程开局、重开、快速局各发了一条 match_start；快速局（?autoplay&speed=16，简单）赢下后 match_end 带 `mode: quick, difficulty: easy, tile_pct: 100`。
+- `npm run check` 全过。
+
+## D202 教程：每步结束单独一条，离开教程算跳过（2026-12-14，只改 src/app）
+
+**问题。**教程每步只有「开始」（tutorial_step），上一步怎么结束的夹在下一步的 `prev_done` 里，最后一步的在 tutorial_completed 里；看不到每步停留了多久，也看不到玩家是在哪一步直接回菜单不玩了。教程没有跳过按钮，「跳过」实际就是中途离开。
+
+**改法。**
+- `tutorial_step_end`：`stepEnd()` 时发，字段 step_index、step_id、how（done 做了要求的动作 / gave_way 超时让路 / skipped 这步无事可教）、step_sec（这一步在屏幕上的对局秒数）。原来的 prev_done/last_done 保留，旧看板不受影响。
+- `tutorial_completed` 加 `steps_done`（做到的步数）和 `wall_sec`（从这局开始到教程结束的真实秒数，含暂停和后台）。
+- `tutorial_skip`：教程那局在步骤走完之前被离开（回菜单、重开、出错回菜单）时发，字段 step_index、step_id（还没出第一步时 -1、none）、match_sec、wall_sec、via；排在同一次退出的 match_end 之前。
+
+**验证。**
+- 单元测试：三种结束方式和各步秒数；steps_done、wall_sec；离开教程只发一次跳过，教程走完后或普通关卡离开不发。tutorial.test.ts 按新增事件更新了断言。
+- 内置浏览器新存档实玩教程：mine、barracks、event 三步 done（4、5、6 秒），win 一步 12 秒后 gave_way，tutorial_completed `steps_done 3, wall_sec 46`，顺序与发生顺序一致。
+- `npm run check` 全过。
+
+## D203 中途退出：match_end 说清怎么离开的，以及离开时的地块比（2026-12-14，只改 src/app）
+
+**问题。**中途离开的一局 match_end 一律 `reason: quit`，分不出玩家自己回菜单、暂停菜单重开、出错被送回菜单、联机被中继断开；也不知道离开时局面如何（是输定了才走，还是刚开局就走）。另外暂停菜单的重开先建新引擎、后结算旧局，旧局的时长没问题，但若读地块会读到新局的。
+
+**改法。**
+- `Telemetry.quit(via)`，via 取 menu（默认，`toMenu`）、restart（`beginMatch` 开头先结算旧局，在新引擎建好之前）、replay（`watchMode` 在开着的局上看回放）、fault（`FaultGuard` 送回菜单时）、dropped（`online.ts` 两处：房间关闭、无法续连，对局还没结束时）。match_end 的 outcome 仍是 quit，reason 改为 via；duration_sec 即离开时的对局秒数，加上 D201 的 tile_pct 等三项。
+- 没有另起 match_quit 事件：同一件事只发一条，按 `outcome = quit` 过滤即可。
+
+**验证。**
+- 单元测试：menu、restart、fault、dropped 四种 reason；online.test.ts 检查房间关闭时调用了 `quit('dropped')`，对局已结束时不调。
+- 内置浏览器：教程里暂停→重开，旧局 match_end `reason: restart, duration_sec 38, tile_pct 40 (20/30)`（旧局的地块，不是新局的 7/7）；再暂停→菜单，`reason: menu`。
+- `npm run check` 全过。
+
+## D204 页面切到后台后有没有回来：page_back（2026-12-14，只改 src/app）
+
+**问题。**page_hidden 记下了页面切到后台的时刻，但「切走后再没回来」和「切走看了一眼又回来接着玩」分不开，也不知道切走时局面如何。
+
+**改法。**
+- page_hidden 在对局中多带 mode 和地块三项。
+- `page_back`：页面重新可见、且之前发过一条还没回应的 page_hidden 时发，字段 screen、away_sec、match_sec、sec。于是「切走后不再回来」= page_hidden 数 − page_back 数（按会话也能对上）。
+- 一次切走只算一次：没回来之前的第二次 hidden 不再发（原来只靠 MAX_HIDDEN 兜底），page_back 跟着 page_hidden 的次数，所以也被 MAX_HIDDEN（12）限住。
+
+**验证。**
+- 单元测试：对局中的 page_hidden 带地块比，page_back 的离开秒数，回来两次只发一次，来回 40 次总数仍是 12。
+- 内置浏览器：在教程局里模拟 visibilitychange（hidden 2 秒后恢复），得到 page_hidden（`tile_pct 43, match_sec 36`）和 page_back（`away_sec 2`）。
+- `npm run check` 全过。
+
+## D205 新玩家的首次里程碑：first_flip、first_win（2026-12-14，只改 src/app）
+
+**问题。**看不到新玩家是在「第一次翻牌」之前走的，还是翻过牌却一直没赢过；这两件事一个玩家一辈子只有一次，得跨会话记住。
+
+**改法。**
+- 新文件 `app/milestones.ts`（`Milestones`）：用存档 `hints` 位集合里没用到的两位（`1<<28` 首次翻牌、`1<<29` 首次胜利；save.ts 保留 0..29 位，首次提示用的是低位），所以不改 save.ts。设位后立刻存档。
+- `first_flip`：`events.ts` 里本方的 built、barracks、mysteryWin、mysteryNothing 事件调 `Telemetry.flipped()`；只在有开着的对局时生效（回放、菜单演示都没有），字段 world、level、match_sec、sec、session。
+- `first_win`：`Telemetry.end('won')` 时调，平局按 outcome.ts 也算赢；字段 world、level、mode、duration_sec、session、matches（到这一胜一共打完的局数）。
+- 统计开始前就打过的老玩家（存档里已有打完的局，或已有胜局）：只设位，不发，免得把老玩家当新人。
+
+**验证。**
+- 单元测试（milestones.test.ts、funnel.test.ts）：各只发一次、重新加载后不再发、老玩家只设位、和首次提示的位不冲突；没有开着的对局时翻牌不发。
+- 内置浏览器新存档：教程里第一次建矿即发 first_flip（`match_sec 5`），之后不再发；快速局赢下后发 first_win（`matches 1`）。
+- `npm run check` 全过。
+
+## D206 菜单入口点击：menu_click；广告漏斗沿用 D155 的 AdTelemetry（2026-12-14，只改 src/app）
+
+**问题。**看不到玩家在菜单上点了哪个入口（战役、每日、快速、联机、成就、设置），也就分不出「没开始玩」是没点进去还是点进去又退出。广告方面要的入口展示、点击、看完、放弃、插屏展示，`adTelemetry.ts` 已经有了。
+
+**改法。**
+- `funnel.ts` 的 `MENU_TARGETS` 按按钮 id 命名：playBtn→campaign、dailyBtn→daily、quickBtn→quick、onlineBtn→online、achBtn→achievements、setBtn→settings、howBtn→howto、menuBoardBtn→leaderboard。PageTelemetry 在 document 上挂一个捕获阶段的 click 监听，点到这些按钮（或其内部）时发 `menu_click`，字段 target、screen、session、sec；一页最多 `MAX_MENU`（40）条。
+- 广告不新增事件：激励广告的入口展示 `ad_rewarded_offer`、点击 `ad_rewarded_click`、看完 `ad_rewarded_reward`、放弃 `ad_rewarded_fail{why: closed}`（加载失败是 `failed`），插屏 `ad_inter_request / ad_inter_shown / ad_inter_skip`，都带 placement 或 world/level，已满足。
+
+**验证。**
+- 单元测试：字段与上限；`MENU_TARGETS` 覆盖八个入口。
+- 内置浏览器：点设置得到 `menu_click{target: settings, screen: menu}`，点快速局得到 `{target: quick}`，随后 match_start。
+- `npm run check` 全过。

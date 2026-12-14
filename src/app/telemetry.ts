@@ -2,11 +2,17 @@
 // loads, game_ready, the level messages, the ads, the sessions and the 30 s / 60 s marks; this adds
 // where in the first match a player stops and how each match ends:
 //
+//   match_start         every solo or online match as it begins, with its mode, difficulty and
+//                       place in the campaign (funnel.ts matchDims, D201)
 //   tutorial_step       each step of the first match's tutorial as it comes up (tutorial.ts); from
 //                       the second on, whether the one before ended with its action done or gave way
+//   tutorial_step_end   that step ended: done, gave way or skipped, and its seconds on screen (D202)
 //   tutorial_completed  the tutorial is over: its steps ran out (and how the last one ended), or the
-//                       match ended first
-//   match_end           every solo or online match, also one left before its end (outcome quit);
+//                       match ended first; with the steps done and the wall-clock seconds it took
+//   tutorial_skip       the tutorial's match was left before its steps ran out (D202)
+//   match_end           every solo or online match, also one left before its end (outcome quit,
+//                       the reason how: menu, restart, replay, fault, dropped, D203); with its mode,
+//                       difficulty, chapter and stage, and the ground each side held (tile_pct);
 //                       a solo one also says the stars this match earned, whether the head start
 //                       was on, the rival's skill and income as played, the relief steps
 //                       (campaignUi.ts), the player's session number and days since their first,
@@ -15,7 +21,15 @@
 //   brief_open          a stage's or the daily challenge's brief was opened
 //   brief_back          that brief was left by its back button, without playing (seconds on it)
 //   first_tap           the first touch or click of the page's life, and on which screen
-//   page_hidden         the page went to the background: the exit event, with where it was
+//   page_hidden         the page went to the background: the exit event, with where it was (in a
+//                       match also its mode and the ground held)
+//   page_back           the page came back after a page_hidden (D204): a page_hidden without one
+//                       is a player who never came back
+//   first_flip/first_win  a new player's first card flipped and first match won (milestones.ts, D205)
+//   menu_click          an entrance on the menu was clicked (funnel.ts MENU_TARGETS, D206)
+//
+// While a match is open it sends at most MATCH_CAP of these (match_start and match_end always go), so
+// a match that loops on something cannot flood the platform; none is sent per frame.
 //
 // Event names are fixed; what varies goes in the data, short values only. Nothing in it names or
 // traces a player: no id, no URL, no stack, no free text. The frame times go out separately
@@ -28,6 +42,8 @@ import { SKIRMISH_LEVELS, dayNumber, goalsMet, stageLabel, starCount } from './c
 import { reliefSteps, stageOf, type MatchKind } from './campaignUi';
 import type { Save } from './save';
 import type { ConfigInput } from '../sim/setup';
+import { matchDims, tileSplit } from './funnel';
+import type { Milestones } from './milestones';
 
 /** The package version without its commit ('0.5.2'): the build id is one value per commit. */
 export const GAME_VERSION = (typeof __HF_BUILD__ === 'string' ? __HF_BUILD__ : 'test').split('+')[0]!;
@@ -36,6 +52,14 @@ export const GAME_VERSION = (typeof __HF_BUILD__ === 'string' ? __HF_BUILD__ : '
 export const TUTORIAL_STEPS = ['mine', 'barracks', 'event', 'win'] as const;
 /** At most this many page_hidden a page's life: a tab flipped back and forth does not flood. */
 export const MAX_HIDDEN = 12;
+/** At most this many events while one match is open, besides its match_start and match_end. */
+export const MATCH_CAP = 40;
+/** At most this many menu_click a page's life. */
+export const MAX_MENU = 40;
+
+/** How a match was left before its end: the menu, a restart (pause menu), a replay opened over it,
+ *  the fault guard sending the game to the menu, an online match the relay dropped. */
+export type QuitVia = 'menu' | 'restart' | 'replay' | 'fault' | 'dropped';
 
 /** An online match's tag: one world, no stages. */
 export const ONLINE_TAG: LevelTag = { world: 'online', level: '0' };
@@ -98,6 +122,9 @@ interface Open {
   stars: (won: boolean) => number;
   /** Seconds the opening hold has lasted (EngineConfig.hold), for a match that has one. */
   held?: () => number;
+  /** When it began (clock ms), and the events sent while it is open. */
+  at: number;
+  sent: number;
 }
 
 export class Telemetry {
@@ -111,6 +138,16 @@ export class Telemetry {
   private hides = 0;
   /** The brief on screen and when it opened (ms), or null. */
   private brief: { tag: LevelTag; at: number } | null = null;
+  /** The tutorial step on screen since this match second, and the steps whose action was done. */
+  private stepAt = 0;
+  private stepsDone = 0;
+  /** When the page went to the background (clock ms) after a page_hidden; -1: it is not. */
+  private away = -1;
+  private menus = 0;
+  /** The tiles the player and their rival hold now (PageTelemetry sets it), for the ground fields. */
+  tiles: (() => [number, number] | null) | null = null;
+  /** The new player's firsts (PageTelemetry sets it once the save is there). */
+  milestones: Milestones | null = null;
 
   constructor(
     private readonly send: (name: string, data: TrackData) => void,
@@ -123,12 +160,15 @@ export class Telemetry {
    *  matchStars); an online match has neither. `held`: the opening hold's seconds so far, for a
    *  match that has one (the tutorial), sent as hold_sec. */
   start(tag: LevelTag, secs: () => number, facts: TrackData = {}, stars: (won: boolean) => number = () => 0, held?: () => number): LevelTag {
-    this.quit();
+    this.quit('restart');
     this.brief = null;
-    this.open = { tag, secs, facts, stars, ...(held ? { held } : {}) };
+    this.open = { tag, secs, facts, stars, ...(held ? { held } : {}), at: this.clock(), sent: 0 };
     this.step = -1;
     this.tutDone = false;
     this.ended = null;
+    this.stepsDone = 0;
+    const session = facts.session;
+    this.send('match_start', { world: tag.world, level: tag.level, ...matchDims(tag, facts), ...(session === undefined ? {} : { session }), game_version: GAME_VERSION });
     return tag;
   }
 
@@ -139,6 +179,7 @@ export class Telemetry {
     if (!o) return undefined;
     this.open = null;
     this.matchEnd(o, outcome, reason);
+    if (outcome === 'won') this.milestones?.win({ world: o.tag.world, level: o.tag.level, mode: matchDims(o.tag, o.facts).mode, duration_sec: o.secs() });
     return o.tag;
   }
 
@@ -147,12 +188,32 @@ export class Telemetry {
     if (this.open) this.open.facts = { ...this.open.facts, ...facts };
   }
 
-  /** The match was left before its end (the menu, a restart, a fault); nothing when none is open. */
-  quit(): void {
+  /** The match was left before its end, `via` how; nothing when none is open. The tutorial's match
+   *  left before its steps ran out is also a tutorial_skip: the tutorial has no skip button, so
+   *  leaving it is how a player skips it. */
+  quit(via: QuitVia = 'menu'): void {
     const o = this.open;
     if (!o) return;
+    if (o.tag.world === 'tutorial' && !this.tutDone) {
+      this.tutDone = true;
+      this.emit('tutorial_skip', { step_index: this.step, step_id: TUTORIAL_STEPS[this.step] ?? 'none', match_sec: o.secs(), wall_sec: this.wall(o), via });
+    }
     this.open = null;
-    this.matchEnd(o, 'quit', 'quit');
+    this.matchEnd(o, 'quit', via);
+  }
+
+  /** The player flipped a card (events.ts): a new player's first goes out once (milestones.ts).
+   *  Only in a match of theirs: a replay or the menu's demo has none open. */
+  flipped(): void {
+    const o = this.open;
+    if (o && this.milestones) this.milestones.flip({ world: o.tag.world, level: o.tag.level, match_sec: o.secs(), sec: this.sec() });
+  }
+
+  /** An entrance on the menu was clicked (funnel.ts MENU_TARGETS), from `screen`. */
+  menu(target: string, screen: string, session: number): void {
+    if (this.menus >= MAX_MENU) return;
+    this.menus++;
+    this.send('menu_click', { target, screen, session, sec: this.sec() });
   }
 
   /** A brief opened (a stage's or the daily challenge's). */
@@ -173,7 +234,8 @@ export class Telemetry {
   tutorial(step: number): void {
     if (step <= this.step) return;
     this.step = step;
-    this.send('tutorial_step', { step_index: step, step_id: TUTORIAL_STEPS[step] ?? 'other', match_sec: this.secs(), ...this.how('prev') });
+    this.stepAt = this.secs();
+    this.emit('tutorial_step', { step_index: step, step_id: TUTORIAL_STEPS[step] ?? 'other', match_sec: this.secs(), ...this.how('prev') });
   }
 
   /** The tutorial step on screen ends: `done` its action was taken, (false) it gave way to a
@@ -181,6 +243,9 @@ export class Telemetry {
    *  left). Said with the next tutorial_step, or the tutorial_completed. */
   stepEnd(done: boolean | 'skipped'): void {
     this.ended = done;
+    if (done === true) this.stepsDone++;
+    const how = done === 'skipped' ? 'skipped' : done ? 'done' : 'gave_way';
+    this.emit('tutorial_step_end', { step_index: this.step, step_id: TUTORIAL_STEPS[this.step] ?? 'other', how, step_sec: Math.max(0, this.secs() - this.stepAt) });
   }
 
   /** The last step's end as a field, once: `<what>_done` true/false, or `<what>_skipped` for a
@@ -195,7 +260,8 @@ export class Telemetry {
   tutorialDone(how: 'steps' | 'match_end'): void {
     if (this.tutDone) return;
     this.tutDone = true;
-    this.send('tutorial_completed', { how, last_step: this.step, match_sec: this.secs(), ...this.how('last') });
+    const o = this.open;
+    this.emit('tutorial_completed', { how, last_step: this.step, match_sec: this.secs(), ...this.how('last'), steps_done: this.stepsDone, wall_sec: o ? this.wall(o) : -1 });
   }
 
   /** A touch or click anywhere; only the page's first goes out. */
@@ -208,23 +274,51 @@ export class Telemetry {
   /** A pause of the host's or an ad's outlived what it was for, `heldSec` in: a press reached
    *  the board while it was on (PauseState.wake, D185). */
   stalePause(source: 'host' | 'ad', heldSec: number): void {
-    this.send('pause_stale', { source, held_sec: heldSec, match_sec: this.secs(), sec: this.sec() });
+    this.emit('pause_stale', { source, held_sec: heldSec, match_sec: this.secs(), sec: this.sec() });
   }
 
   /** The page went to the background, on `screen`; `tutorialStep` -1 outside the tutorial. */
   hidden(screen: string, tutorialStep: number): void {
-    if (this.hides >= MAX_HIDDEN) return;
+    if (this.hides >= MAX_HIDDEN || this.away >= 0) return;
     this.hides++;
+    this.away = this.clock();
     const o = this.open;
-    this.send('page_hidden', {
+    this.emit('page_hidden', {
       screen,
       world: o?.tag.world ?? 'none',
       level: o?.tag.level ?? '0',
+      ...(o ? { mode: matchDims(o.tag, o.facts).mode, ...this.ground() } : {}),
       match_sec: this.secs(),
       tutorial_step: tutorialStep,
       tapped: this.tapped,
       sec: this.sec(),
     });
+  }
+
+  /** The page is in front again: page_back, once for each page_hidden that went out. */
+  shown(screen: string): void {
+    if (this.away < 0) return;
+    const away = Math.round((this.clock() - this.away) / 1000);
+    this.away = -1;
+    this.emit('page_back', { screen, away_sec: away, match_sec: this.secs(), sec: this.sec() });
+  }
+
+  /** Sends `name`, within the open match's budget (MATCH_CAP); outside a match, always. */
+  private emit(name: string, data: TrackData): void {
+    const o = this.open;
+    if (o && o.sent++ >= MATCH_CAP) return;
+    this.send(name, data);
+  }
+
+  /** The ground fields, while the tiles can be counted (none before PageTelemetry wires them). */
+  private ground(): TrackData {
+    const t = this.tiles?.();
+    return t ? tileSplit(t[0], t[1]) : {};
+  }
+
+  /** Seconds on the wall clock since `o` began (pauses and the background included). */
+  private wall(o: Open): number {
+    return Math.round((this.clock() - o.at) / 1000);
   }
 
   private secs(): number {
@@ -237,6 +331,7 @@ export class Telemetry {
 
   private matchEnd(o: Open, outcome: Outcome | 'quit', reason: string): void {
     const stars = outcome === 'quit' ? 0 : o.stars(outcome === 'won');
-    this.send('match_end', { world: o.tag.world, level: o.tag.level, outcome, reason, duration_sec: o.secs(), ...(o.held ? { hold_sec: o.held() } : {}), game_version: GAME_VERSION, stars, ...o.facts });
+    const dims = matchDims(o.tag, o.facts);
+    this.send('match_end', { world: o.tag.world, level: o.tag.level, outcome, reason, duration_sec: o.secs(), ...(o.held ? { hold_sec: o.held() } : {}), game_version: GAME_VERSION, stars, ...dims, ...this.ground(), ...o.facts });
   }
 }

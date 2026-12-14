@@ -28,7 +28,7 @@ export class WatchMode {
       return false;
     }
     const g = this.g;
-    g.tele.quit();
+    g.tele.quit('replay');
     g.uploads?.end();
     g.recorder.end();
     g.platform.gameplayStop();
