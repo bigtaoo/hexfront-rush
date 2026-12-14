@@ -88,6 +88,16 @@ export function cardUp(afford: boolean, below: boolean, onTile: boolean, over: b
   if (onTile) return false;
   return below || !over;
 }
+/** Whether a card prints its whole price (D212). A price out of reach folds down to a small grey
+ *  coin under the symbol: by mid-game thirty-odd red numbers stood over the board at once, most of
+ *  them prices nobody could meet, and they were what made the board read as a spreadsheet. The
+ *  number comes back the moment the gold reaches it, so what is bright on the board is what can be
+ *  bought right now. A card mid-flip keeps the number it was bought with. This takes back D87's
+ *  "a price you cannot meet is still a price you have to read": the dot still says there is a price
+ *  there, and every price of a kind is the same (D81), so it is learnt from the ones in reach. */
+export const priceFull = (afford: boolean, flipping: boolean): boolean => afford || flipping;
+/** The folded price's coin: smaller than the price's and grey, centred under the symbol. */
+export const DOT_K = 0.55, DOT_TINT = 0x9aa0a8;
 /** A price the player can pay: the plain white sticker face. */
 const PRICE_TINT = '#ffffff';
 
@@ -109,6 +119,8 @@ export function priceLook(gold: number, cost: number): { tint: string; afford: b
  *  speck in front of them rather than as a cost (DECISIONS.md D125). It follows ph rather than
  *  sitting at a fixed scale, because ph is what the zoom moves. */
 const COIN_K = 0.455;
+/** The coin's place left of the price. */
+const COIN_X = LOOK_B ? -0.3 : -0.24;
 
 // The context is built at radius 1 and scaled DOWN, never up. Pixi tessellates a Graphics in its
 // own local units, so a circle authored at radius 0.13 and then blown up 3.5x came out a visible
@@ -153,6 +165,8 @@ interface CardView {
   up: boolean;
   /** Whether the card is drawn dimmed (cardDim) as of its last frame; null before its first. */
   dim: boolean | null;
+  /** Whether the price is printed whole (priceFull) as of its last frame; null before its first. */
+  full: boolean | null;
   key: string;
   seen: number;
 }
@@ -300,8 +314,11 @@ export class OfferLayer {
       // One not drawn before its flip (it came into view mid-flip) was one the player could pay for,
       // so it flips undimmed.
       const dim = ft !== undefined ? (c.dim ?? false) : cardDim(eng.tiles[i]!.owner === f.local, look.afford);
-      c.cost.set(String(cost), { h: ph, tint: dim ? DIM_PRICE : look.tint, align: 'left', screen: zoom });
-      if (LOOK_B) c.coin.scale.set(COIN_K * ph);
+      const full = priceFull(look.afford, ft !== undefined);
+      // the folded price's digits are only hidden (alpha 0): nothing is redrawn while the gold
+      // climbs towards it, and the number is set again the frame it can be paid
+      if (full) c.cost.set(String(cost), { h: ph, tint: dim ? DIM_PRICE : look.tint, align: 'left', screen: zoom });
+      if (LOOK_B) c.coin.scale.set(COIN_K * ph * (full ? 1 : DOT_K));
       // the card rides over the troops only while it can be paid (CardView.tag) -- unless something
       // stands on the tile below it, which would hide it for good instead of for the second a
       // soldier takes to walk past (CardCover.below). The symbol rides with its price: a price drawn
@@ -312,9 +329,13 @@ export class OfferLayer {
         c.up = up;
         (up ? c.tag : c.root).addChild(c.glyph, c.coin, c.cost);
       }
-      if (c.dim !== dim) {
+      if (c.dim !== dim || c.full !== full) {
         c.dim = dim;
-        c.glyph.tint = c.coin.tint = dim ? DIM_TINT : 0xffffff;
+        c.full = full;
+        c.glyph.tint = dim ? DIM_TINT : 0xffffff;
+        c.coin.tint = !full ? DOT_TINT : dim ? DIM_TINT : 0xffffff;
+        c.cost.alpha = full ? 1 : 0;
+        c.coin.x = full ? COIN_X : 0;
       }
       // the alpha is the flip's and the reveal's alone: a card at rest is never see-through
       c.root.alpha = alpha;
@@ -340,7 +361,7 @@ export class OfferLayer {
     glyph.position.set(0, GLYPH_Y);
     glyph.scale.set(GLYPH_K);
     const cg = new Graphics(coinCtx());
-    cg.position.set(LOOK_B ? -0.3 : -0.24, PRICE_Y);
+    cg.position.set(COIN_X, PRICE_Y);
     if (!LOOK_B) cg.scale.set(0.13);
     const cost = new Num();
     cost.position.set(LOOK_B ? -0.09 : -0.08, PRICE_Y);
@@ -348,7 +369,7 @@ export class OfferLayer {
     tag.addChild(glyph, cg, cost);
     this.root.addChild(root);
     this.tags.addChild(tag);
-    c = { root, tag, glyph, coin: cg, cost, up: true, dim: null, key: '', seen: 0 };
+    c = { root, tag, glyph, coin: cg, cost, up: true, dim: null, full: null, key: '', seen: 0 };
     this.cards.set(i, c);
     return c;
   }

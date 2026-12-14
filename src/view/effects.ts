@@ -2,19 +2,20 @@
 // and shock rings (fed by sim events), the white hex that marks a tapped tile, and rising labels.
 // Effects use Math.random freely: they live in the view and never reach the sim.
 
-import { Container, type GraphicsContext, Text } from 'pixi.js';
+import { Container, type GraphicsContext } from 'pixi.js';
 import type { Engine } from '../sim/engine';
 import { PROJ, TEAM_BLUE, type Missile } from '../sim/rules';
 import type { Projectile } from '../sim/types';
 import type { Camera } from './camera';
 import { inView, type Frame } from './frame';
-import { Num, NUM_TEXT, type NumOpts } from './digits';
+import type { NumOpts } from './digits';
+import { FloatTag } from './floatTag';
 import { easeOutCubic, easeOutQuad, easeInQuad } from './ease';
 import { AGE_PRI, textW, type LiveBox } from './floatLayout';
 import { emitFx, fxMul, FxLayer } from './fx';
 import { motion } from './motion';
 import type { FxName } from './fxPresets';
-import { label, Pen, setLabel } from './pen';
+import { Pen } from './pen';
 import { ShapePool } from './shapePool';
 import { COL, type Pt } from './viewConst';
 
@@ -49,9 +50,7 @@ interface Floater {
   life: number;
   /** Seconds left of a hurried exit, or null while the label is living its full life. */
   rush: number | null;
-  view: Text | Num | null;
-  /** The font size its words were last set in (px, one of FLOAT_PX's steps). */
-  px: number;
+  view: FloatTag | null;
   /** Its box in the layout, made with it (its words do not change) and refilled on each placement. */
   box: LiveBox;
 }
@@ -72,8 +71,6 @@ export const FLOAT_FONT = 0.42;
 export function floatPx(want: number): number {
   return Math.max(8, Math.pow(Math.SQRT2, Math.ceil(Math.log2(Math.max(1, want)) * 2)));
 }
-/** A label's words (the stroke is fixed, a string made once). */
-const FLOAT_STROKE = 'rgba(0,0,0,0.6)';
 /** The box a label takes, view units, for the layout: its words' height with the stroke. */
 export const floatBox = (text: string): { w: number; h: number } => ({ w: textW(text, FLOAT_FONT) + 0.08, h: FLOAT_FONT * 1.2 });
 /** A label's opacity `t` s into a life of `life` s, `rush` s into a hurried exit of RUSH (or not
@@ -115,7 +112,7 @@ function prune<T>(arr: T[], done: (e: T) => boolean): void {
 const expired = (e: { t: number; life: number }): boolean => e.t >= e.life;
 const floaterDone = (fl: Floater): boolean => {
   if (fl.t < fl.life && !(fl.rush !== null && fl.rush <= 0)) return false;
-  fl.view?.destroy();
+  fl.view?.destroy({ children: true });
   return true;
 };
 
@@ -232,7 +229,7 @@ export class EffectLayer {
   reset(): void {
     this.parts = [];
     this.rings = [];
-    for (const f of this.floaters) f.view?.destroy();
+    for (const f of this.floaters) f.view?.destroy({ children: true });
     this.floaters = [];
     this.marker = null;
     this.mark.clear();
@@ -261,7 +258,7 @@ export class EffectLayer {
   floater(x: number, y: number, text: string, color: string, pri = 2): void {
     const b = floatBox(text);
     const fl: Floater = {
-      x, y0: y, y, pri, text, color, t: 0, life: FLOAT_LIFE, rush: null, view: null, px: 0,
+      x, y0: y, y, pri, text, color, t: 0, life: FLOAT_LIFE, rush: null, view: null,
       box: { x: 0, y: 0, w: b.w, h: b.h, pri: 0, key: text, evict: () => {}, refresh: () => {} },
     };
     fl.box.evict = () => (fl.rush = RUSH);
@@ -333,22 +330,13 @@ export class EffectLayer {
     no.screen = zoom;
     for (const fl of this.floaters) {
       // a number (gold taken) is a picture number on the board; words stay a Text at screen size,
-      // set once in the size step the zoom asks for and styled again only when that step changes
+      // set once in the size step the zoom asks for and styled again only when that step changes.
+      // Either one stands on a dark plate (FloatTag, D214).
       if (!fl.view) {
-        fl.view = NUM_TEXT.test(fl.text) ? new Num() : label(fl.text, { size: px, color: fl.color, weight: 900, stroke: FLOAT_STROKE });
-        fl.px = px;
+        fl.view = new FloatTag(fl.text, fl.color, FLOAT_FONT);
         this.labels.addChild(fl.view);
       }
-      if (fl.view instanceof Text) {
-        if (fl.px !== px) {
-          fl.px = px;
-          setLabel(fl.view, fl.text, { size: px, color: fl.color, weight: 900, stroke: FLOAT_STROKE });
-        }
-        fl.view.scale.set(FLOAT_FONT / px);
-      } else {
-        no.tint = fl.color;
-        fl.view.set(fl.text, no);
-      }
+      fl.view.update(px, no);
       fl.view.position.set(fl.x, fl.y);
       fl.view.alpha = floaterAlpha(fl.t, fl.life, fl.rush);
     }

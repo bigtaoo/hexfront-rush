@@ -22,6 +22,7 @@ import { type UnitLook, UnitView } from './unitView';
 import { DEATH_S, screenVy, turnedFace, walkPhase } from './gait';
 import type { Pt } from './viewConst';
 import { DepthBands } from './depthBands';
+import { mergeStep, Squads } from './squads';
 
 /** Bands of depth over the board's height (depthBands.ts). */
 const BANDS = 12;
@@ -39,6 +40,8 @@ export class SpriteLayer {
   private units = new Map<number, UnitView>();
   private guards: (GuardView | null)[] = [null, null, null];
   private walls = new WallLayer();
+  /** Troops of a kind on one tile, drawn as one (squads.ts, D215). */
+  private readonly squads = new Squads();
   /** The lights that carry newborn troops out of their barracks; the renderer hangs its two
    *  containers either side of this layer. */
   readonly birth = new BirthFx();
@@ -59,6 +62,7 @@ export class SpriteLayer {
     this.clear();
     this.walls.build(eng, cam);
     this.depth.size(SpriteLayer.bandDepth(cam));
+    this.squads.size(eng.tiles.length);
     this.depth.put(this.walls.g, -1e9);
     this.obst = eng.tiles.map((t) => {
       if (!t.obst) return null;
@@ -167,6 +171,8 @@ export class SpriteLayer {
       bv.root.destroy({ children: true });
       all.delete(id);
     });
+    const squads = this.squads, dt = f.dt, zoom = cam.scale;
+    squads.count(units, eng.tick);
     for (let i = 0; i < units.length; i++) {
       const u = units[i]!;
       if (!u.alive) continue;
@@ -220,6 +226,12 @@ export class SpriteLayer {
         continue;
       }
       uv.root.visible = true;
+      // in a squad it fades into its leader, which carries the count; fully faded, it is not
+      // drawn and its look is not worked out either
+      const part = squads.part(i, u.id);
+      uv.merge = mergeStep(uv.merge, part < 0 ? 0 : 1, dt);
+      uv.root.alpha = uv.merge;
+      if (uv.merge === 0) continue;
       look.ranged = !!def.ranged;
       look.cd = u.cd;
       look.flash = uv.gate.at(eng.tick, u.hitT, f.alpha);
@@ -229,7 +241,9 @@ export class SpriteLayer {
       look.rarity = def.rarity;
       look.time = f.time;
       uv.update(look);
+      uv.squad(part, u.team, zoom);
     }
+    squads.end();
     this.birth.end();
     const time = f.time;
     this.units.forEach((uv, id, all) => {
@@ -241,7 +255,12 @@ export class SpriteLayer {
         this.depth.drop(uv.root);
         uv.destroy();
         all.delete(id);
-      } else uv.dieFrame(k, uv.face);
+      } else {
+        // a troop killed inside a squad leaves it: its fall is seen
+        uv.merge = mergeStep(uv.merge, 1, f.dt);
+        uv.root.alpha = uv.merge;
+        uv.dieFrame(k, uv.face);
+      }
     });
     for (const tm of TEAMS) {
       const g = eng.guards[tm]!;
