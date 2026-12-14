@@ -112,7 +112,8 @@ describe('the weights', () => {
     // the best cards are not at home: a team has to come out for them
     expect(R.CARD_LAYOUT.g2[0]).toBe(0);
     expect(R.CARD_LAYOUT.g3[0]).toBe(0);
-    expect(R.CARD_LAYOUT.g3[1]).toBe(0);
+    // and most of the best land is past the near zone (one third-grade spot in it, D224)
+    expect(R.CARD_LAYOUT.g3[1]!).toBeLessThan(R.CARD_LAYOUT.g3[2]! + R.CARD_LAYOUT.g3[3]!);
   });
 });
 

@@ -7,7 +7,7 @@ import { TILE } from './hex';
 import { LIMIT_MAX } from './setup';
 
 /** Bump when a rules change alters the outcome of a replay. */
-export const ENGINE_VERSION = 32;
+export const ENGINE_VERSION = 33;
 
 /** A match ends when a castle falls, a player leaves, or its time limit (setup.ts `limit`, set per
  *  map) runs out and the tiles decide. This is the longest a limit may be set to. */
@@ -120,13 +120,15 @@ export const OFFER_W_TOTAL = OFFER_LIST.reduce((sum, o) => sum + o.w, 0);
  *    zones   upper bound of each zone: home, near, middle, far (the far zone is the enemy's half)
  *    mine, g2, g3   how many per zone (their sum is the cap for the match). g2 and g3 are the
  *            second- and third-grade land: a 100 and a 200 card, planted deep so that the ground
- *            worth having is ground worth walking to. What they train is still a roll (OFFER.rar)
+ *            worth having is ground worth walking to. What they train is still a roll (OFFER.rar).
+ *            One third-grade spot stands in the near zone (D224): with both deep ones in the
+ *            middle, the side that held the middle got the high end and the other hardly saw it
  *    gap     quota spots of one kind keep at least this hex distance from each other */
 export const CARD_LAYOUT = {
   zones: [2, 4, 7, 99],
   mine: [2, 3, 3, 3],
   g2: [0, 1, 2, 2],
-  g3: [0, 0, 2, 1],
+  g3: [0, 1, 1, 1],
   gap: 2,
   /** The six tiles around the castle (the first cards a team sees) always hold these, in a seeded
    *  order; the mine counts toward the home zone's mines. */

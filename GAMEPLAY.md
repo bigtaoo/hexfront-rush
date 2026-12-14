@@ -74,8 +74,8 @@ Zones count hex distance from your own castle:
 | Zone | Distance | Gold mines | Second-grade land | Third-grade land |
 |---|---|---|---|---|
 | Home | 1–2 | 2 | 0 | 0 |
-| Near | 3–4 | 3 | 1 | 0 |
-| Middle | 5–7 | 3 | 2 | 2 |
+| Near | 3–4 | 3 | 1 | 1 |
+| Middle | 5–7 | 3 | 2 | 1 |
 | Far (enemy half) | 8+ | 3 | 2 | 1 |
 | **Cap per match** | | **11** | **5** | **3** |
 
