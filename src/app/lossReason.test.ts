@@ -6,7 +6,7 @@ import { lossReason } from './lossReason';
 import type { SideStats } from './matchStats';
 import en from './lang/en';
 
-const side = (s: Partial<SideStats> = {}): SideStats => ({ mines: 3, barracks: 3, events: 2, peak: 10, big: 0, ...s });
+const side = (s: Partial<SideStats> = {}): SideStats => ({ mines: 3, barracks: 3, minesAtStart: 0, barracksAtStart: 0, events: 2, peak: 10, big: 0, ...s });
 
 describe('the reason a match was lost', () => {
   it('names the gap that cost the most', () => {
@@ -46,6 +46,16 @@ describe('the reason a match was lost', () => {
     expect(lossReason(side({ peak: 14 }), side({ peak: 20 }))).toBeNull();
     // half again as many but only five more: not the reason
     expect(lossReason(side({ peak: 4 }), side({ peak: 9 }))).toBeNull();
+  });
+
+  it("leaves a stage's free mines and barracks out of the gap, but shows the standing counts", () => {
+    // the rival's one extra mine was the stage's gift: no reason
+    expect(lossReason(side({ mines: 2 }), side({ mines: 3, minesAtStart: 1 }))).toBeNull();
+    // two more built on top of it: named, with the numbers the table shows
+    expect(lossReason(side({ mines: 2 }), side({ mines: 5, minesAtStart: 1 }))).toEqual({ key: 'lr_mines', vars: { y: 2, r: 5, d: 3 } });
+    // the rival's free barracks does not count toward a barracks gap
+    expect(lossReason(side({ barracks: 2 }), side({ barracks: 4, barracksAtStart: 1 }))).toBeNull();
+    expect(lossReason(side({ barracks: 2 }), side({ barracks: 5, barracksAtStart: 1 }))?.key).toBe('lr_barracks');
   });
 
   it('only names lines every language has, never the tower', () => {

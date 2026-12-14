@@ -183,4 +183,22 @@ export default {
   // ui-fix B
   hudTroops: "Truppen", hudLand: "Gebiet",
   questS_mines: "Goldminen", questS_barracks: "Kasernen", questS_towers: "Wachtürme", questS_tiles: "Felder",
+  // meta D: the unit codex, the star rewards and the results' standing counts (D241-D244)
+  st_minesPeak: "Meiste Goldminen", st_barracksPeak: "Meiste Kasernen", aCodex: "Kodex", aTheme: "Karte",
+  cx_title: "Kodex", cx_t_units: "Truppen", cx_t_builds: "Gebäude", cx_t_events: "Kartenereignisse",
+  cx_t_rewards: "Belohnungen", cx_unseen: "Noch nicht getroffen", cx_fielded: "Im Einsatz {n}", cx_matches: "Partien {n}",
+  cx_built: "Gebaut {n}", cx_taken: "Geholt {n}", cx_sec: "{n} s", cx_tiles: "{n} Felder",
+  cx_tps: "{n} Felder/s", cx_gold: "+{g} alle {s} s", cx_troops: "{n} × {r}", cs_hp: "Leben",
+  cs_dmg: "Schaden", cs_rate: "Angriff alle", cs_range: "Reichweite", cs_speed: "Tempo",
+  cs_train: "Ausbildung", cs_respawn: "Zurück nach", cs_income: "Einkommen", cs_cost: "Kosten",
+  cs_gold: "Gold", cs_troops: "Truppen", cxr_militia: "Billige Front, die früh eine Spur hält.", cxr_slinger: "Wirft Steine hinter der Front.",
+  cxr_shield: "Zähe Wand, die Treffer schluckt.", cxr_bowman: "Fernkämpfer; hinter einen Schild stellen.", cxr_ogre: "Schwerer Raufbold, der Linien durchbricht.", cxr_adept: "Schleudert Kugeln, die ganze Gruppen treffen.",
+  cxr_colossus: "Riese mit doppeltem Schaden an Gebäuden.", cxr_drake: "Schneller Flieger, der Feuer auf Gruppen speit.", cxr_guard: "Bewacht deine Burg und jagt Eindringlinge.", cxr_base: "Deine Burg: fällt sie, ist die Partie aus.",
+  cxr_mine: "Zahlt Gold, bis sie fällt.", cxr_tower: "Beschießt jede Truppe in der Nähe.", cxr_barracks: "Bildet ihre Truppe immer wieder aus.", cxr_mystery: "Ein Glücksspiel: Truppen, Kaserne oder nichts.",
+  cxr_chest: "Etwas Gold für den Ersten.", cxr_hoard: "Ein großer Haufen Gold.", cxr_camp: "Seltene Truppen schließen sich dem Ersten an.", cxr_warband: "Epische Truppen schließen sich dem Ersten an.",
+  cx_base: "Burg", cx_chest: "Truhe", cx_hoard: "Schatz", cx_camp: "Lager",
+  cx_warband: "Kriegsschar", cx_bannerN: "Banner {n}", cx_banners: "Banner", cx_themes: "Karte für Schnelles Spiel",
+  cx_themeNote: "Hier oder im Menü des Schnellen Spiels wählbar.", th_any: "Zufall", th_meadow: "Wiese", th_desert: "Wüste",
+  th_snow: "Schnee", th_locked: "{t}: ★{n} zum Freischalten", unlNew: "Freigeschaltet", unlTheme: "Karte {t}",
+  unlLeft: "Noch {n} ★ für {t}", unlAll: "Alles freigeschaltet!",
 } as Record<string, string>;

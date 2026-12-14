@@ -173,4 +173,22 @@ export default {
   // ui-fix B
   hudTroops: "Troops", hudLand: "Land",
   questS_mines: "Gold mines", questS_barracks: "Barracks", questS_towers: "Watchtowers", questS_tiles: "Tiles",
+  // meta D: the unit codex, the star rewards and the results' standing counts (D241-D244)
+  st_minesPeak: "Most gold mines", st_barracksPeak: "Most barracks", aCodex: "Codex", aTheme: "Board",
+  cx_title: "Codex", cx_t_units: "Troops", cx_t_builds: "Buildings", cx_t_events: "Map events",
+  cx_t_rewards: "Rewards", cx_unseen: "Not met yet", cx_fielded: "Fielded {n}", cx_matches: "Matches {n}",
+  cx_built: "Built {n}", cx_taken: "Taken {n}", cx_sec: "{n} s", cx_tiles: "{n} tiles",
+  cx_tps: "{n} tiles/s", cx_gold: "+{g} every {s} s", cx_troops: "{n} × {r}", cs_hp: "Health",
+  cs_dmg: "Damage", cs_rate: "Hits every", cs_range: "Reach", cs_speed: "Speed",
+  cs_train: "Training", cs_respawn: "Respawn", cs_income: "Income", cs_cost: "Cost",
+  cs_gold: "Gold", cs_troops: "Troops", cxr_militia: "Cheap front line that holds a lane early.", cxr_slinger: "Throws stones from behind the front line.",
+  cxr_shield: "Tough wall that soaks up hits.", cxr_bowman: "Long-range archer; keep it behind a shield.", cxr_ogre: "Heavy brawler that breaks through lines.", cxr_adept: "Hurls orbs that hit a whole group.",
+  cxr_colossus: "Giant that wrecks buildings at double damage.", cxr_drake: "Fast flyer that breathes fire on groups.", cxr_guard: "Patrols your castle and chases intruders.", cxr_base: "Your castle: lose it and the match is over.",
+  cxr_mine: "Pays gold until it falls.", cxr_tower: "Shoots any troop that comes near.", cxr_barracks: "Trains its troop again and again.", cxr_mystery: "A gamble: troops, a barracks, or nothing.",
+  cxr_chest: "A little gold for whoever gets there.", cxr_hoard: "A big pile of gold.", cxr_camp: "Rare troops who join whoever gets there.", cxr_warband: "Epic troops who join whoever gets there.",
+  cx_base: "Castle", cx_chest: "Chest", cx_hoard: "Hoard", cx_camp: "Camp",
+  cx_warband: "Warband", cx_bannerN: "Banner {n}", cx_banners: "Banners", cx_themes: "Quick match board",
+  cx_themeNote: "Picked here or in the quick match tray.", th_any: "Any board", th_meadow: "Meadow", th_desert: "Desert",
+  th_snow: "Snow", th_locked: "{t}: ★{n} to unlock", unlNew: "Unlocked", unlTheme: "{t} board",
+  unlLeft: "{n} more ★ for {t}", unlAll: "Everything unlocked!",
 } as Record<string, string>;

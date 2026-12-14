@@ -71,9 +71,9 @@
 
   /* the title: the carved logo standing between two of the toys */
   .title { display: flex; align-items: flex-end; justify-content: center; gap: clamp(2px, 1.5vmin, 16px); margin-bottom: 2px; }
-  .title img { height: clamp(74px, 18vmin, 160px); width: auto; filter: drop-shadow(0 6px 5px rgba(0,0,0,.4)); }
-  .title img.l { animation: bob 2.6s ease-in-out infinite; }
-  .title img.r { animation: bob 2.6s ease-in-out -1.3s infinite; }
+  .title :is(img, .fig) { height: clamp(74px, 18vmin, 160px); width: auto; filter: drop-shadow(0 6px 5px rgba(0,0,0,.4)); }
+  .title .l { animation: bob 2.6s ease-in-out infinite; }
+  .title .r { animation: bob 2.6s ease-in-out -1.3s infinite; }
   @keyframes bob { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-6px) rotate(2deg); } }
   /* the logo: carved, painted wooden letters (public/ui/logo.webp, a painting from the same prompt
      family as the toys), no longer the font with stacked text shadows, which read thin and flat next to them */
@@ -139,7 +139,7 @@
   .tok:active { transform: translateY(3px); box-shadow: inset 0 -2px 0 rgba(0,0,0,.35), 0 1px 0 var(--leather-rim); }
   .tok img { width: 1.5em; height: 1.5em; filter: drop-shadow(0 2px 2px rgba(0,0,0,.5)); }
   /* the leaderboard token draws its bars in the token's ink, the campaign button's icon */
-  .tok svg { width: 1.35em; height: 1.35em; filter: drop-shadow(0 2px 0 rgba(0,0,0,.5)); }
+  .tok > svg { width: 1.35em; height: 1.35em; filter: drop-shadow(0 2px 0 rgba(0,0,0,.5)); }
   /* the lobby's audio switches take its other top corner (the match keeps them in the usual one) */
   #menu:not(.hidden) ~ :is(#muteBtn, #musicBtn) { top: calc(10px + env(safe-area-inset-top, 0px)); bottom: auto; right: auto; }
   #menu:not(.hidden) ~ #muteBtn { left: calc(10px + env(safe-area-inset-left, 0px)); }
@@ -164,11 +164,11 @@
     background: var(--gold-hi); border: 3px solid var(--gold-rim); transform: rotate(45deg); box-sizing: border-box; }
   #quickPop[data-side=below]::before { top: -7px; border-right: 0; border-bottom: 0; background: var(--cream); }
   #quickPop[data-side=above]::before { bottom: -3px; border-left: 0; border-top: 0; background: var(--gold-rim); }
-  /* the lobby rises into place; the toys keep bobbing (.title img) */
+  /* the lobby rises into place; the toys keep bobbing (.title .l, .r) */
   /* reduced motion (view/motion.ts: the system's wish or the settings' switch puts .calm on <html>) */
-  .calm .title img.l, .calm .title img.r { animation: none; }
+  .calm .title .l, .calm .title .r { animation: none; }
   @media (prefers-reduced-motion: reduce) {
-    .title img.l, .title img.r { animation: none; }
+    .title .l, .title .r { animation: none; }
   }
   @media (max-width: 380px) {
     .menuTools { gap: 6px; }
@@ -209,7 +209,7 @@
        width is in the min() as well, or a long screen walks the blue guard off the left edge --
        the images keep their height whatever the column does, so the column cannot shrink them. */
     .title { margin-bottom: 0; max-width: 100%; }
-    #menu .title img { height: clamp(40px, min(22vh, 8vw), 120px); }
+    #menu .title :is(img, .fig) { height: clamp(40px, min(22vh, 8vw), 120px); }
     #menu .title img.logo { height: clamp(48px, min(26vh, 11vw), 140px); max-width: 26vw; }
   }
   /* standing up: the signboard high, the buttons low, the board between them */
@@ -234,7 +234,7 @@
     .btn.play .pc { font-size: .64em; }
     .menuGrid { flex-direction: row; gap: 10px; }
     .menuGrid > .btn { flex: 1 1 0; padding-left: 8px; padding-right: 8px; }
-    #menu .title img { height: clamp(120px, 20vh, 210px); }
+    #menu .title :is(img, .fig) { height: clamp(120px, 20vh, 210px); }
     #menu .title img.logo { height: clamp(140px, 24vh, 250px); max-width: 34vw; }
   }
   @media (min-width: 700px) { #settings .card { max-width: 460px; } }
@@ -808,6 +808,76 @@
   @media (max-width: 480px) {
     .chapRow h2 { border-width: 0; border-image: none; padding: 0; filter: none; color: var(--wood-rim); -webkit-text-stroke: 0; text-shadow: none; }
   }
+  /* the unit codex and the star rewards (codexPanel.ts, D242-D243): the board's own toys on wooden
+     plates, a silhouette until one has been met; solid rims and offset shadows, no blur */
+  .fig { display: block; height: 64px; width: auto; }
+  .fig.sil { filter: brightness(0) opacity(.3); }
+  #codexIcon { display: inline-flex; }
+  #codexBtn .banner { width: 1.25em; height: 1.6em; filter: none; }
+  #themeSeg { margin-bottom: 8px; }
+  #themeSeg button { min-width: 50px; display: inline-flex; align-items: center; justify-content: center; }
+  #themeSeg .fig { height: 34px; }
+  #themeSeg b { font-size: 22px; font-weight: inherit; }
+  #themeSeg button:disabled { cursor: default; background: rgba(120,72,30,.12); }
+  #themeSeg button:disabled .fig { filter: grayscale(1) opacity(.45); }
+  .lk { position: absolute; right: 2px; bottom: 1px; font-style: normal; font-size: 11px; line-height: 1; color: var(--ink-2); }
+  #quickPop { flex-direction: column; align-items: center; }
+  .cxHead { display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .cxHead h2 { margin: 0; }
+  .cxHead .banner { width: 34px; height: 44px; }
+  /* the entries scroll and "Back" stays in view, on every screen (the codex is long) */
+  #codex .card { max-width: 760px; display: flex; flex-direction: column; }
+  #codex .cxGrid { flex: 0 1 auto; min-height: 0; overflow-y: auto; padding: 0 10px 8px 0; /* clear of a phone's overlay scrollbar */
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 14px), transparent); mask-image: linear-gradient(#000 calc(100% - 14px), transparent); }
+  #codex .card > .btn { flex: none; align-self: center; }
+  #codex .tabs { flex-wrap: wrap; margin-top: 8px; }
+  #codex .tab { padding: 6px 12px; }
+  .cxGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 4px 0 14px; text-align: left; }
+  .cx { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 10px; align-items: start; padding: 8px 10px;
+    border-radius: var(--r-s); background: linear-gradient(rgba(255,215,106,.3), rgba(240,169,42,.16)); box-shadow: inset 0 0 0 2px rgba(143,90,18,.35); }
+  .cx .fig { grid-row: 1 / span 3; justify-self: center; max-width: 64px; object-fit: contain; }
+  .cx b { font-weight: inherit; font-size: var(--fs-s); line-height: 1.15; }
+  .cx span { font-size: 13px; color: var(--ink-2); line-height: 1.2; }
+  .cx .rar { justify-self: start; font-style: normal; font-size: 11px; padding: 0 6px; border-radius: 999px; color: #fff; border: 2px solid rgba(0,0,0,.25); }
+  .cx .rar.r0 { background: #8d7a63; } .cx .rar.r1 { background: #3d7fd0; } .cx .rar.r2 { background: #9152c8; } .cx .rar.r3 { background: #d08a1c; }
+  /* the numbers under the figure, two to a line */
+  .cx dl { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 0 8px; margin: 6px 0 0; font-size: 12px; line-height: 1.3; }
+  .cx dt { color: var(--ink-2); }
+  .cx dd { margin: 0; }
+  .cx .cnt { grid-column: 1 / -1; font-style: normal; font-size: 12px; color: var(--gold-rim); }
+  .cx.off { background: rgba(120,72,30,.09); box-shadow: none; }
+  .cx.off b { color: var(--ink-2); }
+  .cxGrid.rw { display: block; text-align: center; }
+  .cxGrid h3 { margin: 12px 0 4px; font-size: var(--fs-m); font-weight: inherit; }
+  .unlHead { margin: 2px 0 6px; }
+  .unlNote { margin: 0 0 6px; font-size: 13px; color: var(--ink-2); }
+  .unlBar { position: relative; height: 22px; border-radius: 11px; border: 3px solid var(--gold-rim); background: rgba(120,72,30,.15); overflow: hidden; }
+  .unlBar div { height: 100%; background: var(--gloss), linear-gradient(var(--gold-hi), var(--gold)); }
+  .unlBar span { position: absolute; inset: 0; font-size: 13px; line-height: 16px; }
+  .picks { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .pick { position: relative; min-width: 56px; min-height: 64px; padding: 4px 6px; font: inherit; font-size: 13px; color: var(--ink); cursor: pointer;
+    display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    border: 3px solid var(--wood-rim); border-radius: var(--r-s); background: var(--cream); box-shadow: 0 3px 0 var(--wood-rim); }
+  .pick.on { border-color: var(--gold-rim); background: var(--gloss), linear-gradient(var(--gold-hi), var(--gold)); box-shadow: 0 3px 0 var(--gold-rim); }
+  .pick:disabled { cursor: default; background: rgba(120,72,30,.12); box-shadow: none; }
+  .pick .banner { width: 40px; height: 52px; }
+  .pick .fig { height: 44px; }
+  .pick > b { font-size: 26px; font-weight: inherit; line-height: 44px; }
+  .banner.sil { filter: grayscale(1) opacity(.4); }
+  .achNew .unl .fig, .achNew .unl .banner { height: 1.6em; width: auto; }
+  @media (min-width: 900px) { .cxGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 480px) {
+    .cxGrid { grid-template-columns: 1fr; }
+    /* four tabs two by two rather than three and one */
+    #codex .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    #codex .tab { margin: 0; min-width: 0; }
+  }
+  @media (max-height: 560px) and (min-aspect-ratio: 5/4) {
+    .cxHead .banner { width: 26px; height: 34px; }
+    #codex .tabs { margin: 4px 0; }
+    #codex .tab { min-height: 40px; padding: 4px 10px; font-size: var(--fs-s); }
+    .cx { padding: 6px 8px; }
+  }
 </style>
 </head>
 <body>
@@ -817,6 +887,7 @@
     <button class="tok" id="howBtn" aria-label="How to play" data-ta="howto">?</button>
     <button class="tok" id="achBtn" aria-label="Achievements"><img class="medal" src="ui/icons/medal.webp" alt=""><span id="achN"></span></button>
     <button class="tok hidden" id="menuBoardBtn" aria-label="Leaderboard" data-ta="leaderboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 20v-6h4v6M10 20V8h4v12M15 20v-9h4v9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg></button>
+    <button class="tok" id="codexBtn" aria-label="Codex" data-ta="aCodex"><span id="codexIcon"></span></button>
     <button class="tok" id="setBtn" aria-label="Settings" data-ta="settings"><img class="gear" src="ui/icons/gear.webp" alt=""></button>
   </div>
   <div class="menuSide">
@@ -831,6 +902,7 @@
     <button class="btn wood" id="onlineBtn" data-t="online"></button>
   </div>
   <div class="pop hidden" id="quickPop">
+    <div class="seg" id="themeSeg" role="radiogroup" aria-label="Board" data-ta="aTheme"></div>
     <div class="seg" id="diffBtn" role="radiogroup"><button data-d="0" data-t="diff0" role="radio"></button><button data-d="1" data-t="diff1" role="radio"></button><button data-d="2" data-t="diff2" role="radio"></button><button data-d="3" data-t="diff3" role="radio"></button></div>
   </div>
   </div>
@@ -974,6 +1046,15 @@
       <a class="privacy hidden" id="privacyLink" target="_blank" rel="noopener" data-t="privacy"></a>
     </div>
     <button class="btn wood" id="setBack" data-t="back"></button>
+  </div>
+</div>
+
+<div id="codex" class="panel hidden" role="dialog" aria-modal="true" aria-labelledby="codexH">
+  <div class="card scroll">
+    <div class="cxHead"><span id="codexBanner"></span><h2 id="codexH" data-t="cx_title"></h2><div class="sub st" id="codexSub"></div></div>
+    <div class="tabs" id="codexTabs" role="tablist"><button class="tab on" role="tab" aria-selected="true" data-tab="units" data-t="cx_t_units"></button><button class="tab" role="tab" aria-selected="false" data-tab="builds" data-t="cx_t_builds"></button><button class="tab" role="tab" aria-selected="false" data-tab="events" data-t="cx_t_events"></button><button class="tab" role="tab" aria-selected="false" data-tab="rewards" data-t="cx_t_rewards"></button></div>
+    <div class="cxGrid scroll" id="codexGrid"></div>
+    <button class="btn wood" id="codexBack" data-t="back"></button>
   </div>
 </div>
 

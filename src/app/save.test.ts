@@ -23,6 +23,7 @@ describe('save', () => {
       dailyWins: 9, hints: 5, ach: 0x41, hard: [1, 7], hardBest: [140, 0], quality: 2, vibrate: false,
       sfxVol: 65, musicVol: 0, lossStage: 4, lossRun: 3, sessions: 12, firstDay: 20390, lang: 'de', calm: true, hudSeen: 5,
       slump: 3, winRun: 1, fastLoss: true, lastDay: 20399,
+      metaV: 1, codex: { units: { militia: 4, guard: 6 }, builds: { base: 6, mine: 2 }, events: { chest: 1 } }, starsSeen: 9, boardTheme: 'desert', banner: 1,
     };
     persist(s, save);
     expect(loadSave(s)).toEqual(save);
@@ -32,7 +33,8 @@ describe('save', () => {
     const got = loadSave(
       store(JSON.stringify({ tutorialDone: 'yes', wins: -4, losses: 2.7, draws: 'x', muted: 1, shareReplays: 'no', stages: [9, 'a', 3], skirmish: 9, dailyDay: 'x', streak: -1 })),
     );
-    expect(got).toEqual({ ...freshSave(), losses: 2, stages: [0, 0, 3] });
+    // (an old save's castle and guard stood in its 2 matches: metaSave.ts)
+    expect(got).toEqual({ ...freshSave(), losses: 2, stages: [0, 0, 3], codex: { units: { guard: 2 }, builds: { base: 2 }, events: {} } });
   });
 
   it('reads a save from before the music switch and the daily count', () => {

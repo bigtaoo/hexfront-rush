@@ -173,4 +173,22 @@ export default {
   // ui-fix B
   hudTroops: "兵力", hudLand: "領地",
   questS_mines: "金鉱", questS_barracks: "兵舎", questS_towers: "物見塔", questS_tiles: "マス",
+  // meta D: the unit codex, the star rewards and the results' standing counts (D241-D244)
+  st_minesPeak: "金鉱の最大数", st_barracksPeak: "兵舎の最大数", aCodex: "図鑑", aTheme: "マップ",
+  cx_title: "図鑑", cx_t_units: "兵種", cx_t_builds: "建物", cx_t_events: "マップイベント",
+  cx_t_rewards: "ごほうび", cx_unseen: "まだ出会っていない", cx_fielded: "出撃 {n}", cx_matches: "対戦 {n}",
+  cx_built: "建設 {n}", cx_taken: "獲得 {n}", cx_sec: "{n} 秒", cx_tiles: "{n} マス",
+  cx_tps: "{n} マス/秒", cx_gold: "{s} 秒ごとに +{g}", cx_troops: "{n} × {r}", cs_hp: "体力",
+  cs_dmg: "ダメージ", cs_rate: "攻撃間隔", cs_range: "射程", cs_speed: "速さ",
+  cs_train: "訓練", cs_respawn: "復活まで", cs_income: "収入", cs_cost: "コスト",
+  cs_gold: "ゴールド", cs_troops: "部隊", cxr_militia: "安い前衛。序盤のレーンを守る。", cxr_slinger: "前衛の後ろから石を投げる。",
+  cxr_shield: "攻撃を受け止める頑丈な壁。", cxr_bowman: "遠距離の弓兵。盾の後ろに置こう。", cxr_ogre: "戦線を突き破る重戦士。", cxr_adept: "群れ全体に当たる魔弾を放つ。",
+  cxr_colossus: "建物に 2 倍のダメージを与える巨人。", cxr_drake: "群れに火を吐く速い飛行兵。", cxr_guard: "城を巡回し、侵入者を追い払う。", cxr_base: "あなたの城。壊されたら負け。",
+  cxr_mine: "壊れるまでゴールドを生む。", cxr_tower: "近づく部隊を撃つ。", cxr_barracks: "その兵種を何度も訓練する。", cxr_mystery: "運試し：部隊か兵舎か、何もなしか。",
+  cxr_chest: "先に着いた側に少しのゴールド。", cxr_hoard: "ゴールドの大きな山。", cxr_camp: "先に着いた側に加わるレア部隊。", cxr_warband: "先に着いた側に加わるエピック部隊。",
+  cx_base: "城", cx_chest: "宝箱", cx_hoard: "財宝", cx_camp: "野営地",
+  cx_warband: "戦団", cx_bannerN: "旗 {n}", cx_banners: "旗", cx_themes: "クイック対戦のマップ",
+  cx_themeNote: "ここかクイック対戦のトレイで選べる。", th_any: "ランダム", th_meadow: "草原", th_desert: "砂漠",
+  th_snow: "雪原", th_locked: "{t}：★{n} で解放", unlNew: "解放", unlTheme: "{t}のマップ",
+  unlLeft: "あと {n} ★ で{t}", unlAll: "すべて解放！",
 } as Record<string, string>;

@@ -173,4 +173,22 @@ export default {
   // ui-fix B
   hudTroops: "Truppe", hudLand: "Territorio",
   questS_mines: "Miniere", questS_barracks: "Caserme", questS_towers: "Torri", questS_tiles: "Caselle",
+  // meta D: the unit codex, the star rewards and the results' standing counts (D241-D244)
+  st_minesPeak: "Max miniere d'oro", st_barracksPeak: "Max caserme", aCodex: "Codice", aTheme: "Mappa",
+  cx_title: "Codice", cx_t_units: "Truppe", cx_t_builds: "Edifici", cx_t_events: "Eventi mappa",
+  cx_t_rewards: "Ricompense", cx_unseen: "Non ancora visto", cx_fielded: "Schierato {n}", cx_matches: "Partite {n}",
+  cx_built: "Costruito {n}", cx_taken: "Preso {n}", cx_sec: "{n} s", cx_tiles: "{n} caselle",
+  cx_tps: "{n} caselle/s", cx_gold: "+{g} ogni {s} s", cx_troops: "{n} × {r}", cs_hp: "Vita",
+  cs_dmg: "Danno", cs_rate: "Attacca ogni", cs_range: "Portata", cs_speed: "Velocità",
+  cs_train: "Addestramento", cs_respawn: "Torna in", cs_income: "Rendita", cs_cost: "Costo",
+  cs_gold: "Oro", cs_troops: "Truppe", cxr_militia: "Prima linea economica che tiene una corsia.", cxr_slinger: "Lancia pietre da dietro la prima linea.",
+  cxr_shield: "Muro robusto che assorbe i colpi.", cxr_bowman: "Arciere a lungo raggio; dietro uno scudo.", cxr_ogre: "Picchiatore pesante che sfonda le linee.", cxr_adept: "Lancia sfere che colpiscono un intero gruppo.",
+  cxr_colossus: "Gigante con danno doppio agli edifici.", cxr_drake: "Volante veloce che sputa fuoco sui gruppi.", cxr_guard: "Pattuglia il castello e insegue gli intrusi.", cxr_base: "Il tuo castello: se cade, la partita è persa.",
+  cxr_mine: "Dà oro finché non cade.", cxr_tower: "Spara a ogni truppa che si avvicina.", cxr_barracks: "Addestra la sua truppa ancora e ancora.", cxr_mystery: "Una scommessa: truppe, una caserma o niente.",
+  cxr_chest: "Un po' d'oro per chi arriva primo.", cxr_hoard: "Un gran mucchio d'oro.", cxr_camp: "Truppe rare si uniscono a chi arriva primo.", cxr_warband: "Truppe epiche si uniscono a chi arriva primo.",
+  cx_base: "Castello", cx_chest: "Forziere", cx_hoard: "Tesoro", cx_camp: "Accampamento",
+  cx_warband: "Banda", cx_bannerN: "Stendardo {n}", cx_banners: "Stendardi", cx_themes: "Mappa partita rapida",
+  cx_themeNote: "Si sceglie qui o nel menu della partita rapida.", th_any: "A caso", th_meadow: "Prato", th_desert: "Deserto",
+  th_snow: "Neve", th_locked: "{t}: ★{n} per sbloccare", unlNew: "Sbloccato", unlTheme: "Mappa {t}",
+  unlLeft: "Ancora {n} ★ per {t}", unlAll: "Tutto sbloccato!",
 } as Record<string, string>;

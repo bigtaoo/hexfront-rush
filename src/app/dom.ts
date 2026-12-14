@@ -16,8 +16,8 @@ export function $<E extends HTMLElement = HTMLElement>(id: string): E {
   return el as E;
 }
 
-export type Panel = 'menu' | 'howto' | 'result' | 'online' | 'campaign' | 'brief' | 'board' | 'pause' | 'ach' | 'settings';
-const PANELS: readonly Panel[] = ['menu', 'howto', 'result', 'online', 'campaign', 'brief', 'board', 'pause', 'ach', 'settings'];
+export type Panel = 'menu' | 'howto' | 'result' | 'online' | 'campaign' | 'brief' | 'board' | 'pause' | 'ach' | 'settings' | 'codex';
+const PANELS: readonly Panel[] = ['menu', 'howto', 'result', 'online', 'campaign', 'brief', 'board', 'pause', 'ach', 'settings', 'codex'];
 
 /** The panel up now (null: none). */
 export const openPanel = (): Panel | null => panels.current;

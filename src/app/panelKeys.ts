@@ -22,6 +22,7 @@ export const PANEL_KEYS: Readonly<Record<Panel, Keys>> = {
   pause: { back: ['pResume'], go: ['pResume'] },
   ach: { back: ['achBack'] },
   settings: { back: ['setBack'] },
+  codex: { back: ['codexBack'] },
 };
 
 const GO = new Set(['Enter', 'NumpadEnter', 'Space']);

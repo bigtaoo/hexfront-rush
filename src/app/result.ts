@@ -18,7 +18,7 @@ import { T } from './i18n';
 import { lossReason } from './lossReason';
 import { FAST_SHARE, LuckModel } from './luckModel';
 import { dayNumber } from './campaign';
-import type { SideStats } from './matchStats';
+import { STAT_ROWS, type SideStats } from './matchStats';
 import { wonMatch } from './outcome';
 import { settleFocus } from './panelKeys';
 
@@ -85,6 +85,7 @@ export class ResultPanel {
         fresh = newOnes(a, save.ach);
         save.ach |= a;
       }
+      g.meta.bank();
       g.persist();
       if (got && m.kind === 'stage' && got.now & ~got.before) g.platform.submitScore('stars', allStars(save));
       if (save.dailyWins > daily) g.platform.submitScore('daily', save.dailyWins);
@@ -123,6 +124,7 @@ export class ResultPanel {
     ach.innerHTML = fresh.map(() => `<div>${MEDAL}<span><i>${T('achNew')}: </i><b></b></span></div>`).join('');
     ach.querySelectorAll('b').forEach((b, i) => (b.textContent = T(`ach_${fresh[i]}`)));
     ach.classList.toggle('hidden', !fresh.length);
+    g.meta.notice(ach);
 
     // one main button: "Next stage" after a stage won (then "Play again" is plain wood), otherwise
     // "Retry" / "Play again"; two green buttons side by side left the eye nowhere to go
@@ -205,7 +207,7 @@ export const MEDAL =
 
 /** Both sides' stats, one row each; the better side's number is marked. */
 function statsTable(you: SideStats, rival: SideStats, me: number): void {
-  const rows: [string, keyof SideStats][] = [['st_mines', 'mines'], ['st_barracks', 'barracks'], ['st_events', 'events'], ['st_peak', 'peak']];
+  const rows = STAT_ROWS;
   const yc = me === TEAM_BLUE ? 'b' : 'r', rc = me === TEAM_BLUE ? 'r' : 'b';
   const cell = (v: number, o: number, c: string) => `<td class="${c}${v > o ? ' up' : ''}">${v}</td>`;
   $('resStats').innerHTML =

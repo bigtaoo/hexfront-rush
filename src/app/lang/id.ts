@@ -173,4 +173,22 @@ export default {
   // ui-fix B
   hudTroops: "Pasukan", hudLand: "Wilayah",
   questS_mines: "Tambang", questS_barracks: "Barak", questS_towers: "Menara", questS_tiles: "Petak",
+  // meta D: the unit codex, the star rewards and the results' standing counts (D241-D244)
+  st_minesPeak: "Tambang emas terbanyak", st_barracksPeak: "Barak terbanyak", aCodex: "Kodeks", aTheme: "Peta",
+  cx_title: "Kodeks", cx_t_units: "Pasukan", cx_t_builds: "Bangunan", cx_t_events: "Peristiwa peta",
+  cx_t_rewards: "Hadiah", cx_unseen: "Belum ditemui", cx_fielded: "Diturunkan {n}", cx_matches: "Laga {n}",
+  cx_built: "Dibangun {n}", cx_taken: "Diambil {n}", cx_sec: "{n} dtk", cx_tiles: "{n} petak",
+  cx_tps: "{n} petak/dtk", cx_gold: "+{g} tiap {s} dtk", cx_troops: "{n} × {r}", cs_hp: "Nyawa",
+  cs_dmg: "Serangan", cs_rate: "Serang tiap", cs_range: "Jangkauan", cs_speed: "Kecepatan",
+  cs_train: "Latihan", cs_respawn: "Kembali dalam", cs_income: "Pemasukan", cs_cost: "Biaya",
+  cs_gold: "Emas", cs_troops: "Pasukan", cxr_militia: "Barisan depan murah penahan jalur awal.", cxr_slinger: "Melempar batu dari balik barisan depan.",
+  cxr_shield: "Tembok kokoh penahan pukulan.", cxr_bowman: "Pemanah jarak jauh; taruh di balik perisai.", cxr_ogre: "Petarung berat penembus barisan.", cxr_adept: "Melontar bola yang mengenai satu kelompok.",
+  cxr_colossus: "Raksasa dengan serangan ganda ke bangunan.", cxr_drake: "Penerbang cepat penyembur api ke kelompok.", cxr_guard: "Berpatroli di kastel dan mengejar penyusup.", cxr_base: "Kastelmu: jika runtuh, laga berakhir.",
+  cxr_mine: "Memberi emas sampai runtuh.", cxr_tower: "Menembak pasukan yang mendekat.", cxr_barracks: "Melatih pasukannya terus-menerus.", cxr_mystery: "Untung-untungan: pasukan, barak, atau kosong.",
+  cxr_chest: "Sedikit emas bagi yang tiba duluan.", cxr_hoard: "Setumpuk besar emas.", cxr_camp: "Pasukan langka bergabung dengan yang tiba duluan.", cxr_warband: "Pasukan epik bergabung dengan yang tiba duluan.",
+  cx_base: "Kastel", cx_chest: "Peti", cx_hoard: "Harta", cx_camp: "Perkemahan",
+  cx_warband: "Laskar", cx_bannerN: "Panji {n}", cx_banners: "Panji", cx_themes: "Peta laga cepat",
+  cx_themeNote: "Pilih di sini atau di menu laga cepat.", th_any: "Acak", th_meadow: "Padang", th_desert: "Gurun",
+  th_snow: "Salju", th_locked: "{t}: ★{n} untuk membuka", unlNew: "Terbuka", unlTheme: "Peta {t}",
+  unlLeft: "{n} ★ lagi untuk {t}", unlAll: "Semua terbuka!",
 } as Record<string, string>;

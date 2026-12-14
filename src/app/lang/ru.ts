@@ -183,4 +183,22 @@ export default {
   // ui-fix B
   hudTroops: "Войска", hudLand: "Земли",
   questS_mines: "Рудники", questS_barracks: "Казармы", questS_towers: "Башни", questS_tiles: "Клетки",
+  // meta D: the unit codex, the star rewards and the results' standing counts (D241-D244)
+  st_minesPeak: "Макс. золотых шахт", st_barracksPeak: "Макс. казарм", aCodex: "Кодекс", aTheme: "Карта",
+  cx_title: "Кодекс", cx_t_units: "Войска", cx_t_builds: "Здания", cx_t_events: "События карты",
+  cx_t_rewards: "Награды", cx_unseen: "Ещё не встречено", cx_fielded: "В бою {n}", cx_matches: "Матчей {n}",
+  cx_built: "Построено {n}", cx_taken: "Взято {n}", cx_sec: "{n} с", cx_tiles: "{n} клет.",
+  cx_tps: "{n} клет./с", cx_gold: "+{g} каждые {s} с", cx_troops: "{n} × {r}", cs_hp: "Здоровье",
+  cs_dmg: "Урон", cs_rate: "Удар раз в", cs_range: "Дальность", cs_speed: "Скорость",
+  cs_train: "Обучение", cs_respawn: "Вернётся через", cs_income: "Доход", cs_cost: "Цена",
+  cs_gold: "Золото", cs_troops: "Войска", cxr_militia: "Дешёвый передний ряд, держит линию в начале.", cxr_slinger: "Кидает камни из-за переднего ряда.",
+  cxr_shield: "Крепкая стена, принимает удары.", cxr_bowman: "Дальний лучник; держите за щитом.", cxr_ogre: "Тяжёлый громила, прорывает строй.", cxr_adept: "Бросает сферы, бьющие по всей группе.",
+  cxr_colossus: "Великан: двойной урон по зданиям.", cxr_drake: "Быстрый летун, дышит огнём на группы.", cxr_guard: "Охраняет замок и гоняет чужаков.", cxr_base: "Ваш замок: падёт — матч проигран.",
+  cxr_mine: "Даёт золото, пока стоит.", cxr_tower: "Стреляет в любые войска рядом.", cxr_barracks: "Снова и снова обучает своих бойцов.", cxr_mystery: "Риск: войска, казарма или ничего.",
+  cxr_chest: "Немного золота тому, кто успел первым.", cxr_hoard: "Большая куча золота.", cxr_camp: "Редкие войска присоединятся к первому.", cxr_warband: "Эпические войска присоединятся к первому.",
+  cx_base: "Замок", cx_chest: "Сундук", cx_hoard: "Клад", cx_camp: "Лагерь",
+  cx_warband: "Отряд", cx_bannerN: "Знамя {n}", cx_banners: "Знамёна", cx_themes: "Карта быстрой игры",
+  cx_themeNote: "Выбирается здесь или в меню быстрой игры.", th_any: "Любая", th_meadow: "Луг", th_desert: "Пустыня",
+  th_snow: "Снег", th_locked: "{t}: ★{n} для открытия", unlNew: "Открыто", unlTheme: "Карта «{t}»",
+  unlLeft: "Ещё {n} ★ до: {t}", unlAll: "Всё открыто!",
 } as Record<string, string>;

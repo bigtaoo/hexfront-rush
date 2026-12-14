@@ -183,4 +183,22 @@ export default {
   // ui-fix B
   hudTroops: "Birlikler", hudLand: "Toprak",
   questS_mines: "Madenler", questS_barracks: "Kışlalar", questS_towers: "Kuleler", questS_tiles: "Kareler",
+  // meta D: the unit codex, the star rewards and the results' standing counts (D241-D244)
+  st_minesPeak: "En çok altın madeni", st_barracksPeak: "En çok kışla", aCodex: "Kodeks", aTheme: "Harita",
+  cx_title: "Kodeks", cx_t_units: "Birlikler", cx_t_builds: "Binalar", cx_t_events: "Harita olayları",
+  cx_t_rewards: "Ödüller", cx_unseen: "Henüz görülmedi", cx_fielded: "Sahada {n}", cx_matches: "Maç {n}",
+  cx_built: "İnşa {n}", cx_taken: "Alınan {n}", cx_sec: "{n} sn", cx_tiles: "{n} kare",
+  cx_tps: "{n} kare/sn", cx_gold: "{s} sn'de bir +{g}", cx_troops: "{n} × {r}", cs_hp: "Can",
+  cs_dmg: "Hasar", cs_rate: "Saldırı aralığı", cs_range: "Menzil", cs_speed: "Hız",
+  cs_train: "Eğitim", cs_respawn: "Dönüş", cs_income: "Gelir", cs_cost: "Bedel",
+  cs_gold: "Altın", cs_troops: "Birlik", cxr_militia: "Erken bir hattı tutan ucuz ön saf.", cxr_slinger: "Ön safın arkasından taş atar.",
+  cxr_shield: "Darbeleri karşılayan sağlam duvar.", cxr_bowman: "Uzun menzilli okçu; kalkanın arkasında tut.", cxr_ogre: "Hatları yaran ağır dövüşçü.", cxr_adept: "Bütün bir grubu vuran küreler atar.",
+  cxr_colossus: "Binalara çift hasar veren dev.", cxr_drake: "Gruplara ateş püskürten hızlı uçucu.", cxr_guard: "Kaleni dolaşır, davetsizleri kovalar.", cxr_base: "Kalen: düşerse maç biter.",
+  cxr_mine: "Düşene dek altın getirir.", cxr_tower: "Yaklaşan her birliğe ateş eder.", cxr_barracks: "Kendi birliğini tekrar tekrar eğitir.", cxr_mystery: "Bir kumar: birlik, kışla ya da hiçbir şey.",
+  cxr_chest: "İlk gelene biraz altın.", cxr_hoard: "Büyük bir altın yığını.", cxr_camp: "İlk gelene katılan nadir birlikler.", cxr_warband: "İlk gelene katılan destansı birlikler.",
+  cx_base: "Kale", cx_chest: "Sandık", cx_hoard: "Hazine", cx_camp: "Kamp",
+  cx_warband: "Savaş grubu", cx_bannerN: "Sancak {n}", cx_banners: "Sancaklar", cx_themes: "Hızlı maç haritası",
+  cx_themeNote: "Burada ya da hızlı maç menüsünde seçilir.", th_any: "Rastgele", th_meadow: "Çayır", th_desert: "Çöl",
+  th_snow: "Kar", th_locked: "{t}: açmak için ★{n}", unlNew: "Açıldı", unlTheme: "{t} haritası",
+  unlLeft: "{t} için {n} ★ daha", unlAll: "Hepsi açıldı!",
 } as Record<string, string>;

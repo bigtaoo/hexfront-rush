@@ -183,4 +183,22 @@ export default {
   // ui-fix B
   hudTroops: "兵力", hudLand: "领地",
   questS_mines: "金矿", questS_barracks: "兵营", questS_towers: "哨塔", questS_tiles: "领地格",
+  // meta D: the unit codex, the star rewards and the results' standing counts (D241-D244)
+  st_minesPeak: "最多金矿", st_barracksPeak: "最多兵营", aCodex: "图鉴", aTheme: "地图",
+  cx_title: "图鉴", cx_t_units: "兵种", cx_t_builds: "建筑", cx_t_events: "地图事件",
+  cx_t_rewards: "奖励", cx_unseen: "尚未遇到", cx_fielded: "出战 {n}", cx_matches: "对局 {n}",
+  cx_built: "建造 {n}", cx_taken: "拿下 {n}", cx_sec: "{n} 秒", cx_tiles: "{n} 格",
+  cx_tps: "{n} 格/秒", cx_gold: "每 {s} 秒 +{g}", cx_troops: "{n} × {r}", cs_hp: "生命",
+  cs_dmg: "伤害", cs_rate: "攻击间隔", cs_range: "射程", cs_speed: "速度",
+  cs_train: "训练", cs_respawn: "复活", cs_income: "收入", cs_cost: "花费",
+  cs_gold: "金币", cs_troops: "兵力", cxr_militia: "便宜的前排，开局守住一路。", cxr_slinger: "躲在前排后面扔石头。",
+  cxr_shield: "皮厚的盾墙，专门挨打。", cxr_bowman: "远程弓手，放在盾兵身后。", cxr_ogre: "重拳壮汉，冲破敌人防线。", cxr_adept: "投出法球，打中一整群。",
+  cxr_colossus: "巨人，对建筑造成双倍伤害。", cxr_drake: "会飞的快兵，对成群敌人喷火。", cxr_guard: "在城堡周围巡逻，追打来犯者。", cxr_base: "你的城堡：被拆掉就输了。",
+  cxr_mine: "不倒就一直产金币。", cxr_tower: "射击靠近的任何部队。", cxr_barracks: "一遍又一遍训练它的兵种。", cxr_mystery: "赌一把：部队、兵营，或者什么都没有。",
+  cxr_chest: "先到的一方拿一点金币。", cxr_hoard: "一大堆金币。", cxr_camp: "稀有部队，加入先到的一方。", cxr_warband: "史诗部队，加入先到的一方。",
+  cx_base: "城堡", cx_chest: "宝箱", cx_hoard: "宝藏", cx_camp: "营地",
+  cx_warband: "战团", cx_bannerN: "旗帜 {n}", cx_banners: "旗帜", cx_themes: "快速对战地图",
+  cx_themeNote: "在这里或快速对战的选单里选。", th_any: "随机地图", th_meadow: "草原", th_desert: "沙漠",
+  th_snow: "雪地", th_locked: "{t}：★{n} 解锁", unlNew: "已解锁", unlTheme: "{t}地图",
+  unlLeft: "再得 {n} ★ 解锁{t}", unlAll: "全部解锁！",
 } as Record<string, string>;

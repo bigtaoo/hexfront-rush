@@ -181,7 +181,7 @@ export function goalTrack(m: MatchKind, taken: number): Status | null {
  *  list any more: it lives in the quick match's own tray, which only the quick match button opens. */
 export function menuHidden(save: Save, onlineOk: boolean, boardOk = false): Record<string, boolean> {
   const first = !save.tutorialDone;
-  return { quickBtn: first, achBtn: first, dailyBtn: first, onlineBtn: first || !onlineOk, menuBoardBtn: first || !boardOk };
+  return { quickBtn: first, achBtn: first, codexBtn: first, dailyBtn: first, onlineBtn: first || !onlineOk, menuBoardBtn: first || !boardOk };
 }
 
 /** A flame for the daily button's run of days, drawn rather than written: the lobby's font has no
