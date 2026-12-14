@@ -7,7 +7,7 @@ import { TILE } from './hex';
 import { LIMIT_MAX } from './setup';
 
 /** Bump when a rules change alters the outcome of a replay. */
-export const ENGINE_VERSION = 29;
+export const ENGINE_VERSION = 30;
 
 /** A match ends when a castle falls, a player leaves, or its time limit (setup.ts `limit`, set per
  *  map) runs out and the tiles decide. This is the longest a limit may be set to. */
@@ -50,6 +50,8 @@ export interface BuildingDef {
   dmg?: number;
   rate?: number;
   range?: number;
+  /** A tower's shot hits everything of the enemy's within this of where it lands (fixed point); 0: one target. */
+  splash?: number;
 }
 // --- the trailing side's two outlets (P1.5) ------------------------------------------------
 // Ground, not gold, is what both players read off the board, so both outlets hang on tiles. The
@@ -236,10 +238,10 @@ export type Missile = '' | 'stone' | 'arrow' | 'orb' | 'fire' | 'bolt' | 'tower'
  *    bld     siege ignores the field and goes for what is standing
  *    ''      hit whatever is nearest (the honest, weakness-free default) */
 export type Prefer = '' | 'ranged' | 'big' | 'bld';
-/** A troop counts as `big` prey at or above this much hp (ogre, colossus, drake). */
-export const BIG_HP = 300;
+/** A troop counts as `big` prey at or above this much hp (ogre, colossus, drake; the shield is not). */
+export const BIG_HP = 250;
 
-interface UnitDesign {
+export interface UnitDesign {
   rarity: number;
   hp: number;
   dmg: number;
@@ -256,15 +258,18 @@ interface UnitDesign {
    *  which is the whole point — the hunter leaves the lane to go and get it. */
   seek?: number;
 }
-const UNIT_DESIGN: Record<UnitKey, UnitDesign> = {
-  militia: { rarity: 0, hp: 80, dmg: 10, rate: 0.9, range: 0.9, speed: 0.75, spawn: 6, size: 0.3 },
-  slinger: { rarity: 0, hp: 57, dmg: 8, rate: 1, range: 1.8, speed: 0.75, spawn: 5, size: 0.28, ranged: 'stone' },
-  shield: { rarity: 1, hp: 186, dmg: 11, rate: 1, range: 0.9, speed: 0.6, spawn: 9, size: 0.34 },
-  bowman: { rarity: 1, hp: 72, dmg: 13, rate: 1.1, range: 2.5, speed: 0.7, spawn: 8, size: 0.3, ranged: 'arrow' },
-  ogre: { rarity: 2, hp: 294, dmg: 21, rate: 1.3, range: 1.0, speed: 0.55, spawn: 14, size: 0.44 },
-  adept: { rarity: 2, hp: 99, dmg: 18, rate: 1.4, range: 3.0, speed: 0.65, spawn: 13, size: 0.32, ranged: 'orb', splash: 0.5 },
-  colossus: { rarity: 3, hp: 632, dmg: 31, rate: 1.6, range: 1.1, speed: 0.45, spawn: 25, size: 0.56, bldMult: 2 },
-  drake: { rarity: 3, hp: 272, dmg: 16, rate: 0.9, range: 2.2, speed: 1.0, spawn: 24, size: 0.46, ranged: 'fire', splash: 0.6 },
+const UNIT_DESIGN: Readonly<Record<UnitKey, UnitDesign>> = {
+  // D221: found by scripts/lab/unitSearch.ts (equal-production pairs and the five comps, 12 seeds,
+  // checked on 6 more), not by hand. Roles: militia swarms the slow melee (ogre, shield), the
+  // slinger's volley takes down a colossus, the bowman and the adept hunt the big ones.
+  militia: { rarity: 0, hp: 81, dmg: 12, rate: 1, range: 0.9, speed: 0.75, spawn: 6, size: 0.3 },
+  slinger: { rarity: 0, hp: 59, dmg: 8, rate: 1, range: 1.9, speed: 0.75, spawn: 5, size: 0.28, ranged: 'stone' },
+  shield: { rarity: 1, hp: 193, dmg: 11, rate: 1.1, range: 0.9, speed: 0.6, spawn: 9, size: 0.34 },
+  bowman: { rarity: 1, hp: 59, dmg: 17, rate: 1.1, range: 2.4, speed: 0.7, spawn: 8, size: 0.3, ranged: 'arrow', prefer: 'big', seek: 3.5 },
+  ogre: { rarity: 2, hp: 284, dmg: 20, rate: 1.4, range: 1.0, speed: 0.55, spawn: 14, size: 0.44 },
+  adept: { rarity: 2, hp: 123, dmg: 19, rate: 1.4, range: 3.0, speed: 0.65, spawn: 13, size: 0.32, ranged: 'orb', splash: 0.5, prefer: 'big' },
+  colossus: { rarity: 3, hp: 674, dmg: 29, rate: 1.6, range: 1.1, speed: 0.45, spawn: 25, size: 0.56, bldMult: 2 },
+  drake: { rarity: 3, hp: 253, dmg: 15, rate: 0.8, range: 2.2, speed: 1.0, spawn: 24, size: 0.46, ranged: 'fire', splash: 0.6 },
 };
 
 export interface UnitDef {
@@ -292,9 +297,12 @@ export const UNIT_CAP = 65;
 export const unitCap = (playT: number, after: number = SIEGE.after): number => UNIT_CAP + SIEGE.capStep * siegeLevel(playT, after);
 export const UNITS = {} as Record<UnitKey, UnitDef>;
 export const UNITS_BY_RARITY: UnitKey[][] = [[], [], [], []];
-for (const k of UNIT_KEYS) {
-  const d = UNIT_DESIGN[k];
-  UNITS[k] = {
+/** The design rows as written (seconds and tiles, not whole numbers), for the lab's unit search.
+ *  A function, so the whole-number check on the tables (rules.test.ts) does not read them. */
+export const unitDesigns = (): Readonly<Record<UnitKey, UnitDesign>> => UNIT_DESIGN;
+/** A design row in engine units (fixed point, ticks). The lab's unit search rebuilds UNITS with it. */
+export function unitDef(k: UnitKey, d: UnitDesign): UnitDef {
+  return {
     key: k,
     rarity: d.rarity,
     hp: d.hp,
@@ -313,6 +321,10 @@ for (const k of UNIT_KEYS) {
     prefer: d.prefer || '',
     seek: Math.round((d.seek || 4) * TILE),
   };
+}
+for (const k of UNIT_KEYS) {
+  const d = UNIT_DESIGN[k];
+  UNITS[k] = unitDef(k, d);
   UNITS_BY_RARITY[d.rarity].push(k);
 }
 
