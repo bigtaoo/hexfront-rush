@@ -170,13 +170,17 @@ export class Economy {
     this.claimEvent(team, tile);
     this.claimAdjacent(team, tile);
     if (off.kind === 'mystery') {
-      // whatever it gives, the tile is flipped: its card is spent and the tiles around it open up
+      // the tile is flipped whatever it gives: its card is spent and the cards around it turn up.
+      // Only a mystery that gives something claims the ground around it, like a building does; an
+      // empty one takes its own tile and no more, so it is a gamble and not the cheapest way to
+      // push the border out (D223).
       T.open[ti] = 1;
       T.offers[ti] = -1;
       tile.owner = team;
-      e.claims.claimAround(team, ti);
       const { roll, why } = e.fortune.mysteryRoll(team);
       const m = MYSTERY[roll];
+      if (roll !== 0) e.claims.claimAround(team, ti);
+      else e.claims.offerAt(enemyOf(team), ti);
       e.emit('burst', { x: tile.x, y: tile.y, burst: 'gold', n: 14 });
       if (m.squad) {
         const type = e.pickUnit(m.squad.rarity);

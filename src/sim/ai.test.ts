@@ -167,8 +167,9 @@ describe('the skill levels', () => {
     const e = new Engine({ seed: 7, aiBlue: false, aiRed: true, red: { skill: 0 } });
     while (e.phase !== PHASE_PLAY) e.step([]);
     for (let i = 0; i < 30 * 180; i++) e.step([]);
+    // cards flipped: a mystery counts (it is a gamble the beginner takes more often than the rest)
     const s = e.economy.standingOf(TEAM_RED);
-    expect(s.mine + s.tower + s.barracks).toBeGreaterThan(5);
+    expect(s.mine + s.tower + s.barracks + e.team[TEAM_RED]!.built.mystery).toBeGreaterThan(5);
     expect(e.units.filter((u) => u.alive && u.team === TEAM_RED).length).toBeGreaterThan(10);
   });
 });

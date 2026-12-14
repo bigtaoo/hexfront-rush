@@ -7,7 +7,7 @@ import { TILE } from './hex';
 import { LIMIT_MAX } from './setup';
 
 /** Bump when a rules change alters the outcome of a replay. */
-export const ENGINE_VERSION = 31;
+export const ENGINE_VERSION = 32;
 
 /** A match ends when a castle falls, a player leaves, or its time limit (setup.ts `limit`, set per
  *  map) runs out and the tiles decide. This is the longest a limit may be set to. */
@@ -108,7 +108,7 @@ export const OFFER_LIST: readonly Offer[] = [
   { key: 'bar1', kind: 'barracks', cost: 50, w: 34, rar: [80, 20, 0, 0] },
   { key: 'bar2', kind: 'barracks', cost: 100, w: 22, rar: [15, 55, 30, 0] },
   { key: 'bar3', kind: 'barracks', cost: 200, w: 0, rar: [0, 20, 40, 40] },
-  { key: 'myst', kind: 'mystery', cost: 25, w: 16 },
+  { key: 'myst', kind: 'mystery', cost: 35, w: 16 },
 ];
 export const OF_MINE = 0, OF_TOWER = 1, OF_BAR1 = 2, OF_BAR2 = 3, OF_BAR3 = 4, OF_MYST = 5;
 export const OFFER_W_TOTAL = OFFER_LIST.reduce((sum, o) => sum + o.w, 0);

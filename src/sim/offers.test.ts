@@ -191,7 +191,13 @@ describe('cards', () => {
       B.gold = 1000;
       const units = e.units.length;
       expect(e.economy.tryBuy(TEAM_BLUE, ti)).toBe(true);
-      if (e.units.length !== units || e.tiles[ti]!.bld) continue; // a mystery that gave nothing
+      if (e.units.length === units && !e.tiles[ti]!.bld) {
+        // a mystery that gave nothing takes its own tile and no more (D223): the ring stays
+        // no-man's-land, and red's card on the tile itself is gone all the same
+        for (const n of ring) expect(e.tiles[n]!.owner).toBe(TEAM_NONE);
+        expect(R.offers[ti]).toBe(-1);
+        continue;
+      }
       for (const n of ring) {
         expect(e.tiles[n]!.owner).toBe(TEAM_BLUE);
         expect(R.offers[n]).toBe(-1);

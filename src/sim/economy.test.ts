@@ -46,7 +46,7 @@ describe('what a card costs', () => {
     behind(e, BEHIND_SLACK + 20);
     for (const oi of [OF_MINE, OF_TOWER, OF_BAR1, OF_MYST]) expect(cardCost(oi)).toBe(OFFER_LIST[oi]!.cost);
     // the mystery above all: a gamble is only a gamble at a price the player knows by heart
-    expect(cardCost(OF_MYST)).toBe(25);
+    expect(cardCost(OF_MYST)).toBe(35);
   });
 
   it('leaves the castle out: standing is what the team bought', () => {
