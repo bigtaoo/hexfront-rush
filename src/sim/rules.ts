@@ -7,7 +7,7 @@ import { TILE } from './hex';
 import { LIMIT_MAX } from './setup';
 
 /** Bump when a rules change alters the outcome of a replay. */
-export const ENGINE_VERSION = 30;
+export const ENGINE_VERSION = 31;
 
 /** A match ends when a castle falls, a player leaves, or its time limit (setup.ts `limit`, set per
  *  map) runs out and the tiles decide. This is the longest a limit may be set to. */
@@ -70,7 +70,7 @@ export const BUILD: Record<BuildingType, BuildingDef> = {
   // a gold mine with a castle on top; its guard defends it
   base: { hp: 3000, income: 10, incomeEvery: ticks(3) },
   mine: { hp: 240, income: 10, incomeEvery: ticks(5) },
-  tower: { hp: 500, dmg: 22, rate: ticks(0.8), range: Math.round(2.8 * TILE) },
+  tower: { hp: 500, dmg: 22, rate: ticks(0.8), range: Math.round(2.8 * TILE), splash: Math.round(0.8 * TILE) },
   barracks: { hp: 300 },
 };
 export const BLD_RADIUS = 800;

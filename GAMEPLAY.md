@@ -58,7 +58,7 @@ An original 1v1 real-time territory battle on a portrait hex map. It is derived 
 | Offer | Price | Effect |
 |---|---|---|
 | Gold mine | 50 | +10 gold every 5 s |
-| Watchtower | 100 | Shoots enemies within 2.8 tiles (22 dmg every 0.8 s) |
+| Watchtower | 100 | Shoots enemies within 2.8 tiles (22 dmg every 0.8 s); each shot also hits every enemy within 0.8 tiles of the target (D222) |
 | Barracks I (first-grade land) | 50 | 80 % common, 20 % rare |
 | Barracks II (second grade) | 100 | 15 % common, 55 % rare, 30 % epic |
 | Barracks III (third grade) | 200 | 20 % rare, 40 % epic, 40 % legendary |
