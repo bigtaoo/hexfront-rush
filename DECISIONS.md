@@ -7316,6 +7316,184 @@ D191 之后又查了一轮性能和内存（未压缩的生产构建，无头 Ch
 - 剩下的分配大头是 Pixi 自己（渲染组变换、绑定、指令执行，约 0.9 MB/s），游戏侧都在每秒几十 KB 以内；天空层随屏幕上浮尘和鸟群的多少在 50–330 KB/s 之间（Maglev 代码把浮点参数传给没内联的 `ShapePool.take()` 时装箱，都是立刻就死的小对象），CPU 剖面里它不在自耗前 25，新生代回收足够应付，不再追。
 - `npm run check` 全过。
 
+## D201 漏斗遥测补齐：每局开始一条 match_start，对局维度统一，每局事件有上限（2026-12-14，只改 src/app，引擎 v29 不变，版本仍 0.5.9）
+
+**问题。**D155 的漏斗能看到教程每步和每局的结束，但回答不了「玩家在哪流失」：没有对局开始的事件（只能靠 Bridge 的 level_started，它不带难度和模式），match_end 只有 world/level，战役、困难战役、快速局的难度要从几个字段里拼；也没有限制一局最多发多少条，哪天某处循环出错就可能刷屏。
+
+**改法。**
+- 先读了 Playgama 的遥测规范（`get_game_telemetry_guide`，v1.2.0）：事件名固定、语义化，变化的东西放进数据（step_id、level 等），取值有界，不带个人信息，不逐帧发，不重复 Bridge 自己已经统计的（关卡消息、广告、会话）。下面的新事件都按它来。
+- 新文件 `app/funnel.ts`：`matchDims(tag, facts)` 由 world/level 算出 `mode`（campaign 含教程和困难战役 / daily / quick / online）、`difficulty`（战役 normal、困难 hard、快速局取它的难度、每日 daily、联机 pvp）、`chapter`、`stage`（战役的「2-3」拆成 2 和 3，其余 0）；`tileSplit(我方, 对方)` 给 `tile_pct`（我方占双方地块的百分比，都为 0 时 -1）、`tiles_me`、`tiles_foe`。
+- `match_start`：`Telemetry.start()` 每局开始发，字段 world、level、mode、difficulty、chapter、stage、session（单机才有）、game_version。
+- `match_end` 加上 mode、difficulty、chapter、stage 和地块三项（地块由 PageTelemetry 给 `Telemetry.tiles` 接上，读 `g.eng.team[本方/对方].tiles`）。
+- 每局预算：一局开着时除 match_start、match_end 外最多发 `MATCH_CAP`（40）条，超出的丢掉；局外不受影响，下一局重新计。现有事件都是按步骤、按次触发，没有逐帧的。
+
+**验证。**
+- 单元测试（funnel.test.ts）：各模式的维度、地块比、match_start 三种模式的完整数据、match_end 的地块和退出方式、预算（发 200 条只出去 40 条，match_end 照发，局外恢复）。
+- 内置浏览器（5271，临时让 web 平台把 track 记进数组，没提交）：教程开局、重开、快速局各发了一条 match_start；快速局（?autoplay&speed=16，简单）赢下后 match_end 带 `mode: quick, difficulty: easy, tile_pct: 100`。
+- `npm run check` 全过。
+
+## D202 教程：每步结束单独一条，离开教程算跳过（2026-12-14，只改 src/app）
+
+**问题。**教程每步只有「开始」（tutorial_step），上一步怎么结束的夹在下一步的 `prev_done` 里，最后一步的在 tutorial_completed 里；看不到每步停留了多久，也看不到玩家是在哪一步直接回菜单不玩了。教程没有跳过按钮，「跳过」实际就是中途离开。
+
+**改法。**
+- `tutorial_step_end`：`stepEnd()` 时发，字段 step_index、step_id、how（done 做了要求的动作 / gave_way 超时让路 / skipped 这步无事可教）、step_sec（这一步在屏幕上的对局秒数）。原来的 prev_done/last_done 保留，旧看板不受影响。
+- `tutorial_completed` 加 `steps_done`（做到的步数）和 `wall_sec`（从这局开始到教程结束的真实秒数，含暂停和后台）。
+- `tutorial_skip`：教程那局在步骤走完之前被离开（回菜单、重开、出错回菜单）时发，字段 step_index、step_id（还没出第一步时 -1、none）、match_sec、wall_sec、via；排在同一次退出的 match_end 之前。
+
+**验证。**
+- 单元测试：三种结束方式和各步秒数；steps_done、wall_sec；离开教程只发一次跳过，教程走完后或普通关卡离开不发。tutorial.test.ts 按新增事件更新了断言。
+- 内置浏览器新存档实玩教程：mine、barracks、event 三步 done（4、5、6 秒），win 一步 12 秒后 gave_way，tutorial_completed `steps_done 3, wall_sec 46`，顺序与发生顺序一致。
+- `npm run check` 全过。
+
+## D203 中途退出：match_end 说清怎么离开的，以及离开时的地块比（2026-12-14，只改 src/app）
+
+**问题。**中途离开的一局 match_end 一律 `reason: quit`，分不出玩家自己回菜单、暂停菜单重开、出错被送回菜单、联机被中继断开；也不知道离开时局面如何（是输定了才走，还是刚开局就走）。另外暂停菜单的重开先建新引擎、后结算旧局，旧局的时长没问题，但若读地块会读到新局的。
+
+**改法。**
+- `Telemetry.quit(via)`，via 取 menu（默认，`toMenu`）、restart（`beginMatch` 开头先结算旧局，在新引擎建好之前）、replay（`watchMode` 在开着的局上看回放）、fault（`FaultGuard` 送回菜单时）、dropped（`online.ts` 两处：房间关闭、无法续连，对局还没结束时）。match_end 的 outcome 仍是 quit，reason 改为 via；duration_sec 即离开时的对局秒数，加上 D201 的 tile_pct 等三项。
+- 没有另起 match_quit 事件：同一件事只发一条，按 `outcome = quit` 过滤即可。
+
+**验证。**
+- 单元测试：menu、restart、fault、dropped 四种 reason；online.test.ts 检查房间关闭时调用了 `quit('dropped')`，对局已结束时不调。
+- 内置浏览器：教程里暂停→重开，旧局 match_end `reason: restart, duration_sec 38, tile_pct 40 (20/30)`（旧局的地块，不是新局的 7/7）；再暂停→菜单，`reason: menu`。
+- `npm run check` 全过。
+
+## D204 页面切到后台后有没有回来：page_back（2026-12-14，只改 src/app）
+
+**问题。**page_hidden 记下了页面切到后台的时刻，但「切走后再没回来」和「切走看了一眼又回来接着玩」分不开，也不知道切走时局面如何。
+
+**改法。**
+- page_hidden 在对局中多带 mode 和地块三项。
+- `page_back`：页面重新可见、且之前发过一条还没回应的 page_hidden 时发，字段 screen、away_sec、match_sec、sec。于是「切走后不再回来」= page_hidden 数 − page_back 数（按会话也能对上）。
+- 一次切走只算一次：没回来之前的第二次 hidden 不再发（原来只靠 MAX_HIDDEN 兜底），page_back 跟着 page_hidden 的次数，所以也被 MAX_HIDDEN（12）限住。
+
+**验证。**
+- 单元测试：对局中的 page_hidden 带地块比，page_back 的离开秒数，回来两次只发一次，来回 40 次总数仍是 12。
+- 内置浏览器：在教程局里模拟 visibilitychange（hidden 2 秒后恢复），得到 page_hidden（`tile_pct 43, match_sec 36`）和 page_back（`away_sec 2`）。
+- `npm run check` 全过。
+
+## D205 新玩家的首次里程碑：first_flip、first_win（2026-12-14，只改 src/app）
+
+**问题。**看不到新玩家是在「第一次翻牌」之前走的，还是翻过牌却一直没赢过；这两件事一个玩家一辈子只有一次，得跨会话记住。
+
+**改法。**
+- 新文件 `app/milestones.ts`（`Milestones`）：用存档 `hints` 位集合里没用到的两位（`1<<28` 首次翻牌、`1<<29` 首次胜利；save.ts 保留 0..29 位，首次提示用的是低位），所以不改 save.ts。设位后立刻存档。
+- `first_flip`：`events.ts` 里本方的 built、barracks、mysteryWin、mysteryNothing 事件调 `Telemetry.flipped()`；只在有开着的对局时生效（回放、菜单演示都没有），字段 world、level、match_sec、sec、session。
+- `first_win`：`Telemetry.end('won')` 时调，平局按 outcome.ts 也算赢；字段 world、level、mode、duration_sec、session、matches（到这一胜一共打完的局数）。
+- 统计开始前就打过的老玩家（存档里已有打完的局，或已有胜局）：只设位，不发，免得把老玩家当新人。
+
+**验证。**
+- 单元测试（milestones.test.ts、funnel.test.ts）：各只发一次、重新加载后不再发、老玩家只设位、和首次提示的位不冲突；没有开着的对局时翻牌不发。
+- 内置浏览器新存档：教程里第一次建矿即发 first_flip（`match_sec 5`），之后不再发；快速局赢下后发 first_win（`matches 1`）。
+- `npm run check` 全过。
+
+## D206 菜单入口点击：menu_click；广告漏斗沿用 D155 的 AdTelemetry（2026-12-14，只改 src/app）
+
+**问题。**看不到玩家在菜单上点了哪个入口（战役、每日、快速、联机、成就、设置），也就分不出「没开始玩」是没点进去还是点进去又退出。广告方面要的入口展示、点击、看完、放弃、插屏展示，`adTelemetry.ts` 已经有了。
+
+**改法。**
+- `funnel.ts` 的 `MENU_TARGETS` 按按钮 id 命名：playBtn→campaign、dailyBtn→daily、quickBtn→quick、onlineBtn→online、achBtn→achievements、setBtn→settings、howBtn→howto、menuBoardBtn→leaderboard。PageTelemetry 在 document 上挂一个捕获阶段的 click 监听，点到这些按钮（或其内部）时发 `menu_click`，字段 target、screen、session、sec；一页最多 `MAX_MENU`（40）条。
+- 广告不新增事件：激励广告的入口展示 `ad_rewarded_offer`、点击 `ad_rewarded_click`、看完 `ad_rewarded_reward`、放弃 `ad_rewarded_fail{why: closed}`（加载失败是 `failed`），插屏 `ad_inter_request / ad_inter_shown / ad_inter_skip`，都带 placement 或 world/level，已满足。
+
+**验证。**
+- 单元测试：字段与上限；`MENU_TARGETS` 覆盖八个入口。
+- 内置浏览器：点设置得到 `menu_click{target: settings, screen: menu}`，点快速局得到 `{target: quick}`，随后 match_start。
+## D211 稀有度靠形状读，不只靠颜色：兵脚下的环数、兵营徽章上的宝石（2026-12-14，只改视图，引擎 v29 不变，版本仍 0.5.9）
+
+**问题。**中后期一屏几十个兵，稀有度只剩一条线索：史诗、传说的兵脚下有一圈紫或金的细椭圆（D142），稀有兵什么都没有。紫环踩在红方底盘上、金环踩在沙地上都几乎看不出来，手机竖屏缩小后更是只剩颜色斑点，色弱玩家完全读不出。兵营徽章上没有任何稀有度标记，只能靠头像猜。
+
+**改法。**
+- 兵（view/unitView.ts）：按档数画环。稀有一圈，史诗两圈（外圈是内圈的 `RING2_K` = 1.22 倍），传说两圈再在外圈上下左右钉四颗菱形钉；普通没有。每条线底下垫一条稍宽的深墨线（`#1a1410`），在自家底盘和任何地面上都有轮廓。环仍用 `Pen.shared` 按 稀有度×尺寸 共享，只在兵种、队伍、尺寸、稀有度变时换一次，不每帧重画。
+- 兵营（view/buildingView.ts）：徽章外沿底部按档数排 1–3 颗菱形宝石（`GEM_D` 0.085，沿圆弧间隔 `GEM_STEP` 0.8 弧度，压在 `BADGE_R + 0.05` 上），颜色取 `RARITY_COLOR`，深色描边。建徽章时加一次，没有每帧开销。
+- 只用 Graphics 和已有颜色，没碰图集。
+
+**验证。**
+- `rarityRing.test.ts` 7 项：环数、钉子只给传说、宝石数随档数增减且封顶 3。
+- 截图（种子 11/17/22，竖屏 390×844、横屏 800×450，开局约 2:30，`D:\new\wt\hf-readability-shots\before-*` 对 `after1-*`，`-zoom` 是局部放大）：稀有兵现在有一圈，史诗、传说靠圈数和钉子分得开；灰度看也分得开。
+- 帧开销见 D215 末尾的合并测量。
+
+## D212 买不起的价格折成一颗灰币，数字只在够钱时出现（2026-12-14，只改视图，引擎 v29 不变，版本仍 0.5.9）
+
+**问题。**到 2:30 时盘上同时立着三十多个价格，大半是当下买不起的。D87 让买不起的价格也照样印出来（“买不起的价格也是要读的价格”），结果整盘像一张报价表：能买的和买不起的一样大、一样亮，眼睛要逐个比对金币数，真正能点的那几张反而淹没了。
+
+**改法。**
+- `priceFull(afford, flipping)`（view/offers.ts）：够钱或者正在翻牌才印整个价格。
+- 买不起时数字的 alpha 置 0（不重画、不销毁），金币缩到 `DOT_K` = 0.55、染成灰色 `DOT_TINT`，挪到符号正下方，只表示“这里有价”。金币够了的那一帧数字再 `set` 回来，不用等。
+- 正在翻的牌保留它被买下时的价格，不中途折起。
+- 这推翻 D87 的那半句。理由是 D81 以来同类牌的价格永远一样，从买得起的那几张就能学会，盘上不必把每一个都写出来。
+- 暗牌不受影响：价格只看牌的种类（`cardCost` 查 `OFFER_LIST`），神秘牌本来就印着同一个价，折与不折只取决于自己的金币，不透露牌面。
+
+**验证。**
+- `offers.test.ts` 12 项全过，其中新增：`priceFull` 四种组合；够钱、翻牌都印全价。
+- 截图 `after2-*`（同上 6 张加局部放大）：盘上亮的数字从三十多个降到当下买得起的几个，其余是小灰点。
+
+## D213 领地不再整格涂成队伍色：地面留着，队伍色走格子内沿（2026-12-14，只改视图，引擎 v29 不变，版本仍 0.5.9）
+
+**问题。**D86 起领地格整格换成队伍色（`teamLook` 的 top），两分钟后半个棋盘是平涂的红和蓝，看不出底下是草、沙还是雪；地形主题（以及它带来的“这是哪张图”）在中后期整个消失，斑块（patch）的明暗起伏也被抹平，兵和建筑就站在一片纯色上。
+
+**改法。**
+- view/groundLook.ts：领地格的面保留它本来的地面（所属地带的颜色、斑块的明暗），只朝队伍线色混 `FILL_MIX`（B 风格 0.12，A 风格 0.1）。
+- 完整的队伍色画成格子内沿的一条带，宽 `EDGE_W` = 0.14，在网格线内侧（`p.hex(0, 0, TILE_R − EDGE_W/2, null, edge, EDGE_W)`）。
+- `tileCtx` 多一个 `edge` 参数，共享键尾加 `|edge`。仍只在格子易主时换一次 context，没有每帧开销。
+- 先试过混 0.2，地面发浑、红蓝都不像，退到 0.12。
+
+**验证。**
+- `groundLook.test.ts` 改了键，新增一项 D213：领地格的面是地面混 `FILL_MIX`、带是队伍色。groundLook、skins、color 三组共 40 项全过。
+- 截图 `after3-*`：领地远看仍是一片红或蓝的蜂窝，地形纹理从每格中间透出来；边境线两侧颜色对比没有变弱。
+
+## D214 飘字垫一块深色底板，描边改成不透明墨色（2026-12-14，只改视图，引擎 v29 不变，版本仍 0.5.9）
+
+**问题。**飘字（金币、伤害、任务奖励）原来只有一道 60% 黑的描边（`FLOAT_STROKE`）。中后期它们落在红蓝领地、亮沙地、金色特效和别的飘字上，黄字压金地、红字压红方领地时几乎看不见，竖屏缩小后描边细到糊进底色。
+
+**改法。**
+- 新文件 view/floatTag.ts，`FloatTag` 是一个容器，里面是一块底板加原来的字（数字走 `Num`，其余走 `Text`）。
+- 底板是圆角矩形，填色 `rgba(18,12,6,0.66)`，0.025 宽的浅色描边；左右各留 `PLATE_PAD`·h，高 `PLATE_H`·h。宽度按 0.05 一档取整（`plateW`），共享键按尺寸，字宽跨档时才换 context。
+- 文字描边改成 `rgba(16,10,4,0.95)`。
+- 每帧开销和原来一样：`Text` 只在缩放档变时重新排版，`Num` 走它自己的缓存，底板不跟着重画。销毁时连子节点一起（`{ children: true }`）。
+- view/effects.ts 的飘字改用它，去掉 `FLOAT_STROKE` 和 `px` 字段。
+
+**验证。**
+- `floatTag.test.ts` 3 项：墨色不透明度 ≥0.9 且够深；底板 alpha 在 0.55–0.85 之间且够深；`plateW` 的边距和 0.05 档。
+- 截图 `after4-*`：飘字在红蓝领地、沙地、金特效上都清楚，前后对比最明显的一项。
+
+## D215 同格同种的兵合成一队：领头的画出来，挂一个“×n”，其余淡出（2026-12-14，只改视图，引擎 v29 不变，版本仍 0.5.9）
+
+**问题。**中后期兵堆在同一格上，同种的几个兵叠成一团，血条一根压一根，数不出有几个，也看不出敌我。统计种子 11/17/22 在 2:30 的盘面（活兵 65–130 个）：同格同种 ≥3 个的格子每盘 0–3 个（3:30 时多到 7 个），同格同种成对的每盘 9–14 处。
+
+**改法。**
+- 两条路里选了合并，没选错开。
+  - 错开的问题：画的位置离开模拟的位置，投射物、攻击目标和兵对不上；一格本来就挤，没地方挪；数量也没少。
+  - 合并的代价：被并掉的兵各自的血条和每一下挥砍不画了；领头的血条只是它自己的。换来的是人数一眼读出，那团堆叠消失。
+- view/squads.ts 的 `Squads`，全用定型数组，每帧不分配：
+  - 按 (格子·3 + 队伍)·兵种数 + 兵种 编槽计数，id 最小的当领头。
+  - 跳过：死了的、`tile < 0` 的、还在出生动画里的（`unitAge < BIRTH_MAX`）。
+  - 每帧末尾 `end()` 只清用到的槽。
+- 门槛 `SQUAD_MIN` = 2。先用过 3，统计下每盘只有一两处会合，读不出差别；改 2 后成对的也合，正是最常见的堆叠。
+- view/sprites.ts：成员的 `merge` 用 `MERGE_S` = 0.18 秒线性淡到 0，淡完就跳过它的 `update`（alpha 0 渲染时也跳过）。离队或成队的兵同样 0.18 秒淡回 1，不跳。
+- 在队里被打死的兵在死亡动画里淡回 1，所以看得到它倒下，然后人数减一。
+- view/squadTag.ts 的 `SquadTag` 挂在领头血条下方：深色圆角底板，队伍色描边，图片数字“×n”（`Num`，`screen` 跟缩放）。
+  - 底板只在队伍或位数变时换，数字只在 n 或缩放变时重排。
+  - 不显示时 alpha 0。
+  - 每个兵最多建一个，跟着兵一起销毁。
+
+**验证。**
+- `squads.test.ts` 6 项：≥2 成队、id 最小领头；格子、队伍、兵种互不混；出生中、死亡、`tile −1` 不计；每帧重置；`mergeStep` 时长；`tagW` 随位数变宽且 `tagW(99) < 1`、`TAG_H ≥ 0.28`。
+- 截图 `after5-*`：成对和成堆的兵都变成一个兵加“×2”“×3”，格子里干净了。
+- 帧开销，五项全上之后的总账：
+  - 测法：headless Chrome + CDP，同一局面（种子 11/17/22，tick 4500，镜头对准兵最密处），每轮先暖 60 帧再量 400 帧。改前（aba8ba1 的视图文件）和改后交替跑四轮，竖屏和横屏各四轮。
+  - 测量时机器被别的进程占满 CPU（99%），绝对值偏高，只能比交替跑出的同轮数。
+  - 每帧总时长（含 GPU 同步，各轮中位数）：
+    - 竖屏：改前 10.89/10.54/10.61/10.63，改后 11.33/10.91/14.26/11.40。
+    - 横屏：改前 11.07/11.07/14.38/10.78，改后 12.33/11.43/11.43/12.31。
+  - JS 帧时间：
+    - 竖屏：改前 1.75/1.77/1.78/1.76，改后 1.88/1.74/2.17/1.89。
+    - 横屏：改前 1.69/1.69/2.19/1.63，改后 1.96/1.72/1.64/1.92。
+  - draw call：竖屏 178.0 对 177.6，横屏 190.0 对 189.6，改后略少。
+  - 两边各有一轮被干扰到 14 ms，去掉后改后偏高约 0.1 ms JS、0.4 ms 总时长。这在这台机器的轮间波动（9.4–13.8 ms）以内，但方向一致。
+  - CPU 采样剖面里看得出差别的只有 `UnitView.update` 和 Pixi 的变换更新各多约 0.06 ms/帧。这来自稀有兵也有了环（多出的可渲染对象）和领头的标签，是 D211、D215 的内容本身，不是空转。
+  - 等机器空下来要再量一次确认。
+- `npm run check` 全过。
 ## D221 兵种数值改由搜索得出：等产能对打每个兵种都落在 30–70%，重近战不再是必胜解（2026-12-14，引擎 v29 → v30）
 
 **问题。**
@@ -7619,184 +7797,6 @@ D191 之后又查了一轮性能和内存（未压缩的生产构建，无头 Ch
 - 卡兵检查 `npm run stuck -- 40`：3953 次原地停留全在打东西，0 次卡住。
 - 收入和困难倍率都只在 app 侧，模拟本身没变：不升引擎，golden 不动。
 - `campaign.test` 6 项过（只允许比全局更软的单关 hardMul，现在没有单关 hardMul）；`npm run check` 全过。
-## D201 漏斗遥测补齐：每局开始一条 match_start，对局维度统一，每局事件有上限（2026-12-14，只改 src/app，引擎 v29 不变，版本仍 0.5.9）
-
-**问题。**D155 的漏斗能看到教程每步和每局的结束，但回答不了「玩家在哪流失」：没有对局开始的事件（只能靠 Bridge 的 level_started，它不带难度和模式），match_end 只有 world/level，战役、困难战役、快速局的难度要从几个字段里拼；也没有限制一局最多发多少条，哪天某处循环出错就可能刷屏。
-
-**改法。**
-- 先读了 Playgama 的遥测规范（`get_game_telemetry_guide`，v1.2.0）：事件名固定、语义化，变化的东西放进数据（step_id、level 等），取值有界，不带个人信息，不逐帧发，不重复 Bridge 自己已经统计的（关卡消息、广告、会话）。下面的新事件都按它来。
-- 新文件 `app/funnel.ts`：`matchDims(tag, facts)` 由 world/level 算出 `mode`（campaign 含教程和困难战役 / daily / quick / online）、`difficulty`（战役 normal、困难 hard、快速局取它的难度、每日 daily、联机 pvp）、`chapter`、`stage`（战役的「2-3」拆成 2 和 3，其余 0）；`tileSplit(我方, 对方)` 给 `tile_pct`（我方占双方地块的百分比，都为 0 时 -1）、`tiles_me`、`tiles_foe`。
-- `match_start`：`Telemetry.start()` 每局开始发，字段 world、level、mode、difficulty、chapter、stage、session（单机才有）、game_version。
-- `match_end` 加上 mode、difficulty、chapter、stage 和地块三项（地块由 PageTelemetry 给 `Telemetry.tiles` 接上，读 `g.eng.team[本方/对方].tiles`）。
-- 每局预算：一局开着时除 match_start、match_end 外最多发 `MATCH_CAP`（40）条，超出的丢掉；局外不受影响，下一局重新计。现有事件都是按步骤、按次触发，没有逐帧的。
-
-**验证。**
-- 单元测试（funnel.test.ts）：各模式的维度、地块比、match_start 三种模式的完整数据、match_end 的地块和退出方式、预算（发 200 条只出去 40 条，match_end 照发，局外恢复）。
-- 内置浏览器（5271，临时让 web 平台把 track 记进数组，没提交）：教程开局、重开、快速局各发了一条 match_start；快速局（?autoplay&speed=16，简单）赢下后 match_end 带 `mode: quick, difficulty: easy, tile_pct: 100`。
-- `npm run check` 全过。
-
-## D202 教程：每步结束单独一条，离开教程算跳过（2026-12-14，只改 src/app）
-
-**问题。**教程每步只有「开始」（tutorial_step），上一步怎么结束的夹在下一步的 `prev_done` 里，最后一步的在 tutorial_completed 里；看不到每步停留了多久，也看不到玩家是在哪一步直接回菜单不玩了。教程没有跳过按钮，「跳过」实际就是中途离开。
-
-**改法。**
-- `tutorial_step_end`：`stepEnd()` 时发，字段 step_index、step_id、how（done 做了要求的动作 / gave_way 超时让路 / skipped 这步无事可教）、step_sec（这一步在屏幕上的对局秒数）。原来的 prev_done/last_done 保留，旧看板不受影响。
-- `tutorial_completed` 加 `steps_done`（做到的步数）和 `wall_sec`（从这局开始到教程结束的真实秒数，含暂停和后台）。
-- `tutorial_skip`：教程那局在步骤走完之前被离开（回菜单、重开、出错回菜单）时发，字段 step_index、step_id（还没出第一步时 -1、none）、match_sec、wall_sec、via；排在同一次退出的 match_end 之前。
-
-**验证。**
-- 单元测试：三种结束方式和各步秒数；steps_done、wall_sec；离开教程只发一次跳过，教程走完后或普通关卡离开不发。tutorial.test.ts 按新增事件更新了断言。
-- 内置浏览器新存档实玩教程：mine、barracks、event 三步 done（4、5、6 秒），win 一步 12 秒后 gave_way，tutorial_completed `steps_done 3, wall_sec 46`，顺序与发生顺序一致。
-- `npm run check` 全过。
-
-## D203 中途退出：match_end 说清怎么离开的，以及离开时的地块比（2026-12-14，只改 src/app）
-
-**问题。**中途离开的一局 match_end 一律 `reason: quit`，分不出玩家自己回菜单、暂停菜单重开、出错被送回菜单、联机被中继断开；也不知道离开时局面如何（是输定了才走，还是刚开局就走）。另外暂停菜单的重开先建新引擎、后结算旧局，旧局的时长没问题，但若读地块会读到新局的。
-
-**改法。**
-- `Telemetry.quit(via)`，via 取 menu（默认，`toMenu`）、restart（`beginMatch` 开头先结算旧局，在新引擎建好之前）、replay（`watchMode` 在开着的局上看回放）、fault（`FaultGuard` 送回菜单时）、dropped（`online.ts` 两处：房间关闭、无法续连，对局还没结束时）。match_end 的 outcome 仍是 quit，reason 改为 via；duration_sec 即离开时的对局秒数，加上 D201 的 tile_pct 等三项。
-- 没有另起 match_quit 事件：同一件事只发一条，按 `outcome = quit` 过滤即可。
-
-**验证。**
-- 单元测试：menu、restart、fault、dropped 四种 reason；online.test.ts 检查房间关闭时调用了 `quit('dropped')`，对局已结束时不调。
-- 内置浏览器：教程里暂停→重开，旧局 match_end `reason: restart, duration_sec 38, tile_pct 40 (20/30)`（旧局的地块，不是新局的 7/7）；再暂停→菜单，`reason: menu`。
-- `npm run check` 全过。
-
-## D204 页面切到后台后有没有回来：page_back（2026-12-14，只改 src/app）
-
-**问题。**page_hidden 记下了页面切到后台的时刻，但「切走后再没回来」和「切走看了一眼又回来接着玩」分不开，也不知道切走时局面如何。
-
-**改法。**
-- page_hidden 在对局中多带 mode 和地块三项。
-- `page_back`：页面重新可见、且之前发过一条还没回应的 page_hidden 时发，字段 screen、away_sec、match_sec、sec。于是「切走后不再回来」= page_hidden 数 − page_back 数（按会话也能对上）。
-- 一次切走只算一次：没回来之前的第二次 hidden 不再发（原来只靠 MAX_HIDDEN 兜底），page_back 跟着 page_hidden 的次数，所以也被 MAX_HIDDEN（12）限住。
-
-**验证。**
-- 单元测试：对局中的 page_hidden 带地块比，page_back 的离开秒数，回来两次只发一次，来回 40 次总数仍是 12。
-- 内置浏览器：在教程局里模拟 visibilitychange（hidden 2 秒后恢复），得到 page_hidden（`tile_pct 43, match_sec 36`）和 page_back（`away_sec 2`）。
-- `npm run check` 全过。
-
-## D205 新玩家的首次里程碑：first_flip、first_win（2026-12-14，只改 src/app）
-
-**问题。**看不到新玩家是在「第一次翻牌」之前走的，还是翻过牌却一直没赢过；这两件事一个玩家一辈子只有一次，得跨会话记住。
-
-**改法。**
-- 新文件 `app/milestones.ts`（`Milestones`）：用存档 `hints` 位集合里没用到的两位（`1<<28` 首次翻牌、`1<<29` 首次胜利；save.ts 保留 0..29 位，首次提示用的是低位），所以不改 save.ts。设位后立刻存档。
-- `first_flip`：`events.ts` 里本方的 built、barracks、mysteryWin、mysteryNothing 事件调 `Telemetry.flipped()`；只在有开着的对局时生效（回放、菜单演示都没有），字段 world、level、match_sec、sec、session。
-- `first_win`：`Telemetry.end('won')` 时调，平局按 outcome.ts 也算赢；字段 world、level、mode、duration_sec、session、matches（到这一胜一共打完的局数）。
-- 统计开始前就打过的老玩家（存档里已有打完的局，或已有胜局）：只设位，不发，免得把老玩家当新人。
-
-**验证。**
-- 单元测试（milestones.test.ts、funnel.test.ts）：各只发一次、重新加载后不再发、老玩家只设位、和首次提示的位不冲突；没有开着的对局时翻牌不发。
-- 内置浏览器新存档：教程里第一次建矿即发 first_flip（`match_sec 5`），之后不再发；快速局赢下后发 first_win（`matches 1`）。
-- `npm run check` 全过。
-
-## D206 菜单入口点击：menu_click；广告漏斗沿用 D155 的 AdTelemetry（2026-12-14，只改 src/app）
-
-**问题。**看不到玩家在菜单上点了哪个入口（战役、每日、快速、联机、成就、设置），也就分不出「没开始玩」是没点进去还是点进去又退出。广告方面要的入口展示、点击、看完、放弃、插屏展示，`adTelemetry.ts` 已经有了。
-
-**改法。**
-- `funnel.ts` 的 `MENU_TARGETS` 按按钮 id 命名：playBtn→campaign、dailyBtn→daily、quickBtn→quick、onlineBtn→online、achBtn→achievements、setBtn→settings、howBtn→howto、menuBoardBtn→leaderboard。PageTelemetry 在 document 上挂一个捕获阶段的 click 监听，点到这些按钮（或其内部）时发 `menu_click`，字段 target、screen、session、sec；一页最多 `MAX_MENU`（40）条。
-- 广告不新增事件：激励广告的入口展示 `ad_rewarded_offer`、点击 `ad_rewarded_click`、看完 `ad_rewarded_reward`、放弃 `ad_rewarded_fail{why: closed}`（加载失败是 `failed`），插屏 `ad_inter_request / ad_inter_shown / ad_inter_skip`，都带 placement 或 world/level，已满足。
-
-**验证。**
-- 单元测试：字段与上限；`MENU_TARGETS` 覆盖八个入口。
-- 内置浏览器：点设置得到 `menu_click{target: settings, screen: menu}`，点快速局得到 `{target: quick}`，随后 match_start。
-## D211 稀有度靠形状读，不只靠颜色：兵脚下的环数、兵营徽章上的宝石（2026-12-14，只改视图，引擎 v29 不变，版本仍 0.5.9）
-
-**问题。**中后期一屏几十个兵，稀有度只剩一条线索：史诗、传说的兵脚下有一圈紫或金的细椭圆（D142），稀有兵什么都没有。紫环踩在红方底盘上、金环踩在沙地上都几乎看不出来，手机竖屏缩小后更是只剩颜色斑点，色弱玩家完全读不出。兵营徽章上没有任何稀有度标记，只能靠头像猜。
-
-**改法。**
-- 兵（view/unitView.ts）：按档数画环。稀有一圈，史诗两圈（外圈是内圈的 `RING2_K` = 1.22 倍），传说两圈再在外圈上下左右钉四颗菱形钉；普通没有。每条线底下垫一条稍宽的深墨线（`#1a1410`），在自家底盘和任何地面上都有轮廓。环仍用 `Pen.shared` 按 稀有度×尺寸 共享，只在兵种、队伍、尺寸、稀有度变时换一次，不每帧重画。
-- 兵营（view/buildingView.ts）：徽章外沿底部按档数排 1–3 颗菱形宝石（`GEM_D` 0.085，沿圆弧间隔 `GEM_STEP` 0.8 弧度，压在 `BADGE_R + 0.05` 上），颜色取 `RARITY_COLOR`，深色描边。建徽章时加一次，没有每帧开销。
-- 只用 Graphics 和已有颜色，没碰图集。
-
-**验证。**
-- `rarityRing.test.ts` 7 项：环数、钉子只给传说、宝石数随档数增减且封顶 3。
-- 截图（种子 11/17/22，竖屏 390×844、横屏 800×450，开局约 2:30，`D:\new\wt\hf-readability-shots\before-*` 对 `after1-*`，`-zoom` 是局部放大）：稀有兵现在有一圈，史诗、传说靠圈数和钉子分得开；灰度看也分得开。
-- 帧开销见 D215 末尾的合并测量。
-
-## D212 买不起的价格折成一颗灰币，数字只在够钱时出现（2026-12-14，只改视图，引擎 v29 不变，版本仍 0.5.9）
-
-**问题。**到 2:30 时盘上同时立着三十多个价格，大半是当下买不起的。D87 让买不起的价格也照样印出来（“买不起的价格也是要读的价格”），结果整盘像一张报价表：能买的和买不起的一样大、一样亮，眼睛要逐个比对金币数，真正能点的那几张反而淹没了。
-
-**改法。**
-- `priceFull(afford, flipping)`（view/offers.ts）：够钱或者正在翻牌才印整个价格。
-- 买不起时数字的 alpha 置 0（不重画、不销毁），金币缩到 `DOT_K` = 0.55、染成灰色 `DOT_TINT`，挪到符号正下方，只表示“这里有价”。金币够了的那一帧数字再 `set` 回来，不用等。
-- 正在翻的牌保留它被买下时的价格，不中途折起。
-- 这推翻 D87 的那半句。理由是 D81 以来同类牌的价格永远一样，从买得起的那几张就能学会，盘上不必把每一个都写出来。
-- 暗牌不受影响：价格只看牌的种类（`cardCost` 查 `OFFER_LIST`），神秘牌本来就印着同一个价，折与不折只取决于自己的金币，不透露牌面。
-
-**验证。**
-- `offers.test.ts` 12 项全过，其中新增：`priceFull` 四种组合；够钱、翻牌都印全价。
-- 截图 `after2-*`（同上 6 张加局部放大）：盘上亮的数字从三十多个降到当下买得起的几个，其余是小灰点。
-
-## D213 领地不再整格涂成队伍色：地面留着，队伍色走格子内沿（2026-12-14，只改视图，引擎 v29 不变，版本仍 0.5.9）
-
-**问题。**D86 起领地格整格换成队伍色（`teamLook` 的 top），两分钟后半个棋盘是平涂的红和蓝，看不出底下是草、沙还是雪；地形主题（以及它带来的“这是哪张图”）在中后期整个消失，斑块（patch）的明暗起伏也被抹平，兵和建筑就站在一片纯色上。
-
-**改法。**
-- view/groundLook.ts：领地格的面保留它本来的地面（所属地带的颜色、斑块的明暗），只朝队伍线色混 `FILL_MIX`（B 风格 0.12，A 风格 0.1）。
-- 完整的队伍色画成格子内沿的一条带，宽 `EDGE_W` = 0.14，在网格线内侧（`p.hex(0, 0, TILE_R − EDGE_W/2, null, edge, EDGE_W)`）。
-- `tileCtx` 多一个 `edge` 参数，共享键尾加 `|edge`。仍只在格子易主时换一次 context，没有每帧开销。
-- 先试过混 0.2，地面发浑、红蓝都不像，退到 0.12。
-
-**验证。**
-- `groundLook.test.ts` 改了键，新增一项 D213：领地格的面是地面混 `FILL_MIX`、带是队伍色。groundLook、skins、color 三组共 40 项全过。
-- 截图 `after3-*`：领地远看仍是一片红或蓝的蜂窝，地形纹理从每格中间透出来；边境线两侧颜色对比没有变弱。
-
-## D214 飘字垫一块深色底板，描边改成不透明墨色（2026-12-14，只改视图，引擎 v29 不变，版本仍 0.5.9）
-
-**问题。**飘字（金币、伤害、任务奖励）原来只有一道 60% 黑的描边（`FLOAT_STROKE`）。中后期它们落在红蓝领地、亮沙地、金色特效和别的飘字上，黄字压金地、红字压红方领地时几乎看不见，竖屏缩小后描边细到糊进底色。
-
-**改法。**
-- 新文件 view/floatTag.ts，`FloatTag` 是一个容器，里面是一块底板加原来的字（数字走 `Num`，其余走 `Text`）。
-- 底板是圆角矩形，填色 `rgba(18,12,6,0.66)`，0.025 宽的浅色描边；左右各留 `PLATE_PAD`·h，高 `PLATE_H`·h。宽度按 0.05 一档取整（`plateW`），共享键按尺寸，字宽跨档时才换 context。
-- 文字描边改成 `rgba(16,10,4,0.95)`。
-- 每帧开销和原来一样：`Text` 只在缩放档变时重新排版，`Num` 走它自己的缓存，底板不跟着重画。销毁时连子节点一起（`{ children: true }`）。
-- view/effects.ts 的飘字改用它，去掉 `FLOAT_STROKE` 和 `px` 字段。
-
-**验证。**
-- `floatTag.test.ts` 3 项：墨色不透明度 ≥0.9 且够深；底板 alpha 在 0.55–0.85 之间且够深；`plateW` 的边距和 0.05 档。
-- 截图 `after4-*`：飘字在红蓝领地、沙地、金特效上都清楚，前后对比最明显的一项。
-
-## D215 同格同种的兵合成一队：领头的画出来，挂一个“×n”，其余淡出（2026-12-14，只改视图，引擎 v29 不变，版本仍 0.5.9）
-
-**问题。**中后期兵堆在同一格上，同种的几个兵叠成一团，血条一根压一根，数不出有几个，也看不出敌我。统计种子 11/17/22 在 2:30 的盘面（活兵 65–130 个）：同格同种 ≥3 个的格子每盘 0–3 个（3:30 时多到 7 个），同格同种成对的每盘 9–14 处。
-
-**改法。**
-- 两条路里选了合并，没选错开。
-  - 错开的问题：画的位置离开模拟的位置，投射物、攻击目标和兵对不上；一格本来就挤，没地方挪；数量也没少。
-  - 合并的代价：被并掉的兵各自的血条和每一下挥砍不画了；领头的血条只是它自己的。换来的是人数一眼读出，那团堆叠消失。
-- view/squads.ts 的 `Squads`，全用定型数组，每帧不分配：
-  - 按 (格子·3 + 队伍)·兵种数 + 兵种 编槽计数，id 最小的当领头。
-  - 跳过：死了的、`tile < 0` 的、还在出生动画里的（`unitAge < BIRTH_MAX`）。
-  - 每帧末尾 `end()` 只清用到的槽。
-- 门槛 `SQUAD_MIN` = 2。先用过 3，统计下每盘只有一两处会合，读不出差别；改 2 后成对的也合，正是最常见的堆叠。
-- view/sprites.ts：成员的 `merge` 用 `MERGE_S` = 0.18 秒线性淡到 0，淡完就跳过它的 `update`（alpha 0 渲染时也跳过）。离队或成队的兵同样 0.18 秒淡回 1，不跳。
-- 在队里被打死的兵在死亡动画里淡回 1，所以看得到它倒下，然后人数减一。
-- view/squadTag.ts 的 `SquadTag` 挂在领头血条下方：深色圆角底板，队伍色描边，图片数字“×n”（`Num`，`screen` 跟缩放）。
-  - 底板只在队伍或位数变时换，数字只在 n 或缩放变时重排。
-  - 不显示时 alpha 0。
-  - 每个兵最多建一个，跟着兵一起销毁。
-
-**验证。**
-- `squads.test.ts` 6 项：≥2 成队、id 最小领头；格子、队伍、兵种互不混；出生中、死亡、`tile −1` 不计；每帧重置；`mergeStep` 时长；`tagW` 随位数变宽且 `tagW(99) < 1`、`TAG_H ≥ 0.28`。
-- 截图 `after5-*`：成对和成堆的兵都变成一个兵加“×2”“×3”，格子里干净了。
-- 帧开销，五项全上之后的总账：
-  - 测法：headless Chrome + CDP，同一局面（种子 11/17/22，tick 4500，镜头对准兵最密处），每轮先暖 60 帧再量 400 帧。改前（aba8ba1 的视图文件）和改后交替跑四轮，竖屏和横屏各四轮。
-  - 测量时机器被别的进程占满 CPU（99%），绝对值偏高，只能比交替跑出的同轮数。
-  - 每帧总时长（含 GPU 同步，各轮中位数）：
-    - 竖屏：改前 10.89/10.54/10.61/10.63，改后 11.33/10.91/14.26/11.40。
-    - 横屏：改前 11.07/11.07/14.38/10.78，改后 12.33/11.43/11.43/12.31。
-  - JS 帧时间：
-    - 竖屏：改前 1.75/1.77/1.78/1.76，改后 1.88/1.74/2.17/1.89。
-    - 横屏：改前 1.69/1.69/2.19/1.63，改后 1.96/1.72/1.64/1.92。
-  - draw call：竖屏 178.0 对 177.6，横屏 190.0 对 189.6，改后略少。
-  - 两边各有一轮被干扰到 14 ms，去掉后改后偏高约 0.1 ms JS、0.4 ms 总时长。这在这台机器的轮间波动（9.4–13.8 ms）以内，但方向一致。
-  - CPU 采样剖面里看得出差别的只有 `UnitView.update` 和 Pixi 的变换更新各多约 0.06 ms/帧。这来自稀有兵也有了环（多出的可渲染对象）和领头的标签，是 D211、D215 的内容本身，不是空转。
-  - 等机器空下来要再量一次确认。
-- `npm run check` 全过。
 ## D241 结算表改看“同时立着最多几座”：不再出现“兵营 74 比 77”（2026-12-14，只改界面，引擎 v29 不变，版本仍 0.5.9）
 
 **问题。**
