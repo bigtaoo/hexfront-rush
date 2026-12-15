@@ -116,6 +116,20 @@ const badgeCtx = () => Pen.shared('badge', (p) => {
 });
 const badgeCoinCtx = () => Pen.shared('badge|coin', (p) => new Marks(p).coin(0, 0, 0.17));
 const portraitMaskCtx = () => Pen.shared('badge|mask', (p) => p.circle(0, 0, BADGE_R - 0.01, '#ffffff'));
+/** A barracks' rarity as a count (D211): one small gem per tier above common, set on the bottom of
+ *  its badge's rim in the tier's colour with a dark edge, so the tier reads by number and not by hue
+ *  alone, at a glance from across the board. Drawn once per rarity and shared; no per-frame cost. */
+export const GEM_D = 0.085, GEM_STEP = 0.8, GEM_R = BADGE_R + 0.05;
+export const gemCount = (rarity: number): number => Math.max(0, Math.min(3, rarity | 0));
+const gemsCtx = (rarity: number) =>
+  Pen.shared(`badge|gems|${rarity}`, (p) => {
+    const n = gemCount(rarity), color = RARITY_COLOR[rarity] ?? '#ffffff';
+    for (let i = 0; i < n; i++) {
+      // along the bottom of the rim, the middle gem straight under the portrait
+      const a = Math.PI / 2 + (i - (n - 1) / 2) * GEM_STEP, x = Math.cos(a) * GEM_R, y = Math.sin(a) * GEM_R;
+      p.poly([x, y - GEM_D * 1.2, x + GEM_D, y, x, y + GEM_D * 1.2, x - GEM_D, y], color, '#1a1410', 0.04);
+    }
+  });
 
 function makeBadge(b: Building): Container {
   const c = new Container();
@@ -133,6 +147,7 @@ function makeBadge(b: Building): Container {
     const mask = new Graphics(portraitMaskCtx());
     sp.mask = mask;
     c.addChild(mask, sp);
+    if (gemCount(b.rarity) > 0) c.addChild(new Graphics(gemsCtx(b.rarity)));
   } else c.addChild(new Graphics(badgeCoinCtx()));
   return c;
 }

@@ -67,6 +67,14 @@ export const TEAM_LINE: Record<number, string> = LOOK_B
 /** How far a team's ground is pulled toward its own line colour: the reference's own 0.55. The
  *  legacy look (?looka) keeps its softer wash. */
 const TERRITORY_MIX = LOOK_B ? 0.55 : 0.4;
+/** A territory's tile is no longer that colour end to end (D213): two minutes in, half the board
+ *  was flat red or blue and nobody could say whether it was grass, sand or snow any more. The
+ *  tile keeps its own ground -- its zone, its patch -- pulled only this far toward the line, and
+ *  the full team colour (teamLook) goes round its edge as a band EDGE_W deep, inside the grid line.
+ *  Ownership still reads at a glance as a honeycomb of the team's colour; the ground reads through
+ *  the middle of every cell. */
+export const FILL_MIX = LOOK_B ? 0.12 : 0.1;
+export const EDGE_W = 0.14;
 
 export interface TeamLook {
   top: readonly [string, string];
@@ -77,7 +85,8 @@ const teamLooks = new Map<string, TeamLook>();
 
 /** A team's look on one skin's ground. Cached: a board has two of these, and a tile that changes
  *  hands asks for one every time. The field is mixed off the skin's *open field* zone, not the
- *  tile's own zone, so a territory is one colour from end to end (the reference's is). */
+ *  tile's own zone, so a territory's edge band is one colour from end to end. Since D213 `top` is
+ *  that band's colour and no longer the whole tile's (FILL_MIX). */
 export function teamLook(sk: MapSkin, team: number): TeamLook {
   const key = `${sk.key}|${team}`;
   const had = teamLooks.get(key);
@@ -187,7 +196,7 @@ const RIM_W = 0.42, RIM_D = 0.025, RIM_N = 4;
  *  whole board lifted, with a few dark corners. Dealing holds the mean at zero while the spots'
  *  positions, which are rolled, still make every board different.
  *
- *  Territory tiles are left flat: the reference's own are one colour end to end (teamLook). */
+ *  Territory tiles keep their patch too since D213 (FILL_MIX). */
 export const PATCH_N = 24, PATCH_D = [-0.012, -0.002, 0.014] as const;
 
 /** Which patch each tile fell in: nearest of PATCH_N spots scattered over the board from the map
@@ -262,8 +271,8 @@ function lowerRim(r: number, w: number, flat: boolean): number[] {
   for (const k of ks.reverse()) out.push(i[2 * k]!, i[2 * k + 1]!);
   return out;
 }
-function tileCtx(side: string, top: string, obst: boolean, grid: string | null, water: boolean, flat: boolean) {
-  return Pen.shared(`tile|${side}|${top}|${obst ? 1 : 0}|${grid ?? '-'}|${water ? 1 : 0}|${flat ? 1 : 0}`, (p) => {
+function tileCtx(side: string, top: string, obst: boolean, grid: string | null, water: boolean, flat: boolean, edge: string | null) {
+  return Pen.shared(`tile|${side}|${top}|${obst ? 1 : 0}|${grid ?? '-'}|${water ? 1 : 0}|${flat ? 1 : 0}|${edge ?? '-'}`, (p) => {
     p.hex(0, SIDE_H, TILE_R, side, null, 0.06, flat);
     p.hex(0, 0, TILE_R, top, null, 0.06, flat);
     if (water) {
@@ -280,6 +289,8 @@ function tileCtx(side: string, top: string, obst: boolean, grid: string | null, 
       for (let k = RIM_N; k >= 1; k--) {
         p.poly(lowerRim(TILE_R, (TILE_R * RIM_W * k) / RIM_N, flat), vAdd(top, (RIM_D * (RIM_N + 1 - k)) / RIM_N));
       }
+      // a territory's team colour, round the inside of the edge (D213)
+      if (edge) p.hex(0, 0, TILE_R - EDGE_W / 2, null, edge, EDGE_W, flat);
       p.hex(0, 0, TILE_R, null, grid, GRID_W, flat);
     }
     if (obst) p.hex(0, 0, TILE_R * 0.94, 'rgba(60,40,20,0.05)', null, 0.06, flat);
@@ -322,8 +333,10 @@ export class GroundLook {
     const k = t.shade ? 1 : 0;
     const wet = this.water[t.i] ? sk.water : null;
     const th = wet || !TEAM_LINE[t.owner] ? undefined : teamLook(sk, t.owner);
-    const base = wet ? wet[0] : th ? th.top[k]! : sk.top[this.zone[t.i]!]![k]!;
-    const lift = wet || th ? 0 : PATCH_D[this.patch[t.i]!]!;
+    const ground = wet ? wet[0] : sk.top[this.zone[t.i]!]![k]!;
+    const lift = wet ? 0 : PATCH_D[this.patch[t.i]!]!;
+    // a territory keeps its own ground, zone and patch, lightly washed toward the team (D213)
+    const base = th ? mix(ground, th.line, FILL_MIX) : ground;
     const top = vAdd(base, lift);
     // The grid line is a DISTANCE under the tile it edges, not a colour: it is mixed off this
     // tile's own top, zone and ground patch and all. A skin writes the number as a colour
@@ -335,7 +348,7 @@ export class GroundLook {
     // the eye cannot find, which is the board with no honeycomb in the middle of it. D110.
     const say = dropOf(sk);
     const grid = wet ? null : th ? th.grid : vSat(vAdd(base, lift - say.drop), say.sat);
-    return tileCtx(wet ? wet[1] : sk.side, top, !!t.obst, grid, !!wet, this.flat);
+    return tileCtx(wet ? wet[1] : sk.side, top, !!t.obst, grid, !!wet, this.flat, th ? th.top[k]! : null);
   }
 
   /** The guard leash's one dash. Which way it leans is the board's to decide, not a constant. A

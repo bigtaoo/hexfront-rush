@@ -1,5 +1,5 @@
 // One troop on screen: its ground shadow, the drawn body (art.ts, mirrored to face its way), a
-// white additive copy of the body for the hit flash, the rarity ring of epic and legendary troops
+// white additive copy of the body for the hit flash, the rarity rings of rare, epic and legendary troops
 // and the hp bar. The pictures are still, so the life is in the transform, moved like a painted
 // wooden piece on a board (art/STYLE.md, "Motion"): it hops and rocks from foot to foot while
 // walking, breathes while standing, drops onto the board and settles when trained, lunges into a
@@ -17,19 +17,42 @@ import { showFlash } from './hitFlash';
 import { motion } from './motion';
 import { CAST, LOOK_B, LOOKB_UNIT_K } from './lookB';
 import { liveGraphics, Pen } from './pen';
+import { SquadTag } from './squadTag';
 import {
   awayNext, BACK_FRAMES, backSign, fallTag, idleTag, lungeK, LUNGE_S, STRIKE_S, STRIKE_T, TURN_MIN,
   TURN_RATE, turnTag, WALK_FRAMES,
   ftag,
 } from './gait';
 
-/** The rarity ring of an epic or legendary troop: a thin oval lying on the ground round its base,
- *  a hair wider than the base. bdfea50 rewrote it as `circle(0, 0, 1, _, color, s)` -- a radius of a
- *  whole tile and a stroke as wide as the troop -- and every epic and legendary piece stood in a
- *  fat purple or gold crescent (D142). */
+/** The rarity rings round a troop's base: thin ovals lying on the ground, a hair wider than the
+ *  base. bdfea50 rewrote the ring as `circle(0, 0, 1, _, color, s)` -- a radius of a whole tile and
+ *  a stroke as wide as the troop -- and every epic and legendary piece stood in a fat purple or gold
+ *  crescent (D142). The tier is told by shape as well as colour (D211): a rare troop has one ring,
+ *  an epic two, a legendary two and four studs on the outer one; a common none. Every line has a
+ *  dark ink line under it so it reads on the team's own base disc and on any ground. */
 export const RING_RX = 1.05, RING_RY = 0.4, RING_W = 0.05;
-const ringCtx = (color: string, s: number) =>
-  Pen.shared(`rring|${color}|${s.toFixed(3)}`, (p: Pen) => p.ellipse(0, 0, s * RING_RX, s * RING_RY, null, color, RING_W));
+/** The second ring's size, in RING_RX/RING_RY. */
+export const RING2_K = 1.22;
+const RING_INK = '#1a1410';
+/** How many rings a troop of this rarity has (0 common .. 2). */
+export const ringCount = (rarity: number): number => (rarity >= 2 ? 2 : rarity >= 1 ? 1 : 0);
+/** A legendary troop's outer ring carries studs. */
+export const ringStuds = (rarity: number): boolean => rarity >= 3;
+const ringCtx = (rarity: number, s: number) =>
+  Pen.shared(`rring|${rarity}|${s.toFixed(3)}`, (p: Pen) => {
+    const color = RARITY_COLOR[rarity] ?? '#ffffff', n = ringCount(rarity);
+    for (let i = 0; i < n; i++) {
+      const k = i === 0 ? 1 : RING2_K;
+      p.ellipse(0, 0, s * RING_RX * k, s * RING_RY * k, null, RING_INK, RING_W + 0.045);
+      p.ellipse(0, 0, s * RING_RX * k, s * RING_RY * k, null, color, RING_W);
+    }
+    if (!ringStuds(rarity)) return;
+    const rx = s * RING_RX * RING2_K, ry = s * RING_RY * RING2_K, d = 0.075;
+    for (let i = 0; i < 4; i++) {
+      const x = i === 0 ? -rx : i === 1 ? rx : 0, y = i === 2 ? -ry : i === 3 ? ry : 0;
+      p.poly([x, y - d, x + d, y, x, y + d, x - d, y], color, RING_INK, 0.03);
+    }
+  });
 
 /** The ground point under a troop of size s, below its centre. */
 export const unitFoot = (s: number): number => s * 0.85;
@@ -130,6 +153,12 @@ export class UnitView {
   /** Picture height, view units. */
   private h = 1;
   seen = 0;
+  /** How much of it is drawn in its squad (squads.ts, D215): 1 on its own, 0 drawn by its leader. */
+  merge = 1;
+  /** The count it carries while it leads a squad; made the first time it does. */
+  private tag: SquadTag | null = null;
+  /** The top of its picture as last drawn, view units from its foot point. */
+  private top = -1;
   /** When it fell (frame time, s); null while it lives. */
   deadT: number | null = null;
   /** The way it faced last (a fallen troop tips over away from it). */
@@ -194,8 +223,8 @@ export class UnitView {
       this.h = artH(t) * PIC_K;
       this.shadow.context = LOOK_B ? baseCtx(u.team, Math.max(s * 0.95 * PIC_K, 0.3)) : shadowCtx(Math.max(s * 0.9, 0.22));
       this.shadow.position.set(0, foot);
-      this.ring.visible = u.rarity >= 2;
-      if (u.rarity >= 2) this.ring.context = ringCtx(RARITY_COLOR[u.rarity] ?? '#ffffff', s);
+      this.ring.visible = ringCount(u.rarity) > 0;
+      if (this.ring.visible) this.ring.context = ringCtx(u.rarity, s);
       this.ring.position.set(0, foot);
     }
     // it pivots on its base to turn round rather than mirroring between frames
@@ -321,7 +350,8 @@ export class UnitView {
     }
     showFlash(this.flash, u.flash, 0.85);
     // the bar rides over the picture's top (drawn at 0, moved, so a hovering drake does not redraw it)
-    this.hp.g.position.set(0, foot - lift - this.h - 0.1);
+    this.top = foot - lift - this.h;
+    this.hp.g.position.set(0, this.top - 0.1);
     const hq = u.hp < 1 ? Math.round(u.hp * 1000) : -1;
     if (hq !== this.hpQ || u.own !== this.hpOwn || s !== this.hpS) {
       this.hpQ = hq;
@@ -412,6 +442,22 @@ export class UnitView {
     this.shadow.alpha = fade;
     if (this.cast) this.cast.alpha = CAST.alpha * fade * (1 - e);
     this.ring.visible = false;
+    this.tag?.hide();
+  }
+
+  /** Shows the count of the squad it leads (`n` at least SQUAD_MIN), or hides it (`n` 0): beside
+   *  its shoulder, below the hp bar, in its side's colour. */
+  squad(n: number, team: number, zoom: number): void {
+    if (n <= 0) {
+      this.tag?.hide();
+      return;
+    }
+    if (!this.tag) {
+      this.tag = new SquadTag();
+      this.root.addChild(this.tag.root);
+    }
+    this.tag.root.position.set(0.5, this.top + 0.28);
+    this.tag.show(n, team, zoom);
   }
 
   /** Picture height of the troop shown, view units. */

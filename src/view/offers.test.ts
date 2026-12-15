@@ -5,7 +5,7 @@ import { installCanvas } from '../test/canvasFakes';
 import { Camera } from './camera';
 import { CardCover } from './cardCover';
 import { rgbOf } from './color';
-import { cardDim, cardUp, DIM_PRICE, DIM_TINT, priceLook } from './offers';
+import { cardDim, cardUp, DIM_PRICE, DIM_TINT, DOT_K, DOT_TINT, priceFull, priceLook } from './offers';
 import { SKINS } from './skins';
 import { COL } from './viewConst';
 
@@ -200,5 +200,26 @@ describe('how a card steps back', () => {
     expect(new CardCover(eng, cam).unitOver(new Set([i]), i)).toBe(true);
     expect(new CardCover(eng, cam).unitOver(new Set([below]), i)).toBe(true);
     expect(new CardCover(eng, cam).unitOver(new Set([above]), i)).toBe(false);
+  });
+});
+
+describe('a price out of reach folds to a dot (D212)', () => {
+  it('prints the number only while it can be paid, or while its card is flipping', () => {
+    expect(priceFull(true, false)).toBe(true);
+    expect(priceFull(false, false)).toBe(false);
+    expect(priceFull(false, true)).toBe(true);
+    expect(priceFull(true, true)).toBe(true);
+  });
+
+  it('follows the gold: the same card unfolds the moment the gold meets its price', () => {
+    expect(priceFull(priceLook(99, 100).afford, false)).toBe(false);
+    expect(priceFull(priceLook(100, 100).afford, false)).toBe(true);
+  });
+
+  it('the dot is a smaller, grey coin: neither the price colour nor a team colour', () => {
+    expect(DOT_K).toBeGreaterThan(0.3);
+    expect(DOT_K).toBeLessThan(0.8);
+    const r = (DOT_TINT >> 16) & 255, g = (DOT_TINT >> 8) & 255, b = DOT_TINT & 255;
+    expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThan(24);
   });
 });
