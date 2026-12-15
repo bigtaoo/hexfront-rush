@@ -76,6 +76,9 @@ ALLOW = {
 AIRBORNE = {
     'adept': {'spark': 'the ring of sparks round the lit crystal is the cast going off; it opens '
                        'outward from the stone and touching it would make it part of the stone'},
+    'healer': {'spark': 'the ring of sparks round the flaring lantern, the same cast cue as the adept',
+               'mend': 'the white cross rising off the lantern is the heal itself, in the air'},
+    'breaker': {'chip': 'chips of the wall the ram just hit, thrown back off its nose'},
 }
 
 HANDS = ('hand', 'thumb', 'fist')

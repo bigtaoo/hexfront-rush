@@ -99,6 +99,14 @@ from sprites import TARGET as _GROUPS, TEAMLESS  # noqa: E402  the sticker art's
 
 TARGET = {n: h for g in _GROUPS.values() for n, h in g.items()}
 KIND = {n: g for g, names in _GROUPS.items() for n in names}
+# the 0.6.0 troops, until they are wired in (tools/art/sprites.py is the game's list, and it moves
+# with the atlas, so they go there when they go into the atlas). A troop with no old sprite to
+# match is drawn TARGET x TEX_K tall, so these heights are picked for the AREA they land on, which
+# is how the cast is sized (above): the healer 48 -> 11.7k px, the bowman's 11.7k; the breaker
+# 84 -> 35k px, between the ogre's 30.7k and the colossus' 39.1k.
+for _n, _h in {'healer': 48, 'breaker': 84}.items():
+    TARGET.setdefault(_n, _h)
+    KIND.setdefault(_n, 'units')
 MAX_GROW = 1.3
 # Which props get it: the ones that read as a mass of vegetation or rock. Not the five pieces the
 # player has to notice (camp, chest, hoard, mystery, warband) -- the reference's own chests are the

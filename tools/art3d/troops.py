@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import beasts  # noqa: E402
 import body as B  # noqa: E402
 import pose  # noqa: E402
+import support  # noqa: E402
 from prim import ball, block, group, lathe, rod  # noqa: E402
 from form import box, slab, sweep  # noqa: E402
 
@@ -693,7 +694,8 @@ def model_guard():
 
 
 MODELS = {'guard': model_guard, 'militia': model_militia, 'slinger': model_slinger,
-          'shield': model_shield, 'bowman': model_bowman, 'adept': model_adept, **beasts.MODELS}
+          'shield': model_shield, 'bowman': model_bowman, 'adept': model_adept, **beasts.MODELS,
+          **support.MODELS}
 # yaw (degrees) so each model shows a front and a side; units face right, the game mirrors them
 YAW = {'guard': 34, 'militia': 34, 'slinger': 32, 'shield': 30, 'bowman': 26, 'adept': 32,
        **beasts.YAW}

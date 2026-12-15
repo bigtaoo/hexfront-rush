@@ -30,15 +30,15 @@ IDLE = 2                         # and the two it breathes through while it stan
 
 # the big troops are not built on the chibi body, so their joints sit where their own legs and
 # shoulders are: (hip z, shoulder z). Anything missing here is a foot troop.
-JOINTS = {'ogre': (0.42, 0.77), 'colossus': (0.50, 0.95), 'drake': (0.50, 0.62)}
+JOINTS = {'ogre': (0.42, 0.77), 'breaker': (0.44, 0.70), 'colossus': (0.50, 0.95), 'drake': (0.50, 0.62)}
 # y of the heel each model goes over backwards on (the figure faces -y, so its heels are at +y):
 # a foot troop's boot is a 0.076 drum, the big ones stand on their own feet. The drake is not in
 # the table: he has no heels in the air, and fall() takes him over his nose instead.
-HEEL = {'ogre': 0.105, 'colossus': 0.135}
+HEEL = {'ogre': 0.105, 'breaker': 0.100, 'colossus': 0.135}
 # how much of the standard swing a model takes, and how far it bobs: weight reads as a short
 # stride under a heavy roll, not as a long one
-GAIT = {'ogre': 0.74, 'colossus': 0.60}
-BOB = {'ogre': 0.030, 'colossus': 0.036}
+GAIT = {'ogre': 0.74, 'breaker': 0.70, 'colossus': 0.60}
+BOB = {'ogre': 0.030, 'breaker': 0.030, 'colossus': 0.036}
 # ------------------------------------------------------------------------ the drake's flight
 # He is the only piece on the board that never touches it, so he has no walk at all: walk() and
 # walk_rock() both hand him straight to hover() below. The wing roots sit over the spine rather
@@ -186,7 +186,10 @@ WRIST = {'militia': _ramp((20, -7, -27, 76, 104, 55)),
          'shield': _ramp((30, 3, -30, 100, 127, 63)),
          'ogre': _ramp((34, 5, -38, 118, 149, 71)),
          'slinger': _ramp((10, -20, -42, 47, 44, 14)),
-         'adept': _ramp((-6, -20, -30, 61, 72, 47))}  # MORE than all of CAST, read the note
+         'adept': _ramp((-6, -20, -30, 61, 72, 47)),  # MORE than all of CAST, read the note
+         # the healer's crook tips the lantern OVER the man he is mending and holds it there:
+         # less than the adept's 72, because a hung lantern swung past level reads as dropped
+         'healer': _ramp((-6, -14, -20, 36, 44, 22))}
 WRIST_AXIS = {'slinger': 'y'}
 # where each fist closes, in model space: the point the weapon turns about. Measured off the
 # models, not guessed - militia and shield are body.arm's x + out at body.FIST, and the ogre's
@@ -196,7 +199,8 @@ WRIST_AT = {'militia': (0.212, -0.046, 0.252),
             'shield': (0.214, -0.098, 0.236),
             'ogre': (0.3598, -0.1943, 0.5721),
             'slinger': (0.204, -0.052, 0.252),
-            'adept': (0.320, -0.115, 0.252)}     # his fist, which is also where he grips
+            'adept': (0.320, -0.115, 0.252),     # his fist, which is also where he grips
+            'healer': (0.266, -0.090, 0.252)}    # support.HEAL_FIST
 # the guard's crossbow. Everyone else's attack is a limb travelling somewhere; his is a limb
 # NOT travelling, and then a kick. He braces, holds dead still for a beat - that stillness is
 # the whole character, the parade soldier who turns out to be the one man here who can aim -
@@ -358,7 +362,7 @@ LIFT = {'thrust': (0.002, 0.008, 0.019, 0.0, 0.001, 0.005),
 # it before the lookup.
 STYLE = {'militia': 'thrust', 'guard': 'aim', 'shield': 'swing', 'ogre': 'swing',
          'bowman': 'draw', 'slinger': 'sling', 'adept': 'cast',
-         'drake': 'breathe'}
+         'drake': 'breathe', 'healer': 'cast', 'breaker': 'thrust'}
 
 # ------------------------------------------------- the frame the model is being BUILT for
 # A carved part cannot bend, so a bowstring cannot be posed: a string that comes back to a man's
@@ -395,7 +399,9 @@ FRAME = (None, 0)
 ACT = {'bowman': (0.55, 0.80, 1.0, -0.16, -0.04, 0.0),
        'guard': (1.0, 1.0, 1.0, 0.0, 0.0, 1.0),
        'slinger': (1.0, 1.0, 1.0, 0.0, 0.0, 0.5),
-       'adept': (0.10, 0.25, 0.55, 1.0, 0.85, 0.40)}
+       'adept': (0.10, 0.25, 0.55, 1.0, 0.85, 0.40),
+       'healer': (0.10, 0.30, 0.60, 1.0, 0.80, 0.35),   # his lantern flares with the hit, too
+       'breaker': (0.0, 0.0, 0.0, 1.0, 0.55, 0.0)}      # chips fly off the ram on the blow
 ACT_REST = {'slinger': 1.0, 'guard': 1.0}
 LOOSE = {'bowman', 'guard', 'slinger'}   # the three with a missile that can be out of the frame
 
@@ -550,6 +556,8 @@ GEAR_DRAG = {'slinger': 2.0,   # a pouch on two cords - it swings further than t
              # drag swung the thing round until it pointed at the camera and VANISHED for a
              # frame - 1.56 of timber gone and back, which reads as a dropped frame, not as a
              # heavy weapon. Weight has to show as lag, never as a disappearance.
+             'breaker': 0.0,   # a ram in TWO fists: it goes where both hands go, no lag
+             'healer': 0.30,   # a crook with a lantern on it: steadied, he is carrying a light
              'ogre': 0.12}     # a log WEDGED between a fist and a shoulder. It had 0.5 of lag while it was
 # floating past his ear, and the user read that correctly: a thing you carry on your shoulder does
 # not swing, because your shoulder is holding it. All the weight it is allowed to show now is the
@@ -561,7 +569,7 @@ HEAD_LAG = 0.30                # how far behind the body a head runs when it is 
 GEAR_SWAY = 0.75               # how much of the body's tip the gear on its back does NOT take:
                                # a quiver is strapped on, so it comes round late and keeps going
 FIST = 0.252                   # z of the chibi fist (body.arm), the point a held weapon turns on
-GRIP = {'ogre': 0.300, 'colossus': 0.350,
+GRIP = {'ogre': 0.300, 'colossus': 0.350, 'breaker': 0.522,
         # the guard's crossbow is carried at the chest now, so it swings and recoils
         # about the hands that hold it, not about the waist height a hanging fist has
         'guard': 0.400}
@@ -672,6 +680,14 @@ SIG = {
     # who is not looking at the enemy.
     'adept': dict(leg=0.55, arm=0.35, swingL=2.6, roll=0.55, lag=1.0, gawk=9, nod=5, gaze=12,
                   freeL=12),
+    # the healer is the one man on the board walking TOWARDS the wounded: a quick, careful
+    # step, the box on his back keeping his shoulders square (small roll), the lantern held
+    # steady out front, and the free arm swinging wide to balance the load behind him. roll 0.4,
+    # not 0.5: until D253 his gawk turned the whole piece and happened to cancel part of the
+    # roll's tilt; with the head turning alone, 0.5 rocked the silhouette's axis 6.3 degrees
+    # between walk frames
+    'healer': dict(roll=0.4, leg=1.05, arm=0.35, swingL=3.4, lag=0.9, bounce=0.012, lean=8,
+                   nod=4, gawk=6, freeL=14),
     # on parade, alone, for an audience of nobody: knees up, chest out, head bolted on
     # the kick had to come UP (1.3 -> 1.75) and the arms had to come DOWN (1.55 -> 0.1). The
     # goose step was being paid for twice, once in the legs and once in two arms swinging along
@@ -712,6 +728,17 @@ SIG = {
     # or the figure reads as toppling rather than walking) was deliberately not applied here.
     # A cart does not topple. All it may do is rock a little in its ruts and clunk over the
     # lugs; the weight is in the SILHOUETTE changing every frame, not in any amplitude.
+    # the ogre's hulk without the ogre's joke: same weight-in-the-gap list, but his head does not
+    # bob on its own - a man with a ram in both hands is looking where it is going. armR is the
+    # whole two-handed carry (both arms live in it, see support.model_breaker), so it barely
+    # swings: the ram is the steadiest thing on him. roll 0.45, not the ogre's 1.1: the ram lies
+    # level across his whole front, so it tips on screen by exactly his roll, and at 1.0 (14 x
+    # 0.70 GAIT = +-9.8 deg) the silhouette's axis jumped 9.9 deg between walk frames and the head
+    # swept 6.6% of H going away; 0.70 still gave 8.1 deg. The weight is in stomp and lag instead.
+    # nod and gawk turn the head alone since D253; before that they came after the lean and
+    # pitched the whole piece, ram and all, about his neck - 7.4 deg of axis between walk frames
+    'breaker': dict(roll=0.45, leg=0.66, arm=0.5, armR=0.25, lag=1.4, lean=6, swagger=2,
+                    nod=5, gawk=4, stomp=0.030),
     'colossus': dict(roll=0.22, leg=0.0, arm=0.0, lag=1.0, bounce=0.016),
 }
 
@@ -801,15 +828,13 @@ def walk_rock(i: int, name: str):
         turns += [('wheelF', (0.0, -0.26, 0.30), spin), ('wheelR', (0.0, 0.26, 0.30), spin),
                   ('ram', (0.0, 0.0, RAM_PIVOT), math.radians(1.1) * sl),
                   ('^', 0.0, math.radians(3.0) * s)]
-    # a constant pitch and a yaw that rolls the shoulders, both over the limbs and under the tip
-    if q('lean', 0.0):
-        # about the soles, not the waist: a figure that leans from the hip leaves its feet behind
-        turns.append(('^', 0.0, math.radians(q('lean', 0.0))))
-    if q('swagger', 0.0):
-        turns.append(('^', hip, math.radians(q('swagger', 0.0)) * sl, 'z'))
     # the head on its own curve, a third of a cycle behind everything below it. These go on AFTER
     # the head's counter-roll above, so they nest over it: pitch first, then the yaw it looks
     # round with. Nothing here lifts the piece, so nothing here can float it off the hex.
+    # ...and BEFORE every '^' (D253). A '^' hangs the whole assembly on one empty, and a turn
+    # after it finds that empty through _roots - so a nod that came after the lean pitched the
+    # whole piece about its neck, and the ogre's peer, meant as a head turned 30 degrees off his
+    # path, turned all of him 30 degrees off his still the moment he walked.
     sh_lag = _rockw(t - 2 * math.pi * (ROCK_LAG * q('lag') + HEAD_LAG))
     if q('nod', 0.0):
         turns.append(('head', sh, math.radians(q('nod', 0.0)) * sh_lag))
@@ -823,6 +848,12 @@ def walk_rock(i: int, name: str):
         turns.append(('head', sh, math.radians(q('gaze', 0.0))))
     if q('peer', 0.0):
         turns.append(('head', sh, math.radians(q('peer', 0.0)), 'z'))
+    # a constant pitch and a yaw that rolls the shoulders, both over the limbs and under the tip
+    if q('lean', 0.0):
+        # about the soles, not the waist: a figure that leans from the hip leaves its feet behind
+        turns.append(('^', 0.0, math.radians(q('lean', 0.0))))
+    if q('swagger', 0.0):
+        turns.append(('^', hip, math.radians(q('swagger', 0.0)) * sl, 'z'))
     # arms that cannot pass a belly go round it: an outward swing about y, on the ROLL's curve,
     # so the arm on the side the weight falls to is the one thrown wide
     if q('gearwag', 0.0):
