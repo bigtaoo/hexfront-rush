@@ -682,8 +682,11 @@ SIG = {
                   freeL=12),
     # the healer is the one man on the board walking TOWARDS the wounded: a quick, careful
     # step, the box on his back keeping his shoulders square (small roll), the lantern held
-    # steady out front, and the free arm swinging wide to balance the load behind him.
-    'healer': dict(roll=0.5, leg=1.05, arm=0.35, swingL=3.4, lag=0.9, bounce=0.012, lean=8,
+    # steady out front, and the free arm swinging wide to balance the load behind him. roll 0.4,
+    # not 0.5: until D253 his gawk turned the whole piece and happened to cancel part of the
+    # roll's tilt; with the head turning alone, 0.5 rocked the silhouette's axis 6.3 degrees
+    # between walk frames
+    'healer': dict(roll=0.4, leg=1.05, arm=0.35, swingL=3.4, lag=0.9, bounce=0.012, lean=8,
                    nod=4, gawk=6, freeL=14),
     # on parade, alone, for an audience of nobody: knees up, chest out, head bolted on
     # the kick had to come UP (1.3 -> 1.75) and the arms had to come DOWN (1.55 -> 0.1). The
@@ -732,13 +735,10 @@ SIG = {
     # level across his whole front, so it tips on screen by exactly his roll, and at 1.0 (14 x
     # 0.70 GAIT = +-9.8 deg) the silhouette's axis jumped 9.9 deg between walk frames and the head
     # swept 6.6% of H going away; 0.70 still gave 8.1 deg. The weight is in stomp and lag instead.
-    # nod 2 and gawk 0: the head turns come after the '^' tips in walk_rock, and _roots then finds
-    # the whole hung assembly, so a nod pitches the WHOLE piece about his neck. On a troop whose
-    # gear sits on his own axis that reads as a nod; the ram reaches 1.2 out in front, so at nod 5
-    # / gawk 4 its iron head swept 0.17 sideways and 0.14 up and down a stride (0.08 and 0.04
-    # without them) and the silhouette's axis turned 7.4 deg between walk frames
+    # nod and gawk turn the head alone since D253; before that they came after the lean and
+    # pitched the whole piece, ram and all, about his neck - 7.4 deg of axis between walk frames
     'breaker': dict(roll=0.45, leg=0.66, arm=0.5, armR=0.25, lag=1.4, lean=6, swagger=2,
-                    nod=2, gawk=0, stomp=0.030),
+                    nod=5, gawk=4, stomp=0.030),
     'colossus': dict(roll=0.22, leg=0.0, arm=0.0, lag=1.0, bounce=0.016),
 }
 
@@ -828,15 +828,13 @@ def walk_rock(i: int, name: str):
         turns += [('wheelF', (0.0, -0.26, 0.30), spin), ('wheelR', (0.0, 0.26, 0.30), spin),
                   ('ram', (0.0, 0.0, RAM_PIVOT), math.radians(1.1) * sl),
                   ('^', 0.0, math.radians(3.0) * s)]
-    # a constant pitch and a yaw that rolls the shoulders, both over the limbs and under the tip
-    if q('lean', 0.0):
-        # about the soles, not the waist: a figure that leans from the hip leaves its feet behind
-        turns.append(('^', 0.0, math.radians(q('lean', 0.0))))
-    if q('swagger', 0.0):
-        turns.append(('^', hip, math.radians(q('swagger', 0.0)) * sl, 'z'))
     # the head on its own curve, a third of a cycle behind everything below it. These go on AFTER
     # the head's counter-roll above, so they nest over it: pitch first, then the yaw it looks
     # round with. Nothing here lifts the piece, so nothing here can float it off the hex.
+    # ...and BEFORE every '^' (D253). A '^' hangs the whole assembly on one empty, and a turn
+    # after it finds that empty through _roots - so a nod that came after the lean pitched the
+    # whole piece about its neck, and the ogre's peer, meant as a head turned 30 degrees off his
+    # path, turned all of him 30 degrees off his still the moment he walked.
     sh_lag = _rockw(t - 2 * math.pi * (ROCK_LAG * q('lag') + HEAD_LAG))
     if q('nod', 0.0):
         turns.append(('head', sh, math.radians(q('nod', 0.0)) * sh_lag))
@@ -850,6 +848,12 @@ def walk_rock(i: int, name: str):
         turns.append(('head', sh, math.radians(q('gaze', 0.0))))
     if q('peer', 0.0):
         turns.append(('head', sh, math.radians(q('peer', 0.0)), 'z'))
+    # a constant pitch and a yaw that rolls the shoulders, both over the limbs and under the tip
+    if q('lean', 0.0):
+        # about the soles, not the waist: a figure that leans from the hip leaves its feet behind
+        turns.append(('^', 0.0, math.radians(q('lean', 0.0))))
+    if q('swagger', 0.0):
+        turns.append(('^', hip, math.radians(q('swagger', 0.0)) * sl, 'z'))
     # arms that cannot pass a belly go round it: an outward swing about y, on the ROLL's curve,
     # so the arm on the side the weight falls to is the one thrown wide
     if q('gearwag', 0.0):
