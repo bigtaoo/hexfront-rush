@@ -1,0 +1,86 @@
+// The long-term goals' part of the save (D242): the unit codex's counts and the star-unlocked looks.
+// Nothing here touches a match's balance: the codex only counts what the player fielded, built and
+// took, and an unlock only changes how the board's theme is picked for a quick match and which
+// banner stands beside the player's record. Kept in the one save (save.ts), so it goes wherever the
+// save goes: localStorage on the web, Bridge on Playgama.
+//
+// Versions (metaV):
+//   0  a save from before the codex (no metaV): it gets an empty codex, except for the castle and
+//      its guard, which stood in every match the record counts; and its stars are taken as seen,
+//      so an old player is not greeted with every unlock they had long earned (starsSeen -1, which
+//      meta.ts sets to the stars on first sight).
+//   1  this one.
+
+import { THEME_KEYS } from '../sim/map';
+import { UNIT_KEYS } from '../sim/rules';
+import { BANNERS } from './unlocks';
+
+export const META_V = 1;
+
+/** The codex's pages: the troops (every UNIT_KEYS key, so a new troop gets its entry by itself)
+ *  and the castle guard; the buildings; the map events. */
+export const CODEX_UNITS: readonly string[] = [...UNIT_KEYS, 'guard'];
+export const CODEX_BUILDS: readonly string[] = ['base', 'mine', 'tower', 'barracks', 'mystery'];
+export const CODEX_EVENTS: readonly string[] = ['chest', 'hoard', 'camp', 'warband'];
+
+/** Per entry, how many: troops fielded (the guard: matches it stood in), buildings put up (the
+ *  castle: matches), map events taken. An entry with 0 is still a silhouette. */
+export interface Codex {
+  units: Record<string, number>;
+  builds: Record<string, number>;
+  events: Record<string, number>;
+}
+
+export interface MetaSave {
+  /** The version of this part of the save (META_V). */
+  metaV: number;
+  codex: Codex;
+  /** The campaign stars (Normal and Hard together) the unlocks were last checked against; -1: not
+   *  yet (an old save), taken as the stars it has. */
+  starsSeen: number;
+  /** The quick match's board theme: '' a random one, else a THEME_KEYS key (if it is unlocked). */
+  boardTheme: string;
+  /** The banner beside the record (banners.ts BANNERS index, if it is unlocked). */
+  banner: number;
+}
+
+export const freshCodex = (): Codex => ({ units: {}, builds: {}, events: {} });
+
+export const freshMeta = (): MetaSave => ({ metaV: META_V, codex: freshCodex(), starsSeen: -1, boardTheme: '', banner: 0 });
+
+const count = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.min(Math.floor(v), 1e9) : 0);
+
+/** A stored count table: only the page's own keys, each a whole count; missing ones left out. */
+function table(v: unknown, keys: readonly string[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!v || typeof v !== 'object') return out;
+  const r = v as Record<string, unknown>;
+  for (const k of keys) {
+    const n = count(r[k]);
+    if (n) out[k] = n;
+  }
+  return out;
+}
+
+/** This part of a stored save, field by field (a bad value falls back to the default), moved up to
+ *  META_V. `r` is the whole stored save: an old one's record says how many matches it played. */
+export function loadMeta(r: Record<string, unknown>): MetaSave {
+  const v = typeof r.metaV === 'number' && Number.isSafeInteger(r.metaV) && r.metaV > 0 ? r.metaV : 0;
+  const c = (r.codex && typeof r.codex === 'object' ? r.codex : {}) as Record<string, unknown>;
+  const codex: Codex = { units: table(c.units, CODEX_UNITS), builds: table(c.builds, CODEX_BUILDS), events: table(c.events, CODEX_EVENTS) };
+  if (v === 0) {
+    const played = count(r.wins) + count(r.losses) + count(r.draws);
+    if (played) codex.units.guard = codex.builds.base = played;
+  }
+  const theme = typeof r.boardTheme === 'string' && (THEME_KEYS as readonly string[]).includes(r.boardTheme) ? r.boardTheme : '';
+  const banner = Number.isSafeInteger(r.banner) && (r.banner as number) >= 0 && (r.banner as number) < BANNERS.length ? (r.banner as number) : 0;
+  const seen = v === 0 ? -1 : Number.isSafeInteger(r.starsSeen) && (r.starsSeen as number) >= -1 ? (r.starsSeen as number) : -1;
+  return { metaV: META_V, codex, starsSeen: seen, boardTheme: theme, banner };
+}
+
+/** Adds one match's counts to the codex. */
+export function bank(codex: Codex, add: Codex): void {
+  for (const page of ['units', 'builds', 'events'] as const) {
+    for (const k in add[page]) codex[page][k] = (codex[page][k] ?? 0) + add[page][k]!;
+  }
+}

@@ -183,4 +183,22 @@ export default {
   // ui-fix B
   hudTroops: "Tropas", hudLand: "Território",
   questS_mines: "Minas", questS_barracks: "Quartéis", questS_towers: "Torres", questS_tiles: "Casas",
+  // meta D: the unit codex, the star rewards and the results' standing counts (D241-D244)
+  st_minesPeak: "Máx. minas de ouro", st_barracksPeak: "Máx. quartéis", aCodex: "Códice", aTheme: "Mapa",
+  cx_title: "Códice", cx_t_units: "Tropas", cx_t_builds: "Construções", cx_t_events: "Eventos do mapa",
+  cx_t_rewards: "Recompensas", cx_unseen: "Ainda não visto", cx_fielded: "Em campo {n}", cx_matches: "Partidas {n}",
+  cx_built: "Construído {n}", cx_taken: "Tomado {n}", cx_sec: "{n} s", cx_tiles: "{n} casas",
+  cx_tps: "{n} casas/s", cx_gold: "+{g} a cada {s} s", cx_troops: "{n} × {r}", cs_hp: "Vida",
+  cs_dmg: "Dano", cs_rate: "Ataca a cada", cs_range: "Alcance", cs_speed: "Velocidade",
+  cs_train: "Treino", cs_respawn: "Volta em", cs_income: "Renda", cs_cost: "Custo",
+  cs_gold: "Ouro", cs_troops: "Tropas", cxr_militia: "Linha de frente barata que segura uma rota.", cxr_slinger: "Atira pedras por trás da linha de frente.",
+  cxr_shield: "Muralha resistente que aguenta os golpes.", cxr_bowman: "Arqueiro de longo alcance; atrás de um escudo.", cxr_ogre: "Brutamontes que rompe as linhas.", cxr_adept: "Lança orbes que acertam um grupo inteiro.",
+  cxr_colossus: "Gigante com dano dobrado em construções.", cxr_drake: "Voador rápido que cospe fogo em grupos.", cxr_guard: "Patrulha seu castelo e persegue invasores.", cxr_base: "Seu castelo: se cair, a partida acaba.",
+  cxr_mine: "Rende ouro até cair.", cxr_tower: "Atira em qualquer tropa que se aproxime.", cxr_barracks: "Treina sua tropa de novo e de novo.", cxr_mystery: "Uma aposta: tropas, um quartel ou nada.",
+  cxr_chest: "Um pouco de ouro para quem chegar primeiro.", cxr_hoard: "Uma grande pilha de ouro.", cxr_camp: "Tropas raras se juntam a quem chegar primeiro.", cxr_warband: "Tropas épicas se juntam a quem chegar primeiro.",
+  cx_base: "Castelo", cx_chest: "Baú", cx_hoard: "Tesouro", cx_camp: "Acampamento",
+  cx_warband: "Bando", cx_bannerN: "Estandarte {n}", cx_banners: "Estandartes", cx_themes: "Mapa da partida rápida",
+  cx_themeNote: "Escolha aqui ou no menu da partida rápida.", th_any: "Aleatório", th_meadow: "Campo", th_desert: "Deserto",
+  th_snow: "Neve", th_locked: "{t}: ★{n} para liberar", unlNew: "Liberado", unlTheme: "Mapa {t}",
+  unlLeft: "Faltam {n} ★ para {t}", unlAll: "Tudo liberado!",
 } as Record<string, string>;

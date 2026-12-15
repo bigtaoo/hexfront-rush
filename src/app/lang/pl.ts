@@ -173,4 +173,22 @@ export default {
   // ui-fix B
   hudTroops: "Wojsko", hudLand: "Teren",
   questS_mines: "Kopalnie", questS_barracks: "Koszary", questS_towers: "Wieże", questS_tiles: "Pola",
+  // meta D: the unit codex, the star rewards and the results' standing counts (D241-D244)
+  st_minesPeak: "Najwięcej kopalni", st_barracksPeak: "Najwięcej koszar", aCodex: "Kodeks", aTheme: "Mapa",
+  cx_title: "Kodeks", cx_t_units: "Oddziały", cx_t_builds: "Budynki", cx_t_events: "Zdarzenia",
+  cx_t_rewards: "Nagrody", cx_unseen: "Jeszcze nie spotkano", cx_fielded: "W boju {n}", cx_matches: "Mecze {n}",
+  cx_built: "Zbudowano {n}", cx_taken: "Zdobyto {n}", cx_sec: "{n} s", cx_tiles: "{n} pól",
+  cx_tps: "{n} pól/s", cx_gold: "+{g} co {s} s", cx_troops: "{n} × {r}", cs_hp: "Zdrowie",
+  cs_dmg: "Obrażenia", cs_rate: "Atak co", cs_range: "Zasięg", cs_speed: "Szybkość",
+  cs_train: "Szkolenie", cs_respawn: "Wraca po", cs_income: "Dochód", cs_cost: "Koszt",
+  cs_gold: "Złoto", cs_troops: "Oddziały", cxr_militia: "Tania pierwsza linia, trzyma ścieżkę na start.", cxr_slinger: "Rzuca kamieniami zza pierwszej linii.",
+  cxr_shield: "Twardy mur, który przyjmuje ciosy.", cxr_bowman: "Łucznik dalekiego zasięgu; trzymaj za tarczą.", cxr_ogre: "Ciężki osiłek, przebija linie.", cxr_adept: "Ciska kule trafiające całą grupę.",
+  cxr_colossus: "Olbrzym zadający budynkom podwójne obrażenia.", cxr_drake: "Szybki lotnik ziejący ogniem na grupy.", cxr_guard: "Patroluje zamek i goni intruzów.", cxr_base: "Twój zamek: gdy padnie, przegrywasz.",
+  cxr_mine: "Daje złoto, dopóki stoi.", cxr_tower: "Strzela do oddziałów w pobliżu.", cxr_barracks: "Szkoli swój oddział raz za razem.", cxr_mystery: "Zakład: oddziały, koszary albo nic.",
+  cxr_chest: "Trochę złota dla pierwszego.", cxr_hoard: "Wielka kupa złota.", cxr_camp: "Rzadkie oddziały dołączają do pierwszego.", cxr_warband: "Epickie oddziały dołączają do pierwszego.",
+  cx_base: "Zamek", cx_chest: "Skrzynia", cx_hoard: "Skarb", cx_camp: "Obóz",
+  cx_warband: "Drużyna", cx_bannerN: "Sztandar {n}", cx_banners: "Sztandary", cx_themes: "Mapa szybkiej gry",
+  cx_themeNote: "Wybierz tutaj lub w menu szybkiej gry.", th_any: "Losowa", th_meadow: "Łąka", th_desert: "Pustynia",
+  th_snow: "Śnieg", th_locked: "{t}: ★{n}, by odblokować", unlNew: "Odblokowano", unlTheme: "Mapa: {t}",
+  unlLeft: "Jeszcze {n} ★ do: {t}", unlAll: "Wszystko odblokowane!",
 } as Record<string, string>;

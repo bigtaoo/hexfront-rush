@@ -30,9 +30,11 @@ export function lossReason(you: SideStats, rival: SideStats): LossReason | null 
   const gaps: [LossReason['key'], number, number, number][] = [];
   const add = (key: LossReason['key'], y: number, r: number, score: number) => gaps.push([key, y, r, score]);
   const d = (k: keyof SideStats) => rival[k] - you[k];
+  // mines and barracks: the most standing at once (D241), less the ones the stage handed out
+  const mines = d('mines') - d('minesAtStart'), barracks = d('barracks') - d('barracksAtStart');
   if (d('big') >= 1) add('lr_big', you.big, rival.big, 3 * d('big'));
-  if (d('mines') >= 1) add('lr_mines', you.mines, rival.mines, 2 * d('mines'));
-  if (d('barracks') >= 2) add('lr_barracks', you.barracks, rival.barracks, d('barracks'));
+  if (mines >= 1 && d('mines') >= 1) add('lr_mines', you.mines, rival.mines, 2 * mines);
+  if (barracks >= 2 && d('barracks') >= 1) add('lr_barracks', you.barracks, rival.barracks, barracks);
   if (d('events') >= 2) add('lr_events', you.events, rival.events, d('events'));
   let best: (typeof gaps)[number] | null = null;
   for (const g of gaps) if (g[3] >= REASON_MIN && (!best || g[3] > best[3])) best = g;

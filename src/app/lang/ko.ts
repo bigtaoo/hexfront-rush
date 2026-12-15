@@ -173,4 +173,22 @@ export default {
   // ui-fix B
   hudTroops: "병력", hudLand: "영토",
   questS_mines: "금광", questS_barracks: "병영", questS_towers: "망루", questS_tiles: "타일",
+  // meta D: the unit codex, the star rewards and the results' standing counts (D241-D244)
+  st_minesPeak: "최대 금광", st_barracksPeak: "최대 병영", aCodex: "도감", aTheme: "맵",
+  cx_title: "도감", cx_t_units: "병종", cx_t_builds: "건물", cx_t_events: "맵 이벤트",
+  cx_t_rewards: "보상", cx_unseen: "아직 만나지 않음", cx_fielded: "출전 {n}", cx_matches: "대전 {n}",
+  cx_built: "건설 {n}", cx_taken: "획득 {n}", cx_sec: "{n}초", cx_tiles: "{n}칸",
+  cx_tps: "초당 {n}칸", cx_gold: "{s}초마다 +{g}", cx_troops: "{n} × {r}", cs_hp: "체력",
+  cs_dmg: "피해", cs_rate: "공격 간격", cs_range: "사거리", cs_speed: "속도",
+  cs_train: "훈련", cs_respawn: "부활", cs_income: "수입", cs_cost: "비용",
+  cs_gold: "골드", cs_troops: "병력", cxr_militia: "초반 라인을 지키는 싼 전열.", cxr_slinger: "전열 뒤에서 돌을 던진다.",
+  cxr_shield: "공격을 받아내는 튼튼한 벽.", cxr_bowman: "원거리 궁수. 방패 뒤에 두자.", cxr_ogre: "전열을 뚫는 무거운 싸움꾼.", cxr_adept: "무리 전체를 맞히는 구슬을 던진다.",
+  cxr_colossus: "건물에 두 배 피해를 주는 거인.", cxr_drake: "무리에 불을 뿜는 빠른 비행병.", cxr_guard: "성을 순찰하며 침입자를 쫓는다.", cxr_base: "당신의 성: 무너지면 패배.",
+  cxr_mine: "무너질 때까지 골드를 낸다.", cxr_tower: "가까이 오는 병력을 쏜다.", cxr_barracks: "자기 병종을 계속 훈련한다.", cxr_mystery: "운에 맡기기: 병력, 병영, 또는 꽝.",
+  cxr_chest: "먼저 도착한 쪽에 약간의 골드.", cxr_hoard: "골드 한 무더기.", cxr_camp: "먼저 도착한 쪽에 합류하는 희귀 병력.", cxr_warband: "먼저 도착한 쪽에 합류하는 영웅 병력.",
+  cx_base: "성", cx_chest: "상자", cx_hoard: "보물", cx_camp: "야영지",
+  cx_warband: "전투단", cx_bannerN: "깃발 {n}", cx_banners: "깃발", cx_themes: "빠른 대전 맵",
+  cx_themeNote: "여기나 빠른 대전 메뉴에서 고른다.", th_any: "무작위", th_meadow: "초원", th_desert: "사막",
+  th_snow: "설원", th_locked: "{t}: ★{n} 필요", unlNew: "해금", unlTheme: "{t} 맵",
+  unlLeft: "★ {n}개 더 모으면 {t}", unlAll: "모두 해금!",
 } as Record<string, string>;

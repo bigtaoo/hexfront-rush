@@ -3,6 +3,7 @@ import { QUALITY_MODES } from '../view/quality';
 import { GOAL_ALL, SKIRMISH, SKIRMISH_STD, STAGE_COUNT } from './campaign';
 import { LANGS } from './i18n';
 import { SLUMP_MAX } from './luckModel';
+import { freshMeta, loadMeta, type MetaSave } from './metaSave';
 
 // The one save: the record, whether the tutorial was played, the sound and music switches, whether
 // the player shares their solo matches' replays (replayUpload.ts), the campaign's stars and best
@@ -16,7 +17,7 @@ import { SLUMP_MAX } from './luckModel';
 
 export const SAVE_KEY = 'hexfront_save';
 
-export interface Save {
+export interface Save extends MetaSave {
   tutorialDone: boolean;
   wins: number;
   losses: number;
@@ -80,6 +81,7 @@ export interface Save {
 
 
 export const freshSave = (): Save => ({
+  ...freshMeta(),
   tutorialDone: false, wins: 0, losses: 0, draws: 0, muted: false, musicOff: false, shareReplays: true,
   stages: [], best: [], hard: [], hardBest: [], skirmish: SKIRMISH_STD, dailyDay: -1, dailyGoals: 0, streak: 0, streakDay: -1,
   dailyWins: 0, hints: 0, ach: 0, quality: 0, vibrate: true, sfxVol: 100, musicVol: 100,
@@ -106,6 +108,7 @@ export function loadSave(store: KeyValueStore): Save {
   const r = raw as Record<string, unknown>;
   const muted = r.muted === true, streak = count(r.streak);
   return {
+    ...loadMeta(r),
     tutorialDone: r.tutorialDone === true, wins: count(r.wins), losses: count(r.losses), draws: count(r.draws), muted,
     // a save from before the music switch: its one switch silenced both
     musicOff: typeof r.musicOff === 'boolean' ? r.musicOff : muted,

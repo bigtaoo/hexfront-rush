@@ -183,4 +183,22 @@ export default {
   // ui-fix B
   hudTroops: "Tropas", hudLand: "Territorio",
   questS_mines: "Minas", questS_barracks: "Cuarteles", questS_towers: "Atalayas", questS_tiles: "Casillas",
+  // meta D: the unit codex, the star rewards and the results' standing counts (D241-D244)
+  st_minesPeak: "Máx. minas de oro", st_barracksPeak: "Máx. cuarteles", aCodex: "Códice", aTheme: "Mapa",
+  cx_title: "Códice", cx_t_units: "Tropas", cx_t_builds: "Edificios", cx_t_events: "Eventos del mapa",
+  cx_t_rewards: "Recompensas", cx_unseen: "Aún no visto", cx_fielded: "Desplegado {n}", cx_matches: "Partidas {n}",
+  cx_built: "Construido {n}", cx_taken: "Tomado {n}", cx_sec: "{n} s", cx_tiles: "{n} casillas",
+  cx_tps: "{n} casillas/s", cx_gold: "+{g} cada {s} s", cx_troops: "{n} × {r}", cs_hp: "Vida",
+  cs_dmg: "Daño", cs_rate: "Ataca cada", cs_range: "Alcance", cs_speed: "Velocidad",
+  cs_train: "Entrenamiento", cs_respawn: "Vuelve en", cs_income: "Ingresos", cs_cost: "Coste",
+  cs_gold: "Oro", cs_troops: "Tropas", cxr_militia: "Frente barato que aguanta un carril al inicio.", cxr_slinger: "Lanza piedras desde detrás del frente.",
+  cxr_shield: "Muro duro que aguanta los golpes.", cxr_bowman: "Arquero de largo alcance; tras un escudo.", cxr_ogre: "Bruto pesado que rompe las líneas.", cxr_adept: "Lanza orbes que golpean a todo un grupo.",
+  cxr_colossus: "Gigante que hace doble daño a edificios.", cxr_drake: "Volador rápido que escupe fuego a los grupos.", cxr_guard: "Patrulla tu castillo y persigue intrusos.", cxr_base: "Tu castillo: si cae, pierdes la partida.",
+  cxr_mine: "Da oro hasta que cae.", cxr_tower: "Dispara a toda tropa que se acerca.", cxr_barracks: "Entrena su tropa una y otra vez.", cxr_mystery: "Una apuesta: tropas, un cuartel o nada.",
+  cxr_chest: "Algo de oro para quien llegue primero.", cxr_hoard: "Un gran montón de oro.", cxr_camp: "Tropas raras se unen a quien llegue primero.", cxr_warband: "Tropas épicas se unen a quien llegue primero.",
+  cx_base: "Castillo", cx_chest: "Cofre", cx_hoard: "Tesoro", cx_camp: "Campamento",
+  cx_warband: "Banda", cx_bannerN: "Estandarte {n}", cx_banners: "Estandartes", cx_themes: "Mapa de partida rápida",
+  cx_themeNote: "Se elige aquí o en el menú de partida rápida.", th_any: "Al azar", th_meadow: "Pradera", th_desert: "Desierto",
+  th_snow: "Nieve", th_locked: "{t}: ★{n} para desbloquear", unlNew: "Desbloqueado", unlTheme: "Mapa {t}",
+  unlLeft: "Faltan {n} ★ para {t}", unlAll: "¡Todo desbloqueado!",
 } as Record<string, string>;

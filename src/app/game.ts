@@ -38,6 +38,7 @@ import { Controls } from './controls';
 import type { DevSwitches } from './dev';
 import { show, updateMuteIcon, type Panel } from './dom';
 import { IntroFlag } from './introFlag';
+import { Meta } from './meta';
 import { MenuBoard } from './menuBoard';
 import { Ads } from './ads';
 import { MatchEvents, type Fx } from './events';
@@ -117,6 +118,7 @@ export class Game {
   hardMode = false;
   /** Both sides' match stats, for the results (and the chests toward the second star). */
   readonly stats = new MatchStats();
+  readonly meta = new Meta(this);
   readonly hints = new Hints();
   /** The leaderboard the board panel shows. */
   board: Board = 'stars';
@@ -164,6 +166,7 @@ export class Game {
     this.online = new Online(this);
     this.controls = new Controls(this);
     this.menuBoard.wire();
+    this.meta.wire();
     this.introFlag = new IntroFlag(hudIntro, this.save, () => this.persist());
     this.introFlag.wire();
     this.fault = new FaultGuard(() => (this.tele.quit('fault'), this.toMenu()));
@@ -301,7 +304,7 @@ export class Game {
     this.state = 'match';
     // the tutorial is the first stage, on its own map (TUTORIAL_SEED: the card layout comes from the seed)
     const tutorial = !this.save.tutorialDone && !this.dev.autoplay && m.kind === 'stage' && m.id === 0;
-    const config = matchConfig(m, this.save, randomSeed());
+    const config = matchConfig(m, this.save, this.meta.seed(m, randomSeed));
     if (this.dev.seed !== null) config.seed = this.dev.seed;
     // whether the head start goes into this match, for its match_end (asked before it is used up)
     const headStart = this.ads.headStart.readyFor(m);
@@ -363,6 +366,7 @@ export class Game {
     eng.step(cmds);
     eng.recordChecks();
     this.stats.step(eng, this.localTeam);
+    this.meta.step(eng);
     this.matchEvents.handle(eng, fx);
     this.onTick?.(eng);
     if (this.mode === 'online' && eng.tick % HASH_EVERY === 0) this.online.sendHash(eng);

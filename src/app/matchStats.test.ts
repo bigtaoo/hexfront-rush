@@ -68,19 +68,49 @@ describe('match stats', () => {
     expect(other.legend).toBe(true);
   });
 
-  it('reads the buildings each side put up, and starts afresh next match', () => {
+  it('reads the most mines and barracks standing at once, not every rebuild, and starts afresh next match', () => {
     const eng = engine();
     const st = new MatchStats();
     st.reset(eng);
+    const start = st.side(eng, TEAM_BLUE);
+    const put = (type: 'mine' | 'barracks', team: number) => {
+      const b = { ...eng.blds.find((x) => x.type === 'base' && x.team === team)!, type, id: 900 + eng.blds.length };
+      eng.blds.push(b);
+      return b;
+    };
+    const m1 = put('mine', TEAM_BLUE), m2 = put('mine', TEAM_BLUE);
+    const b1 = put('barracks', TEAM_BLUE);
     tick(st, eng, TEAM_BLUE, [{ type: 'mapEvent', team: TEAM_BLUE, kind: 'chest' }, { type: 'barracks', team: TEAM_BLUE, rarity: 3 }], [5, 0]);
-    eng.team[TEAM_BLUE]!.built.mine = 3;
-    eng.team[TEAM_BLUE]!.built.barracks = 2;
-    expect(st.side(eng, TEAM_BLUE)).toEqual({ mines: 3, barracks: 2, events: 1, peak: 5, big: 1 });
+    // a ruin rebuilt over and over: the sim's own count keeps growing, the table's does not
+    for (let i = 0; i < 5; i++) {
+      b1.alive = 0;
+      m1.alive = 0;
+      tick(st, eng, TEAM_BLUE, []);
+      b1.alive = 1;
+      m1.alive = 1;
+      eng.team[TEAM_BLUE]!.built.barracks++;
+      tick(st, eng, TEAM_BLUE, []);
+    }
+    m2.alive = 0;
+    expect(st.side(eng, TEAM_BLUE)).toEqual({
+      mines: start.mines + 2, barracks: start.barracks + 1, minesAtStart: start.mines, barracksAtStart: start.barracks,
+      events: 1, peak: 5, big: 1,
+    });
 
     const next = engine();
     st.reset(next);
     expect(st.legend).toBe(false);
-    expect(st.side(next, TEAM_BLUE)).toEqual({ mines: 0, barracks: 0, events: 0, peak: 0, big: 0 });
+    expect(st.side(next, TEAM_BLUE)).toEqual({ ...start, events: 0, peak: 0, big: 0 });
+  });
+
+  it("counts the buildings a stage hands out as standing from the start", () => {
+    const eng = new Engine({ seed: 7, aiBlue: false, aiRed: false, red: { barracks: 2 } });
+    const st = new MatchStats();
+    st.reset(eng);
+    const red = st.side(eng, TEAM_RED);
+    expect(red.barracksAtStart).toBe(eng.blds.filter((b) => b.alive && b.type === 'barracks' && b.team === TEAM_RED).length);
+    expect(red.barracksAtStart).toBeGreaterThan(0);
+    expect(red.barracks).toBe(red.barracksAtStart);
   });
 
   it('counts the epic and legendary barracks each side got in the match, built or won', () => {

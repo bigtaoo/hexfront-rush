@@ -183,4 +183,22 @@ export default {
   // ui-fix B
   hudTroops: "Troupes", hudLand: "Territoire",
   questS_mines: "Mines d'or", questS_barracks: "Casernes", questS_towers: "Tours", questS_tiles: "Cases",
+  // meta D: the unit codex, the star rewards and the results' standing counts (D241-D244)
+  st_minesPeak: "Mines d'or (max)", st_barracksPeak: "Casernes (max)", aCodex: "Codex", aTheme: "Carte",
+  cx_title: "Codex", cx_t_units: "Troupes", cx_t_builds: "Bâtiments", cx_t_events: "Événements",
+  cx_t_rewards: "Récompenses", cx_unseen: "Pas encore vu", cx_fielded: "Déployé {n}", cx_matches: "Parties {n}",
+  cx_built: "Construit {n}", cx_taken: "Pris {n}", cx_sec: "{n} s", cx_tiles: "{n} cases",
+  cx_tps: "{n} cases/s", cx_gold: "+{g} toutes les {s} s", cx_troops: "{n} × {r}", cs_hp: "Vie",
+  cs_dmg: "Dégâts", cs_rate: "Attaque toutes les", cs_range: "Portée", cs_speed: "Vitesse",
+  cs_train: "Formation", cs_respawn: "Revient en", cs_income: "Revenu", cs_cost: "Coût",
+  cs_gold: "Or", cs_troops: "Troupes", cxr_militia: "Front bon marché qui tient une voie tôt.", cxr_slinger: "Lance des pierres derrière le front.",
+  cxr_shield: "Mur solide qui encaisse les coups.", cxr_bowman: "Archer à longue portée ; à garder derrière un bouclier.", cxr_ogre: "Gros cogneur qui perce les lignes.", cxr_adept: "Lance des orbes qui frappent tout un groupe.",
+  cxr_colossus: "Géant qui fait double dégâts aux bâtiments.", cxr_drake: "Volant rapide qui crache le feu sur les groupes.", cxr_guard: "Patrouille autour du château et chasse les intrus.", cxr_base: "Ton château : s'il tombe, la partie est perdue.",
+  cxr_mine: "Rapporte de l'or jusqu'à sa chute.", cxr_tower: "Tire sur toute troupe qui approche.", cxr_barracks: "Forme sa troupe encore et encore.", cxr_mystery: "Un pari : des troupes, une caserne ou rien.",
+  cxr_chest: "Un peu d'or pour le premier arrivé.", cxr_hoard: "Un gros tas d'or.", cxr_camp: "Des troupes rares rejoignent le premier arrivé.", cxr_warband: "Des troupes épiques rejoignent le premier arrivé.",
+  cx_base: "Château", cx_chest: "Coffre", cx_hoard: "Trésor", cx_camp: "Camp",
+  cx_warband: "Bande", cx_bannerN: "Bannière {n}", cx_banners: "Bannières", cx_themes: "Carte de partie rapide",
+  cx_themeNote: "À choisir ici ou dans le menu de partie rapide.", th_any: "Au hasard", th_meadow: "Prairie", th_desert: "Désert",
+  th_snow: "Neige", th_locked: "{t} : ★{n} pour débloquer", unlNew: "Débloqué", unlTheme: "Carte {t}",
+  unlLeft: "Encore {n} ★ pour {t}", unlAll: "Tout est débloqué !",
 } as Record<string, string>;
