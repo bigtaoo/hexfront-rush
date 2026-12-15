@@ -137,7 +137,10 @@ describe('the steps', () => {
     expect(tut.step).toBe(2);
     run(g, 1 / 60);
     // both done as asked: the next steps' events say so
-    expect(g.data.map((d) => d.prev_done)).toEqual([undefined, true, true]);
+    const of = (name: string) => g.data.filter((_, i) => g.sent[i] === name);
+    expect(of('tutorial_step').map((d) => d.prev_done)).toEqual([undefined, true, true]);
+    // and each step's end says so on its own (D202)
+    expect(of('tutorial_step_end').map((d) => d.how)).toEqual(['done', 'done']);
   });
 
   it('leaves the barracks lesson up long enough to read, even when it is already built', () => {
@@ -210,8 +213,9 @@ describe('the steps', () => {
     run(g, STEP_GIVE_UP[3] + 0.1);
     expect(g.tut).toBeNull();
     // the telemetry tells a step that gave way from one that was done
-    expect(g.data[1]).toMatchObject({ step_index: 3, prev_done: false });
-    expect(g.data[2]).toMatchObject({ how: 'steps', last_done: false });
+    expect(g.data[1]).toMatchObject({ step_index: 2, how: 'gave_way' });
+    expect(g.data[2]).toMatchObject({ step_index: 3, prev_done: false });
+    expect(g.data[4]).toMatchObject({ how: 'steps', last_done: false });
   });
 
   it('is done for good after the last step, and says so in the save', () => {
@@ -224,8 +228,8 @@ describe('the steps', () => {
     expect(g.tut).toBeNull();
     expect(g.save.tutorialDone).toBe(true);
     expect(g.saves).toBe(1);
-    expect(g.sent).toEqual(['tutorial_step', 'tutorial_completed']);
-    expect(g.data[1]).toMatchObject({ how: 'steps', last_done: true });
+    expect(g.sent).toEqual(['tutorial_step', 'tutorial_step_end', 'tutorial_completed']);
+    expect(g.data[2]).toMatchObject({ how: 'steps', last_done: true, steps_done: 1 });
     expect(g.renderer.hint).toBeNull();
     expect(g.renderer.guide).toBeNull();
     expect(g.renderer.goal).toBeNull();

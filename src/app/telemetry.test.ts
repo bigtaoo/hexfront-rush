@@ -8,7 +8,9 @@ function tele() {
   const sent: [string, TrackData][] = [];
   let now = 0;
   const t = new Telemetry((n, d) => void sent.push([n, d]), () => now);
-  return { t, sent, at: (ms: number) => void (now = ms) };
+  // the events named (match_start, tutorial_step_end and the like go out around them: funnel.test.ts)
+  const only = (...names: string[]) => sent.filter(([n]) => names.includes(n));
+  return { t, sent, only, at: (ms: number) => void (now = ms) };
 }
 
 describe('levelTag', () => {
@@ -24,7 +26,7 @@ describe('levelTag', () => {
 
 describe('Telemetry', () => {
   it('ends a match once, with how it went and how long it took', () => {
-    const { t, sent } = tele();
+    const { t, only } = tele();
     let secs = 0;
     const tag = levelTag({ kind: 'stage', id: 2 });
     expect(t.start(tag, () => secs)).toBe(tag);
@@ -32,22 +34,24 @@ describe('Telemetry', () => {
     expect(t.end('won', 'base')).toBe(tag);
     expect(t.end('lost', 'time')).toBeUndefined();
     t.quit();
-    expect(sent).toEqual([['match_end', { world: 'campaign', level: '1-3', outcome: 'won', reason: 'base', duration_sec: 95, game_version: GAME_VERSION, stars: 0 }]]);
+    expect(only('match_end')).toEqual([['match_end', { world: 'campaign', level: '1-3', outcome: 'won', reason: 'base', duration_sec: 95, game_version: GAME_VERSION, stars: 0, mode: 'campaign', difficulty: 'normal', chapter: 1, stage: 3 }]]);
   });
 
   it("says the opening hold's seconds for a match that has one, and nothing for one that does not", () => {
-    const { t, sent } = tele();
+    const { t, only } = tele();
     const tag = levelTag({ kind: 'stage', id: 0 }, true);
     t.start(tag, () => 70, {}, () => 0, () => 20);
     t.quit();
     t.start(tag, () => 70);
     t.quit();
+    const sent = only('match_end');
     expect(sent.map(([, d]) => [d.duration_sec, d.hold_sec])).toEqual([[70, 20], [70, undefined]]);
     expect('hold_sec' in sent[1]![1]).toBe(false);
   });
 
   it('says what a solo match was: its stars, the head start, the rival as played, the player', () => {
-    const { t, sent } = tele();
+    const { t, only } = tele();
+    const sent = only;
     const m = { kind: 'stage', id: 4 } as const;
     const save = { ...freshSave(), lossStage: 4, lossRun: 3, sessions: 6, firstDay: 20400 };
     const config = { seed: 1, red: { skill: 2, income: 70 }, blue: { luck: 2 } };
@@ -60,17 +64,17 @@ describe('Telemetry', () => {
     t.note({ luck_help: 2 });
     t.end('won', 'base');
     // won, every event taken, under par: all three; and what luck did on the way
-    expect(sent[0]![1]).toMatchObject({ outcome: 'won', stars: 3, head_start: true, relief: 2, luck: 2, luck_help: 2, session: 6, days: 3 });
+    expect(sent('match_end')[0]![1]).toMatchObject({ outcome: 'won', stars: 3, head_start: true, relief: 2, luck: 2, luck_help: 2, session: 6, days: 3 });
     // lost, or left before the end: none (a goal only counts with the win)
     t.start(levelTag(m), () => secs, facts, matchStars(m, stats, 0, () => secs));
     t.end('lost', 'base');
     t.start(levelTag(m), () => secs, facts, matchStars(m, stats, 0, () => secs));
     t.quit();
-    expect(sent.map(([, d]) => d.stars)).toEqual([3, 0, 0]);
+    expect(sent('match_end').map(([, d]) => d.stars)).toEqual([3, 0, 0]);
     // a quick match has no stars to earn
     t.start(levelTag({ kind: 'quick' }), () => secs, facts, matchStars({ kind: 'quick' }, stats, 0, () => secs));
     t.end('won', 'base');
-    expect(sent.at(-1)![1].stars).toBe(0);
+    expect(sent('match_end').at(-1)![1].stars).toBe(0);
     expect(stageAt(4).par).toBeGreaterThan(60);
   });
 
@@ -96,7 +100,7 @@ describe('Telemetry', () => {
   });
 
   it('says when a brief was opened and left without playing, and for how long', () => {
-    const { t, sent, at } = tele();
+    const { t, only, at } = tele();
     const tag = levelTag({ kind: 'stage', id: 3 });
     t.briefOpen(tag);
     at(7400);
@@ -106,7 +110,7 @@ describe('Telemetry', () => {
     t.briefOpen(tag);
     t.start(tag, () => 0);
     t.briefBack();
-    expect(sent.map(([n, d]) => [n, d.level, d.sec_on_brief])).toEqual([
+    expect(only('brief_open', 'brief_back').map(([n, d]) => [n, d.level, d.sec_on_brief])).toEqual([
       ['brief_open', '1-4', undefined],
       ['brief_back', '1-4', 7],
       ['brief_open', '1-4', undefined],
@@ -114,19 +118,22 @@ describe('Telemetry', () => {
   });
 
   it('counts a match left before its end as quit: to the menu, or a restart', () => {
-    const { t, sent } = tele();
+    const { t, only } = tele();
     t.start(ONLINE_TAG, () => 12);
     t.quit();
     t.start(levelTag({ kind: 'quick' }), () => 40);
     t.start(levelTag({ kind: 'quick' }), () => 0);
-    expect(sent.map(([n, d]) => [n, d.world, d.outcome, d.duration_sec])).toEqual([
-      ['match_end', 'online', 'quit', 12],
-      ['match_end', 'quick', 'quit', 40],
+    t.quit('fault');
+    expect(only('match_end').map(([n, d]) => [n, d.world, d.outcome, d.reason, d.duration_sec])).toEqual([
+      ['match_end', 'online', 'quit', 'menu', 12],
+      ['match_end', 'quick', 'quit', 'restart', 40],
+      ['match_end', 'quick', 'quit', 'fault', 0],
     ]);
   });
 
   it('sends each tutorial step once as it first shows, and the end once', () => {
-    const { t, sent } = tele();
+    const { t, only } = tele();
+    const sent = () => only('tutorial_step', 'tutorial_completed');
     let secs = 0;
     t.start(levelTag({ kind: 'stage', id: 0 }, true), () => secs);
     t.tutorial(0);
@@ -136,27 +143,28 @@ describe('Telemetry', () => {
     t.tutorial(1);
     t.tutorialDone('match_end');
     t.tutorialDone('steps');
-    expect(sent).toEqual([
+    expect(sent()).toEqual([
       ['tutorial_step', { step_index: 0, step_id: 'mine', match_sec: 0 }],
       ['tutorial_step', { step_index: 1, step_id: 'barracks', match_sec: 7, prev_done: true }],
-      ['tutorial_completed', { how: 'match_end', last_step: 1, match_sec: 7 }],
+      ['tutorial_completed', { how: 'match_end', last_step: 1, match_sec: 7, steps_done: 1, wall_sec: 0 }],
     ]);
     // the tutorial played again (left before its end): its steps go out again
     t.start(levelTag({ kind: 'stage', id: 0 }, true), () => 0);
     t.tutorial(0);
-    expect(sent.at(-1)).toEqual(['tutorial_step', { step_index: 0, step_id: 'mine', match_sec: 0 }]);
+    expect(sent().at(-1)).toEqual(['tutorial_step', { step_index: 0, step_id: 'mine', match_sec: 0 }]);
   });
 
   it('tells a skipped tutorial step from one done or given way', () => {
-    const { t, sent } = tele();
+    const { t, only } = tele();
     t.start(levelTag({ kind: 'stage', id: 0 }, true), () => 0);
     t.tutorial(2);
     t.stepEnd('skipped');
     t.tutorial(3);
     t.stepEnd('skipped');
     t.tutorialDone('steps');
+    const sent = only('tutorial_step', 'tutorial_completed');
     expect(sent.at(-2)).toEqual(['tutorial_step', { step_index: 3, step_id: 'win', match_sec: 0, prev_skipped: true }]);
-    expect(sent.at(-1)).toEqual(['tutorial_completed', { how: 'steps', last_step: 3, match_sec: 0, last_skipped: true }]);
+    expect(sent.at(-1)).toEqual(['tutorial_completed', { how: 'steps', last_step: 3, match_sec: 0, last_skipped: true, steps_done: 0, wall_sec: 0 }]);
   });
 
   it('sends the first tap alone, with its screen and second', () => {
@@ -168,16 +176,23 @@ describe('Telemetry', () => {
   });
 
   it('says where the page was when it went to the background, a bounded number of times', () => {
-    const { t, sent, at } = tele();
+    const { t, only, at } = tele();
     at(30_000);
     t.hidden('menu', -1);
+    t.shown('menu');
     t.start(levelTag({ kind: 'stage', id: 0 }, true), () => 33);
     t.hidden('match', 2);
-    expect(sent).toEqual([
+    expect(only('page_hidden')).toEqual([
       ['page_hidden', { screen: 'menu', world: 'none', level: '0', match_sec: -1, tutorial_step: -1, tapped: false, sec: 30 }],
-      ['page_hidden', { screen: 'match', world: 'tutorial', level: '1-1', match_sec: 33, tutorial_step: 2, tapped: false, sec: 30 }],
+      ['page_hidden', { screen: 'match', world: 'tutorial', level: '1-1', mode: 'campaign', match_sec: 33, tutorial_step: 2, tapped: false, sec: 30 }],
     ]);
-    for (let i = 0; i < 40; i++) t.hidden('menu', -1);
-    expect(sent.length).toBe(MAX_HIDDEN);
+    // a second hide without the page coming back in between is the same absence
+    t.hidden('match', 2);
+    expect(only('page_hidden').length).toBe(2);
+    for (let i = 0; i < 40; i++) {
+      t.shown('menu');
+      t.hidden('menu', -1);
+    }
+    expect(only('page_hidden').length).toBe(MAX_HIDDEN);
   });
 });

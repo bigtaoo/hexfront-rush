@@ -166,7 +166,7 @@ export class Game {
     this.menuBoard.wire();
     this.introFlag = new IntroFlag(hudIntro, this.save, () => this.persist());
     this.introFlag.wire();
-    this.fault = new FaultGuard(() => this.toMenu());
+    this.fault = new FaultGuard(() => (this.tele.quit('fault'), this.toMenu()));
   }
 
   persist(): void {
@@ -294,6 +294,7 @@ export class Game {
   }
 
   beginMatch(m: MatchKind = this.match): void {
+    this.tele.quit('restart'); // before the new engine: the ground it says is the match left
     this.mode = 'solo';
     this.match = m;
     this.watchMode.rep = null;

@@ -305,6 +305,7 @@ export class Online {
           this.lobbyText();
         } else if (g.state === 'match' && g.mode === 'online' && g.eng.phase !== PHASE_END) {
           this.phase = 'off';
+          g.tele.quit('dropped');
           g.toMenu();
         } else this.phase = 'off';
         break;
@@ -320,6 +321,7 @@ export class Online {
           this.drop();
           const inMatch = g.state === 'match' && g.mode === 'online';
           this.phase = 'off';
+          if (inMatch) g.tele.quit('dropped');
           if (inMatch || g.state === 'online') g.toMenu();
         }
         break;
