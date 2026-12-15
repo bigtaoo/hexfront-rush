@@ -109,9 +109,9 @@ export class AiPlayer {
         case OF_BAR1: return capped ? 20 : s.barracks < 4 ? 75 : 50;
         case OF_BAR2: return capped ? 70 : 85;
         case OF_BAR3: return 140;
-        // the mystery: a cheap gamble (troops, or now and then a barracks) that opens the tiles
-        // around it; best when gold piles up
-        default: return capped || T.gold >= 200 ? 70 : 40;
+        // the mystery: a gamble (troops, or now and then a barracks; the ground around it only
+        // when it gives something, D223); best when gold piles up
+        default: return capped || T.gold >= 200 ? 55 : 30;
       }
     };
     // the map events still waiting pull the cards near them: a card on an event or next to it takes

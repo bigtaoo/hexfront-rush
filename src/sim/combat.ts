@@ -201,7 +201,7 @@ export class Combat {
           const target = this.nearestEnemyMobile(b.team, b.x, b.y, def.range!);
           if (target) {
             b.cd = def.rate!;
-            this.fire(b, target, def.dmg, 'tower', PROJ.tower, 0, 1);
+            this.fire(b, target, def.dmg, 'tower', PROJ.tower, def.splash || 0, 1);
           }
         }
       }

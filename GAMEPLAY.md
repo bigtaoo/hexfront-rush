@@ -5,7 +5,7 @@ An original 1v1 real-time territory battle on a portrait hex map. It is derived 
 ## Match flow
 1. **Intro:** show a map overview, count down 3-2-1, then "FIGHT!".
 2. **Castle or clock (D148):** a match ends when a castle falls (its owner loses) or when the map's time limit runs out. The limit is `min(8:00, siege + 4:00)` by default, never less than siege + 2:00, at most 60:00; a stage may set its own (`Stage.limit`, shown in the briefing when it is not 8:00). The HUD shows the time left (gold in the last minute, a red beat in the last ten seconds). Before D148, with no limit, half of 1008 campaign matches ended by 2:39 and nine in ten by 6:09, and of those that ran past 8:00 the side ahead on tiles at 8:00 nearly always went on to win: the clock settles what the castle would have, only sooner.
-3. **Siege:** from 6:00 on, every minute both sides' troops hit buildings 45 % harder and the troop cap rises by 10 ("SIEGE!" banner, a "siege +N%" tag by the clock). It is the same for both: the side with more and better barracks fills the new room first and breaks through.
+3. **Siege:** from 6:00 on, every minute both sides' troops hit buildings 80 % harder and the troop cap rises by 10 ("SIEGE!" banner, a "siege +N%" tag by the clock). It is the same for both: the side with more and better barracks fills the new room first and breaks through.
 4. **Time up:** at the limit the side holding more tiles wins. On an even split the sim ends with no winner (`TEAM_NONE`, logged as `drawn`), and the app credits it as a win to both sides (D150, `src/app/outcome.ts wonMatch`): stars, daily wins, achievements and the result screen all count it as a win, with the subtitle "level on tiles, a tie counts as a win". The player cannot steer their troops, so a dead-level board at the bell is luck. A match ended by the clock shows a second, narrower band under "Victory!/Defeat" saying why. (The old 25:00 stalemate valve is gone: the limit replaced it.)
 5. **Results screen:** shows the outcome and both tile counts. "Play again" leads to an interstitial ad. "Watch replay" plays the match back (speed button 1×/2×/4×/8× beside the exit flag; the flag goes back to the menu).
 6. **Replays:** solo matches are sent anonymously to the relay so the game can be tuned from real play. A menu switch turns this off, and online matches are recorded by the relay itself. See ENGINE.md, **Replays**.
@@ -31,7 +31,7 @@ An original 1v1 real-time territory battle on a portrait hex map. It is derived 
 - The player has no avatar. The **only** action is tapping a card.
 - Cards (offers) stand on the free tiles next to the tiles the player has flipped (the castle counts as flipped) that the rival does not hold, each showing what it builds and its price. An affordable card has a breathing gold rim; one you can't afford is grey with its price faded (not red: red is the rival's colour).
 - Tapping an affordable card flips it and the building appears on that tile. Tapping one you can't afford shakes the gold pill.
-- **Every flip opens the tiles around it,** whatever the card gave, a mystery that gave nothing included: the free tiles next to it turn face-up as new cards. A flipped mystery tile is spent (its card does not come back). A building that falls closes its tile again, so the tile gets a card again if it is next to another flipped tile.
+- **Every flip opens the tiles around it,** whatever the card gave, a mystery that gave nothing included: the free tiles next to it turn face-up as new cards. The ground around it is claimed only by a building or by a mystery that gave something; an empty mystery takes its own tile and no more (D223). A flipped mystery tile is spent (its card does not come back). A building that falls closes its tile again, so the tile gets a card again if it is next to another flipped tile.
 - **Ground:** the colour on a tile says whose it is, and **you may only put a card on your own ground or on no-man's-land** — never on ground the rival holds. Ground changes hands three ways: a new building claims the neutral tiles around it, a troop claims every tile it walks over, and razing a building takes the tile it stood on. All three also **push the rival's claim off the bare ground around them**, back to no-man's-land, so the front keeps moving — the colour first, the card after. A tile with a building or a rock on it is not bare and is never pushed: that ground stays theirs until it is razed. The push reaches one hex, and from the siege on it grows a hex a minute up to three, which is what ends a long match.
 - A drag of more than 10 px moves the camera instead of tapping.
 
@@ -51,20 +51,20 @@ An original 1v1 real-time territory battle on a portrait hex map. It is derived 
   - Each gold mine gives +10 every 5 s.
   - Map events (below) pay gold or troops to whoever first flips their card or a card next to them.
 - **Offers:** every free tile next to a tile you have flipped becomes an offer (a card) with a type and price, unless the rival holds it. Tapping a card you can afford builds it. When you can't afford a card its sticker turns a darker, duller colour; it stays solid, and a troop standing on it is drawn over it (D165).
-- **Falling behind pays (the first four minutes):** count the tiles. Past a slack of 3 tiles behind, each further tile makes your mines pay **+5 % more** (up to +60 %, shown as a green `+N +X%` over the mine). It fades out linearly and is gone by 4:00 — the comeback window is the part of a match still being played for. It is the trailing side's only outlet: prices themselves never move (below).
+- **Falling behind pays (the first five minutes):** count the tiles. Past a slack of 3 tiles behind, each further tile makes your mines and your castle pay **+8 % more** (up to +100 %, shown as a green `+N +X%` over the mine; D225). It fades out linearly and is gone by 5:00 — the comeback window is the part of a match still being played for. It is the trailing side's only outlet: prices themselves never move (below).
 - **Network:** every flip, a building or a mystery, extends your network and reveals the offers around it.
 - **Fixed prices:** a price is a property of the ground, not of what you already own. Every card costs the same at minute one and at minute ten, and the same to both sides, all match long. Three grades of land (50 / 100 / 200) and a 25 gamble: what the dearer ground buys is **better odds**, and the odds are the only thing the price promises.
 
 | Offer | Price | Effect |
 |---|---|---|
 | Gold mine | 50 | +10 gold every 5 s |
-| Watchtower | 100 | Shoots enemies within 2.8 tiles (22 dmg every 0.8 s) |
+| Watchtower | 100 | Shoots enemies within 2.8 tiles (22 dmg every 0.8 s); each shot also hits every enemy within 0.8 tiles of the target (D222) |
 | Barracks I (first-grade land) | 50 | 80 % common, 20 % rare |
 | Barracks II (second grade) | 100 | 15 % common, 55 % rare, 30 % epic |
 | Barracks III (third grade) | 200 | 20 % rare, 40 % epic, 40 % legendary |
-| Mystery "?" | 25 | 60 % nothing. A squad that sets off at once: 10 % three common units, 12 % two epic, 4 % two legendary. A barracks on the tile that trains for good: 9 % rare, 4 % epic, 1 % legendary |
+| Mystery "?" | 35 | 60 % nothing (D223: an empty one takes only its own tile, not the ground around it). A squad that sets off at once: 10 % three common units, 12 % two epic, 4 % two legendary. A barracks on the tile that trains for good: 9 % rare, 4 % epic, 1 % legendary |
 
-- **Barracks:** a barracks trains one unit type on a fixed timer for the rest of the match (each unit its own: 5–9 s common and rare, 13–14 s epic, 24–25 s legendary). Each troop sets off the moment it comes out of the door; there is no gathering or wave any more (D148). A team can have at most 65 troops alive; at the cap a barracks waits with its timer full (grey), and a freed slot goes to the rarest troop waiting. Mystery troops come on top of the cap and set off at once. A barracks from a mystery is a barracks like any other: it claims the ground around it and counts toward the barracks quest. A card shows what you rolled (the unit, its rarity, and whether it is a squad marching now or a barracks); a legendary roll gets a full banner.
+- **Barracks:** a barracks trains one unit type on a fixed timer for the rest of the match (each unit its own: 5–9 s common and rare, 13–14 s epic, 24–25 s legendary). Each troop sets off the moment it comes out of the door; there is no gathering or wave any more (D148). A team can have at most 80 troops alive; at the cap a barracks waits with its timer full (grey), and a freed slot goes to the rarest troop waiting. Mystery troops come on top of the cap and set off at once. A barracks from a mystery is a barracks like any other: it claims the ground around it and counts toward the barracks quest. A card shows what you rolled (the unit, its rarity, and whether it is a squad marching now or a barracks); a legendary roll gets a full banner.
 
 ## Card layout (cardLayout.ts)
 Every card on the map is laid out when the match starts, from the match seed: the same seed is the same map, card for card (the tutorial always plays seed 2). The layout is made for blue and mirrored for red, so both find the same cards at the same distance from their own castle. Cards stay face-down until they are next to a tile you have flipped, so finding the good ones is luck and the way you spread is the plan.
@@ -74,8 +74,8 @@ Zones count hex distance from your own castle:
 | Zone | Distance | Gold mines | Second-grade land | Third-grade land |
 |---|---|---|---|---|
 | Home | 1–2 | 2 | 0 | 0 |
-| Near | 3–4 | 3 | 1 | 0 |
-| Middle | 5–7 | 3 | 2 | 2 |
+| Near | 3–4 | 3 | 1 | 1 |
+| Middle | 5–7 | 3 | 2 | 1 |
 | Far (enemy half) | 8+ | 3 | 2 | 1 |
 | **Cap per match** | | **11** | **5** | **3** |
 
@@ -107,17 +107,19 @@ Events stand on the map from the start, face up for both players: the one thing 
 
 ## Units
 
-| Rarity | Unit | Role |
-|---|---|---|
-| Common | Militia | Melee |
-| Common | Slinger | Short range |
-| Rare | Shieldbearer | Tanky melee |
-| Rare | Bowman | Ranged |
-| Epic | Ogre Brute | Heavy melee |
-| Epic | Storm Adept | Long-range caster |
-| Legendary | Stone Colossus | Huge HP, double damage to buildings |
-| Legendary | Flame Drake | Fast, ranged splash |
+| Rarity | Unit | Role | hp / dmg per hit / seconds per hit / range (tiles) / train time (s) |
+|---|---|---|---|
+| Common | Militia | Melee swarm: cheap bodies that drown the slow heavy melee (ogre, shieldbearer) | 81 / 12 / 1.0 / 0.9 / 6 |
+| Common | Slinger | Short range: a cloud of stones that brings down a colossus | 59 / 8 / 1.0 / 1.9 / 5 |
+| Rare | Shieldbearer | Tanky melee, holds the line against light troops | 193 / 11 / 1.1 / 0.9 / 9 |
+| Rare | Bowman | Ranged tank-hunter: goes for the big troops within 3.5 tiles | 59 / 17 / 1.1 / 2.4 / 8 |
+| Epic | Ogre Brute | Heavy melee | 284 / 20 / 1.4 / 1.0 / 14 |
+| Epic | Storm Adept | Long-range splash caster, hunts the big troops within 4 tiles | 123 / 19 / 1.4 / 3.0 / 13 |
+| Legendary | Stone Colossus | Huge HP, double damage to buildings | 674 / 29 / 1.6 / 1.1 / 25 |
+| Legendary | Flame Drake | Fast, ranged splash | 253 / 15 / 0.8 / 2.2 / 24 |
 
+- **Big troops** are those with 250 hp or more (ogre, colossus, drake). A hunter walks past nearer enemies to reach one, which is its strength against heavies and its weakness against a swarm (D221).
+- **Even production** (a squad's worth of each, the same training time; `npm run arena`, D221): no unit wins more than 70 % or less than 30 % of its pairings on average, and no mix of five (rush, line, heavy, magic, mixed) wins every pairing.
 - **Marching:** units follow a flow field towards the enemy castle and flip every tile they walk over.
 - **Targets:** units stop to fight enemy units and the castle guard within aggro range, then hit enemy buildings.
 - **Destroyed buildings:** they leave rubble, and the tile goes to the attacker.
@@ -149,7 +151,7 @@ Events stand on the map from the start, face up for both players: the one thing 
 - **Campaign:** 6 chapters × 7 stages (the 7th a boss), each chapter one theme and one idea: first steps, gold rush (both start rich), blitz (early siege), fortresses (towers, strong castle), warlords (rival starts with barracks), the last front (all at once). Each stage is a fixed map (the seed), its rival's setup and maybe the player's. Stage 1-1 is the tutorial. The chapter screen shows its seven stages four to a row; on a phone held sideways, all seven in one row, so the Normal / Hard tabs and "Menu" fit.
 - **Brief** before a stage: the rival's card (portrait, name, style, its line; a crown on a boss), what is different there (one line each), the three goals, the chapter's tip (how to play its idea) and the best winning time there, once won. On a short, wide screen it splits in two columns (the rival and the twists left; the goals, the tip and the buttons right). On a phone held upright its two buttons sit side by side and the lists are tighter, so a boss stage's five twists still leave "Fight!" on screen.
 - **Boss stages** (the 7th of each chapter): "Stage 1-7 · Boss" in the brief, a "Boss · <name>" banner over the countdown and their own music (`boss`). A banner too long for the screen (a Russian boss name on a phone held upright) shrinks to fit its width.
-- **Hard campaign** (Normal / Hard tabs over the chapter, shown once 1-1 is won): the same 42 maps against a stronger rival: one skill step up (to at most standard) and income x1.1, or x1.2 where the rival is already at standard (`hardStage`, DECISIONS.md D18). Hard stage n opens when Normal stage n and Hard stage n-1 are won. Its own stars and best times (Save.hard, Save.hardBest); the star leaderboard counts both; its grid is dark wood.
+- **Hard campaign** (Normal / Hard tabs over the chapter, shown once 1-1 is won): the same 42 maps against a stronger rival: one skill step up (to at most standard) and income x1.15, or x1.2 where the rival is already at standard (`hardStage`, DECISIONS.md D18, D226). Hard stage n opens when Normal stage n and Hard stage n-1 are won. Its own stars and best times (Save.hard, Save.hardBest); the star leaderboard counts both; its grid is dark wood.
 - **In the match:** the HUD's bottom-right line counts the chests and camps taken toward the second star (green once there) and gives the par.
 - **Results** (a cream board like the other panels): the reason and the title, the tiles held by each side (counting up), the time played and the stage's best winning time ("New best time!" when beaten), the stars (new ones flash; the chests star says how many were taken of how many needed, "Chests 2/4", the same count as the HUD line), a table of both sides' match (the most gold mines and the most barracks standing at once, a stage's free ones included — every rebuild used to count, so a long match read "Barracks 74 vs 77"; chests and camps taken; the largest army on the field at once; the better number in its side's colour; D241), Next stage after a win, after a loss what lost it, said from that match's numbers (the biggest gap the rival won: rarer barracks, mines, barracks, chests and camps, or else the largest army, the buildings a stage hands out left out of the gap; `src/app/lossReason.ts`) and a general tip only where no gap stands out, "Campaign complete! ★ n/126" after winning 6-7, the achievements just earned and what the stars just unlocked ("Unlocked: Desert board"). On a short, wide screen (a phone held sideways) the board splits in two columns: the score on the left, the stats and the buttons on the right.
 - **Achievements** (`src/app/achievements.ts`, ten, kept in the save, earned at the end of a match against the AI): First Victory; Treasure Hunter (win having taken every chest and camp); Legend (a legendary barracks); Blitz (win within 2:30); Full Chapter (every star of a chapter); Daily Habit (the daily won 3 days in a row); Brutal (a quick match on Brutal); Horde (50 troops on the field at once); Conqueror (all 42 stages); Hard Chapter (all 7 stages of a chapter won on Hard). The menu's medal opens them all, lit when earned, each with how to earn it. On a phone held sideways they stand five to a row under a one-line title; on a phone held upright the medals scroll and "Back" stays in view.

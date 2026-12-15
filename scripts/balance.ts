@@ -77,6 +77,15 @@ for (const m of decided) {
 }
 const d = decided.length;
 out.push(`comeback winner behind on tiles after 1:00: <40% ${pct(trailed, d)}, <30% ${pct(deep, d)} | winner's castle under 50% ${pct(castle50, d)}, under 25% ${pct(castle25, d)} | tile lead changed hands ${f1(avg(swings))}x a match`);
+// the side behind at 1:00 itself (under 45% of the owned tiles), and how often it still won
+let behind = 0, behindWon = 0;
+for (const m of decided) {
+  const s = m.share[60];
+  if (s === undefined || (s >= 0.45 && s <= 0.55)) continue;
+  behind++;
+  if ((s < 0.45) === (m.winner === TEAM_BLUE)) behindWon++;
+}
+out.push(`         the side behind on tiles at 1:00 (under 45%) won ${pct(behindWon, behind)} (${behind})`);
 
 // what gets flipped, per side per match
 const sides = matches.flatMap((m) => [m.side[TEAM_BLUE]!, m.side[TEAM_RED]!]);
@@ -88,6 +97,10 @@ const myst = MYSTERY.map((_, r) => sum(sides.map((S) => S.mystery[r]!)));
 const RNAME = ['common', 'rare', 'epic', 'legendary'];
 const rollName = (m: (typeof MYSTERY)[number]) => (m.squad ? `${RNAME[m.squad.rarity]} squad` : m.barracks !== undefined ? `${RNAME[m.barracks]} barracks` : 'nothing');
 const trained = [0, 1, 2, 3].map((r) => sum(sides.map((S) => S.trained[r]!)));
+const legMatches = matches.filter((m) => m.side[TEAM_BLUE]!.trained[3]! + m.side[TEAM_RED]!.trained[3]! > 0).length;
+const legBarMatches = matches.filter((m) => m.side[TEAM_BLUE]!.barracks[3]! + m.side[TEAM_RED]!.barracks[3]! > 0).length;
+const bar3Matches = matches.filter((m) => (m.side[TEAM_BLUE]!.flips.bar3 ?? 0) + (m.side[TEAM_RED]!.flips.bar3 ?? 0) > 0).length;
+out.push(`high end a legendary troop on the field in ${pct(legMatches, n)} of matches, a legendary barracks in ${pct(legBarMatches, n)} | a tier-3 barracks card flipped in ${pct(bar3Matches, n)}`);
 out.push(`barracks common/rare/epic/legendary ${bar.map((b) => pct(b, sum(bar))).join(' / ')}   trained ${trained.map((b) => pct(b, sum(trained))).join(' / ')}`);
 out.push(`mystery  ${sum(myst)} rolls: ${MYSTERY.map((m, r) => `${rollName(m)} ${pct(myst[r]!, sum(myst))}`).join(', ')}`);
 out.push(

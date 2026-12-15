@@ -2,15 +2,18 @@
 // keeps its idea (its rival's skill, style, gold, barracks, towers, castle; the siege) and its
 // rival's income is searched (steps of 5) for the stand-in's win rate closest to the target:
 // TARGET (scripts/campaign.ts), falling over the campaign, a dip at each boss. Then copy the incomes and pars
-// into src/app/campaign.ts and check with `npm run campaign`.
+// into src/app/campaign.ts and check with `npm run campaign`. `npm run campaigntune -- 3 40 6` tunes
+// stage 3-6 only.
 
 import { STAGES_PER_CHAPTER, stageAt, stageLabel } from '../src/app/campaign';
 import { TARGET, calibrate, median } from './campaign';
 
-const [chArg, nArg] = process.argv.slice(2);
+const [chArg, nArg, sArg] = process.argv.slice(2);
 const c = Number(chArg ?? 1) - 1;
 const n = Number(nArg ?? 40);
+const only = sArg ? Number(sArg) - 1 : -1;
 for (let s = 0; s < STAGES_PER_CHAPTER; s++) {
+  if (only >= 0 && s !== only) continue;
   const id = c * STAGES_PER_CHAPTER + s;
   const want = TARGET(c, s);
   const rate = (inc: number) => {

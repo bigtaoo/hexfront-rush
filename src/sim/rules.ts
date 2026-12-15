@@ -7,7 +7,7 @@ import { TILE } from './hex';
 import { LIMIT_MAX } from './setup';
 
 /** Bump when a rules change alters the outcome of a replay. */
-export const ENGINE_VERSION = 29;
+export const ENGINE_VERSION = 34;
 
 /** A match ends when a castle falls, a player leaves, or its time limit (setup.ts `limit`, set per
  *  map) runs out and the tiles decide. This is the longest a limit may be set to. */
@@ -16,7 +16,7 @@ export const MAX_PLAY_TICKS = ticks(LIMIT_MAX);
  *  buildings `dmgStep` percent harder and the troop cap rises by `capStep`. The same for both: the
  *  side with more and better barracks fills the new room first and breaks through. A normal match
  *  is over long before. */
-export const SIEGE = { after: ticks(6 * 60), every: ticks(60), dmgStep: 45, capStep: 10 };
+export const SIEGE = { after: ticks(6 * 60), every: ticks(60), dmgStep: 80, capStep: 10 };
 /** How many siege steps have come after `playT` ticks of play (0 before the siege). */
 export const siegeLevel = (playT: number, after: number = SIEGE.after): number =>
   playT < after ? 0 : 1 + Math.trunc((playT - after) / SIEGE.every);
@@ -50,17 +50,20 @@ export interface BuildingDef {
   dmg?: number;
   rate?: number;
   range?: number;
+  /** A tower's shot hits everything of the enemy's within this of where it lands (fixed point); 0: one target. */
+  splash?: number;
 }
 // --- the trailing side's two outlets (P1.5) ------------------------------------------------
 // Ground, not gold, is what both players read off the board, so both outlets hang on tiles. The
 // slack keeps an ordinary lead from paying anybody: only a real gap opens them.
 export const BEHIND_SLACK = 3;
-/** 矿脉涌动: percent added to a mine's payout per tile behind, and its ceiling. */
-export const SURGE_PER_TILE = 5, SURGE_MAX = 60;
+/** 矿脉涌动: percent added to what the mines and the castle pay, per tile behind, and its ceiling
+ *  (D225: the castle too, so a side pushed back to its castle still has an income to come back on). */
+export const SURGE_PER_TILE = 8, SURGE_MAX = 100;
 /** The outlet fades out linearly and are gone when the siege starts: the comeback window is the
  *  part of a match that is still being played for, and after it the match is being closed. A
  *  subsidy that never ends is what turns an even fight into a 17-minute one. */
-export const COMEBACK_END = ticks(4 * 60);
+export const COMEBACK_END = ticks(5 * 60);
 export const comebackPct = (playT: number, after: number = COMEBACK_END): number =>
   playT >= after ? 0 : 100 - Math.trunc((100 * playT) / after);
 
@@ -68,7 +71,7 @@ export const BUILD: Record<BuildingType, BuildingDef> = {
   // a gold mine with a castle on top; its guard defends it
   base: { hp: 3000, income: 10, incomeEvery: ticks(3) },
   mine: { hp: 240, income: 10, incomeEvery: ticks(5) },
-  tower: { hp: 500, dmg: 22, rate: ticks(0.8), range: Math.round(2.8 * TILE) },
+  tower: { hp: 500, dmg: 22, rate: ticks(0.8), range: Math.round(2.8 * TILE), splash: Math.round(0.8 * TILE) },
   barracks: { hp: 300 },
 };
 export const BLD_RADIUS = 800;
@@ -106,7 +109,7 @@ export const OFFER_LIST: readonly Offer[] = [
   { key: 'bar1', kind: 'barracks', cost: 50, w: 34, rar: [80, 20, 0, 0] },
   { key: 'bar2', kind: 'barracks', cost: 100, w: 22, rar: [15, 55, 30, 0] },
   { key: 'bar3', kind: 'barracks', cost: 200, w: 0, rar: [0, 20, 40, 40] },
-  { key: 'myst', kind: 'mystery', cost: 25, w: 16 },
+  { key: 'myst', kind: 'mystery', cost: 35, w: 16 },
 ];
 export const OF_MINE = 0, OF_TOWER = 1, OF_BAR1 = 2, OF_BAR2 = 3, OF_BAR3 = 4, OF_MYST = 5;
 export const OFFER_W_TOTAL = OFFER_LIST.reduce((sum, o) => sum + o.w, 0);
@@ -118,13 +121,15 @@ export const OFFER_W_TOTAL = OFFER_LIST.reduce((sum, o) => sum + o.w, 0);
  *    zones   upper bound of each zone: home, near, middle, far (the far zone is the enemy's half)
  *    mine, g2, g3   how many per zone (their sum is the cap for the match). g2 and g3 are the
  *            second- and third-grade land: a 100 and a 200 card, planted deep so that the ground
- *            worth having is ground worth walking to. What they train is still a roll (OFFER.rar)
+ *            worth having is ground worth walking to. What they train is still a roll (OFFER.rar).
+ *            One third-grade spot stands in the near zone (D224): with both deep ones in the
+ *            middle, the side that held the middle got the high end and the other hardly saw it
  *    gap     quota spots of one kind keep at least this hex distance from each other */
 export const CARD_LAYOUT = {
   zones: [2, 4, 7, 99],
   mine: [2, 3, 3, 3],
   g2: [0, 1, 2, 2],
-  g3: [0, 0, 2, 1],
+  g3: [0, 1, 1, 1],
   gap: 2,
   /** The six tiles around the castle (the first cards a team sees) always hold these, in a seeded
    *  order; the mine counts toward the home zone's mines. */
@@ -236,10 +241,10 @@ export type Missile = '' | 'stone' | 'arrow' | 'orb' | 'fire' | 'bolt' | 'tower'
  *    bld     siege ignores the field and goes for what is standing
  *    ''      hit whatever is nearest (the honest, weakness-free default) */
 export type Prefer = '' | 'ranged' | 'big' | 'bld';
-/** A troop counts as `big` prey at or above this much hp (ogre, colossus, drake). */
-export const BIG_HP = 300;
+/** A troop counts as `big` prey at or above this much hp (ogre, colossus, drake; the shield is not). */
+export const BIG_HP = 250;
 
-interface UnitDesign {
+export interface UnitDesign {
   rarity: number;
   hp: number;
   dmg: number;
@@ -256,15 +261,18 @@ interface UnitDesign {
    *  which is the whole point — the hunter leaves the lane to go and get it. */
   seek?: number;
 }
-const UNIT_DESIGN: Record<UnitKey, UnitDesign> = {
-  militia: { rarity: 0, hp: 80, dmg: 10, rate: 0.9, range: 0.9, speed: 0.75, spawn: 6, size: 0.3 },
-  slinger: { rarity: 0, hp: 57, dmg: 8, rate: 1, range: 1.8, speed: 0.75, spawn: 5, size: 0.28, ranged: 'stone' },
-  shield: { rarity: 1, hp: 186, dmg: 11, rate: 1, range: 0.9, speed: 0.6, spawn: 9, size: 0.34 },
-  bowman: { rarity: 1, hp: 72, dmg: 13, rate: 1.1, range: 2.5, speed: 0.7, spawn: 8, size: 0.3, ranged: 'arrow' },
-  ogre: { rarity: 2, hp: 294, dmg: 21, rate: 1.3, range: 1.0, speed: 0.55, spawn: 14, size: 0.44 },
-  adept: { rarity: 2, hp: 99, dmg: 18, rate: 1.4, range: 3.0, speed: 0.65, spawn: 13, size: 0.32, ranged: 'orb', splash: 0.5 },
-  colossus: { rarity: 3, hp: 632, dmg: 31, rate: 1.6, range: 1.1, speed: 0.45, spawn: 25, size: 0.56, bldMult: 2 },
-  drake: { rarity: 3, hp: 272, dmg: 16, rate: 0.9, range: 2.2, speed: 1.0, spawn: 24, size: 0.46, ranged: 'fire', splash: 0.6 },
+const UNIT_DESIGN: Readonly<Record<UnitKey, UnitDesign>> = {
+  // D221: found by scripts/lab/unitSearch.ts (equal-production pairs and the five comps, 12 seeds,
+  // checked on 6 more), not by hand. Roles: militia swarms the slow melee (ogre, shield), the
+  // slinger's volley takes down a colossus, the bowman and the adept hunt the big ones.
+  militia: { rarity: 0, hp: 81, dmg: 12, rate: 1, range: 0.9, speed: 0.75, spawn: 6, size: 0.3 },
+  slinger: { rarity: 0, hp: 59, dmg: 8, rate: 1, range: 1.9, speed: 0.75, spawn: 5, size: 0.28, ranged: 'stone' },
+  shield: { rarity: 1, hp: 193, dmg: 11, rate: 1.1, range: 0.9, speed: 0.6, spawn: 9, size: 0.34 },
+  bowman: { rarity: 1, hp: 59, dmg: 17, rate: 1.1, range: 2.4, speed: 0.7, spawn: 8, size: 0.3, ranged: 'arrow', prefer: 'big', seek: 3.5 },
+  ogre: { rarity: 2, hp: 284, dmg: 20, rate: 1.4, range: 1.0, speed: 0.55, spawn: 14, size: 0.44 },
+  adept: { rarity: 2, hp: 123, dmg: 19, rate: 1.4, range: 3.0, speed: 0.65, spawn: 13, size: 0.32, ranged: 'orb', splash: 0.5, prefer: 'big' },
+  colossus: { rarity: 3, hp: 674, dmg: 29, rate: 1.6, range: 1.1, speed: 0.45, spawn: 25, size: 0.56, bldMult: 2 },
+  drake: { rarity: 3, hp: 253, dmg: 15, rate: 0.8, range: 2.2, speed: 1.0, spawn: 24, size: 0.46, ranged: 'fire', splash: 0.6 },
 };
 
 export interface UnitDef {
@@ -287,14 +295,17 @@ export interface UnitDef {
 }
 
 /** Troops alive per team; barracks wait (timer full) while the team is at the cap. */
-export const UNIT_CAP = 65;
+export const UNIT_CAP = 80;
 /** The troop cap after `playT` ticks of play (it rises in a siege). */
 export const unitCap = (playT: number, after: number = SIEGE.after): number => UNIT_CAP + SIEGE.capStep * siegeLevel(playT, after);
 export const UNITS = {} as Record<UnitKey, UnitDef>;
 export const UNITS_BY_RARITY: UnitKey[][] = [[], [], [], []];
-for (const k of UNIT_KEYS) {
-  const d = UNIT_DESIGN[k];
-  UNITS[k] = {
+/** The design rows as written (seconds and tiles, not whole numbers), for the lab's unit search.
+ *  A function, so the whole-number check on the tables (rules.test.ts) does not read them. */
+export const unitDesigns = (): Readonly<Record<UnitKey, UnitDesign>> => UNIT_DESIGN;
+/** A design row in engine units (fixed point, ticks). The lab's unit search rebuilds UNITS with it. */
+export function unitDef(k: UnitKey, d: UnitDesign): UnitDef {
+  return {
     key: k,
     rarity: d.rarity,
     hp: d.hp,
@@ -313,6 +324,10 @@ for (const k of UNIT_KEYS) {
     prefer: d.prefer || '',
     seek: Math.round((d.seek || 4) * TILE),
   };
+}
+for (const k of UNIT_KEYS) {
+  const d = UNIT_DESIGN[k];
+  UNITS[k] = unitDef(k, d);
   UNITS_BY_RARITY[d.rarity].push(k);
 }
 

@@ -46,7 +46,7 @@ describe('what a card costs', () => {
     behind(e, BEHIND_SLACK + 20);
     for (const oi of [OF_MINE, OF_TOWER, OF_BAR1, OF_MYST]) expect(cardCost(oi)).toBe(OFFER_LIST[oi]!.cost);
     // the mystery above all: a gamble is only a gamble at a price the player knows by heart
-    expect(cardCost(OF_MYST)).toBe(25);
+    expect(cardCost(OF_MYST)).toBe(35);
   });
 
   it('leaves the castle out: standing is what the team bought', () => {
@@ -202,7 +202,7 @@ describe('being behind on ground', () => {
     expect(e.economy.surgePct(TEAM_BLUE)).toBe(0);
   });
 
-  it('pays a mine over the odds but leaves the castle alone', () => {
+  it('pays the mines and the castle over the odds (D225)', () => {
     const e = fresh();
     const mine = e.addBuilding(TEAM_BLUE, 'mine', freeTile(e), null);
     behind(e, BEHIND_SLACK + 20);
@@ -214,11 +214,13 @@ describe('being behind on ground', () => {
     for (const ev of e.events) {
       if (ev.type !== 'income' || ev.team !== TEAM_BLUE) continue;
       if (ev.kind === 'mine') { paid += ev.amount!; expect(ev.surge).toBe(surge); }
-      else { base += ev.amount!; expect(ev.surge).toBe(0); }
+      else { base += ev.amount!; expect(ev.surge).toBe(surge); }
     }
     expect(mine.type).toBe('mine');
     expect(paid).toBe(Math.trunc((n * BUILD.mine.income! * (100 + surge)) / 100));
-    expect(base).toBeGreaterThan(0);
+    // the castle pays every incomeEvery ticks with the same surge on top
+    const castlePays = Math.trunc((n * BUILD.mine.incomeEvery!) / BUILD.base.incomeEvery!);
+    expect(base).toBe(Math.trunc((castlePays * BUILD.base.income! * (100 + surge)) / 100));
   });
 
 });

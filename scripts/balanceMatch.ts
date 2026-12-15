@@ -30,7 +30,7 @@ export interface SideStats {
   /** A snapshot at 1:30 of play, before the match is decided: cards flipped, tiles owned, and
    *  barracks standing by rarity. Conditioning on these instead of on whole-match totals keeps
    *  the winner's extra flips out of the luck numbers. */
-  at90: { flips: number; tiles: number; bar: number[] };
+  at90: { flips: number; tiles: number; bar: number[]; tower: number };
   goldEnd: number;
   /** The layout's mines and epic+ barracks: how many were laid for the side, and how many it saw
    *  (they were a card it could flip at some point). */
@@ -62,7 +62,7 @@ export interface MatchStats {
 }
 
 const newSide = (): SideStats => ({
-  flips: {}, barracks: [0, 0, 0, 0], mystery: MYSTERY.map(() => 0), trained: [0, 0, 0, 0], lost: {}, castleLow: 1, capSecs: 0, minesAt90: 0, at90: { flips: 0, tiles: 0, bar: [0, 0, 0, 0] }, goldEnd: 0,
+  flips: {}, barracks: [0, 0, 0, 0], mystery: MYSTERY.map(() => 0), trained: [0, 0, 0, 0], lost: {}, castleLow: 1, capSecs: 0, minesAt90: 0, at90: { flips: 0, tiles: 0, bar: [0, 0, 0, 0], tower: 0 }, goldEnd: 0,
   laid: { mine: 0, best: 0 }, seen: { mine: 0, best: 0 }, events: {}, eventWorth: 0, middleAt: [], quests: 0,
 });
 
@@ -140,6 +140,7 @@ export function playBalanceMatch(seed: number, setup: Omit<ConfigInput, 'seed'> 
         const T = e.team[team]!;
         S.at90.flips = T.built.mine + T.built.tower + T.built.barracks + T.built.mystery;
         S.at90.tiles = T.tiles;
+        S.at90.tower = T.built.tower;
         for (const b of e.blds) if (b.team === team && b.type === 'barracks') S.at90.bar[b.rarity ?? 0]!++;
       }
     }
