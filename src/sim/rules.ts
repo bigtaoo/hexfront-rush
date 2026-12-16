@@ -7,7 +7,7 @@ import { TILE } from './hex';
 import { LIMIT_MAX } from './setup';
 
 /** Bump when a rules change alters the outcome of a replay. */
-export const ENGINE_VERSION = 36;
+export const ENGINE_VERSION = 37;
 
 /** A match ends when a castle falls, a player leaves, or its time limit (setup.ts `limit`, set per
  *  map) runs out and the tiles decide. This is the longest a limit may be set to. */
@@ -104,13 +104,15 @@ export interface Offer {
    *  better the odds — and it is the only thing that decides a barracks' rarity. */
   rar?: readonly [number, number, number, number];
 }
+// D284: mysteries 16 -> 9 of the filler weight (a side flipped 13 a match, a lottery that drowned
+// the board), the rest to towers (28 -> 33) and the 100 barracks (22 -> 24), so the match keeps its length.
 export const OFFER_LIST: readonly Offer[] = [
   { key: 'mine', kind: 'mine', cost: 50, w: 0 },
-  { key: 'tower', kind: 'tower', cost: 100, w: 28 },
+  { key: 'tower', kind: 'tower', cost: 100, w: 33 },
   { key: 'bar1', kind: 'barracks', cost: 50, w: 34, rar: [80, 20, 0, 0] },
-  { key: 'bar2', kind: 'barracks', cost: 100, w: 22, rar: [15, 55, 30, 0] },
+  { key: 'bar2', kind: 'barracks', cost: 100, w: 24, rar: [15, 55, 30, 0] },
   { key: 'bar3', kind: 'barracks', cost: 200, w: 0, rar: [0, 20, 40, 40] },
-  { key: 'myst', kind: 'mystery', cost: 35, w: 16 },
+  { key: 'myst', kind: 'mystery', cost: 35, w: 9 },
 ];
 export const OF_MINE = 0, OF_TOWER = 1, OF_BAR1 = 2, OF_BAR2 = 3, OF_BAR3 = 4, OF_MYST = 5;
 export const OFFER_W_TOTAL = OFFER_LIST.reduce((sum, o) => sum + o.w, 0);
