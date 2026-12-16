@@ -103,6 +103,20 @@ for (const m of decided) {
   if ((s < 0.45) === (m.winner === TEAM_BLUE)) behindWon++;
 }
 out.push(`         the side behind on tiles at 1:00 (under 45%) won ${pct(behindWon, behind)} (${behind})`);
+// D287: the deep end of it -- a side pushed under 30% of the owned tiles after 1:00, and when it
+// first went under: the comeback line above counts only the ones that won
+const fell = [0, 0, 0], fellWon = [0, 0, 0];
+for (const m of decided) {
+  for (const t of [TEAM_BLUE, TEAM_RED]) {
+    const at = m.share.findIndex((s, i) => i >= 60 && (t === TEAM_BLUE ? s : 1 - s) < 0.3);
+    if (at < 0) continue;
+    const k = at < 120 ? 0 : at < 180 ? 1 : 2;
+    fell[k]!++;
+    if (m.winner === t) fellWon[k]!++;
+  }
+}
+const fellAll = fell[0]! + fell[1]! + fell[2]!;
+out.push(`         a side under 30% after 1:00 in ${pct(fellAll, d)} of matches, won ${pct(fellWon[0]! + fellWon[1]! + fellWon[2]!, fellAll)} | first under at 1:00-2:00 ${pct(fellWon[0]!, fell[0]!)} (${fell[0]}), 2:00-3:00 ${pct(fellWon[1]!, fell[1]!)} (${fell[1]}), 3:00+ ${pct(fellWon[2]!, fell[2]!)} (${fell[2]})`);
 
 // what gets flipped, per side per match
 const sides = matches.flatMap((m) => [m.side[TEAM_BLUE]!, m.side[TEAM_RED]!]);
