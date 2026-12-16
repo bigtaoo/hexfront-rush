@@ -1,11 +1,14 @@
 // Headless AI-vs-AI matches: balance numbers (scripts/balanceMatch.ts plays each one).
 //   npm run balance              120 seeds (N=… for another count), one report
 //   npm run balance -- 5 12 99   those seeds, a line per match and the report
+//   J=1 npm run balance          on one thread (default: one worker per spare core, scripts/balanceWorker.ts)
 //
 // A match has no clock: it ends when a castle falls. The report says how long matches run, how
 // often the side that was behind won anyway (comebacks), what each side flipped and rolled, and
 // how much each piece of luck (a better barracks roll, a mystery jackpot, more mines) is worth.
 
+import { availableParallelism } from 'node:os';
+import { Worker } from 'node:worker_threads';
 import { MYSTERY, TEAM_BLUE, TEAM_RED } from '../src/sim/rules';
 import { playBalanceMatch, type MatchStats, type SideStats } from './balanceMatch';
 
@@ -24,20 +27,34 @@ const q = (xs: number[], p: number) => {
 const f1 = (n: number) => (Math.round(n * 10) / 10).toString();
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 
-const matches: MatchStats[] = [];
-let totalMs = 0;
-let totalSecs = 0;
-for (const seed of seeds) {
-  const m = playBalanceMatch(seed);
-  matches.push(m);
-  totalMs += m.ms;
-  totalSecs += m.secs;
+const jobs = verbose ? 1 : Math.max(1, Math.min(Number(process.env.J) || availableParallelism() - 2, Math.ceil(seeds.length / 4)));
+const t0 = performance.now();
+/** Seeds dealt round-robin to the workers, so each gets a fair share of the long matches. */
+const played: MatchStats[] =
+  jobs === 1
+    ? seeds.map((s) => playBalanceMatch(s))
+    : (
+        await Promise.all(
+          Array.from({ length: jobs }, (_, j) =>
+            new Promise<MatchStats[]>((ok, fail) => {
+              const w = new Worker(new URL('./balanceWorker.ts', import.meta.url), { workerData: seeds.filter((_, i) => i % jobs === j) });
+              w.once('message', ok);
+              w.once('error', fail);
+            }),
+          ),
+        )
+      ).flat();
+const bySeed = new Map(played.map((m) => [m.seed, m]));
+const matches: MatchStats[] = seeds.map((s) => bySeed.get(s)!);
+const totalMs = performance.now() - t0;
+const totalSecs = sum(matches.map((m) => m.secs));
+for (const m of matches) {
   if (!verbose) continue;
   const line = (S: SideStats) => {
     const f = Object.keys(S.flips).sort().map((k) => k + S.flips[k]).join(',');
     return `${f}  bar ${S.barracks.join('/')}  myst ${S.mystery.join('/')}  castle ${Math.round(S.castleLow * 100)}%`;
   };
-  console.log(`seed ${seed}  ${m.winner === TEAM_BLUE ? 'blue' : m.winner === TEAM_RED ? 'red' : 'draw'} ${m.reason} ${mmss(m.secs)}  maxUnits ${m.maxUnits}  hash ${m.hash.toString(16)}`);
+  console.log(`seed ${m.seed}  ${m.winner === TEAM_BLUE ? 'blue' : m.winner === TEAM_RED ? 'red' : 'draw'} ${m.reason} ${mmss(m.secs)}  maxUnits ${m.maxUnits}  hash ${m.hash.toString(16)}`);
   console.log(`   blue ${line(m.side[TEAM_BLUE]!)}\n   red  ${line(m.side[TEAM_RED]!)}`);
 }
 
@@ -46,7 +63,7 @@ const n = matches.length;
 const decided = matches.filter((m) => m.winner);
 const lens = matches.map((m) => m.secs);
 const out: string[] = [];
-out.push(`\n${n} matches, ${Math.round((totalSecs * 30) / (totalMs / 1000))} ticks/s`);
+out.push(`\n${n} matches (seeds ${seeds[0]}…${seeds[seeds.length - 1]}), ${Math.round((totalSecs * 30) / (totalMs / 1000))} ticks/s on ${jobs} thread${jobs > 1 ? 's' : ''}`);
 const reasons: Record<string, number> = {};
 for (const m of matches) reasons[m.reason] = (reasons[m.reason] ?? 0) + 1;
 out.push(`length   median ${mmss(q(lens, 0.5))}  p10 ${mmss(q(lens, 0.1))}  p90 ${mmss(q(lens, 0.9))}  max ${mmss(Math.max(...lens))}  | ends ${Object.entries(reasons).map(([k, v]) => `${k} ${v}`).join(', ')}`);
@@ -136,6 +153,48 @@ out.push(
     edge('rarity points', (S) => sum(S.at90.bar.map((n, r) => n * r))),
     edge('epic+ barracks', (S) => S.at90.bar[2]! + S.at90.bar[3]!),
   ].join(' | ')}`,
+);
+// Why ground at 1:30 is not worth more (D281): the tiles leader at 1:30, split by how it got the
+// ground (mystery flips by then, against the other side's) and by what the comeback subsidy paid
+// the side behind after 1:30. If the leader wins less the more subsidy the trailer drew, the
+// subsidy is doing it; if it wins less when its ground came from mysteries, the ground was bought
+// with gold that did not fight.
+const tileCut = (label: string, keep: (L: SideStats, T: SideStats, m: MatchStats) => boolean) => {
+  let n = 0, won = 0;
+  for (const m of decided) {
+    const [b, r] = [m.side[TEAM_BLUE]!, m.side[TEAM_RED]!];
+    if (b.at90.tiles === r.at90.tiles) continue;
+    const lead = b.at90.tiles > r.at90.tiles ? TEAM_BLUE : TEAM_RED;
+    const [L, T] = lead === TEAM_BLUE ? [b, r] : [r, b];
+    if (!keep(L, T, m)) continue;
+    n++;
+    if (m.winner === lead) won++;
+  }
+  return `${label} ${pct(won, n)} (${n})`;
+};
+const later = (S: SideStats) => S.surgeGold - S.at90.surge;
+out.push(
+  `ground   tiles leader at 1:30 won, by its mysteries flipped vs the other's: ${[
+    tileCut('more', (L, T) => L.at90.myst > T.at90.myst),
+    tileCut('same', (L, T) => L.at90.myst === T.at90.myst),
+    tileCut('fewer', (L, T) => L.at90.myst < T.at90.myst),
+    tileCut('more barracks too', (L, T) => sum(L.at90.bar) > sum(T.at90.bar)),
+    tileCut('fewer barracks', (L, T) => sum(L.at90.bar) < sum(T.at90.bar)),
+  ].join(' | ')}`,
+);
+out.push(
+  `         by its lead: ${[
+    tileCut('1-3 tiles', (L, T) => L.at90.tiles - T.at90.tiles <= 3),
+    tileCut('4-8', (L, T) => L.at90.tiles - T.at90.tiles >= 4 && L.at90.tiles - T.at90.tiles <= 8),
+    tileCut('9+', (L, T) => L.at90.tiles - T.at90.tiles >= 9),
+  ].join(' | ')} | by the subsidy the other side drew after 1:30: ${[
+    tileCut('<100', (_L, T) => later(T) < 100),
+    tileCut('100-299', (_L, T) => later(T) >= 100 && later(T) < 300),
+    tileCut('300+', (_L, T) => later(T) >= 300),
+  ].join(' | ')}`,
+);
+out.push(
+  `         subsidy per side ${per((S) => S.surgeGold)} gold (by 1:30 ${per((S) => S.at90.surge)}); the winner drew ${f1(avg(decided.map((m) => m.side[m.winner]!.surgeGold)))}, the loser ${f1(avg(decided.map((m) => m.side[m.winner === TEAM_BLUE ? TEAM_RED : TEAM_BLUE]!.surgeGold)))} | mysteries by 1:30 ${per((S) => S.at90.myst)} a side, ${per((S) => S.at90.empty)} empty`,
 );
 // Step 1 of the two-step method: hold the luck equal, and see what is left. The card layout is
 // already mirrored tile for tile (cardLayout.ts), so both sides are OFFERED the same thing; what

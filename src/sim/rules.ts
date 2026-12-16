@@ -7,7 +7,7 @@ import { TILE } from './hex';
 import { LIMIT_MAX } from './setup';
 
 /** Bump when a rules change alters the outcome of a replay. */
-export const ENGINE_VERSION = 35;
+export const ENGINE_VERSION = 36;
 
 /** A match ends when a castle falls, a player leaves, or its time limit (setup.ts `limit`, set per
  *  map) runs out and the tiles decide. This is the longest a limit may be set to. */
@@ -58,8 +58,9 @@ export interface BuildingDef {
 // slack keeps an ordinary lead from paying anybody: only a real gap opens them.
 export const BEHIND_SLACK = 3;
 /** 矿脉涌动: percent added to what the mines and the castle pay, per tile behind, and its ceiling
- *  (D225: the castle too, so a side pushed back to its castle still has an income to come back on). */
-export const SURGE_PER_TILE = 8, SURGE_MAX = 100;
+ *  (D225: the castle too, so a side pushed back to its castle still has an income to come back on;
+ *  D281: the ceiling 100 → 60, a doubled income for the side behind outran any early lead).  */
+export const SURGE_PER_TILE = 8, SURGE_MAX = 60;
 /** The outlet fades out linearly and are gone when the siege starts: the comeback window is the
  *  part of a match that is still being played for, and after it the match is being closed. A
  *  subsidy that never ends is what turns an even fight into a 17-minute one. */

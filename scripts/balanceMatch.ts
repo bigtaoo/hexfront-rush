@@ -30,7 +30,10 @@ export interface SideStats {
   /** A snapshot at 1:30 of play, before the match is decided: cards flipped, tiles owned, and
    *  barracks standing by rarity. Conditioning on these instead of on whole-match totals keeps
    *  the winner's extra flips out of the luck numbers. */
-  at90: { flips: number; tiles: number; bar: number[]; tower: number };
+  at90: { flips: number; tiles: number; bar: number[]; tower: number; myst: number; empty: number; surge: number };
+  /** Gold the comeback subsidy (矿脉涌动, economy.surgePct) paid on top of the plain income, over
+   *  the whole match; at90.surge is the part paid by 1:30. */
+  surgeGold: number;
   goldEnd: number;
   /** The layout's mines and epic+ barracks: how many were laid for the side, and how many it saw
    *  (they were a card it could flip at some point). */
@@ -62,7 +65,7 @@ export interface MatchStats {
 }
 
 const newSide = (): SideStats => ({
-  flips: {}, barracks: [0, 0, 0, 0], mystery: MYSTERY.map(() => 0), trained: [0, 0, 0, 0], lost: {}, castleLow: 1, capSecs: 0, minesAt90: 0, at90: { flips: 0, tiles: 0, bar: [0, 0, 0, 0], tower: 0 }, goldEnd: 0,
+  flips: {}, barracks: [0, 0, 0, 0], mystery: MYSTERY.map(() => 0), trained: [0, 0, 0, 0], lost: {}, castleLow: 1, capSecs: 0, minesAt90: 0, at90: { flips: 0, tiles: 0, bar: [0, 0, 0, 0], tower: 0, myst: 0, empty: 0, surge: 0 }, surgeGold: 0, goldEnd: 0,
   laid: { mine: 0, best: 0 }, seen: { mine: 0, best: 0 }, events: {}, eventWorth: 0, middleAt: [], quests: 0,
 });
 
@@ -101,7 +104,13 @@ export function playBalanceMatch(seed: number, setup: Omit<ConfigInput, 'seed'> 
           flip(cardAt(e, offers, ev.team!, ev.x!, ev.y!));
           S.barracks[ev.rarity ?? 0]!++;
           break;
+        case 'income':
+          // what the surge added: the payout less what it would have been at 100%
+          if (ev.surge) S.surgeGold += (ev.amount ?? 0) - Math.trunc(((ev.amount ?? 0) * 100) / (100 + ev.surge));
+          break;
         case 'mysteryNothing':
+          if (e.elapsed() <= 90 * TICK_RATE) S.at90.empty++;
+        // falls through
         case 'mysteryWin':
           flip('myst');
           S.mystery[ev.r ?? 0]!++;
@@ -141,6 +150,8 @@ export function playBalanceMatch(seed: number, setup: Omit<ConfigInput, 'seed'> 
         S.at90.flips = T.built.mine + T.built.tower + T.built.barracks + T.built.mystery;
         S.at90.tiles = T.tiles;
         S.at90.tower = T.built.tower;
+        S.at90.myst = T.built.mystery;
+        S.at90.surge = S.surgeGold;
         for (const b of e.blds) if (b.team === team && b.type === 'barracks') S.at90.bar[b.rarity ?? 0]!++;
       }
     }
