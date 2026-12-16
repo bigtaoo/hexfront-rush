@@ -60,12 +60,15 @@ function unitEntry(key: string): CodexEntry {
     };
   }
   const u = UNITS[key as UnitKey];
-  return {
-    key, page: 'units', frame: `${key}_blue`, name: `u_${key}`, rarity: u.rarity, role: `cxr_${key}`, counted: 'cx_fielded',
-    stats: [stat('cs_hp', u.hp), stat('cs_dmg', u.dmg), stat('cs_rate', secs(u.rate), 'cx_sec'),
-      stat('cs_range', tiles(u.range), 'cx_tiles'), stat('cs_speed', pace(u.speed), 'cx_tps'),
-      stat('cs_train', secs(u.spawn), 'cx_sec')],
-  };
+  const stats = [stat('cs_hp', u.hp), stat('cs_dmg', u.dmg), stat('cs_rate', secs(u.rate), 'cx_sec'),
+    stat('cs_range', tiles(u.range), 'cx_tiles'), stat('cs_speed', pace(u.speed), 'cx_tps'),
+    stat('cs_train', secs(u.spawn), 'cx_sec')];
+  // what sets a troop apart is a number too (D271): the splash of the adept and the drake, the
+  // healer's mending and how many times it has in it, the ram's blows on a wall
+  if (u.splash) stats.push(stat('cs_splash', tiles(u.splash), 'cx_tiles'));
+  if (u.heal) stats.push({ label: 'cs_heal', value: u.heal, unit: 'cx_heal', vars: { h: u.heal, n: u.casts } });
+  if (u.bldMult > 1) stats.push(stat('cs_bld', u.bldMult, 'cx_mult'));
+  return { key, page: 'units', frame: `${key}_blue`, name: `u_${key}`, rarity: u.rarity, role: `cxr_${key}`, counted: 'cx_fielded', stats };
 }
 
 function buildEntry(key: string): CodexEntry {
@@ -76,7 +79,8 @@ function buildEntry(key: string): CodexEntry {
     case 'base': return { ...e, frame: 'base_blue', name: 'cx_base', stats: [stat('cs_hp', BUILD.base.hp), income(BUILD.base)] };
     case 'mine': return { ...e, frame: 'mine_blue', name: 'mine', stats: [{ label: 'cs_cost', value: cost('mine') }, stat('cs_hp', BUILD.mine.hp), income(BUILD.mine)] };
     case 'tower': return { ...e, frame: 'tower_blue', name: 'tower', stats: [{ label: 'cs_cost', value: cost('tower') }, stat('cs_hp', BUILD.tower.hp),
-      stat('cs_dmg', BUILD.tower.dmg ?? 0), stat('cs_rate', secs(BUILD.tower.rate ?? 0), 'cx_sec'), stat('cs_range', tiles(BUILD.tower.range ?? 0), 'cx_tiles')] };
+      stat('cs_dmg', BUILD.tower.dmg ?? 0), stat('cs_rate', secs(BUILD.tower.rate ?? 0), 'cx_sec'), stat('cs_range', tiles(BUILD.tower.range ?? 0), 'cx_tiles'),
+      ...(BUILD.tower.splash ? [stat('cs_splash', tiles(BUILD.tower.splash), 'cx_tiles')] : [])] };
     case 'barracks': return { ...e, frame: 'barracks1_blue', name: 'barracks', stats: [{ label: 'cs_cost', value: cost('barracks') }, stat('cs_hp', BUILD.barracks.hp)] };
     default: return { ...e, frame: 'mystery', name: 'mystery', stats: [{ label: 'cs_cost', value: cost('mystery') }] };
   }

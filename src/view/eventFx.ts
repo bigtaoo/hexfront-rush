@@ -33,9 +33,12 @@ const BURST_COL: Record<BurstKind, ((team: number) => string) | null> = {
 };
 /** What a projectile's landing looks like, by what it was (sim 'hit' carries the kind). */
 const HIT_FX: Record<string, FxName> = {
-  arrow: 'hitSpark', bolt: 'hitSpark', tower: 'hitSpark', stone: 'hitStone', orb: 'hitOrb', fire: 'hitFire',
+  arrow: 'hitSpark', bolt: 'hitSpark', tower: 'hitTower', stone: 'hitStone', orb: 'hitOrb', fire: 'hitFire',
   zap: 'hitZap', // the healer's cast (D261): no missile, so the sim names it itself
 };
+
+/** The splash ring by what made it: the drake's fire, a tower's bolt (D271), else the adept's gold. */
+const RING_FX: Record<string, FxName> = { fire: 'splashFire', tower: 'splashTower' };
 
 /** How much gold one flying coin stands for, and the most a single payout ever sends. Seven mines
  *  used to send a coin each; the stream now carries the weight of the whole tick instead. */
@@ -168,7 +171,7 @@ export class EventFx {
       // aimDy over the target, which camera.liftX/liftY keep above the body on the red side and on a
       // board turned on its side too (D139, D186)
       case 'ring': // a splash: the ring ends as wide as what it reached
-        if (p) emitFx(e.kind === 'fire' ? 'splashFire' : 'splash', p.x, p.y, { scale: (e.r ?? 0) / FP / 0.5 });
+        if (p) emitFx(RING_FX[e.kind ?? ''] ?? 'splash', p.x, p.y, { scale: (e.r ?? 0) / FP / 0.5 });
         break;
       case 'hit':
         if (p) emitFx(HIT_FX[e.kind ?? ''] ?? 'hitSpark', p.x + this.cam.liftX(PROJ.aimDy), p.y + this.cam.liftY(PROJ.aimDy));

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { UNIT_KEYS, UNITS } from '../sim/rules';
+import { TILE } from '../sim/hex';
+import { BUILD, UNIT_KEYS, UNITS } from '../sim/rules';
 import { FRAMES } from '../view/atlasPages';
 import { CODEX_PAGES, codexEntries, codexLit, codexTally } from './codex';
 import en from './lang/en';
@@ -22,6 +23,19 @@ describe('the unit codex (D242)', () => {
     const ogre = codexEntries('units').find((e) => e.key === 'ogre')!;
     expect(ogre.stats.find((s) => s.label === 'cs_hp')!.value).toBe(UNITS.ogre.hp);
     expect(ogre.stats.find((s) => s.label === 'cs_dmg')!.value).toBe(UNITS.ogre.dmg);
+  });
+
+  it('shows what sets a troop apart: splash, the healer\'s mending, the ram\'s blows on a wall (D271)', () => {
+    const units = codexEntries('units');
+    const get = (k: string, label: string) => units.find((e) => e.key === k)!.stats.find((s) => s.label === label);
+    expect(get('healer', 'cs_heal')!.vars).toEqual({ h: UNITS.healer.heal, n: UNITS.healer.casts });
+    expect(get('breaker', 'cs_bld')!.value).toBe(UNITS.breaker.bldMult);
+    expect(get('adept', 'cs_splash')!.value).toBe(Math.round((UNITS.adept.splash / TILE) * 10) / 10);
+    expect(get('drake', 'cs_splash')).toBeTruthy();
+    // the plain troops carry no extra lines
+    for (const l of ['cs_splash', 'cs_heal', 'cs_bld']) expect(get('militia', l), l).toBeUndefined();
+    const tower = codexEntries('builds').find((e) => e.key === 'tower')!;
+    expect(tower.stats.find((s) => s.label === 'cs_splash')!.value).toBe(Math.round(((BUILD.tower.splash ?? 0) / TILE) * 10) / 10);
   });
 
   it('names only frames and text the game has', () => {

@@ -300,6 +300,24 @@ export const FX = {
     { tex: ['dot'], layer: 'air', n: 3, life: [0.2, 0.3], speed: [0.6, 1.1], drag: 3, size: [0.06, 0.09],
       colors: SPARK },
   ],
+  /** A tower's bolt lands (D271): heavier than an arrow -- it splashes 0.8 tiles since D222, so it
+   *  bursts with a wider amber flash, sparks thrown out round and a pinch of grit. Its ring is
+   *  `splashTower`. */
+  hitTower: [
+    { tex: ['glow'], layer: 'glow', n: 1, life: [0.2, 0.2], speed: [0, 0], size: [0.9, 0.9], grow: 1.35, alpha: 0.55,
+      fadeIn: 0.01, fade: 0.85, colors: ['#f59e0b'] },
+    { tex: ['streak'], layer: 'air', n: [4, 5], life: [0.16, 0.26], speed: [1.8, 2.8], gravity: 6, drag: 3,
+      size: [0.08, 0.1], colors: SPARK, align: true, fadeIn: 0.01, fade: 0.6 },
+    { tex: ['chip0', 'chip1'], layer: 'air', n: 2, life: [0.3, 0.4], speed: [0.5, 1], up: [0.8, 1.3], gravity: 7.5,
+      size: [0.07, 0.09], colors: ['#a8a29e', '#8f877d'], spin: [5, 12], angle: [0, TAU], fade: 0.25, fadeIn: 0.01 },
+  ],
+  /** The tower's splash on the ground: the amber ring of `splash` and a ring of the ground's dust
+   *  kicked out at its rim, so where the bolt's reach ended reads on grass, sand and snow alike. */
+  splashTower: [
+    { tex: ['ring'], layer: 'ground', n: 1, life: [0.35, 0.35], speed: [0, 0], size: [0.8, 0.8], grow: 1.45, alpha: 0.75,
+      fadeIn: 0.01, fade: 0.9, colors: ['#fbbf24'], flat: true },
+    dustRing(4, 0.45, [0.25, 0.4], [0.11, 0.15], 0.4, [0.3, 0.45]),
+  ],
   /** The splash: a ring on the ground that ends as wide as what it reached, `scale` = splash radius
    *  / 0.5 (the ring frame's rim is at 0.43 of its height: 0.8 x 1.45 x 0.43 = 0.5). */
   splash: [
@@ -376,7 +394,7 @@ export type FxName = keyof typeof FX;
 /** The fight's effects: they stop at the quality level's `minor` share of the layer, so a melee of
  *  forty troops can never use up the room a flip or a landing needs. */
 export const MINOR: ReadonlySet<FxName> = new Set<FxName>([
-  'melee', 'meleeBld', 'hitSpark', 'hitStone', 'hitOrb', 'hitFire', 'hitZap', 'heal', 'muzzle', 'muzzleFire', 'muzzleOrb',
+  'melee', 'meleeBld', 'hitSpark', 'hitTower', 'hitStone', 'hitOrb', 'hitFire', 'hitZap', 'heal', 'muzzle', 'muzzleFire', 'muzzleOrb',
   'trailFire', 'trailOrb', 'trailBolt',
 ]);
 
