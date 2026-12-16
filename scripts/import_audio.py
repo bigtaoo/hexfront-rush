@@ -31,6 +31,12 @@ RAW = {
     'sfx/beep.mp3': K + 'kenney_interface-sounds/Audio/tick_001.ogg',
     'sfx/nothing.mp3': K + 'kenney_interface-sounds/Audio/minimize_001.ogg',
     'sfx/error.mp3': K + 'kenney_interface-sounds/Audio/error_004.ogg',
+    # the healer and the ram (D267): a glass chime and a soft pluck for the one, a wooden creak
+    # and a heavy knock for the other
+    'sfx/healerSpawn.mp3': K + 'kenney_interface-sounds/Audio/glass_002.ogg',
+    'sfx/heal.mp3': K + 'kenney_interface-sounds/Audio/pluck_001.ogg',
+    'sfx/breakerSpawn.mp3': K + 'kenney_rpg-audio/Audio/creak1.ogg',
+    'sfx/ram.mp3': IMP + 'impactWood_heavy_003.ogg',
 }
 # the music: (source, gain in dB); mono 64 kbps
 MUSIC = {

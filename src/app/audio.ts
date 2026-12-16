@@ -43,11 +43,19 @@ export const CUES = {
   melee: { pri: 0, gain: 0.5, gap: 0.1, vary: true },
   pop: { pri: 1, gain: 0.4, gap: 0.08, vary: true },
   destroy: { pri: 5, gain: 0.6, gap: 0.2, vary: true },
+  // the healer and the ram (D267): each lands and works with a sound of its own, so a player
+  // hears one come in without looking for it
+  healerSpawn: { pri: 2, gain: 0.35, gap: 0.2, vary: true },
+  heal: { pri: 1, gain: 0.25, gap: 0.25, vary: true },
+  breakerSpawn: { pri: 2, gain: 0.45, gap: 0.3, vary: true },
+  ram: { pri: 2, gain: 0.5, gap: 0.15, vary: true },
   // results
   win: { pri: 7, gain: 0.22, gap: 1 },
   lose: { pri: 7, gain: 0.22, gap: 1 },
 } satisfies Record<string, CueDef>;
 export type Cue = keyof typeof CUES;
+/** The landing cue of a troop that has one of its own; the rest land with 'spawn'. */
+export const LAND_CUE: Readonly<Record<string, Cue>> = { healer: 'healerSpawn', breaker: 'breakerSpawn' };
 const cueDef = (c: Cue): CueDef => CUES[c];
 
 export const MUSIC = { battle: 'music/battle.mp3', lobby: 'music/lobby.mp3', boss: 'music/boss.mp3' } as const;

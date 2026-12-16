@@ -67,7 +67,7 @@ export class Renderer {
   /** Set by the app: a troop of `team` just reached the board. The sim says a troop exists the
    *  instant it is trained, but the view keeps it in the air for BIRTH_TOTAL, so the cue belongs
    *  here and not on the event. */
-  onLand: ((team: number) => void) | null = null;
+  onLand: ((team: number, unit: string) => void) | null = null;
   private eng: Engine | null = null;
   /** The camera's tile positions the board was last drawn from (layOut). */
   private laid: readonly Pt[] | null = null;
@@ -85,10 +85,10 @@ export class Renderer {
     if (this.table) this.world.addChild(this.table.root);
     this.world.addChild(this.ground.root, this.decor.root, this.offers.root, this.effects.under, this.sprites.birth.under, this.sprites.root, this.ambient.low, this.offers.tags, this.sprites.birth.root, this.effects.root, this.ambient.high, this.debug.root);
     // a troop landing out of its birth light spends the same ring and sparks as any other impact
-    this.sprites.birth.land = (x, y, team) => {
+    this.sprites.birth.land = (x, y, team, unit) => {
       this.effects.ring(x, y, 0.35, teamLight(team));
       this.effects.burst(x, y, COL.coin, 6);
-      this.onLand?.(team);
+      this.onLand?.(team, unit);
     };
     app.stage.addChild(this.world, this.ovBtn.root, this.castleEdge.root, this.hud.root, this.overlays.root, this.goldSlip.root);
     if (this.light) {

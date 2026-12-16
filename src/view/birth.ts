@@ -131,7 +131,7 @@ export class BirthFx {
   /** Called the moment a troop reaches the board — when its orb lands, or at once for one past the
    *  ceiling, which never left the ground. The renderer spends its ring and sparks on it, and the
    *  app sounds the spawn cue, so the cue lands with the piece instead of with the sim's tick. */
-  land: ((x: number, y: number, team: number) => void) | null = null;
+  land: ((x: number, y: number, team: number, unit: string) => void) | null = null;
   /** The shadows on the ground, and the orbs, trails and rings in the air: shared drawings moved
    *  by their transforms (D189); two pens drawn afresh every frame rebuilt their geometry each
    *  frame a troop was born. */
@@ -212,7 +212,7 @@ export class BirthFx {
       // already on the board, that is the moment it has arrived
       if (this.live.size >= MAX_LIVE) {
         this.shown.add(u.id);
-        this.land?.(p.x, p.y, u.team);
+        this.land?.(p.x, p.y, u.team, u.type);
         landFx(u, p);
         return age;
       }
@@ -233,7 +233,7 @@ export class BirthFx {
     if (st.phase === 'settle') {
       if (!b.landed) {
         b.landed = true;
-        this.land?.(p.x, p.y, u.team);
+        this.land?.(p.x, p.y, u.team, u.type);
         landFx(u, p);
       }
       // the light opens and goes; the piece inside it is drawn by unitView
