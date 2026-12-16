@@ -23,7 +23,8 @@ describe('save', () => {
       dailyWins: 9, hints: 5, ach: 0x41, hard: [1, 7], hardBest: [140, 0], quality: 2, vibrate: false,
       sfxVol: 65, musicVol: 0, lossStage: 4, lossRun: 3, sessions: 12, firstDay: 20390, lang: 'de', calm: true, hudSeen: 5,
       slump: 3, winRun: 1, fastLoss: true, lastDay: 20399,
-      metaV: 1, codex: { units: { militia: 4, guard: 6 }, builds: { base: 6, mine: 2 }, events: { chest: 1 } }, starsSeen: 9, boardTheme: 'desert', banner: 1,
+      metaV: 2, codex: { units: { militia: 4, guard: 6 }, builds: { base: 6, mine: 2 }, events: { chest: 1 } }, starsSeen: 9, boardTheme: 'desert', banner: 1,
+      title: 2, paint: 3,
     };
     persist(s, save);
     expect(loadSave(s)).toEqual(save);

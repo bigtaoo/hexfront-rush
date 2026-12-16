@@ -27,9 +27,15 @@
 //                       is a player who never came back
 //   first_flip/first_win  a new player's first card flipped and first match won (milestones.ts, D205)
 //   menu_click          an entrance on the menu was clicked (funnel.ts MENU_TARGETS, D206)
+//   mastery_up          a counted match raised codex entries' mastery tiers (meta.ts, D306): how
+//                       many, how many to 2 and to 3, the tiers now, and the highest one raised
+//   reward_unlock       a counted match unlocked a look: its kind (banner, theme, title, paint),
+//                       which one, by stars or mastery, and at how many (one event each)
 //
 // While a match is open it sends at most MATCH_CAP of these (match_start and match_end always go), so
-// a match that loops on something cannot flood the platform; none is sent per frame.
+// a match that loops on something cannot flood the platform; none is sent per frame. The progress
+// events are sent as a match is counted, before its match_end, so they count against that budget,
+// and at most MAX_PROGRESS of them go in one match.
 //
 // Event names are fixed; what varies goes in the data, short values only. Nothing in it names or
 // traces a player: no id, no URL, no stack, no free text. The frame times go out separately
@@ -54,6 +60,8 @@ export const TUTORIAL_STEPS = ['mine', 'barracks', 'event', 'win'] as const;
 export const MAX_HIDDEN = 12;
 /** At most this many events while one match is open, besides its match_start and match_end. */
 export const MATCH_CAP = 40;
+/** At most this many mastery_up and reward_unlock together in one match (D306). */
+export const MAX_PROGRESS = 4;
 /** At most this many menu_click a page's life. */
 export const MAX_MENU = 40;
 
@@ -125,6 +133,8 @@ interface Open {
   /** When it began (clock ms), and the events sent while it is open. */
   at: number;
   sent: number;
+  /** The progress events sent in it (MAX_PROGRESS). */
+  prog: number;
 }
 
 export class Telemetry {
@@ -162,7 +172,7 @@ export class Telemetry {
   start(tag: LevelTag, secs: () => number, facts: TrackData = {}, stars: (won: boolean) => number = () => 0, held?: () => number): LevelTag {
     this.quit('restart');
     this.brief = null;
-    this.open = { tag, secs, facts, stars, ...(held ? { held } : {}), at: this.clock(), sent: 0 };
+    this.open = { tag, secs, facts, stars, ...(held ? { held } : {}), at: this.clock(), sent: 0, prog: 0 };
     this.step = -1;
     this.tutDone = false;
     this.ended = null;
@@ -301,6 +311,14 @@ export class Telemetry {
     const away = Math.round((this.clock() - this.away) / 1000);
     this.away = -1;
     this.emit('page_back', { screen, away_sec: away, match_sec: this.secs(), sec: this.sec() });
+  }
+
+  /** The long game's progress as a match is counted (meta.ts bank): mastery_up or reward_unlock,
+   *  at most MAX_PROGRESS a match and within its budget; none outside a match. */
+  progress(name: 'mastery_up' | 'reward_unlock', data: TrackData): void {
+    const o = this.open;
+    if (!o || o.prog++ >= MAX_PROGRESS) return;
+    this.emit(name, { ...data, game_version: GAME_VERSION });
   }
 
   /** Sends `name`, within the open match's budget (MATCH_CAP); outside a match, always. */

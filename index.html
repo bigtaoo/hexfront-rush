@@ -147,6 +147,7 @@
   /* the stars won, in the signboard's own pill (#record) */
   #record .si { filter: drop-shadow(0 2px 0 rgba(0,0,0,.5)); }
   #record i { font-style: normal; opacity: .72; font-size: .82em; }
+  #record .ttl { font-weight: inherit; color: var(--gold-hi); }
   /* a plank's badge: the daily streak, the online dot */
   .btn .tag { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; font-size: .62em;
     color: #fff; background: var(--brick); border: 2px solid var(--brick-dk); text-shadow: 0 1px 0 var(--brick-dk); -webkit-text-stroke: 0; vertical-align: middle; }
@@ -865,6 +866,18 @@
   .pick > b { font-size: 26px; font-weight: inherit; line-height: 44px; }
   .banner.sil { filter: grayscale(1) opacity(.4); }
   .achNew .unl .fig, .achNew .unl .banner { height: 1.6em; width: auto; }
+  /* mastery (D301–D303): three diamonds per entry, a gold rim at the third; the rewards' own ladder */
+  .cx.t3 { box-shadow: inset 0 0 0 3px #d9a127, inset 0 0 0 5px rgba(255,236,170,.75), 0 0 6px rgba(240,169,42,.55); }
+  .cx .cnt { display: flex; align-items: center; gap: 6px; }
+  .cx .pips { display: inline-flex; gap: 4px; padding: 0 2px; }
+  .cx .pips i { width: 7px; height: 7px; transform: rotate(45deg); background: rgba(120,72,30,.2); border: 1px solid var(--gold-rim); }
+  .cx .pips i.on { background: linear-gradient(var(--gold-hi), var(--gold)); }
+  .cx .cnt small { font-size: 11px; color: var(--ink-2); }
+  .cx .more { grid-column: 1 / -1; margin: 2px 0 0; font-size: 11px; color: var(--ink-2); }
+  .pick.ttl { min-height: 44px; min-width: 92px; }
+  .pick.ttl span { font-size: 13px; color: var(--ink); }
+  .mxFig { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 10px 0 4px; font-size: 13px; color: var(--ink-2); }
+  .mxFig .fig { height: 48px; }
   @media (min-width: 900px) { .cxGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   @media (max-width: 480px) {
     .cxGrid { grid-template-columns: 1fr; }

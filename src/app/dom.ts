@@ -6,6 +6,8 @@ import { easeOutCubic } from '../view/ease';
 import { enterFrames, exitFrames, play, riseFrames } from './anim';
 import { STAGE_COUNT, totalStars } from './campaign';
 import { T } from './i18n';
+import { masteryTotal } from './mastery';
+import { shownTitle } from './masteryRewards';
 import { settleFocus } from './panelKeys';
 import type { Save } from './save';
 import { placeTray } from './tray';
@@ -345,12 +347,15 @@ export function applyTexts(save: Save): void {
   updateShare(save);
 }
 
-/** The lobby's line under the signboard: the campaign stars won of all there are, which is what
- *  the player is actually collecting, and the match record after it in a quieter hand. Kept
+/** The lobby's line under the signboard: the player's title, the campaign stars won of all there
+ *  are, which is what the player is actually collecting, and the match record after it in a quieter hand. Kept
  *  invisible (its room kept) until the first match is over. */
 export function updateRecord(save: Save): void {
   const el = $('record');
-  el.innerHTML = `<span class="si">★</span> ${totalStars(save.stages)}/${STAGE_COUNT * 3} <i>${T('record', { w: save.wins, l: save.losses })}</i>`;
+  // the title the codex's mastery gave (D302), first: it is the player's name for themself here
+  const t = shownTitle(save.title, masteryTotal(save.codex).tiers);
+  const title = t >= 0 ? `<b class="ttl">${T(`ttl_${t}`)}</b> ` : '';
+  el.innerHTML = `${title}<span class="si">★</span> ${totalStars(save.stages)}/${STAGE_COUNT * 3} <i>${T('record', { w: save.wins, l: save.losses })}</i>`;
   el.style.visibility = save.wins + save.losses + save.draws ? '' : 'hidden';
 }
 
