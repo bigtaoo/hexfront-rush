@@ -68,7 +68,7 @@ const LATE = PAGES.map((p, n) => (p.first ? -1 : n)).filter((n) => n >= 0);
 
 const side = (team: number) => (team === TEAM_BLUE ? 'blue' : 'red');
 /** ?only3: the big troops are the ogre, every other one the guard (lookB.ts). */
-const only3Unit = (type: UnitKey): string => (type === 'ogre' || type === 'colossus' || type === 'drake' ? 'ogre' : 'guard');
+const only3Unit = (type: UnitKey): string => (type === 'ogre' || type === 'breaker' || type === 'colossus' || type === 'drake' ? 'ogre' : 'guard');
 /** A troop's frame names start with this. */
 const unitBase = (type: UnitKey, team: number): string => `${ONLY3 ? only3Unit(type) : type}_${side(team)}`;
 

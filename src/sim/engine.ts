@@ -14,9 +14,10 @@
 // (e.combat.damage(...)): Economy (economy.ts: gold, map events, quests, buying), Claims
 // (claims.ts: tiles changing hands, the cards on offer), Combat (combat.ts: buildings, damage,
 // claiming tiles), CastleGuard (guard.ts), Troops (troops.ts: marching, separation),
-// Projectiles (projectiles.ts), AiPlayer (ai.ts), Paths (path.ts: the BFS) and UnitDebug
-// (unitDebug.ts, read-only). They hold only the engine and scratch buffers: every bit of state
-// that is hashed or snapshotted lives here, in the fields below.
+// Projectiles (projectiles.ts), AiPlayer (ai.ts), Muster (muster.ts: who a barracks trains),
+// Paths (path.ts: the BFS) and UnitDebug (unitDebug.ts, read-only). They hold only the engine
+// and scratch buffers: every bit of state that is hashed or snapshotted lives here, in the fields
+// below.
 
 import { AiPlayer } from './ai';
 import { Claims } from './claims';
@@ -32,9 +33,10 @@ import type { Cmd, PackedCmd } from './input';
 import { baseTile, generateMap, type ThemeKey, type Tile } from './map';
 import { Prng, streamSeed } from './prng';
 import { makeConfig, type ConfigInput, type SideSetup } from './setup';
+import { Muster } from './muster';
 import {
   BLD_RADIUS, BUILD, ENGINE_VERSION, enemyOf, GUARD, INTRO_TICKS, SIEGE, siegeLevel,
-  PHASE_END, PHASE_INTRO, PHASE_PLAY, TEAM_BLUE, TEAM_NONE, TEAM_RED, TEAMS, UNITS, UNITS_BY_RARITY,
+  PHASE_END, PHASE_INTRO, PHASE_PLAY, TEAM_BLUE, TEAM_NONE, TEAM_RED, TEAMS, UNITS,
   type BuildingType, type UnitKey,
 } from './rules';
 import { Projectiles } from './projectiles';
@@ -137,6 +139,7 @@ export class Engine {
   readonly troops = new Troops(this);
   readonly projectiles = new Projectiles(this);
   readonly aiPlayer = new AiPlayer(this);
+  readonly muster = new Muster(this);
   readonly unitDebug = new UnitDebug(this);
 
   /** config: the seed, which teams the built-in AI drives, and each side's setup (setup.ts). */
@@ -172,7 +175,7 @@ export class Engine {
       b.hp = b.maxhp = Math.max(1, Math.trunc((b.maxhp * this.setupOf(t).castle) / 100));
     }
     this.guards = [null as unknown as Guard, this.makeGuard(TEAM_BLUE), this.makeGuard(TEAM_RED)];
-    for (const t of TEAMS) this.startBuildings(t);
+    for (const t of TEAMS) this.muster.startBuildings(t);
     for (const t of TEAMS) this.claims.recomputeOffers(t);
 
     // quests: one shuffled list for both teams, so neither side gets an easier run
@@ -339,35 +342,6 @@ export class Engine {
     return b;
   }
 
-  /** What the side's setup puts next to its castle from the start: a barracks, then towers, each
-   *  on the free neighbour nearest the enemy castle. */
-  private startBuildings(team: number): void {
-    const S = this.setupOf(team);
-    const home = this.tiles[baseTile(team)];
-    const foe = this.flow[enemyOf(team)]!;
-    const spot = (): number => {
-      let best = -1;
-      for (const n of home.nb) {
-        const t = this.tiles[n];
-        if (t.obst || t.bld) continue;
-        if (best < 0 || foe[n] < foe[best]) best = n;
-      }
-      return best;
-    };
-    if (S.barracks >= 0) {
-      const ti = spot();
-      if (ti >= 0) this.addBuilding(team, 'barracks', ti, { unit: this.pickUnit(S.barracks), rarity: S.barracks });
-    }
-    for (let k = 0; k < S.towers; k++) {
-      const ti = spot();
-      if (ti >= 0) this.addBuilding(team, 'tower', ti, null);
-    }
-  }
-
-  pickUnit(rarity: number): UnitKey {
-    const list = UNITS_BY_RARITY[rarity];
-    return list[this.rng.loot.int(list.length)];
-  }
   spawnUnit(team: number, type: UnitKey, x: number, y: number, barId: number): Unit {
     return this.combat.spawnUnit(team, type, x, y, barId);
   }

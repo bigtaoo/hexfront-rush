@@ -34,6 +34,7 @@ const BURST_COL: Record<BurstKind, ((team: number) => string) | null> = {
 /** What a projectile's landing looks like, by what it was (sim 'hit' carries the kind). */
 const HIT_FX: Record<string, FxName> = {
   arrow: 'hitSpark', bolt: 'hitSpark', tower: 'hitSpark', stone: 'hitStone', orb: 'hitOrb', fire: 'hitFire',
+  zap: 'hitZap', // the healer's cast (D261): no missile, so the sim names it itself
 };
 
 /** How much gold one flying coin stands for, and the most a single payout ever sends. Seven mines
@@ -173,7 +174,11 @@ export class EventFx {
         if (p) emitFx(HIT_FX[e.kind ?? ''] ?? 'hitSpark', p.x + this.cam.liftX(PROJ.aimDy), p.y + this.cam.liftY(PROJ.aimDy));
         break;
       case 'melee':
-        if (p) emitFx(e.kind === 'bld' ? 'meleeBld' : 'melee', p.x, p.y);
+        // the ram (D262) takes a wall apart in bigger pieces than an axe does
+        if (p) emitFx(e.kind === 'bld' ? 'meleeBld' : 'melee', p.x, p.y, e.unit === 'breaker' ? { scale: 1.5 } : undefined);
+        break;
+      case 'heal':
+        if (p) emitFx('heal', p.x, p.y);
         break;
       case 'unitDown':
         if (p) emitFx('fall', p.x, p.y);

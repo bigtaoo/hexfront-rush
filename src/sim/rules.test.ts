@@ -30,7 +30,9 @@ describe('every number in the tables', () => {
       expect(u.spawn).toBeGreaterThan(0);
       expect(u.hp).toBeGreaterThan(0);
       expect(u.range).toBeGreaterThanOrEqual(u.size);
-      expect(u.aggroMobile).toBeGreaterThanOrEqual(u.range); // never notice less far than it shoots
+      // Never notice less far than it shoots, except the siege ram (D262): it walks past troops on
+      // purpose and only turns on one that is all but in its way.
+      if (u.prefer !== 'bld') expect(u.aggroMobile).toBeGreaterThanOrEqual(u.range);
       expect(u.aggroBuilding).toBeGreaterThanOrEqual(0);
       expect(u.bldMult).toBeGreaterThanOrEqual(1);
       expect(u.splash === 0 || u.ranged !== '').toBe(true); // splash comes from a missile landing

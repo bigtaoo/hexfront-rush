@@ -30,7 +30,7 @@ import type { DrawUi } from '../view/frame';
 import type { Status } from '../view/hud';
 import { hudIntro } from '../view/introSeen';
 import { Renderer } from '../view/renderer';
-import { Sound } from './audio';
+import { LAND_CUE, Sound } from './audio';
 import type { Board } from '../platform/types';
 import { dayNumber } from './campaign';
 import { allStars, chapterOfNext, goalTrack, matchConfig, stageOf, type MatchKind } from './campaignUi';
@@ -160,8 +160,8 @@ export class Game {
     });
     // the spawn cue waits for the piece to touch the board (see Renderer.onLand); the menu's demo
     // is silent, as it is for every other cue
-    this.renderer.onLand = (team) => {
-      if (team === this.localTeam && this.mode !== 'demo') this.sound.play('spawn');
+    this.renderer.onLand = (team, unit) => {
+      if (team === this.localTeam && this.mode !== 'demo') this.sound.play(LAND_CUE[unit] ?? 'spawn');
     };
     this.online = new Online(this);
     this.controls = new Controls(this);

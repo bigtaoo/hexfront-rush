@@ -7,7 +7,7 @@
 //   node --import ./scripts/tsResolve.mjs scripts/lab/unitSearch.ts show [design.json]   (default: rules.ts)
 //
 // The score, lower is better:
-//   - each kind's mean share against the other seven sits near its rarity's target (a rarer kind
+//   - each kind's mean share against the others sits near its rarity's target (a rarer kind
 //     costs more gold for its barracks, so it may be a little better per spawn-second), and never
 //     outside 33..67;
 //   - every kind has two matchups it wins (>= 55) and two it loses (<= 45): a role, not a rank;
@@ -16,6 +16,8 @@
 //   - in the composition bench no composition averages outside 35..65 and pure heavy is not safe
 //     against everything (its worst pairing under 45);
 //   - and a small pull back towards the current table, so the search does not wander for nothing.
+//
+// ONLY=healer,breaker mutates just those kinds (D265): the rest of the table stays as it is.
 
 import { writeFileSync, readFileSync } from 'node:fs';
 import { unitDesigns, UNIT_KEYS, UNITS, unitDef, type Prefer, type UnitDesign, type UnitKey } from '../../src/sim/rules';
@@ -24,6 +26,11 @@ import { clash, compMatch, COMPS } from './arena';
 type Design = Record<UnitKey, UnitDesign>;
 
 const TARGET = [40, 47, 53, 60];
+/** A kind whose worth is off the field sits under its rarity's target here: the ram's is in the
+ *  buildings it takes down, which the arena (no buildings in reach) never sees. */
+const OWN_TARGET: Partial<Record<UnitKey, number>> = { breaker: 42 };
+const ONLY = (process.env.ONLY || '').split(',').filter((k): k is UnitKey => (UNIT_KEYS as readonly string[]).includes(k));
+const MUTABLE: readonly UnitKey[] = ONLY.length ? ONLY : UNIT_KEYS;
 const HEAVY: UnitKey[] = ['shield', 'ogre', 'colossus', 'drake'];
 const RANGED: UnitKey[] = ['slinger', 'bowman', 'adept'];
 const PREFS: Prefer[] = ['', 'ranged', 'big'];
@@ -57,7 +64,7 @@ function bench(d: Design, seeds: number[]): Bench {
     }
   }
   const mean = {} as Bench['mean'];
-  for (const a of UNIT_KEYS) mean[a] = UNIT_KEYS.filter((b) => b !== a).reduce((t, b) => t + pair[a][b], 0) / 7;
+  for (const a of UNIT_KEYS) mean[a] = UNIT_KEYS.filter((b) => b !== a).reduce((t, b) => t + pair[a][b], 0) / (UNIT_KEYS.length - 1);
   const n = COMPS.length;
   const mix = COMPS.map(() => new Array<number>(n).fill(50));
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
@@ -74,9 +81,9 @@ function score(d: Design, b: Bench): number {
   let s = 0;
   for (const k of UNIT_KEYS) {
     const m = b.mean[k];
-    s += (m - TARGET[d[k].rarity]) ** 2 + 30 * over(Math.abs(m - 50), 17) ** 2;
+    s += (m - (OWN_TARGET[k] ?? TARGET[d[k].rarity])) ** 2 + 30 * over(Math.abs(m - 50), 17) ** 2;
     const row = UNIT_KEYS.filter((o) => o !== k).map((o) => b.pair[k][o]).sort((x, y) => y - x);
-    s += 0.5 * over(55, row[1]) ** 2 + 0.5 * over(row[5], 45) ** 2;
+    s += 0.5 * over(55, row[1]) ** 2 + 0.5 * over(row[row.length - 2], 45) ** 2;
   }
   s += 5 * over(b.mean.ogre - b.mean.colossus, -8) ** 2;
   s += over(55, Math.max(...HEAVY.map((h) => b.pair.adept[h]))) ** 2;
@@ -92,8 +99,10 @@ function score(d: Design, b: Bench): number {
     const a = unitDesigns()[k], c = d[k];
     s += 20 * (((c.hp - a.hp) / a.hp) ** 2 + ((c.dmg / c.rate - a.dmg / a.rate) / (a.dmg / a.rate)) ** 2);
   }
-  // a big troop (BIG_HP) must stay big and a small one small, or a preference changes its prey
-  if (d.shield.hp >= 250 || d.ogre.hp < 250 || d.drake.hp < 250) s += 1e6;
+  // a big troop (BIG_HP) must stay big and a small one small, or a preference changes its prey.
+  // The ram stays small (D265): as a big troop it drew every bowman and adept off the line, and a
+  // mix with one in it won every pairing.
+  if (d.shield.hp >= 250 || d.healer.hp >= 250 || d.ogre.hp < 250 || d.drake.hp < 250 || d.breaker.hp >= 250) s += 1e6;
   return s;
 }
 
@@ -122,10 +131,10 @@ function mutate(d: Design, rng: Rng): Design {
   const n = clone(d);
   const steps = 1 + rng.int(2);
   for (let s = 0; s < steps; s++) {
-    const k = UNIT_KEYS[rng.int(UNIT_KEYS.length)];
+    const k = MUTABLE[rng.int(MUTABLE.length)];
     const u = n[k];
     const sign = rng.next() < 0.5 ? -1 : 1;
-    const what = rng.int(7);
+    const what = rng.int(8);
     if (what <= 1) u.hp = Math.max(30, Math.round(u.hp * (1 + sign * (0.04 + 0.08 * rng.next()))));
     else if (what === 2) u.dmg = Math.max(3, u.dmg + sign * (1 + rng.int(2)));
     else if (what === 3) u.rate = Math.min(2.2, Math.max(0.5, r1(u.rate + sign * 0.1)));
@@ -135,7 +144,8 @@ function mutate(d: Design, rng: Rng): Design {
       if (rng.next() < 0.5) u.prefer = PREFS[rng.int(PREFS.length)];
       else u.seek = Math.min(6, Math.max(3, (u.seek || 4) + sign * 0.5));
       if (!u.prefer) delete u.seek;
-    }
+    } else if (what === 7 && u.heal) u.heal = Math.max(4, u.heal + sign * (1 + rng.int(2)));
+    else if (what === 7 && u.aggro) u.aggro = Math.min(2.4, Math.max(0.8, r1(u.aggro + sign * 0.2)));
   }
   return n;
 }

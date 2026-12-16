@@ -39,8 +39,8 @@ describe('the atlas pages', () => {
       expect(p.half).toBeTruthy();
       expect(p.data.meta.size.h % 4).toBe(0);
     });
-    const SMALL = /^(adept|bowman|militia|shield|slinger)_/;
-    const BIG = /^(colossus|drake|ogre)_/;
+    const SMALL = /^(adept|bowman|healer|militia|shield|slinger)_/;
+    const BIG = /^(breaker|colossus|drake|ogre)_/;
     const lastSmall = Math.max(...Object.entries(FRAMES).filter(([n]) => SMALL.test(n)).map(([, f]) => f.page));
     for (const [name, f] of Object.entries(FRAMES)) {
       // the menu draws the board (buildings, props, the castle guards), never a troop

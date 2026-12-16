@@ -128,7 +128,10 @@ export class MatchEvents {
           S.play('hit');
           break;
         case 'melee':
-          S.play('melee');
+          S.play(e.unit === 'breaker' ? 'ram' : 'melee');
+          break;
+        case 'heal':
+          S.play('heal');
           break;
         case 'unitDown':
           S.play('pop');

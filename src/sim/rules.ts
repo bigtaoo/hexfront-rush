@@ -7,7 +7,7 @@ import { TILE } from './hex';
 import { LIMIT_MAX } from './setup';
 
 /** Bump when a rules change alters the outcome of a replay. */
-export const ENGINE_VERSION = 34;
+export const ENGINE_VERSION = 35;
 
 /** A match ends when a castle falls, a player leaves, or its time limit (setup.ts `limit`, set per
  *  map) runs out and the tiles decide. This is the longest a limit may be set to. */
@@ -228,7 +228,7 @@ export const RARITY = ['common', 'rare', 'epic', 'legendary'] as const;
 // kind's feel on the field: light troops keep the standard pace, armoured ones lag, giants plod
 // and only the drake (it flies) is quicker. A march from castle to castle takes the standard
 // soldier about 18 s (it took 11 s before engine 10).
-export const UNIT_KEYS = ['militia', 'slinger', 'shield', 'bowman', 'ogre', 'adept', 'colossus', 'drake'] as const;
+export const UNIT_KEYS = ['militia', 'slinger', 'shield', 'bowman', 'healer', 'ogre', 'adept', 'breaker', 'colossus', 'drake'] as const;
 export type UnitKey = (typeof UNIT_KEYS)[number];
 export type Missile = '' | 'stone' | 'arrow' | 'orb' | 'fire' | 'bolt' | 'tower';
 /** What a troop hunts before it settles for whatever is nearest. The counter web is built out of
@@ -260,7 +260,21 @@ export interface UnitDesign {
   /** Tiles within which the preferred prey is hunted; it is wider than the ordinary aggro radius,
    *  which is the whole point — the hunter leaves the lane to go and get it. */
   seek?: number;
+  /** Hp a healer gives back with each cast (D261): it spends its turn on the most hurt friend in
+   *  reach before it spends it on an enemy. */
+  heal?: number;
+  /** Casts a healer carries for its whole life (D261): mending is a burst for the fight it is in,
+   *  not an endless supply that keeps a winning wave whole all the way to the castle. */
+  casts?: number;
+  /** Tiles within which it turns aside for an enemy troop, when that is not the usual (D262: the
+   *  ram only fights what stands in its way). */
+  aggro?: number;
+  /** Its weight among its rarity's troops when a barracks, a mystery or a map event picks one
+   *  (D263); DRAW_STD when unset. */
+  draw?: number;
 }
+/** The draw weight of a troop that sets none. */
+export const DRAW_STD = 4;
 const UNIT_DESIGN: Readonly<Record<UnitKey, UnitDesign>> = {
   // D221: found by scripts/lab/unitSearch.ts (equal-production pairs and the five comps, 12 seeds,
   // checked on 6 more), not by hand. Roles: militia swarms the slow melee (ogre, shield), the
@@ -270,7 +284,9 @@ const UNIT_DESIGN: Readonly<Record<UnitKey, UnitDesign>> = {
   shield: { rarity: 1, hp: 193, dmg: 11, rate: 1.1, range: 0.9, speed: 0.6, spawn: 9, size: 0.34 },
   bowman: { rarity: 1, hp: 59, dmg: 17, rate: 1.1, range: 2.4, speed: 0.7, spawn: 8, size: 0.3, ranged: 'arrow', prefer: 'big', seek: 3.5 },
   ogre: { rarity: 2, hp: 284, dmg: 20, rate: 1.4, range: 1.0, speed: 0.55, spawn: 14, size: 0.44 },
+  healer: { rarity: 1, hp: 87, dmg: 11, rate: 1.1, range: 2.0, speed: 0.7, spawn: 8, size: 0.3, heal: 15, casts: 10, draw: 3 },
   adept: { rarity: 2, hp: 123, dmg: 19, rate: 1.4, range: 3.0, speed: 0.65, spawn: 13, size: 0.32, ranged: 'orb', splash: 0.5, prefer: 'big' },
+  breaker: { rarity: 2, hp: 235, dmg: 28, rate: 1.5, range: 1.0, speed: 0.5, spawn: 14, size: 0.48, bldMult: 3, prefer: 'bld', seek: 5, aggro: 0.8, draw: 3 },
   colossus: { rarity: 3, hp: 674, dmg: 29, rate: 1.6, range: 1.1, speed: 0.45, spawn: 25, size: 0.56, bldMult: 2 },
   drake: { rarity: 3, hp: 253, dmg: 15, rate: 0.8, range: 2.2, speed: 1.0, spawn: 24, size: 0.46, ranged: 'fire', splash: 0.6 },
 };
@@ -292,6 +308,9 @@ export interface UnitDef {
   aggroBuilding: number;
   prefer: Prefer;
   seek: number;
+  heal: number;
+  casts: number;
+  draw: number;
 }
 
 /** Troops alive per team; barracks wait (timer full) while the team is at the cap. */
@@ -319,10 +338,13 @@ export function unitDef(k: UnitKey, d: UnitDesign): UnitDef {
     splash: Math.round((d.splash || 0) * TILE),
     bldMult: d.bldMult || 1,
     // marching troops only turn aside for what is close: they head for the enemy castle
-    aggroMobile: Math.round(Math.max(2.4, d.range + 0.5) * TILE),
+    aggroMobile: Math.round((d.aggro || Math.max(2.4, d.range + 0.5)) * TILE),
     aggroBuilding: Math.round(Math.max(1.6, d.range + 0.4) * TILE),
     prefer: d.prefer || '',
     seek: Math.round((d.seek || 4) * TILE),
+    heal: d.heal || 0,
+    casts: d.casts || 0,
+    draw: d.draw ?? DRAW_STD,
   };
 }
 for (const k of UNIT_KEYS) {

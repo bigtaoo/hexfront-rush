@@ -19,7 +19,7 @@ describe('cue samples', () => {
   it('are on hand for the first tap when they were fetched at boot', async () => {
     const r = rig();
     r.sound.preload(); // boot, long before any gesture
-    expect(r.asked.length).toBe(17);
+    expect(r.asked.length).toBe(21);
     expect(inside(r.sound).ctx).toBe(null); // no context yet: the page has not been touched
     await r.deliver(); // they land while the game is still loading
 
@@ -118,10 +118,12 @@ describe('the cue gate', () => {
     const r = await ready();
     for (const k of Object.keys(CUES) as Cue[]) r.sound.play(k);
     r.sound.update(1 / 60);
-    // every cue got a voice, but the last four had to steal, each from the quietest still
-    // sounding: the three pri-0 battle noises and income (which plays the coin sample)
-    expect(r.started().length).toBe(18);
-    expect([...r.stopped()].sort()).toEqual(['coin', 'hit', 'melee', 'shoot']);
+    // eight cues past the fourteen voices: seven stole, each from the quietest still sounding (the
+    // three pri-0 battle noises, then income -- which plays the coin sample -- spawn and pop), and
+    // the heal (pri 1) found nothing quieter than itself left to take and stayed silent
+    expect(r.started().length).toBe(21);
+    expect(r.started()).not.toContain('heal');
+    expect([...r.stopped()].sort()).toEqual(['coin', 'coin', 'hit', 'melee', 'pop', 'shoot', 'spawn']);
   });
 });
 

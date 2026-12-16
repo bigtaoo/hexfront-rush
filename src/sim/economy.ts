@@ -120,7 +120,7 @@ export class Economy {
     tile.event = 0;
     const d = EVENT_LIST[ev];
     e.team[team].gold += d.gold;
-    const unit = d.troops ? e.pickUnit(d.rarity) : undefined;
+    const unit = d.troops ? e.muster.pickUnit(d.rarity) : undefined;
     for (let k = 0; k < d.troops; k++) e.spawnUnit(team, unit!, tile.x + (k - 1) * 400, tile.y + 200, 0);
     e.emit('mapEvent', { team, kind: d.key, gold: d.gold, unit, n: d.troops, rarity: d.rarity, x: tile.x, y: tile.y });
     e.emit('burst', { x: tile.x, y: tile.y, burst: 'gold', n: 18 });
@@ -184,12 +184,12 @@ export class Economy {
       else e.claims.offerAt(enemyOf(team), ti);
       e.emit('burst', { x: tile.x, y: tile.y, burst: 'gold', n: 14 });
       if (m.squad) {
-        const type = e.pickUnit(m.squad.rarity);
+        const type = e.muster.pickUnit(m.squad.rarity);
         for (let k = 0; k < m.squad.n; k++) e.spawnUnit(team, type, tile.x + (k - 1) * 400, tile.y + 200, 0);
         e.emit('mysteryWin', { team, x: tile.x, y: tile.y, unit: type, rarity: m.squad.rarity, n: m.squad.n, r: roll, why });
       } else if (m.barracks !== undefined) {
         // a barracks on the tile: it trains for good, claims the ground and counts as a barracks
-        const unit = e.pickUnit(m.barracks);
+        const unit = e.muster.pickUnit(m.barracks);
         e.addBuilding(team, 'barracks', ti, { unit, rarity: m.barracks });
         T.built.barracks++;
         e.emit('mysteryWin', { team, x: tile.x, y: tile.y, unit, rarity: m.barracks, kind: 'barracks', r: roll, why });
@@ -206,7 +206,7 @@ export class Economy {
       // the layout's barracks, or a filler one on rubble
       const lay = e.layout;
       const rarity = !tile.rubble && lay.card[team]![ti] === oi ? lay.rarity[team]![ti]! : e.fortune.barracksRarity(team, oi);
-      const unit = e.pickUnit(rarity);
+      const unit = e.muster.pickUnit(rarity);
       e.addBuilding(team, 'barracks', ti, { unit, rarity });
       e.emit('barracks', { team, unit, rarity, x: tile.x, y: tile.y });
     } else {

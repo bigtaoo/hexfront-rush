@@ -283,6 +283,23 @@ export const FX = {
     { tex: ['puff0', 'puff1', 'puff2'], layer: 'air', n: 2, life: [0.8, 1.1], speed: [0, 0.2], up: [0.3, 0.5], drag: 1.2,
       size: [0.3, 0.4], grow: 1.9, alpha: 0.32, fade: 0.7, colors: SMOKE, spin: [0.2, 0.6], angle: [0, TAU], radius: [0, 0.2] },
   ],
+  /** A healer mends a friend (D261): a soft bloom of lamp light and motes that rise off the friend,
+   *  slow -- the one effect on the field that gives instead of takes. Gold, not the team's colour:
+   *  it is a fight effect (D138), and the friend's own colour already says whose it is. */
+  heal: [
+    { tex: ['glow'], layer: 'glow', n: 1, life: [0.45, 0.45], speed: [0, 0], size: [0.9, 0.9], grow: 1.2, alpha: 0.45,
+      fadeIn: 0.15, fade: 0.7, colors: ['#fde68a'], offset: [0, -0.3] },
+    { tex: ['dot', 'star'], layer: 'air', n: [4, 5], life: [0.6, 0.9], speed: [0, 0.15], up: [0.5, 0.9], drag: 1,
+      size: [0.08, 0.13], alpha: 0.9, fadeIn: 0.2, fade: 0.5, colors: ['#fef3c7', '#fde68a'], radius: [0, 0.25],
+      offset: [0, -0.15], twinkle: 14 },
+  ],
+  /** The healer's own blow, cast on an enemy: a pinch of lamp light, no missile before it. */
+  hitZap: [
+    { tex: ['glow'], layer: 'glow', n: 1, life: [0.15, 0.15], speed: [0, 0], size: [0.4, 0.4], grow: 1.3, alpha: 0.45,
+      fadeIn: 0.01, fade: 0.9, colors: ['#fde68a'] },
+    { tex: ['dot'], layer: 'air', n: 3, life: [0.2, 0.3], speed: [0.6, 1.1], drag: 3, size: [0.06, 0.09],
+      colors: SPARK },
+  ],
   /** The splash: a ring on the ground that ends as wide as what it reached, `scale` = splash radius
    *  / 0.5 (the ring frame's rim is at 0.43 of its height: 0.8 x 1.45 x 0.43 = 0.5). */
   splash: [
@@ -359,7 +376,7 @@ export type FxName = keyof typeof FX;
 /** The fight's effects: they stop at the quality level's `minor` share of the layer, so a melee of
  *  forty troops can never use up the room a flip or a landing needs. */
 export const MINOR: ReadonlySet<FxName> = new Set<FxName>([
-  'melee', 'meleeBld', 'hitSpark', 'hitStone', 'hitOrb', 'hitFire', 'muzzle', 'muzzleFire', 'muzzleOrb',
+  'melee', 'meleeBld', 'hitSpark', 'hitStone', 'hitOrb', 'hitFire', 'hitZap', 'heal', 'muzzle', 'muzzleFire', 'muzzleOrb',
   'trailFire', 'trailOrb', 'trailBolt',
 ]);
 

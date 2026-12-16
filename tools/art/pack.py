@@ -2,10 +2,10 @@
 src/assets/atlas-<n>.webp and atlas-<n>.json, n = 0, 1, ... (Pixi spritesheet format each; frame
 names are the file stems: militia_blue, base_red, oak, ... and are unique across the pages). The
 game (src/view/atlasPages.ts) picks up every page by its name, so a new page needs no code (D153).
-usage: python tools/art/pack.py [--quality 90] [--max-h 4096] [--soon adept,...] [--late colossus,drake,ogre]
+usage: python tools/art/pack.py [--quality 90] [--max-h 4096] [--soon adept,...] [--late breaker,colossus,drake,ogre]
 Three tiers, each starting pages of its own: the first pages hold what the menu draws (buildings,
-props, the castle guards, the tutorial hand); the SOON troops (the five small ones) and the LATE
-ones (the three big ones) come after, and the game loads them behind the menu (meta.first is false
+props, the castle guards, the tutorial hand); the SOON troops (the six small ones) and the LATE
+ones (the four big ones) come after, and the game loads them behind the menu (meta.first is false
 on them, src/view/art.ts), the soon pages first. Each page also gets atlas-<n>-half.webp, the same page at half size,
 for a phone short of memory (same json: the game reads it at resolution 0.5).
 Shelf packing, tallest first, PAD transparent pixels around each frame so linear filtering and
@@ -44,11 +44,11 @@ PAD = 4
 # The troops whose frames wait for pages of their own (by the name before the first "_"). The menu
 # draws a demo match's board - buildings, props, the castle guards - and the troops were 85% of the
 # pixels on the page it waited for: 1.5 MB before the menu, of which it drew a sixth. So the five
-# small troops (SOON) and the three big ones (LATE: the colossus, the drake and the ogre, half the
-# atlas's pixels) come in behind the menu, the small ones first; a match waits for all (boot.ts
+# small troops (SOON, with the healer since D266) and the big ones (LATE: the breaker, the colossus,
+# the drake and the ogre, over half the atlas's pixels) come in behind the menu, the small ones first; a match waits for all (boot.ts
 # artGate), a demo troop that walks out earlier shows nothing until its page is in.
-SOON = ("adept", "bowman", "militia", "shield", "slinger")
-LATE = ("colossus", "drake", "ogre")
+SOON = ("adept", "bowman", "healer", "militia", "shield", "slinger")
+LATE = ("breaker", "colossus", "drake", "ogre")
 # The one troop the menu draws (the castle guards), so it rides the first page. Every other troop
 # in art/units must be in SOON or LATE: one left out would land on the first page unnoticed and
 # hold the menu back for its frames, so the pack stops instead.
