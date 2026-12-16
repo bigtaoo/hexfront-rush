@@ -7,7 +7,7 @@ import { TILE } from './hex';
 import { LIMIT_MAX } from './setup';
 
 /** Bump when a rules change alters the outcome of a replay. */
-export const ENGINE_VERSION = 38;
+export const ENGINE_VERSION = 39;
 
 /** A match ends when a castle falls, a player leaves, or its time limit (setup.ts `limit`, set per
  *  map) runs out and the tiles decide. This is the longest a limit may be set to. */
@@ -286,7 +286,8 @@ const UNIT_DESIGN: Readonly<Record<UnitKey, UnitDesign>> = {
   slinger: { rarity: 0, hp: 59, dmg: 8, rate: 1, range: 1.9, speed: 0.75, spawn: 5, size: 0.28, ranged: 'stone' },
   shield: { rarity: 1, hp: 193, dmg: 11, rate: 1.1, range: 0.9, speed: 0.6, spawn: 9, size: 0.34 },
   bowman: { rarity: 1, hp: 59, dmg: 17, rate: 1.1, range: 2.4, speed: 0.7, spawn: 8, size: 0.3, ranged: 'arrow', prefer: 'big', seek: 3.5 },
-  ogre: { rarity: 2, hp: 284, dmg: 20, rate: 1.4, range: 1.0, speed: 0.55, spawn: 14, size: 0.44 },
+  // D286: hp 284 -> 305, so the heavy comp (shield + ogre + ogre) wins 36% of its matchups, not 26%
+  ogre: { rarity: 2, hp: 305, dmg: 20, rate: 1.4, range: 1.0, speed: 0.55, spawn: 14, size: 0.44 },
   healer: { rarity: 1, hp: 87, dmg: 11, rate: 1.1, range: 2.0, speed: 0.7, spawn: 8, size: 0.3, heal: 15, casts: 10, draw: 3 },
   adept: { rarity: 2, hp: 123, dmg: 19, rate: 1.4, range: 3.0, speed: 0.65, spawn: 13, size: 0.32, ranged: 'orb', splash: 0.5, prefer: 'big' },
   breaker: { rarity: 2, hp: 235, dmg: 28, rate: 1.5, range: 1.0, speed: 0.5, spawn: 14, size: 0.48, bldMult: 3, prefer: 'bld', seek: 5, aggro: 0.8, draw: 3 },
