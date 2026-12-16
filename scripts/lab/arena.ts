@@ -83,6 +83,9 @@ export const COMPS: { name: string; of: UnitKey[] }[] = [
   { name: 'heavy', of: ['shield', 'ogre', 'ogre'] },
   { name: 'magic', of: ['adept', 'adept', 'bowman'] },
   { name: 'mixed', of: ['militia', 'bowman', 'ogre'] },
+  // D265: the two support troops, each in the army it is built to go with
+  { name: 'mend', of: ['shield', 'bowman', 'healer'] },
+  { name: 'siege', of: ['breaker', 'militia', 'slinger'] },
 ];
 
 function placeComp(e: Engine, team: number, of: UnitKey[], r: number): void {

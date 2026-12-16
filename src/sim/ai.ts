@@ -16,7 +16,7 @@ import { cardCost } from './economy';
 import type { Engine } from './engine';
 import { ticks } from './fixed';
 import { hexDist, idx, inMap, NTILES, ROWS } from './hex';
-import { enemyOf, EVENT_LIST, OF_BAR1, OF_BAR2, OF_BAR3, OF_MINE, OF_TOWER, OFFER_LIST, TEAM_RED, unitCap } from './rules';
+import { enemyOf, EVENT_LIST, OF_BAR1, OF_BAR2, OF_BAR3, OF_MINE, OF_TOWER, OFFER_LIST, TEAM_RED, unitCap, UNITS } from './rules';
 
 /** One skill level.
  *    think, span  ticks between taps: think plus up to span more
@@ -99,7 +99,13 @@ export class AiPlayer {
     const capped = k.cap && T.units >= unitCap(el, e.siegeAt) - 2;
     const flow = e.flow[team]!;
     let threat = 0;
-    if (k.guard) for (const u of e.units) if (u.alive && u.team !== team && u.tile >= 0 && flow[u.tile] <= 5) threat++;
+    // a ram (D264) is read from further off and counts three: it walks past the field to the
+    // buildings, and a tower is the one thing that stops it before it gets there
+    if (k.guard) for (const u of e.units) {
+      if (!u.alive || u.team === team || u.tile < 0) continue;
+      if (UNITS[u.type].prefer === 'bld') threat += flow[u.tile] <= 7 ? 3 : 0;
+      else if (flow[u.tile] <= 5) threat++;
+    }
 
     const valueOf = (oi: number): number => ((baseValue(oi) * style[KIND_IX[OFFER_LIST[oi].kind]]!) / 100) | 0;
     const baseValue = (oi: number): number => {

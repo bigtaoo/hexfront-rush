@@ -52,6 +52,10 @@ export interface Unit {
   face: number;
   lane: number;
   bornT: number;
+  /** The hurt friend a healer is going to (D261), else 0; 0 for every other troop. */
+  mate: number;
+  /** Casts a healer has left (D261); once they are spent it only fights. 0 for every other troop. */
+  casts: number;
 }
 
 export interface Building {
@@ -136,7 +140,7 @@ export type BurstKind = 'guard' | 'unit' | 'rubble' | 'gold' | 'claim';
 export type SimEventType =
   | 'count' | 'fight' | 'siege' | 'end' | 'quest' | 'income' | 'mapEvent'
   | 'needGold' | 'mysteryNothing' | 'mysteryWin' | 'burst' | 'barracks' | 'built' | 'spawn' | 'dmg'
-  | 'guardDown' | 'guardBack' | 'unitDown' | 'bldDown' | 'shoot' | 'melee' | 'ring' | 'hit';
+  | 'guardDown' | 'guardBack' | 'unitDown' | 'bldDown' | 'shoot' | 'melee' | 'ring' | 'hit' | 'heal';
 
 /** What a step tells the view: fixed-point positions and teams, never strings to show. */
 export interface SimEvent {
@@ -166,6 +170,9 @@ export interface SimEvent {
   why?: number;
   victim?: number;
   guard?: number;
+  /** Where a heal came from (the healer's feet), for the view's thread of light. */
+  sx?: number;
+  sy?: number;
 }
 
 /** Guards fall and come back (dead); troops and buildings are removed (alive). */

@@ -16,8 +16,11 @@ from team_recolor import recolor  # noqa: E402
 
 TEX_K = 3  # texture pixels per CSS pixel: a 3x phone draws a sprite 1:1 (art.ts PPU = 38 x TEX_K)
 TARGET = {
-    "units": {"militia": 48, "slinger": 42, "shield": 48, "bowman": 46, "ogre": 72, "adept": 50,
-              "colossus": 76, "drake": 58, "guard": 52},
+    # the healer and the breaker (D266) have no sticker cut: tools/art3d draws them, at heights
+    # picked for the area they land on (healer 48 -> 11.7k px like the bowman; breaker 84 -> 35k px,
+    # between the ogre's 30.7k and the colossus' 39.1k)
+    "units": {"militia": 48, "slinger": 42, "shield": 48, "bowman": 46, "healer": 48, "ogre": 72,
+              "adept": 50, "breaker": 84, "colossus": 76, "drake": 58, "guard": 52},
     "buildings": {"base": 84, "mine": 72, "tower": 86, "barracks1": 64, "barracks2": 68,
                   "barracks3": 70, "barracks4": 78, "rubble": 42},
     "props": {"oak": 58, "pine": 60, "rocks": 40, "cactus": 52, "ice": 50, "snowpine": 58,
@@ -77,7 +80,10 @@ def run(group, names, root=Path("art")):
     out = root / group / "out"
     out.mkdir(parents=True, exist_ok=True)
     for name, h in names.items():
-        src = Image.open(root / group / "cut" / f"{name}.png").convert("RGBA")
+        cut = root / group / "cut" / f"{name}.png"
+        if not cut.exists():
+            continue  # drawn by tools/art3d only (the healer, the breaker): nothing to sticker here
+        src = Image.open(cut).convert("RGBA")
         if name in HOLES:
             src = punch(src, HOLES[name])
         scale = src.height / h

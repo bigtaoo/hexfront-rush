@@ -113,13 +113,16 @@ Events stand on the map from the start, face up for both players: the one thing 
 | Common | Slinger | Short range: a cloud of stones that brings down a colossus | 59 / 8 / 1.0 / 1.9 / 5 |
 | Rare | Shieldbearer | Tanky melee, holds the line against light troops | 193 / 11 / 1.1 / 0.9 / 9 |
 | Rare | Bowman | Ranged tank-hunter: goes for the big troops within 3.5 tiles | 59 / 17 / 1.1 / 2.4 / 8 |
+| Rare | Healer | Support: heals the most hurt friend within reach 15 hp a cast, walks to a hurt friend within 4 tiles, only fights when no one is hurt; carries 10 casts, then fights like any troop (D261) | 87 / 11 / 1.1 / 2.0 / 8 |
 | Epic | Ogre Brute | Heavy melee | 284 / 20 / 1.4 / 1.0 / 14 |
 | Epic | Storm Adept | Long-range splash caster, hunts the big troops within 4 tiles | 123 / 19 / 1.4 / 3.0 / 13 |
+| Epic | Siege Ram | Walks past troops (it only stops for one within 0.8 tiles) to the nearest building within 5 tiles; three times damage to buildings (D262) | 235 / 28 / 1.5 / 1.0 / 14 |
 | Legendary | Stone Colossus | Huge HP, double damage to buildings | 674 / 29 / 1.6 / 1.1 / 25 |
 | Legendary | Flame Drake | Fast, ranged splash | 253 / 15 / 0.8 / 2.2 / 24 |
 
-- **Big troops** are those with 250 hp or more (ogre, colossus, drake). A hunter walks past nearer enemies to reach one, which is its strength against heavies and its weakness against a swarm (D221).
-- **Even production** (a squad's worth of each, the same training time; `npm run arena`, D221): no unit wins more than 70 % or less than 30 % of its pairings on average, and no mix of five (rush, line, heavy, magic, mixed) wins every pairing.
+- **Big troops** are those with 250 hp or more (ogre, colossus, drake; the siege ram is kept under it, D265). A hunter walks past nearer enemies to reach one, which is its strength against heavies and its weakness against a swarm (D221).
+- **Even production** (a squad's worth of each, the same training time; `npm run arena`, D221): no unit wins more than 70 % or less than 30 % of its pairings on average, and no mix of seven (rush, line, heavy, magic, mixed, mend, siege) wins every pairing.
+- **Barracks draw:** a flipped barracks draws its troop from its rarity by weight: 4 each, 3 for the healer and the siege ram (D263).
 - **Marching:** units follow a flow field towards the enemy castle and flip every tile they walk over.
 - **Targets:** units stop to fight enemy units and the castle guard within aggro range, then hit enemy buildings.
 - **Destroyed buildings:** they leave rubble, and the tile goes to the attacker.

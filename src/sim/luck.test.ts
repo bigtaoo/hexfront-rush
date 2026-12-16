@@ -204,7 +204,7 @@ describe('the mystery with luck', () => {
     T.built.mystery = 5;
     const base = e.blds.find((b) => b.type === 'base' && b.team === TEAM_BLUE)!;
     const door = e.tiles[e.tiles[baseTile(TEAM_BLUE)]!.nb[0]!]!;
-    e.spawnUnit(TEAM_RED, e.pickUnit(0), door.x, door.y, 0);
+    e.spawnUnit(TEAM_RED, e.muster.pickUnit(0), door.x, door.y, 0);
     expect(e.fortune.mysteryWeights(TEAM_BLUE).why).not.toBe(WHY_RESCUE);
     base.hp = Math.trunc((base.maxhp * LUCK.rescueHp) / 100) - 1;
     const { w, why } = e.fortune.mysteryWeights(TEAM_BLUE);
@@ -217,7 +217,7 @@ describe('the mystery with luck', () => {
     // no luck at all: no rescue either
     const off = engine(-1);
     off.blds.find((b) => b.type === 'base' && b.team === TEAM_BLUE)!.hp = 1;
-    off.spawnUnit(TEAM_RED, off.pickUnit(0), door.x, door.y, 0);
+    off.spawnUnit(TEAM_RED, off.muster.pickUnit(0), door.x, door.y, 0);
     off.fortune.mysteryRoll(TEAM_BLUE);
     expect(off.team[TEAM_BLUE]!.rescued).toBe(0);
   });

@@ -6,6 +6,7 @@ import type { Engine } from './engine';
 import { dist, isqrt, muldiv } from './fixed';
 import { WORLD_H, WORLD_W } from './hex';
 import { baseTile } from './map';
+import { Medic } from './medic';
 import { ALLY_BUBBLE, enemyOf, LAND_HOLD, PROJ, UNITS } from './rules';
 import type { Entity, Unit } from './types';
 
@@ -22,9 +23,11 @@ export class Troops {
   private gPx = new Int32Array(0);
   private gPy = new Int32Array(0);
   private gGen = 0;
+  private readonly medic: Medic;
 
   constructor(e: Engine) {
     this.e = e;
+    this.medic = new Medic(e);
   }
 
   update(): void {
@@ -38,6 +41,14 @@ export class Troops {
       // hold is on its feet only -- it picks a target and strikes what is in reach from the first
       // tick, so a troop born at the front is not a free target for half a second
       const held = u.bar !== 0 && e.tick - u.bornT < LAND_HOLD;
+      // a healer looks after its own side first (D261): it casts, stands by, or walks to a friend
+      if (def.heal) {
+        const f = this.medic.tend(u, def);
+        if (f) {
+          if (f !== u && !held) this.stepToward(u, f, def.speed);
+          continue;
+        }
+      }
       if (--u.retT <= 0) {
         u.retT = 9 + e.rng.unit.int(4);
         // Preferred prey first, hunted across the wider `seek` radius, then whatever is nearest.
@@ -64,7 +75,9 @@ export class Troops {
             else {
               e.combat.damage(tg, def.dmg, u.team, def.bldMult);
               u.lungeT = e.tick;
-              e.emit('melee', { team: u.team, x: tg.x, y: tg.y, kind: tg.kind });
+              // a healer's blow is a cast that lands where it looks, with no missile in between
+              if (def.heal) e.emit('hit', { team: u.team, victim: tg.team, x: tg.x, y: tg.y - PROJ.aimDy, kind: 'zap' });
+              else e.emit('melee', { team: u.team, x: tg.x, y: tg.y, kind: tg.kind, unit: u.type });
             }
           }
           if (Math.abs(tg.x - u.x) > 50) u.face = tg.x > u.x ? 1 : -1;
