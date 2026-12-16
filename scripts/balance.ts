@@ -10,7 +10,7 @@
 import { availableParallelism } from 'node:os';
 import { Worker } from 'node:worker_threads';
 import { MYSTERY, TEAM_BLUE, TEAM_RED } from '../src/sim/rules';
-import { playBalanceMatch, type MatchStats, type SideStats } from './balanceMatch';
+import { mysteryRarity, playBalanceMatch, type MatchStats, type SideStats } from './balanceMatch';
 
 const args = process.argv.slice(2).map(Number).filter((n) => Number.isInteger(n) && n >= 0);
 const count = Number(process.env.N) || 120;
@@ -224,12 +224,21 @@ out.push(
   `luck     the side with more … won: ${[
     edge('epic+legendary barracks', (S) => S.barracks[2]! + S.barracks[3]!),
     edge('legendary barracks', (S) => S.barracks[3]!),
-    edge('mystery epic+legendary', (S) => sum(MYSTERY.map((m, r) => ((m.squad?.rarity ?? m.barracks ?? 0) >= 2 ? S.mystery[r]! : 0)))),
+    edge('mystery epic+legendary', (S) => sum(MYSTERY.map((_, r) => (mysteryRarity(r) >= 2 ? S.mystery[r]! : 0)))),
     edge('mystery barracks', (S) => sum(MYSTERY.map((m, r) => (m.barracks !== undefined ? S.mystery[r]! : 0)))),
     edge('mines at 1:30', (S) => S.minesAt90),
     edge('towers', (S) => S.flips.tower ?? 0),
     edge('map event worth', (S) => S.eventWorth),
     edge('middle events', (S) => S.middleAt.length),
+  ].join(' | ')}`,
+);
+// The same luck read at 1:30, before the match is decided: the whole-match counts above also
+// carry the winner's extra ground (more land, more barracks, more mysteries flipped).
+out.push(
+  `luck90   the side with more at 1:30 … won: ${[
+    edge('epic+legendary barracks', (S) => S.at90.bar[2]! + S.at90.bar[3]!),
+    edge('legendary barracks', (S) => S.at90.bar[3]!),
+    edge('mystery epic+legendary', (S) => S.at90.hi),
   ].join(' | ')}`,
 );
 console.log(out.join('\n'));
