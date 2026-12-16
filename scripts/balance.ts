@@ -227,7 +227,6 @@ out.push(
     edge('mystery epic+legendary', (S) => sum(MYSTERY.map((_, r) => (mysteryRarity(r) >= 2 ? S.mystery[r]! : 0)))),
     edge('mystery barracks', (S) => sum(MYSTERY.map((m, r) => (m.barracks !== undefined ? S.mystery[r]! : 0)))),
     edge('mines at 1:30', (S) => S.minesAt90),
-    edge('towers', (S) => S.flips.tower ?? 0),
     edge('map event worth', (S) => S.eventWorth),
     edge('middle events', (S) => S.middleAt.length),
   ].join(' | ')}`,
@@ -239,6 +238,9 @@ out.push(
     edge('epic+legendary barracks', (S) => S.at90.bar[2]! + S.at90.bar[3]!),
     edge('legendary barracks', (S) => S.at90.bar[3]!),
     edge('mystery epic+legendary', (S) => S.at90.hi),
+    // D283: not the whole match's towers -- the AI builds them when its castle is threatened, so
+    // the side losing the fight had more (12-16%); scripts/lab/towers.ts weighs a tower apart
+    edge('towers', (S) => S.at90.tower),
   ].join(' | ')}`,
 );
 console.log(out.join('\n'));
