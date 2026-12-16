@@ -61,7 +61,9 @@ export interface ConfigInput {
 export const AI_SKILL_MAX = 3;
 /** The standard (and best) AI: the menu's demo, and Normal in a quick match. */
 export const AI_SKILL_STD = 3;
-export const STD_SIEGE = 6 * 60;
+// D285: 6:00 -> 5:00, where the comeback outlets end (rules.ts COMEBACK_END): 17% of the AI's
+// matches ran out the 8:00 clock and were settled by tiles instead of by a castle.
+export const STD_SIEGE = 5 * 60;
 /** The time limit, unless a stage sets its own: four minutes past the siege, and never more than
  *  eight (D148). Measured over 1008 campaign matches with no limit: half were over by 2:39, nine in
  *  ten by 6:09, and of those that ran past 8:00 the side holding more tiles then went on to win
@@ -69,8 +71,9 @@ export const STD_SIEGE = 6 * 60;
 export const STD_LIMIT = 8 * 60;
 export const LIMIT_AFTER_SIEGE = 4 * 60;
 /** The least time between the siege and the limit, standard or set: a clock that ran out before
- *  the castles start to fall would settle by tiles a map built around its siege, without it. */
-export const LIMIT_MIN_AFTER_SIEGE = 2 * 60;
+ *  the castles start to fall would settle by tiles a map built around its siege, without it.
+ *  D285: three minutes (three siege steps), so the standard siege at 5:00 still runs to 8:00. */
+export const LIMIT_MIN_AFTER_SIEGE = 3 * 60;
 export const stdLimit = (siege: number): number => Math.max(Math.min(STD_LIMIT, siege + LIMIT_AFTER_SIEGE), siege + LIMIT_MIN_AFTER_SIEGE);
 
 /** Each field's standard value and its allowed range. */

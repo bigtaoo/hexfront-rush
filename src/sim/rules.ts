@@ -7,7 +7,7 @@ import { TILE } from './hex';
 import { LIMIT_MAX } from './setup';
 
 /** Bump when a rules change alters the outcome of a replay. */
-export const ENGINE_VERSION = 37;
+export const ENGINE_VERSION = 38;
 
 /** A match ends when a castle falls, a player leaves, or its time limit (setup.ts `limit`, set per
  *  map) runs out and the tiles decide. This is the longest a limit may be set to. */
@@ -15,8 +15,8 @@ export const MAX_PLAY_TICKS = ticks(LIMIT_MAX);
 /** Siege: a long match must end, so from `after` on, each `every` both sides' troops hit
  *  buildings `dmgStep` percent harder and the troop cap rises by `capStep`. The same for both: the
  *  side with more and better barracks fills the new room first and breaks through. A normal match
- *  is over long before. */
-export const SIEGE = { after: ticks(6 * 60), every: ticks(60), dmgStep: 80, capStep: 10 };
+ *  is over long before. D285: from 5:00 (setup.ts STD_SIEGE), and dmgStep 80 -> 150. */
+export const SIEGE = { after: ticks(5 * 60), every: ticks(60), dmgStep: 150, capStep: 10 };
 /** How many siege steps have come after `playT` ticks of play (0 before the siege). */
 export const siegeLevel = (playT: number, after: number = SIEGE.after): number =>
   playT < after ? 0 : 1 + Math.trunc((playT - after) / SIEGE.every);
