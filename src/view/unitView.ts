@@ -9,6 +9,7 @@
 import { Bounds, Container, Graphics, Texture, type Sprite } from 'pixi.js';
 import { type UnitKey } from '../sim/rules';
 import { artH, artSprite, atlas, PPU, setCast } from './art';
+import { barAlpha } from './barFade';
 import { BIRTH } from './birth';
 import { Marks, shadowCtx } from './bodies';
 import { easeOutQuad } from './ease';
@@ -101,6 +102,9 @@ export interface UnitLook {
   flash: number;
   /** 0..1 health; the bar shows below 1. */
   hp: number;
+  /** Seconds since it was last hit; its bar fades out a while after (barFade.ts, D313). Left out,
+   *  the bar stays up. */
+  hit?: number;
   own: boolean;
   id: number;
   rarity: number;
@@ -352,14 +356,17 @@ export class UnitView {
     // the bar rides over the picture's top (drawn at 0, moved, so a hovering drake does not redraw it)
     this.top = foot - lift - this.h;
     this.hp.g.position.set(0, this.top - 0.1);
-    const hq = u.hp < 1 ? Math.round(u.hp * 1000) : -1;
+    // a bar faded out is emptied, not just made clear: a small Graphics at alpha 0 is still batched
+    const ba = barAlpha(u.hp, u.hit ?? 0);
+    const hq = ba > 0 ? Math.round(u.hp * 1000) : -1;
     if (hq !== this.hpQ || u.own !== this.hpOwn || s !== this.hpS) {
       this.hpQ = hq;
       this.hpOwn = u.own;
       this.hpS = s;
       const p = this.hp.p.clear();
-      if (u.hp < 1) new Marks(p).hpBar(0, 0, Math.max(0.5, s * 1.8), Math.max(0, u.hp), u.own);
+      if (hq >= 0) new Marks(p).hpBar(0, 0, Math.max(0.5, s * 1.8), Math.max(0, u.hp), u.own);
     }
+    this.hp.g.alpha = ba;
   }
 
   /** Which rendered frame this troop shows: the strike while a blow is in progress, else the walk

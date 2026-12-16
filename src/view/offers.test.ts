@@ -205,15 +205,19 @@ describe('how a card steps back', () => {
 
 describe('a price out of reach folds to a dot (D212)', () => {
   it('prints the number only while it can be paid, or while its card is flipping', () => {
-    expect(priceFull(true, false)).toBe(true);
-    expect(priceFull(false, false)).toBe(false);
-    expect(priceFull(false, true)).toBe(true);
-    expect(priceFull(true, true)).toBe(true);
+    expect(priceFull(true, false, true)).toBe(true);
+    expect(priceFull(false, false, true)).toBe(false);
+    expect(priceFull(false, true, false)).toBe(true);
+    expect(priceFull(true, true, false)).toBe(true);
   });
 
   it('follows the gold: the same card unfolds the moment the gold meets its price', () => {
-    expect(priceFull(priceLook(99, 100).afford, false)).toBe(false);
-    expect(priceFull(priceLook(100, 100).afford, false)).toBe(true);
+    expect(priceFull(priceLook(99, 100).afford, false, true)).toBe(false);
+    expect(priceFull(priceLook(100, 100).afford, false, true)).toBe(true);
+  });
+
+  it('a price in reach away from the picked spots folds too (D311)', () => {
+    expect(priceFull(true, false, false)).toBe(false);
   });
 
   it('the dot is a smaller, grey coin: neither the price colour nor a team colour', () => {

@@ -29,6 +29,10 @@ export class Squads {
   /** Per slot (tile, team, kind): the troops counted and the lowest id among them. */
   private cnt = new Int32Array(0);
   private lead = new Int32Array(0);
+  /** Per slot: the squad's health and full health summed, and its last hit's tick (D312). */
+  private hp = new Float64Array(0);
+  private max = new Float64Array(0);
+  private hit = new Int32Array(0);
   /** The slots filled this frame, to empty them again. */
   private used = new Int32Array(0);
   private nUsed = 0;
@@ -40,6 +44,9 @@ export class Squads {
     const n = tiles * TEAM_N * UNIT_KEYS.length;
     this.cnt = new Int32Array(n);
     this.lead = new Int32Array(n);
+    this.hp = new Float64Array(n);
+    this.max = new Float64Array(n);
+    this.hit = new Int32Array(n);
     this.used = new Int32Array(n);
     this.nUsed = 0;
   }
@@ -59,7 +66,15 @@ export class Squads {
       if (cnt[s] === 0) {
         this.used[this.nUsed++] = s;
         lead[s] = u.id;
-      } else if (u.id < lead[s]!) lead[s] = u.id;
+        this.hp[s] = 0;
+        this.max[s] = 0;
+        this.hit[s] = u.hitT;
+      } else {
+        if (u.id < lead[s]!) lead[s] = u.id;
+        if (u.hitT > this.hit[s]!) this.hit[s] = u.hitT;
+      }
+      this.hp[s]! += Math.max(0, u.hp);
+      this.max[s]! += u.maxhp;
       cnt[s]!++;
     }
   }
@@ -72,6 +87,16 @@ export class Squads {
     const n = this.cnt[s]!;
     if (n < SQUAD_MIN) return 0;
     return this.lead[s] === id ? n : -1;
+  }
+
+  /** The health of troop `i`'s whole squad, 0..1, and the tick its squad was last hit: the leader's
+   *  bar is the squad's (D312). Only for a troop `part` says leads a squad. */
+  squadHp(i: number): number {
+    const s = this.slotOf[i]!;
+    return this.max[s]! > 0 ? this.hp[s]! / this.max[s]! : 1;
+  }
+  squadHit(i: number): number {
+    return this.hit[this.slotOf[i]!]!;
   }
 
   /** Empties the slots this frame filled. */
