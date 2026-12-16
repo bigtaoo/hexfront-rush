@@ -9,13 +9,18 @@
 // the sides swapped so position cannot bias it. Annihilation is common, so share beats win/lose:
 // it says *how* badly, which is what a counter relationship looks like.
 //
-//   npm run arena            the 8x8 matrix
-//   npm run arena -- squad   the same, 3 seeds a cell (slower, steadier)
-//   npm run arena -- wide    18 seeds a cell: the table to argue a unit change from (D221). One
-//                            seed is mostly noise -- a cell swings 0 <-> 100% between seeds
-//   npm run arena -- mix     compositions, not single kinds: where a counter CYCLE can live
+//   npm run arena                the 10x10 matrix, 18 seeds a cell: the table to argue a unit
+//                                change from (D221). One seed is mostly noise -- a cell swings
+//                                0 <-> 100% between seeds. (`wide` still names it.)
+//   npm run arena -- squad       3 seeds a cell, for a quicker look
+//   npm run arena -- quick       1 seed a cell, a smoke test only
+//   npm run arena -- mix         compositions, not single kinds: where a counter CYCLE can live
+//                                (18 seeds; `mix quick`: 3)
 //
-// Why `mix` exists: the 8x8 matrix of pure squads can only ever be a total order, because every
+// D288: the 18-seed table is the default; the one-seed one used to be, and was quoted as if it
+// were the real thing.
+//
+// Why `mix` exists: the 10x10 matrix of pure squads can only ever be a total order, because every
 // stat axis is monotone. A cycle needs compositions and a conditional mechanic (targeting
 // preference) that is a strength against one composition and a weakness against another.
 
@@ -129,7 +134,7 @@ export function compMatch(a: UnitKey[], b: UnitKey[], seeds: number[]): number {
 export const WIDE_SEEDS = [11, 22, 33, 44, 55, 66, 77, 88, 99, 111, 122, 133, 144, 155, 166, 177, 188, 199];
 
 if (process.argv[1]?.includes('arena') && process.argv.includes('mix')) {
-  const seeds = process.argv.includes('wide') ? WIDE_SEEDS : [11, 22, 33];
+  const seeds = process.argv.includes('quick') ? [11, 22, 33] : WIDE_SEEDS;
   const pad = (s: string, n: number) => s.padStart(n);
   console.log(`arena mix  budget ${BUDGET} spawn-seconds a side, ${seeds.length} seeds a cell, colours swapped`);
   for (const c of COMPS) console.log(`  ${c.name.padEnd(7)} ${c.of.join(' + ')}`);
@@ -145,7 +150,7 @@ ${pad('', 8)}${COMPS.map((c) => pad(c.name, 8)).join('')}${pad('mean', 8)}${pad(
     );
   }
 } else if (process.argv[1]?.includes('arena')) {
-  const seeds = process.argv.includes('wide') ? WIDE_SEEDS : process.argv.includes('squad') ? [11, 22, 33] : [11];
+  const seeds = process.argv.includes('quick') ? [11] : process.argv.includes('squad') ? [11, 22, 33] : WIDE_SEEDS;
   const ks = UNIT_KEYS.slice();
   const pad = (s: string, n: number) => s.padStart(n);
   console.log(`arena  budget ${BUDGET} spawn-seconds a side  (${ks.map((k) => `${k} x${countOf(k)}`).join(', ')})`);
