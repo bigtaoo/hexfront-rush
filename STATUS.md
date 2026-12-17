@@ -1,46 +1,43 @@
 # Hexfront Rush — where things stand
 
-The page to read first: what is current, the rules every change keeps, how a version goes out, and which document says what. As of 2026-12-16.
+The page to read first: what is current, the rules every change keeps, how a version goes out, and which document says what. As of 2026-12-17.
 
 ## Now
 
 | | |
 |---|---|
-| Version | **0.6.0** (`package.json`); a build names itself `0.6.0+<commit>` (`scripts/buildId.mjs`). |
-| Engine | **`ENGINE_VERSION` 35** (`src/sim/rules.ts`), since D265 (the healer and the siege ram balanced). 0.6.0 moved it 29 → 35 (D221–D226 balance, D251–D265 new units); D271 and D272 did not touch it. A replay or an online peer from another engine version is refused, as before. |
-| Latest decision | **D271** (view and texts only, engine 35 unchanged); **D272** records the AI trials that did not fix L2 beating L3. Before 0.6.0 the last was D200 (0.5.9: frame time, memory and hitch fixes, `long_frame` telemetry); D1–D200 are in `DECISIONS.md`. |
+| Version | **0.7.0** (`package.json`); a build names itself `0.7.0+<commit>` (`scripts/buildId.mjs`). |
+| Engine | **`ENGINE_VERSION` 41** (`src/sim/rules.ts`), since D332 (the AI levels' ladder). 0.7.0 moved it 35 → 41: D281–D286 (balance, 36–39), D331–D332 (AI, 40–41); the campaign was recalibrated on 41 (D333). A replay or an online peer from another engine version is refused, as before. |
+| Latest decision | **D341** (the codex's mystery tiers measured again on engine 41). 0.7.0 is D281–D341; 0.6.0 was D201–D272 (telemetry, readability, balance rework, codex, the healer and the siege ram). All of them are in `DECISIONS.md`. |
 | Web | `hexfront.gamestao.com`, published by CI from every push to `main` that passes (`.github/workflows/ci.yml`). |
 | Playgama | App `cmxbtngh31wl8il0hvbomt0ba` in the organization the connector is signed in to (the Bridge SaaS `publicToken` in `vite.playgama.config.js`), boards `campaign_stars` and `daily_wins`, covers and form filled. Qualification page `playgama.ai/play/2r4yystv4larr5`: 0.6.0 / engine 35 since 2026-12-16T14:15Z (`af335fb`, archive `hexfront-rush-0.6.0-engine35` `cmxq7lid606dwfq0h8qs48tb9` PASSED, Bridge 2.5.3; release `cmxq7pgdk070zin0hnys6gacx`, revision `cmxq7pk4w0718in0h7pwwiqf3`). Recommended traffic is not on. The old app `cmwq4eogl1fwnjx0itl9z8wfb` (sandbox `qlkukwuoqdopnt`, 0.5.3) belongs to another organization and is no longer updated. Moderation needs a person to pass the console's QA tool first. |
 | Online | The relay (`server/relay.ts`) runs where the web build is served. The Playgama build has no relay (online is hidden there unless the page is opened with `?server=`). |
 | Replay collector | Built and tested (`server/collect.ts`, `server/deploy/`), **not deployed**; the Playgama build sends no replays. |
 
-### What 0.6.0 brought
+### What 0.7.0 brought
 
-0.6.0 was built by several sessions in parallel, each on its own branch, then merged into `main`:
+0.7.0 was built by five sessions in parallel, each on its own branch, then merged into `main`:
 
-- **Telemetry (D201–D206).** One `match_start` per match with the same dimensions as `match_end`, a cap on events per match. Each tutorial step reported, a skipped tutorial counted. How a match was left and the tile share at that moment (`match_end`). `page_back` after the page went to the background. First flip and first win. Menu clicks.
-- **Board readability (D211–D215).** Rarity reads by shape: rings under a troop (rare 1, epic 2, legendary 3) and gems on a barracks badge. A price you cannot afford folds into a grey coin. Territory is a team-coloured inner edge, the ground stays visible. Floating text sits on a dark plate. Troops of one kind on one tile stack into a squad with a `×n` tag.
-- **Balance rework (D221–D226, engine 29 → 34).**
-  - Unit stats come from a search, so every unit lands at 30–70% against every other at equal production cost.
-  - The watchtower splashes 0.8 tiles. A mystery card costs 35 and an empty draw keeps only its own tile. One tier-3 plot moved into the near zone.
-  - The comeback subsidy is stronger and also pays into the castle. Troop cap 65 → 80, siege damage +45% → +80% a minute.
-  - The 42 campaign stages were recalibrated.
-- **Codex, star unlocks, results (D241–D245).** A troop codex that lights up once a troop has been trained (unseen ones are silhouettes). Star-unlocked quick-match terrains and player flags. The results card counts the most buildings standing at once. Save fields for all of it, old saves migrated.
-- **Two new units (D251–D267, engine 35).** The healer (rare: mends the most hurt ally nearby, fights once its heals run out) and the siege ram (epic: walks past troops to smash buildings, ×3 against buildings), with frames, atlas, effects, sounds and 13 languages. Barracks draw their troop by weight. The AI builds a tower early when a ram comes near.
-- **Wrap-up (D271–D272).** The tower's splash has a hit and ring of its own. The mystery-card texts say 35 and the empty draw. The codex shows splash, heals and casts, and the building multiplier. D272 is the search for an AI fix that did not land (see the first miss below).
+- **Balance, second round (D281–D288, engine 35 → 39).**
+  - The comeback subsidy tops out at +60%, not +100%: the side ahead on ground at 1:30 now wins 52–55%, not 45%.
+  - The map lays fewer mystery cards (weight 16 → 9; towers 28 → 33, tier-2 barracks 22 → 24): 7.7 mysteries a side a match, was 12.7.
+  - The standard siege starts at 5:00, not 6:00, and adds +150% a minute against buildings, not +80%; the clock never runs out less than 3:00 after the siege. Matches that run to 8:00: 17% → 11%.
+  - The ogre has 305 hp (was 284): the heavy mix averages 36%, was 26%, and all ten troops stand at 30–70% in `arena`.
+  - Measured and left as they are: the epic/legendary counts and the tower count are results of winning more than causes (D282, D283), and no rule tried lifted deep comebacks without stalling matches (D287).
+  - `npm run balance` runs on every core and reports ground at 1:30, `luck90` and the side that fell under 30%; `npm run arena` defaults to the 18-seed table.
+- **AI levels and campaign (D331–D333, engine 40–41).** The skilled AI (L2) no longer beats the standard one: it thinks slower, is noisier and values chests at half. Against the standard AI (L3): beginner 12%, novice 25%, skilled 40% (960 matches each). The 42 stages were recalibrated on engine 41: every Normal chapter is within ±3 points of its target; Hard multiplies the rival's income by 1.08, or 1.15 where it is already at standard.
+- **Codex mastery and rewards (D301–D309, D341).** Every codex entry has three tiers (seen; all its numbers; a gold rim), the codex title counts tiers (n/60), and the third tier takes about 30–50 matches. The tiers unlock 6 titles and 5 banner paints, shown on the menu's record line and on the banner. The troop beside the logo is the player's most mastered one. Two achievements for the new troops (Field Medic, Wrecking Crew; 10 → 12). The tutorial's last step and "How to play" name the healer, the ram and the tower's splash. The save is `metaV` 2 (title, paint). Telemetry has `mastery_up` and `reward_unlock` (at most 4 a match, inside the 40-event cap). The results list unlocks and tier-ups (three lines at most).
+- **Readability, second round (D311–D314).** Price stickers thinned: among affordable cards, each price is written on the two nearest the camera's centre or the front, the rest show a gold coin. A squad leader's health bar is the whole squad's. A troop's bar shows only while it is being hit, for 2 s, then fades.
+- **Store and docs (D321–D323).** `art/UNITS.md` and the README know the healer and the ram. `scripts/storeShots.mjs` takes 12 store screenshots (portrait and landscape) into `store/`; the 26-second trailer is kept outside the repository (`store/*.mp4` is ignored). First open at 1.5 Mbps: a return visit reaches a usable menu in 6.8 s (0.5.9: 6.7 s), a first visit the tutorial in 15.3 s (14.3 s); not fixed (`scripts/slowOpen.mjs`).
 
-### Known misses in 0.6.0
+### Known misses in 0.7.0
 
-These were measured and are known. None of them blocks the release; each is a target for the next round.
+These were measured and are known. None of them blocks the release; each is a target for the next round. Figures are AI against AI, 1000 matches, engine 39 (41 plays the same match, D332).
 
-- **The skilled AI beats the standard one (D265, D272).** L2 wins about 55% against L3 (480 games). Every change that made L3 win spread its barracks back from the front row, and that stretched AI-vs-AI matches toward the 8:00 limit; more than thirty variants are in D272. Low AI levels appear only as 17 campaign rivals and the quick match's easy level, all measured against the rival they really face.
-- **Deep comebacks 8%** (target 10–15%): how often the winner had dropped below 30% of the ground after 1:00.
-- **About one AI-against-AI match in five runs to the 8:00 limit** and is decided on ground (55 of 200 at D225; 91 of 500 in D272's baseline).
-- **The side that built more epic and legendary barracks wins 74%** (target under 70%). Counted over the whole match it is mostly a result of winning; counting only barracks built before 1:30 it is 59%.
-- **The heavy mix (shield, ogre, ogre) averages 26%** in `arena -- mix`, down from 39%: both new mixes (mend, siege) beat it.
-- **Time at the troop cap 21%** (target about 24%): the ram knocks barracks down and the healer takes barracks slots.
-- **Campaign chapters 4 and 5 are 5–6 points easier than their targets** (65/60, 56/50 per 16-game run; one stage's standard error is ±12).
-- **The siege ram's arena average is 32%**: its job is buildings, which the arena does not have.
+- **Median match 3:29** (target 3:30–4:00, D286): the stronger ogre ends matches three seconds sooner.
+- **Time at the troop cap 18%** (target 20–25%, D285): it goes with the matches that stall to 8:00, and every way of raising it brought those back.
+- **Deep comebacks 5%** (target 10–15%, D287): a side that falls under 30% of the ground after 1:00 (80% of matches) wins 6%. Seven rules that made it harder to push back only made more matches stall to 8:00; a fix will need a faster end to the siege as well.
+- **More epic and legendary barracks, counted over the whole match, wins 78–83%** (D282): mostly a result of winning. Counted at 1:30, before the match is decided, it is 63 / 56 / 52% (epic+legendary barracks / legendary barracks / epic+legendary from mysteries), inside the target.
 
 ## Rules every change keeps
 
@@ -98,7 +95,7 @@ The hosted replay collector, if it is ever turned on:
 | [DECISIONS.md](DECISIONS.md) | Every design decision, D1 on, numbered, with the change and its reason. | current, append-only |
 | [ANIMATION.md](ANIMATION.md) | How the map characters came to be Blender-rendered frame sequences: the routes weighed, the measurements, the follow-ups. | current for the method; its numbers carry their dates |
 | [art/STYLE.md](art/STYLE.md) | The art style and the render-and-look rules every model passes. | current |
-| [art/UNITS.md](art/UNITS.md) | Who the nine units are, which the poses and motions follow. | current |
+| [art/UNITS.md](art/UNITS.md) | Who the eleven units are (the ten troops and the castle guard), which the poses and motions follow. | current |
 | [server/deploy/README.md](server/deploy/README.md) | Deploying the hosted replay collector and fetching its replays. | current (not deployed) |
 | [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) | Font, sound and music licences, Playgama Bridge. | current |
 | [COUNTERPLAY.md](COUNTERPLAY.md) | The fairness and counterplay proposal (v3.2–v4.2, 2026-11-12 to 11-14). | **archived**: numbers from engine 14 |
@@ -113,10 +110,10 @@ The hosted replay collector, if it is ever turned on:
 |---|---|
 | `npm run ladder [-- a b n \| all n \| styles n]` | How the AI levels and styles stand against each other. |
 | `npm run levers` | What one advantage (gold, income, siege time…) is worth in win rate. |
-| `npm run arena [-- squad \| mix]` | Does unit A beat unit B: squads of equal production cost on open ground. |
+| `npm run arena [-- squad \| quick \| mix]` | Does unit A beat unit B: squads of equal production cost on open ground (18 seeds a cell by default; `quick` is one, a smoke test). |
 | `npm run axes` | What one design axis (speed, size, splash, aggro) is worth in production cost. |
 | `npm run ailab -- '[w,w,w,w]' n` | A level-3 AI with these building weights against the standard one. |
 | `npm run hclab -- '{…}' n` | A level-3 side with this setup against a standard one (`VS='{…}'` for the other side). |
 | `npm run stuck [-- n]` | Troops standing still with somewhere to go, over n headless matches. |
 
-Kept in `scripts/` itself, because they are part of the routine: `balance`, `campaign`, `campaigntune`, `replays`, `replay`, and the build helpers.
+Kept in `scripts/` itself, because they are part of the routine: `balance`, `campaign`, `campaigntune`, `replays`, `replay`, `storeShots` (the store screenshots and trailer, into `store/`), `slowOpen` (first open on a throttled line, D323), and the build helpers.

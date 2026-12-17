@@ -60,12 +60,12 @@ describe('makeConfig', () => {
     expect(makeConfig({ seed: 1, siege: 99999 }).siege).toBe(LIMIT_MAX - LIMIT_MIN_AFTER_SIEGE);
   });
 
-  it('never lets the clock run out before the siege has had two minutes', () => {
-    // the standard limit: eight minutes, or four past an early siege, but never under two past it
+  it('never lets the clock run out before the siege has had three minutes', () => {
+    // the standard limit: eight minutes, or four past an early siege, but never under three past it
     expect(makeConfig({ seed: 1 }).limit).toBe(STD_LIMIT);
     expect(makeConfig({ seed: 1, siege: 120 }).limit).toBe(360);
     expect(makeConfig({ seed: 1, siege: 600 }).limit).toBe(600 + LIMIT_MIN_AFTER_SIEGE);
-    // a set limit is kept when it leaves the siege room, else held back to two minutes past it
+    // a set limit is kept when it leaves the siege room, else held back to three minutes past it
     expect(makeConfig({ seed: 1, siege: 120, limit: 300 }).limit).toBe(300);
     expect(makeConfig({ seed: 1, limit: 300 }).limit).toBe(STD_SIEGE + LIMIT_MIN_AFTER_SIEGE);
     const most = makeConfig({ seed: 1, siege: 99999, limit: 99999 });
@@ -93,7 +93,7 @@ describe('parseConfig: a config from outside', () => {
     expect(parseConfig({ ...good, blue: { ...good.blue, gold: 99999 } })).toBeNull();
     expect(parseConfig({ ...good, blue: { ...good.blue, style: AI_STYLES.length } })).toBeNull();
     expect(parseConfig({ ...good, siege: 1 })).toBeNull();
-    // a clock that runs out before the siege has had two minutes is no config makeConfig makes
+    // a clock that runs out before the siege has had three minutes is no config makeConfig makes
     expect(parseConfig({ ...good, siege: 360, limit: 360 + LIMIT_MIN_AFTER_SIEGE - 1 })).toBeNull();
     expect(parseConfig({ ...good, siege: 360, limit: 360 + LIMIT_MIN_AFTER_SIEGE })?.limit).toBe(360 + LIMIT_MIN_AFTER_SIEGE);
   });
