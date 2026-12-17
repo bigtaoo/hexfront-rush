@@ -31,8 +31,9 @@ import { enemyOf, EVENT_LIST, OF_BAR1, OF_BAR2, OF_BAR3, OF_MINE, OF_TOWER, OFFE
  * seen or Barracks III higher all came out even, and weighting a kind of card wrong only loses
  * (mines at 30% won 10%). A harder rival comes from the setup's handicaps instead. The skilled
  * level still beat the expert 52% on v39; slower taps, more noise and half the lure bring it to
- * ~40% (D331). Keeping the expert's barracks off tiles an enemy tower or ram reaches also closed
- * the gap, but sent 13-23% of expert mirrors to the time limit. */
+ * ~40% (D331). Against the expert the steps are now beginner ~12%, easy ~25%, skilled ~40%
+ * (960 games each, D332). Keeping the expert's barracks off tiles an enemy tower or ram reaches
+ * also closed the gap, but sent 13-23% of expert mirrors to the time limit. */
 export interface AiSkill {
   think: number;
   span: number;
@@ -44,8 +45,8 @@ export interface AiSkill {
   guard: boolean;
 }
 export const AI_SKILLS: readonly AiSkill[] = [
-  { think: 90, span: 60, noise: 30000, save: false, lure: 0, place: false, cap: false, guard: false },
-  { think: 60, span: 40, noise: 12000, save: false, lure: 50, place: false, cap: false, guard: true },
+  { think: 145, span: 90, noise: 30000, save: false, lure: 0, place: false, cap: false, guard: false },
+  { think: 75, span: 45, noise: 20000, save: false, lure: 50, place: false, cap: false, guard: true },
   { think: 60, span: 40, noise: 8000, save: true, lure: 50, place: true, cap: false, guard: true },
   { think: 15, span: 16, noise: 400, save: true, lure: 100, place: true, cap: true, guard: true },
 ];
