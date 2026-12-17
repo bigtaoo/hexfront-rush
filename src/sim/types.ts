@@ -124,7 +124,9 @@ export interface AiState {
   decideT: number;
 }
 
-export type EndReason = 'base' | 'time' | 'forfeit';
+/** How a match ended: 'razed' every building of the loser's down (its castle alone was enough
+ *  before D343, when this was 'base'), 'time' the clock, 'forfeit' a side left. */
+export type EndReason = 'razed' | 'time' | 'forfeit';
 export interface MatchResult {
   winner: number;
   reason: EndReason;

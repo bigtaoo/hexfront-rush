@@ -68,7 +68,7 @@ export class ResultPanel {
       const daily = save.dailyWins;
       if (solo) got = recordGoals(m, save, won, st.taken(me), st.eventsTotal, secs);
       // a match played without luck (the daily, the tutorial) does not feed it
-      if (solo && g.eng.fortune.luckOf(me) >= 0) LuckModel.note(save, won ? 'won' : lost ? 'lost' : 'draw', lost && res.reason === 'base' && secs < g.eng.config.limit * FAST_SHARE, dayNumber(Date.now()));
+      if (solo && g.eng.fortune.luckOf(me) >= 0) LuckModel.note(save, won ? 'won' : lost ? 'lost' : 'draw', lost && res.reason === 'razed' && secs < g.eng.config.limit * FAST_SHARE, dayNumber(Date.now()));
       if (solo && m.kind === 'stage') {
         const times = bestOf(save, m.hard);
         while (times.length <= m.id) times.push(0);
@@ -107,7 +107,7 @@ export class ResultPanel {
     if (out === 'win' || out === 'lose') crest.src = out === 'win' ? 'ui/crown.webp' : 'ui/shield.webp';
     const reason = !res ? null : res.reason;
     $('resultReason').textContent =
-      reason === null ? '' : reason === 'base' ? T(won ? 'baseWon' : lost ? 'baseLost' : 'baseDestroyed') : reason === 'forfeit' ? (won ? T('rivalLeft') : T('youLeft')) : res!.winner === TEAM_NONE ? T('timeTie') : T('timeUp');
+      reason === null ? '' : reason === 'razed' ? T(won ? 'razedWon' : lost ? 'razedLost' : 'razedAll') : reason === 'forfeit' ? (won ? T('rivalLeft') : T('youLeft')) : res!.winner === TEAM_NONE ? T('timeTie') : T('timeUp');
     $('watchBtn').classList.toggle('hidden', !g.watchMode.toWatch());
     // the team's colour by class: an inline background took the chip's gloss (--gloss) with it
     $('chipMe').className = `chip ${me === TEAM_BLUE ? 'b' : 'r'}`;

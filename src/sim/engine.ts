@@ -15,9 +15,10 @@
 // (claims.ts: tiles changing hands, the cards on offer), Combat (combat.ts: buildings, damage,
 // claiming tiles), CastleGuard (guard.ts), Troops (troops.ts: marching, separation),
 // Projectiles (projectiles.ts), AiPlayer (ai.ts), Muster (muster.ts: who a barracks trains),
-// Paths (path.ts: the BFS) and UnitDebug (unitDebug.ts, read-only). They hold only the engine
-// and scratch buffers: every bit of state that is hashed or snapshotted lives here, in the fields
-// below.
+// Remnants (remnants.ts: the castle, and what a side has left once it falls), Paths (path.ts:
+// the BFS) and UnitDebug (unitDebug.ts, read-only). They hold only the engine and scratch buffers
+// (Remnants a cache made from the buildings): every bit of state that is hashed or snapshotted
+// lives here, in the fields below.
 
 import { AiPlayer } from './ai';
 import { Claims } from './claims';
@@ -40,6 +41,7 @@ import {
   type BuildingType, type UnitKey,
 } from './rules';
 import { Projectiles } from './projectiles';
+import { Remnants } from './remnants';
 import { REPLAY_CHECK_EVERY, type Replay } from './replay';
 import { Troops } from './troops';
 import { UnitDebug, type CrowdProbe } from './unitDebug';
@@ -140,6 +142,7 @@ export class Engine {
   readonly projectiles = new Projectiles(this);
   readonly aiPlayer = new AiPlayer(this);
   readonly muster = new Muster(this);
+  readonly remnants = new Remnants(this);
   readonly unitDebug = new UnitDebug(this);
 
   /** config: the seed, which teams the built-in AI drives, and each side's setup (setup.ts). */
@@ -418,8 +421,8 @@ export class Engine {
   endMatch(winner: number, reason: EndReason): void {
     if (this.phase === PHASE_END) return;
     this.phase = PHASE_END;
-    if (reason === 'base') {
-      // the winner sweeps the map
+    if (reason === 'razed') {
+      // the loser has not a building left (D343): the winner sweeps the map
       for (const t of this.tiles) {
         const b = this.ent(t.bld);
         if (!t.obst && !(b && b.team === winner)) t.owner = winner;

@@ -4,6 +4,7 @@
 // this file as is from server/.
 
 import type { Replay } from './replay';
+import type { EndReason } from './types';
 import { LIMIT_MAX, parseConfig } from './setup.ts';
 
 /** Ticks in one replay, at most: the longest time limit a config may set, plus a minute for the
@@ -16,7 +17,10 @@ export const MAX_REPLAY_CMDS = 20_000;
  *  runs to the longest limit needs one per second of MAX_REPLAY_TICKS). */
 export const MAX_REPLAY_CHECKS = 4_000;
 
-const REASONS = ['base', 'time', 'forfeit'];
+const REASONS = ['razed', 'time', 'forfeit'];
+/** Before D343 (engine v42) a castle down ended the match and was logged 'base'; a stored replay
+ *  from then still reads, as the razing it was then. */
+const OLD_REASONS = new Map<string, EndReason>([['base', 'razed']]);
 
 const int = (v: unknown, lo: number, hi: number): v is number => Number.isSafeInteger(v) && (v as number) >= lo && (v as number) <= hi;
 const obj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -46,9 +50,9 @@ export function parseReplay(x: unknown): Replay | null {
   let result: Replay['result'] = null;
   const r = x.result;
   if (r !== null && r !== undefined) {
-    if (!obj(r) || !int(r.winner, 0, 2) || typeof r.reason !== 'string' || !REASONS.includes(r.reason)) return null;
+    if (!obj(r) || !int(r.winner, 0, 2) || typeof r.reason !== 'string' || !(REASONS.includes(r.reason) || OLD_REASONS.has(r.reason))) return null;
     if (!int(r.blue, 0, 1e6) || !int(r.red, 0, 1e6) || !int(r.tick, 0, MAX_REPLAY_TICKS)) return null;
-    result = { winner: r.winner, reason: r.reason as 'base' | 'time' | 'forfeit', blue: r.blue, red: r.red, tick: r.tick };
+    result = { winner: r.winner, reason: OLD_REASONS.get(r.reason) ?? (r.reason as EndReason), blue: r.blue, red: r.red, tick: r.tick };
   }
   return { v: x.v, config, log, endTick, hash: x.hash, checks, result };
 }

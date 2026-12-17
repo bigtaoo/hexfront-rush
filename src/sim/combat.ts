@@ -160,13 +160,31 @@ export class Combat {
       e.ents.delete(t.id);
       e.emit('burst', { x: t.x, y: t.y, burst: 'rubble', n: 22 });
       e.emit('bldDown', { team: t.team, x: t.x, y: t.y, kind: t.type });
-      if (t.type === 'base') {
-        e.endMatch(srcTeam, 'base');
+      // the castle down is not the end (D343): its guard falls with it for good and its gold stops
+      // (it was the income), but a side lives while it has one building standing
+      if (t.type === 'base') this.fellCastle(t.team);
+      if (!e.remnants.standing(t.team)) {
+        e.endMatch(srcTeam, 'razed');
         return;
       }
       e.claims.recomputeOffers(TEAM_BLUE);
       e.claims.recomputeOffers(TEAM_RED);
     }
+  }
+
+  /** The castle of `team` is rubble: its guard goes down with it and never comes back (guard.ts
+   *  waits on the castle), so the ground about the rubble has no keeper left. */
+  private fellCastle(team: number): void {
+    const e = this.e;
+    const g = e.guards[team];
+    if (g.dead) return;
+    g.dead = 1;
+    g.hp = 0;
+    g.aim = 0;
+    g.regen = 0;
+    g.waitT = 0;
+    e.emit('burst', { x: g.x, y: g.y, burst: 'guard', n: 14 });
+    e.emit('guardDown', { team, x: g.x, y: g.y });
   }
 
   /** A troop or guard stands on tile t: it becomes the team's, unless it is a rock or under an
@@ -245,14 +263,15 @@ export class Combat {
    *  drawn on top of the building. Open ground is no rock, no building of either side, no rubble and
    *  not the enemy's (a troop never lands on enemy ground and takes it without having walked there);
    *  free is open ground no troop of either side stands on. Among those the side's own ground before
-   *  no-man's-land, then the one nearest the enemy castle on the flow field the troops march down,
+   *  no-man's-land, then the one nearest the enemy castle on the flow field the troops march down (once
+   *  it has fallen, the nearest building the enemy has left: D343),
    *  and ties split by `pick` (0..999, from the sim's own stream, so a replay and both online peers
    *  agree). If every open neighbour has someone on it, the one with the fewest; null when none is
    *  open ground at all, and the troop comes out on the barracks' own tile as it used to. */
   private birthTile(b: Building, pick: number, crowd: Int32Array): Tile | null {
     const e = this.e;
     const home = e.tiles[b.tile];
-    const field = e.flow[enemyOf(b.team)]!;
+    const field = e.remnants.goalField(enemyOf(b.team));
     const nb = home.nb;
     const best: Tile[] = [];
     let bestKey = Infinity;

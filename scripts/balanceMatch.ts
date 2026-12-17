@@ -23,6 +23,9 @@ export interface SideStats {
   lost: Record<string, number>;
   /** The lowest the castle's hp went, as a share of its full hp (0-1). */
   castleLow: number;
+  /** Second of play the castle fell at, -1 if it stood to the end (D343: the match goes on while
+   *  another building stands). */
+  castleAt: number;
   /** Seconds of play at the troop cap. */
   capSecs: number;
   /** Mines standing at 1:30 of play. */
@@ -66,7 +69,7 @@ export interface MatchStats {
 }
 
 const newSide = (): SideStats => ({
-  flips: {}, barracks: [0, 0, 0, 0], mystery: MYSTERY.map(() => 0), trained: [0, 0, 0, 0], lost: {}, castleLow: 1, capSecs: 0, minesAt90: 0, at90: { flips: 0, tiles: 0, bar: [0, 0, 0, 0], tower: 0, myst: 0, empty: 0, surge: 0, hi: 0 }, surgeGold: 0, goldEnd: 0,
+  flips: {}, barracks: [0, 0, 0, 0], mystery: MYSTERY.map(() => 0), trained: [0, 0, 0, 0], lost: {}, castleLow: 1, castleAt: -1, capSecs: 0, minesAt90: 0, at90: { flips: 0, tiles: 0, bar: [0, 0, 0, 0], tower: 0, myst: 0, empty: 0, surge: 0, hi: 0 }, surgeGold: 0, goldEnd: 0,
   laid: { mine: 0, best: 0 }, seen: { mine: 0, best: 0 }, events: {}, eventWorth: 0, middleAt: [], quests: 0,
 });
 
@@ -148,6 +151,7 @@ export function playBalanceMatch(seed: number, setup: Omit<ConfigInput, 'seed'> 
       const base = e.blds.find((b) => b.team === team && b.type === 'base');
       const low = base ? base.hp / base.maxhp : 0;
       if (low < S.castleLow) S.castleLow = low;
+      if (!base && S.castleAt < 0) S.castleAt = Math.round(e.elapsed() / TICK_RATE);
       if (e.tick % TICK_RATE === 0 && e.team[team]!.units >= unitCap(e.elapsed(), e.siegeAt)) S.capSecs++;
       if (e.elapsed() === 90 * TICK_RATE) {
         S.minesAt90 = e.blds.filter((b) => b.team === team && b.type === 'mine').length;

@@ -24,6 +24,11 @@ describe('replay shape', () => {
     expect(checkReplay(back!)).toBe(true);
   });
 
+  it("reads a replay from before D343, whose castle ending was called 'base', as razed", () => {
+    const old = { ...JSON.parse(JSON.stringify(soloReplay)), result: { winner: 1, reason: 'base', blue: 1, red: 1, tick: 1 } };
+    expect(parseReplay(old)?.result?.reason).toBe('razed');
+  });
+
   it('says no to anything off', () => {
     const j = () => JSON.parse(JSON.stringify(soloReplay)) as Record<string, unknown> & Replay;
     const bad: unknown[] = [null, 7, [], 'x', {}];
@@ -39,8 +44,8 @@ describe('replay shape', () => {
       (r) => r.log.push([0, 1, 0, 0, 0] as unknown as PackedCmd),
       (r) => (r.log = Array.from({ length: MAX_REPLAY_CMDS + 1 }, () => [0, 1, 0, 0, 0, 0])),
       (r) => r.checks.push([0, 1]),
-      (r) => (r.result = { winner: 3, reason: 'base', blue: 1, red: 1, tick: 1 }),
-      (r) => (r.result = { winner: 1, reason: 'luck' as 'base', blue: 1, red: 1, tick: 1 }),
+      (r) => (r.result = { winner: 3, reason: 'razed', blue: 1, red: 1, tick: 1 }),
+      (r) => (r.result = { winner: 1, reason: 'luck' as 'razed', blue: 1, red: 1, tick: 1 }),
     ];
     for (const t of tweaks) {
       const r = j();

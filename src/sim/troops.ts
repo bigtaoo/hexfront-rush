@@ -10,6 +10,9 @@ import { Medic } from './medic';
 import { ALLY_BUBBLE, enemyOf, LAND_HOLD, PROJ, UNITS } from './rules';
 import type { Entity, Unit } from './types';
 
+/** Past any distance on the map (world units squared stay well inside an int). */
+const FAR_AWAY = WORLD_W + WORLD_H;
+
 /** The troops at work (Engine.troops): each one picks a target, fights or walks, the crowd is
  *  pushed apart and the ground they stand on is taken. The troops are the engine's state
  *  (Engine.units); this keeps only the crowd's scratch grid, rebuilt every tick. */
@@ -306,10 +309,23 @@ export class Troops {
     } else this.walk(u, tg.x, tg.y, speed);
   }
 
-  /** Down the enemy castle's flow field; ties between equally good tiles split by the unit's lane. */
+  /** Where a troop with nothing better to do heads straight for: the enemy castle, or once that is
+   *  rubble the nearest building the enemy has left (D343). */
+  private goal(u: Unit): { x: number; y: number } {
+    const e = this.e;
+    const foe = enemyOf(u.team);
+    if (!e.remnants.castleOf(foe)) {
+      const b = e.combat.nearestEnemyBuilding(u.team, u.x, u.y, FAR_AWAY);
+      if (b) return b;
+    }
+    return e.tiles[baseTile(foe)];
+  }
+
+  /** Down the enemy castle's flow field, or once it has fallen down the field to the nearest
+   *  building the enemy has left (D343); ties between equally good tiles split by the unit's lane. */
   private march(u: Unit, speed: number): void {
     const e = this.e;
-    const field = e.flow[enemyOf(u.team)]!;
+    const field = e.remnants.goalField(enemyOf(u.team));
     const cur = e.tileAt(u.x, u.y);
     if (!cur) {
       // Off the edge of the grid. The lane offset aims a little to the side of the step tile's
@@ -319,7 +335,7 @@ export class Troops {
       // the match. Head for the enemy castle, which is inside the map, and it is back on the grid in a
       // step or two.
       u.step = -1;
-      const goal = e.tiles[baseTile(enemyOf(u.team))];
+      const goal = this.goal(u);
       this.walk(u, goal.x, goal.y, speed);
       return;
     }
@@ -340,7 +356,7 @@ export class Troops {
         // the same situation next tick, so the troop stood still for the rest of the match. Head
         // straight at the enemy castle instead and let `walk` slide it off the dead end.
         u.step = -1;
-        const goal = e.tiles[baseTile(enemyOf(u.team))];
+        const goal = this.goal(u);
         this.walk(u, goal.x, goal.y, speed);
         return;
       }

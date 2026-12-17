@@ -60,6 +60,8 @@ export class CastleGuard {
     const e = this.e;
     const spots = e.spots[g.team]!;
     if (g.dead) {
+      // its castle is rubble: there is nowhere to come back to (D343)
+      if (!e.remnants.castleOf(g.team)) return;
       if (--g.respT <= 0) {
         const st = e.tiles[baseTile(g.team)];
         g.x = g.px = st.x;

@@ -3,7 +3,7 @@
 
 import type { Engine } from '../sim/engine';
 import { TICK_RATE } from '../sim/fixed';
-import { PHASE_PLAY, SIEGE, TEAM_NONE } from '../sim/rules';
+import { PHASE_END, PHASE_PLAY, SIEGE, TEAM_NONE } from '../sim/rules';
 import { clockCue } from '../view/hudFx';
 import type { SimEvent } from '../sim/types';
 import { $ } from './dom';
@@ -138,6 +138,11 @@ export class MatchEvents {
           break;
         case 'bldDown':
           S.play('destroy');
+          // a castle down no longer ends the match (D343): say what is left to do, for either side.
+          // The last building down ends it in the same tick, and the end banner says that instead
+          if (e.kind === 'base' && eng.phase !== PHASE_END) {
+            R.banner(T(mine ? 'castleLost' : 'castleRazed'), { size: 34, life: 'long', color: mine ? '#fca5a5' : COL.coin, y: 0.3, band: 'rgba(46,26,10,0.62)' });
+          }
           break;
         case 'guardDown':
           S.play(mine ? 'destroy' : 'quest');
@@ -190,7 +195,7 @@ export class MatchEvents {
         band: 'rgba(46,26,10,0.62)',
         bandEdge: tint,
       });
-      // a castle falling explains itself (the winner sweeps the board); the clock running out does
+      // the last building falling explains itself (the winner sweeps the board); the clock running out does
       // not -- play just stops, and the player may not have been watching the top bar -- so say why
       // under it, in the result panel's own words. Same height asked for as the title, so the banner
       // stack (overlays.ts) sets it just below it, band against band; bare, it was lost among the price tags
