@@ -25,6 +25,12 @@ import { CHUNK_WARN_KB } from './scripts/pixiPreload.mjs';
  *  not reach our own server, and a dead privacy link is worse than none. */
 export const REPLAY_URL = process.env.VITE_REPLAY_URL || '';
 
+/** The console game the build goes to: Bridge SaaS's public token is that game's id, so the
+ *  leaderboards only answer when it matches the game the zip is uploaded to. The game moved
+ *  between two console organisations (cmxbtngh… since 2026-12-06, cmwq4eogl… before), and the
+ *  connector is signed in to one or the other: `PLAYGAMA_APP_ID=<id> npm run build:playgama`. */
+export const PLAYGAMA_APP_ID = process.env.PLAYGAMA_APP_ID || 'cmxbtngh31wl8il0hvbomt0ba';
+
 const SDK_TAG = '<script src="https://bridge.playgama.com/v2/stable/playgama-bridge.js"></script>';
 const DEFAULT_ENTRY = '/src/main.ts';
 const PORTAL_ENTRY = '/src/main.playgama.ts';
@@ -37,7 +43,7 @@ export const BRIDGE_CONFIG = {
   },
   // the leaderboards (total campaign stars, daily challenges won) run on Bridge SaaS: the playgama
   // platform has none of its own; the tags are the console's (bridge.ts LEADERBOARDS), the token is public
-  saas: { publicToken: 'cmxbtngh31wl8il0hvbomt0ba', leaderboards: { platforms: ['playgama', 'qa_tool'] } },
+  saas: { publicToken: PLAYGAMA_APP_ID, leaderboards: { platforms: ['playgama', 'qa_tool'] } },
   leaderboards: [{ id: 'campaign_stars', isMain: true }, { id: 'daily_wins' }],
 };
 
