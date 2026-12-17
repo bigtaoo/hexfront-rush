@@ -27,10 +27,12 @@ import { enemyOf, EVENT_LIST, OF_BAR1, OF_BAR2, OF_BAR3, OF_MINE, OF_TOWER, OFFE
  *    cap          knows the troop cap (saves for better barracks and mysteries once at it)
  *    guard        builds towers when its castle is threatened
  * Trials (scripts/lab/aiLab.ts) found nothing that beats the standard level by more than chance
- * before the healer and the siege ram; since them the skilled level wins about 55% (D265, D272):
- * quicker taps, less noise, valuing new cards seen or Barracks III higher all came out even, and
- * weighting a kind of card wrong only loses (mines at 30% won 10%). A harder rival comes from
- * the setup's handicaps instead. */
+ * before the healer and the siege ram (D265, D272): quicker taps, less noise, valuing new cards
+ * seen or Barracks III higher all came out even, and weighting a kind of card wrong only loses
+ * (mines at 30% won 10%). A harder rival comes from the setup's handicaps instead. The skilled
+ * level still beat the expert 52% on v39; slower taps, more noise and half the lure bring it to
+ * ~40% (D331). Keeping the expert's barracks off tiles an enemy tower or ram reaches also closed
+ * the gap, but sent 13-23% of expert mirrors to the time limit. */
 export interface AiSkill {
   think: number;
   span: number;
@@ -44,7 +46,7 @@ export interface AiSkill {
 export const AI_SKILLS: readonly AiSkill[] = [
   { think: 90, span: 60, noise: 30000, save: false, lure: 0, place: false, cap: false, guard: false },
   { think: 60, span: 40, noise: 12000, save: false, lure: 50, place: false, cap: false, guard: true },
-  { think: 30, span: 30, noise: 4000, save: true, lure: 100, place: true, cap: false, guard: true },
+  { think: 60, span: 40, noise: 8000, save: true, lure: 50, place: true, cap: false, guard: true },
   { think: 15, span: 16, noise: 400, save: true, lure: 100, place: true, cap: true, guard: true },
 ];
 
