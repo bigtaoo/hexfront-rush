@@ -10,7 +10,7 @@ The page to read first: what is current, the rules every change keeps, how a ver
 | Engine | **`ENGINE_VERSION` 41** (`src/sim/rules.ts`), since D332 (the AI levels' ladder). 0.7.0 moved it 35 → 41: D281–D286 (balance, 36–39), D331–D332 (AI, 40–41); the campaign was recalibrated on 41 (D333). A replay or an online peer from another engine version is refused, as before. |
 | Latest decision | **D341** (the codex's mystery tiers measured again on engine 41). 0.7.0 is D281–D341; 0.6.0 was D201–D272 (telemetry, readability, balance rework, codex, the healer and the siege ram). All of them are in `DECISIONS.md`. |
 | Web | `hexfront.gamestao.com`, published by CI from every push to `main` that passes (`.github/workflows/ci.yml`). |
-| Playgama | App `cmxbtngh31wl8il0hvbomt0ba` in the organization the connector is signed in to (the Bridge SaaS `publicToken` in `vite.playgama.config.js`), boards `campaign_stars` and `daily_wins`, covers and form filled. Qualification page `playgama.ai/play/2r4yystv4larr5`: 0.6.0 / engine 35 since 2026-12-16T14:15Z (`af335fb`, archive `hexfront-rush-0.6.0-engine35` `cmxq7lid606dwfq0h8qs48tb9` PASSED, Bridge 2.5.3; release `cmxq7pgdk070zin0hnys6gacx`, revision `cmxq7pk4w0718in0h7pwwiqf3`). Recommended traffic is not on. The old app `cmwq4eogl1fwnjx0itl9z8wfb` (sandbox `qlkukwuoqdopnt`, 0.5.3) belongs to another organization and is no longer updated. Moderation needs a person to pass the console's QA tool first. |
+| Playgama | Two apps, one per console organization; the connector is signed in to one or the other, and the zip's Bridge SaaS `publicToken` must be the id of the app it goes to (`PLAYGAMA_APP_ID=<id> npm run build:playgama`, default `cmxbtngh31wl8il0hvbomt0ba`). **Current: `cmwq4eogl1fwnjx0itl9z8wfb`**, the owner's choice from 2026-12-17 because that account has the traffic bonus. Its qualification page `playgama.ai/play/qlkukwuoqdopnt` serves 0.7.0 / engine 41 since 2026-12-17T10:24Z (archive `hexfront-rush-0.7.0-engine41` `cmxre2a3t1tvilu0hjzdrlxfd` PASSED, Bridge 2.5.3; release `cmxrex9jd1wfdlu0hpvubxojp`, revision `cmxrexdh82pa5li0hi31318fm`); boards `campaign_stars` and `daily_wins`, covers done; screenshots, trailer and traffic not started. The other app `cmxbtngh31wl8il0hvbomt0ba` (page `playgama.ai/play/2r4yystv4larr5`) stays on 0.6.0 / engine 35. Moderation needs a person to pass the console's QA tool first. |
 | Online | The relay (`server/relay.ts`) runs where the web build is served. The Playgama build has no relay (online is hidden there unless the page is opened with `?server=`). |
 | Replay collector | Built and tested (`server/collect.ts`, `server/deploy/`), **not deployed**; the Playgama build sends no replays. |
 
@@ -64,7 +64,7 @@ The web build ships itself:
 The Playgama build is done by hand:
 1. Raise `version` in `package.json`.
 2. Run `npm run check`.
-3. Run `npm run build:playgama`. It writes `dist-playgama/` and zips it into `../dist/hexfront-playgama.zip`, with `index.html` at the archive's root and the Bridge SDK added.
+3. Run `npm run build:playgama`, with `PLAYGAMA_APP_ID=<id>` set to the app you upload to (see the Playgama row above). It writes `dist-playgama/` and zips it into `../dist/hexfront-playgama.zip`, with `index.html` at the archive's root and the Bridge SDK added.
 4. Try the zip locally first (`npm run dev:playgama` serves the Playgama page on 5208).
 5. Upload in the Playgama developer console:
    - `start_archive_upload`, with the version in the name and the zip's exact size in bytes.
