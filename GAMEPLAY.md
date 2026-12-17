@@ -1,6 +1,6 @@
 # Hexfront Rush — core gameplay spec
 
-An original 1v1 real-time territory battle on a portrait hex map. It is derived from the mechanics observed in `D:\new\ref`, with its own name, art and units. The long game outside the matches is a unit codex (what the player has fielded, built and taken) and cosmetics the campaign's stars unlock (quick-match boards, banners); none of it touches the balance. Ranks and paid rewards are out of scope for this test build.
+An original 1v1 real-time territory battle on a portrait hex map. It is derived from the mechanics observed in `D:\new\archive\ref`, with its own name, art and units. The long game outside the matches is a unit codex (what the player has fielded, built and taken) and cosmetics the campaign's stars unlock (quick-match boards, banners); none of it touches the balance. Ranks and paid rewards are out of scope for this test build.
 
 ## Match flow
 1. **Intro:** show a map overview, count down 3-2-1, then "FIGHT!".
