@@ -42,6 +42,18 @@ export class Stamp {
     // rooted on its shoulders that sweep out and up to tips level with the crown. The old pair was
     // 0.20 wide at the root and 0.31 long; these are 0.155 at the root and 0.24 long -- thicker in
     // proportion, so they survive the rim at 26 px, and short enough that the eye reads the dome first.
+    //
+    // THE CARD'S LEVEL IS SPIKES ON THE CROWN (D342): none on a 50 card, one on a 100, three on a
+    // 200. It was 1-3 pips under the dome, 0.05 across -- under 2 px at a phone's zoom, and the
+    // folded price's coin sat on them -- so with the number folded (D311) nothing said which helmet
+    // was which. Spikes stand above the mark, where nothing else is drawn, and the three cards
+    // differ in SHAPE (bare / one / a crown of three), not in a count the eye has to make at 26 px.
+    // They are drawn first, so the dome's own fill covers their roots and the mark stays one mass.
+    if (tier >= 2) this.spike(0, -0.55, 0.12);
+    if (tier >= 3) {
+      this.spike(-0.15, -0.48, 0.1);
+      this.spike(0.15, -0.48, 0.1);
+    }
     p.g.beginPath();
     p.g.moveTo(-0.25, 0.155);
     p.g.lineTo(-0.245, -0.04);
@@ -64,8 +76,18 @@ export class Stamp {
     p.g.moveTo(0.2, -0.195);
     p.g.quadraticCurveTo(0.225, -0.115, 0.245, -0.04);
     p.stroke(INK, GLYPH_RIM, 'round');
-    // the price tier as pips: a dearer barracks card trains rarer troops more often
-    for (let k = 0; k < tier; k++) p.circle((k - (tier - 1) / 2) * 0.18, 0.3, 0.05, FACE, INK, GLYPH_RIM);
+  }
+
+  /** One crown spike: a tapering wedge from a root hidden in the dome up to a tip at (x, top), its
+   *  half-width `w` at the root. It leans out with x, like the horns. */
+  private spike(x: number, top: number, w: number): void {
+    const p = this.p, root = -0.22, lean = x * 0.3;
+    p.g.beginPath();
+    p.g.moveTo(x - w, root);
+    p.g.quadraticCurveTo(x - w * 0.7 + lean * 0.5, (root + top) / 2, x + lean, top);
+    p.g.quadraticCurveTo(x + w * 0.7 + lean * 0.5, (root + top) / 2, x + w, root);
+    p.g.closePath();
+    p.fill(FACE).stroke(INK, GLYPH_RIM);
   }
 
   tower(): void {

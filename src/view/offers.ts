@@ -96,13 +96,14 @@ export function cardUp(afford: boolean, below: boolean, onTile: boolean, over: b
  *  bought right now. A card mid-flip keeps the number it was bought with. This takes back D87's
  *  "a price you cannot meet is still a price you have to read": the dot still says there is a price
  *  there, and every price of a kind is the same (D81), so it is learnt from the ones in reach.
- *  Since D311 a price in reach prints only on the few cards of its price nearest the middle of the
- *  screen (`spot`, priceSpots.ts) and folds to a GOLD coin elsewhere, and where a troop stands on
- *  the card: the coin still says it can be bought. */
+ *  Since D311 a price in reach prints only where priceSpots.ts lights it (`spot`: every card near
+ *  the middle of the screen, and the nearest few of each kind beyond, D342) and folds to a GOLD coin
+ *  elsewhere, and where a troop stands on the card: the coin still says it can be bought. */
 export const priceFull = (afford: boolean, flipping: boolean, spot: boolean): boolean => flipping || (afford && spot);
 /** The folded price's coin: smaller than the price's, centred under the symbol; grey out of reach,
- *  gold (its own colour) in reach (D311). */
-export const DOT_K = 0.55, DOT_TINT = 0x9aa0a8;
+ *  gold (its own colour) in reach (D311). Three quarters of the price's coin since D342: at 0.55 the
+ *  gold one was a speck a player missed, and so read the card as having no price at all. */
+export const DOT_K = 0.75, DOT_TINT = 0x9aa0a8;
 /** A price the player can pay: the plain white sticker face. */
 const PRICE_TINT = '#ffffff';
 
@@ -376,7 +377,7 @@ export class OfferLayer {
       const v = cam.tv[i]!;
       if (!inView(f.vis, v.x, v.y) || (this.reveals.get(i) ?? 0) < 0) continue;
       const dx = v.x - mid.x, dy = (v.y - mid.y) / SQUASH;
-      spots.offer(i, cost, dx * dx + dy * dy, eng.tiles[i]!.owner !== f.local);
+      spots.offer(i, oi, dx * dx + dy * dy, eng.tiles[i]!.owner !== f.local);
     }
     spots.pick();
   }

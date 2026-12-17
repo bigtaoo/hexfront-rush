@@ -17,6 +17,7 @@ The page to read first: what is current, the rules every change keeps, how a ver
 ### Since 0.7.0 (not released)
 
 - **Win by razing every building (D343, engine 42).** A side loses when its last building (castle, mine, tower or barracks) falls; the castle is one building among them. When the castle falls the match goes on: its guard is gone for good, both sides see a banner, and troops march on the nearest building left. The 8:00 clock and its tile count are unchanged. AI against AI (200 matches): median 3:55 (was 3:26), 12.5% run to the clock (was 11.5%); a castle falls in 87% of matches and its side holds on a median 0:19 more and wins 1%. The AI ladder and the campaign chapters stay within noise of D332/D333; the par of 1-7 and 4-6 went up 15 s.
+- **More price stickers, barracks level on the helmet (D342, view only).** Every affordable card within 2.5 tiles of the camera's centre shows its price; beyond that each card kind keeps two numbers (was two per price, so mines and level-2 barracks shared theirs). The folded coin is larger. A barracks helmet has no spike at level 1, one at level 2 and a crown of three at level 3.
 
 ### What 0.7.0 brought
 
