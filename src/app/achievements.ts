@@ -1,14 +1,16 @@
-// The achievements: ten feats, one bit each in the save (Save.ach), earned at the end of a
+// The achievements: twelve feats, one bit each in the save (Save.ach), earned at the end of a
 // match played against the AI (a stage, the daily, a quick match) and never lost. Each says how
 // to earn it in plain words (lang tables: ach_<key> and ach_<key>_d); none hints at what the
 // face-down cards hold. A pure checker (achievements.test.ts); result.ts shows what was new, the
-// menu's medal button the whole set.
+// menu's medal button the whole set. The last two (D304) are the healer's and the ram's, counted
+// in one match from the engine's events (feats.ts); new bits go on the end, so a save's old bits
+// keep their meaning.
 
 import { STAGES_PER_CHAPTER, STAGE_COUNT, CHAPTERS, GOAL_WIN, SKIRMISH, chapterStars } from './campaign';
 import type { MatchKind } from './campaignUi';
 
 /** In order: the bit is the index. */
-export const ACHIEVEMENTS = ['firstWin', 'sweep', 'legend', 'blitz', 'chapter', 'streak', 'brutal', 'horde', 'campaign', 'hardChapter'] as const;
+export const ACHIEVEMENTS = ['firstWin', 'sweep', 'legend', 'blitz', 'chapter', 'streak', 'brutal', 'horde', 'campaign', 'hardChapter', 'medic', 'wrecker'] as const;
 export type AchKey = (typeof ACHIEVEMENTS)[number];
 export const ACH_ALL = (1 << ACHIEVEMENTS.length) - 1;
 
@@ -18,6 +20,12 @@ export const BLITZ_SECS = 150;
 export const HORDE = 50;
 /** Daily challenges won on days in a row for "streak". */
 export const STREAK_DAYS = 3;
+/** Health the player's healers give back in one match for "medic": about a third of the AI's own
+ *  matches get there (120 AI-vs-AI matches: 32% at 5000; median 2386, mean 6786). */
+export const MEDIC_HEAL = 5000;
+/** Enemy buildings knocked down by rams in one match for "wrecker" (the same matches: half had a
+ *  ram raze one at all, 31% five or more). */
+export const WRECKER = 5;
 
 export interface MatchFacts {
   match: MatchKind;
@@ -34,6 +42,9 @@ export interface MatchFacts {
   stages: readonly number[];
   hard: readonly number[];
   streak: number;
+  /** This match's healing and the buildings its rams razed (feats.ts). */
+  healed: number;
+  razed: number;
 }
 
 const bit = (k: AchKey): number => 1 << ACHIEVEMENTS.indexOf(k);
@@ -49,6 +60,8 @@ export function achievementsMet(f: MatchFacts): number {
   if (f.streak >= STREAK_DAYS) a |= bit('streak');
   if (f.won && f.match.kind === 'quick' && f.skirmish === SKIRMISH.length - 1) a |= bit('brutal');
   if (f.peak >= HORDE) a |= bit('horde');
+  if (f.healed >= MEDIC_HEAL) a |= bit('medic');
+  if (f.razed >= WRECKER) a |= bit('wrecker');
   let all = true;
   for (let i = 0; i < STAGE_COUNT; i++) if (!((f.stages[i] ?? 0) & GOAL_WIN)) all = false;
   if (all) a |= bit('campaign');

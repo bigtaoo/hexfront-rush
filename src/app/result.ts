@@ -77,10 +77,10 @@ export class ResultPanel {
         best = { had, now: times[m.id]! };
       }
       if (solo) {
-        const mine = st.side(g.eng, me);
+        const mine = st.side(g.eng, me), feats = g.meta.feats();
         const a = achievementsMet({
           match: m, won, skirmish: save.skirmish, taken: mine.events, total: st.eventsTotal, secs, peak: mine.peak, legend: st.legend,
-          stages: save.stages, hard: save.hard, streak: save.streak,
+          stages: save.stages, hard: save.hard, streak: save.streak, healed: feats.healed, razed: feats.razed,
         });
         fresh = newOnes(a, save.ach);
         save.ach |= a;

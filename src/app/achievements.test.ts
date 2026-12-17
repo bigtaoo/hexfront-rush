@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { ACHIEVEMENTS, ACH_ALL, BLITZ_SECS, HORDE, achCount, achievementsMet, newOnes, type MatchFacts } from './achievements';
+import { ACHIEVEMENTS, ACH_ALL, BLITZ_SECS, HORDE, MEDIC_HEAL, WRECKER, achCount, achievementsMet, newOnes, type MatchFacts } from './achievements';
 import { GOAL_ALL, GOAL_WIN, SKIRMISH, STAGE_COUNT, STAGES_PER_CHAPTER } from './campaign';
 
 const facts = (f: Partial<MatchFacts> = {}): MatchFacts => ({
-  match: { kind: 'stage', id: 3 }, won: false, skirmish: 1, taken: 0, total: 8, secs: 400, peak: 10, legend: false, stages: [], hard: [], streak: 0, ...f,
+  match: { kind: 'stage', id: 3 }, won: false, skirmish: 1, taken: 0, total: 8, secs: 400, peak: 10, legend: false, stages: [], hard: [], streak: 0, healed: 0, razed: 0, ...f,
 });
 const has = (bits: number, k: (typeof ACHIEVEMENTS)[number]) => (bits & (1 << ACHIEVEMENTS.indexOf(k))) !== 0;
 
@@ -45,6 +45,15 @@ describe('achievements', () => {
     expect(has(achievementsMet(facts({ streak: 3 })), 'streak')).toBe(true);
     expect(has(achievementsMet(facts({ stages: Array(STAGE_COUNT).fill(GOAL_WIN) })), 'campaign')).toBe(true);
     expect(has(achievementsMet(facts({ stages: Array(STAGE_COUNT - 1).fill(GOAL_WIN) })), 'campaign')).toBe(false);
+  });
+
+  it("the new troops' feats: a healer's health given back and a ram's buildings razed, in one match, won or lost (D304)", () => {
+    expect(has(achievementsMet(facts({ healed: MEDIC_HEAL })), 'medic')).toBe(true);
+    expect(has(achievementsMet(facts({ healed: MEDIC_HEAL - 1 })), 'medic')).toBe(false);
+    expect(has(achievementsMet(facts({ razed: WRECKER, won: true })), 'wrecker')).toBe(true);
+    expect(has(achievementsMet(facts({ razed: WRECKER - 1 })), 'wrecker')).toBe(false);
+    // appended after the old ones: a stored save's bits keep their meaning
+    expect(ACHIEVEMENTS.slice(-2)).toEqual(['medic', 'wrecker']);
   });
 
   it('counts and lists only what is new', () => {

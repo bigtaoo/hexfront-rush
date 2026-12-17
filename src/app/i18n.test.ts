@@ -45,4 +45,12 @@ describe('i18n tables', () => {
       for (const key of Object.keys(en)) expect([key, (table[key] ?? '').trim().length > 0]).toEqual([key, true]);
     });
   }
+
+  // D307: the last tutorial tip also names the healer, the ram and the tower's splash; it must
+  // still fit where the longest tip fits (the hint box sized for tip_event: overlays.test.ts)
+  for (const [code, table] of Object.entries(TABLES)) {
+    it(`${code}'s last tutorial tip is no longer than its longest`, () => {
+      expect(table.tip_win!.length).toBeLessThanOrEqual(table.tip_event!.length);
+    });
+  }
 });
