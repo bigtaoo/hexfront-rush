@@ -16,3 +16,6 @@ art/tripo/sprites/
 art/tripo/sprites_paint/
 art/tripo/sprites_toon/
 art/tripo/tex/
+
+# the store trailer (D322): ~36 MB, made again by scripts/storeShots.mjs from store/moments.json
+store/*.mp4

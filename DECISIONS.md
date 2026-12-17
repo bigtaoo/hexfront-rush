@@ -8499,3 +8499,71 @@ D191 之后又查了一轮性能和内存（未压缩的生产构建，无头 Ch
 - 顺带看到的：每帧有 4–6 次渲染组整组重建（约 0.6–1.2 ms），起因是能合批的 Graphics 一重画就触发重建（文字 0.7 次、各种 Graphics 0.8 次，血条只占 0.06–0.07 次）。这是以后能省的地方，这一轮不动。
 
 - 要同步：无（STATUS 里 0.7.0 的「中后盘可读性第二轮」可以写 D311–D314 一句话）。
+
+## D321 art/UNITS.md 补上治疗兵和攻城槌，README 的「nine units」改对（2026-12-16，只改文档，引擎仍 v35，版本 0.6.0）
+
+**问题。**
+- `art/UNITS.md` 还停在九个木头人：0.6.0 新加的治疗兵（D251、D253、D261）和攻城槌（D252、D253、D262）没有自己的一节，画新姿势、对动作时没处可查。
+- README 的文档表写着「who the nine units are」，STATUS 第 101 行也是「Who the nine units are」。
+
+**改法。**
+- `art/UNITS.md`：标题改成「十一个木头人」，加一段 0.6.0 的说明；新增「十、治疗兵 healer」「十一、攻城槌 breaker」两节，写法和前九节一样（是谁、身形、手里拿什么、姿势和动作各对应哪个状态、和别的兵怎么区分）。文中别处的「九」改成「所有兵」「十一种色相」「十一个人」。
+- README 第 72 行改成「who the eleven units are (the ten troops and the castle guard)」。
+- STATUS 不在本分支改，见下面「要同步」。
+
+**验证。**
+- 两节里的数（射程、次数、拆楼倍数、ACT 帧）按 `src/sim/rules.ts` 和 D261、D262 对过；`npm run check` 全过。
+
+**要同步。** STATUS 第 101 行「Who the nine units are, which the poses and motions follow.」改成「Who the eleven units are (the ten troops and the castle guard), which the poses and motions follow.」
+
+## D322 商店素材：一个脚本出横竖两套截图和一条 26 秒预告片（2026-12-16，只加脚本和 store/，引擎仍 v35，版本 0.6.0）
+
+**问题。**
+- Playgama 的 media 步骤要至少三张真实对局截图（png/jpeg，每张 ≤10 MB），可以再加一条横版 MP4 预告片（不能是分片 MP4，≤100 MiB）。手截的图每次版本更新都得重来，而且挑不到治疗兵正在施治、攻城槌正在撞楼这样的时刻。
+
+**改法。**
+- `scripts/cdp.mjs`：一个很小的 CDP 客户端（一文件一 class `Cdp`），起本机 Chrome（单独的 profile 目录，结束时等进程退出后删掉）、开页、注入脚本、设视口、截图。`slowOpen`（D323）和 `storeShots` 共用。
+- `scripts/storePage.mjs`：注入页面的 `window.__shop`。停掉 Pixi 的 ticker，用 `game.frame({deltaMS: 1000/30})` 一帧一帧推，所以截到的画面只取决于 seed，和机器快慢无关。页面自己还有一个按墙钟走的帧循环（`view/qualityRuntime.ts`，用 `requestAnimationFrame` 手动调 `app.ticker.update`），只停 ticker 停不住它：截一帧要 100 ms 上下，对局会在两帧之间自己往前跑，试拍时 140 帧的开场跑掉了 700 多 tick，后面还因为两套时钟同时推引起页面重载。所以 `freeze()` 把页面循环调的 `ticker.update` 换成空函数，原来的 update 留给脚本用：要截的帧由脚本按自己的时间（每帧 +1000/30 ms）调它，ticker 上的监听照常跑（图集的 GPU 上传、开发用的 REC 按钮只在菜单显示等）；赶到某个时刻的路上只调 `game.frame`、不画，快二十倍左右。`scout()` 先用 `?autoplay&seed=N` 把整局跑一遍，靠 `onTick` 记下每次施治（`heal` 事件）、每次攻城槌撞楼（`melee`，`unit==='breaker' && kind==='bld'`）和每 10 tick 的交战人数，在对局 15%–65% 的窗口里挑出「人最多的撞楼」「人最多的施治」「人最多的前线」三个时刻，彼此至少隔 300 tick；然后重开同一局，推到那一刻，把镜头对准那里再截图。
+- `scripts/storeShots.mjs`：`node scripts/storeShots.mjs [--dist dist] [--out store] [--seed 3] [--only shots|trailer]`，起一个静态服务器（5340）和 Chrome（CDP 9412）。
+  - 存档预先写好：教程已完成、图鉴全亮、提示全部已读（`hints: 0xff`），截图时把「新兵种」卡片藏起来，不挡画面；也藏掉桌面浏览器的滚动条。
+  - 截图六种，横版 1920×1080（CSS 1024×576，dpr 1.875），竖版 1080×1920（CSS 432×768，dpr 2.5，按手机模拟）：`opening`（开局 25 秒）、`front`（中盘前线）、`breaker`（攻城槌拆楼）、`healer`（治疗兵施治）、`result`（结算）、`codex`（图鉴的兵种页，滚到治疗兵那一行）。JPEG 质量 92，每张 0.3–0.7 MB。
+  - 预告片：开局 → 前线 → 施治 → 撞楼 → 收尾，各段在对应时刻前后推进，每帧截 JPEG，最后停在结算屏 3.2 秒；ffmpeg 用 concat 拼成 30 fps，配 `battle.mp3`，`libx264 -crf 20 -movflags +faststart`。没有 ffmpeg 时保留帧序列并提示。
+  - 同时写出 `store/moments.json`（seed、各时刻的 tick、胜方），换版本重拍时对得上。
+- seed 3 这局：开局 858、前线 3990、施治 4294、撞楼 5028、结束 6626，蓝方（玩家）胜。
+
+**验证。**
+- `store/` 里：`landscape-{opening,front,breaker,healer,result,codex}.jpg`、`portrait-` 同样六张、`moments.json`，以及不进仓库的 `trailer.mp4`。
+- 预告片 ffprobe：h264 1920×1080 30 fps + aac，25.8 秒，约 36 MB；五段各自从起点推到终点（脚本每段打一行「ended at tick」核对），顶层盒子依次是 `ftyp moov free mdat`，没有 `moof`，不是分片 MP4。
+- 预告片不进仓库（约 36 MB，`.gitignore` 里是 `store/*.mp4`），用脚本重出：`node scripts/storeShots.mjs --only trailer`，seed 和各时刻见 `store/moments.json`。截图（12 张共约 6 MB）留在仓库里。
+- 十二张图逐张看过，预告片每隔 4 秒左右抽一帧看过：没有卡片、提示、滚动条、REC 按钮挡画面；施治那张能看到金光，撞楼那张槌正撞在红方前排的楼上，伤害数字还在飘。
+- 只生成文件，没有上传。上传到 Playgama（media 步骤）要用户点头后再做。
+
+**要同步。** STATUS 的「Lab scripts」下面「Kept in `scripts/` itself」那句加上 `storeShots`（商店截图和预告片，输出到 `store/`）和 `slowOpen`（限速首开测量，见 D323）；Playgama 一节可记一句「media 素材在 `store/`，尚未上传」。
+
+## D323 0.6.0 在 1.5 Mbps 下的首开：比 0.5.9 慢 2%–7%，原因是后到的第 1 页图集大了 223 KB，不修（2026-12-16，只量，引擎仍 v35，版本 0.6.0）
+
+**问题。**
+- 0.6.0 的包 8.3 MB。治疗兵、攻城槌进了图集，担心慢网下首开变慢，要量 0.6.0 到「开始对战」（`#playBtn`）能点的时间，和 0.5.9 比，超过 1.2 倍就找原因。
+
+**改法。**
+- `scripts/slowServe.mjs`：限速静态服务器（一文件一 class `SlowServer`），全部连接共用一份带宽，每 10 ms 放一片，每个请求先等一个 RTT，按 Accept-Encoding 给 gzip。
+- `scripts/slowOpen.mjs`：`node scripts/slowOpen.mjs --dist <dir> [--kbps 1500] [--rtt 150] [--save returning|first] [--runs n]`。每次用新端口、新 profile，保证空缓存；页内每 100 ms 记一次 `#loading .pct`，记下 `#playBtn` 能点的时刻、教程起来的时刻和每个文件下完的时刻。`returning` 先写好教程已完成的存档（停在菜单），`first` 是空存档首访（直接进教程，要等第 1 页图集）。
+- 两版各自 `vite build` 后量（0.5.9 用 `git archive` 的检出），桌面全尺寸图集，1.5 Mbps、RTT 150 ms。
+
+**验证。**
+
+| | 0.5.9 | 0.6.0 | 比 |
+|---|---|---|---|
+| 回访：到「开始对战」可点 | 6.61 / 6.70 / 6.70 / 6.88 s，中位 6.70 | 6.43 / 6.72 / 6.84 / 7.25 / 7.33 s，中位 6.84 | 1.02（最慢一次 1.09） |
+| 首访：到教程起来 | 14.06 / 14.17 / 14.26 / 14.44 s（另有一次 18.6 s），中位 14.26 | 15.10 / 15.29 / 15.34 / 15.49 s，中位 15.32 | 1.07 |
+
+- 菜单只等第 0 页图集（「先到」那页）。这一页两版是同一个文件（490 KB），所以回访几乎没变，差的那点是 boot.js 大了约 11 KB（gzip 后）。
+- 首访等第 1 页：1025154 → 1253838 B（+223 KB，治疗兵、攻城槌进了这一页），在 1.5 Mbps 下约晚 1.1 s，和量到的差一致。第 2 页 1433814 → 1909022 B，但它在两种情况下都不挡人。
+- 都没到 1.2 倍，**不修**。
+
+**下一轮可选（都不用重打图集）：**
+- 空存档首访时，在 head 里把第 1 页也预加载（`scripts/atlasPreload.mjs` 现在只预加载第 0 页和字体），估计省 1 s 左右。
+- 让 `digits.webp`（154 KB）排到第 1 页之后再加载，要改 src/app 的 boot 顺序。
+- 如果以后再往图集里加兵，第 1 页会继续变大，那时候再考虑把新兵挪到第 2 页、首局不出现的兵晚到。
+
+**要同步。** STATUS 的性能或 Playgama 一节记一句：「1.5 Mbps 首开：回访 6.8 s 到菜单可点（0.5.9 6.7 s），首访 15.3 s 到教程（0.5.9 14.3 s），量法见 `scripts/slowOpen.mjs`（D323）」；「Kept in `scripts/` itself」那句的补充见 D322。
