@@ -16,6 +16,7 @@ import { inView, type Frame } from './frame';
 import { emitFx } from './fx';
 import { LOOK_B } from './lookB';
 import { Pen } from './pen';
+import { PriceSpots } from './priceSpots';
 import { glyphCtx } from './stamp';
 import { SQUASH } from './viewConst';
 
@@ -94,9 +95,13 @@ export function cardUp(afford: boolean, below: boolean, onTile: boolean, over: b
  *  number comes back the moment the gold reaches it, so what is bright on the board is what can be
  *  bought right now. A card mid-flip keeps the number it was bought with. This takes back D87's
  *  "a price you cannot meet is still a price you have to read": the dot still says there is a price
- *  there, and every price of a kind is the same (D81), so it is learnt from the ones in reach. */
-export const priceFull = (afford: boolean, flipping: boolean): boolean => afford || flipping;
-/** The folded price's coin: smaller than the price's and grey, centred under the symbol. */
+ *  there, and every price of a kind is the same (D81), so it is learnt from the ones in reach.
+ *  Since D311 a price in reach prints only on the few cards of its price nearest the middle of the
+ *  screen (`spot`, priceSpots.ts) and folds to a GOLD coin elsewhere, and where a troop stands on
+ *  the card: the coin still says it can be bought. */
+export const priceFull = (afford: boolean, flipping: boolean, spot: boolean): boolean => flipping || (afford && spot);
+/** The folded price's coin: smaller than the price's, centred under the symbol; grey out of reach,
+ *  gold (its own colour) in reach (D311). */
 export const DOT_K = 0.55, DOT_TINT = 0x9aa0a8;
 /** A price the player can pay: the plain white sticker face. */
 const PRICE_TINT = '#ffffff';
@@ -167,6 +172,8 @@ interface CardView {
   dim: boolean | null;
   /** Whether the price is printed whole (priceFull) as of its last frame; null before its first. */
   full: boolean | null;
+  /** Whether the card could be paid for as of its last frame (the folded coin's colour). */
+  afford: boolean | null;
   key: string;
   seen: number;
 }
@@ -197,6 +204,8 @@ export class OfferLayer {
   private occ = new Set<number>();
   /** Reads what stands round a card (CardCover), one for the layer, pointed at each frame. */
   private cover = new CardCover();
+  /** Which cards in reach print their number this frame (D311). */
+  private spots = new PriceSpots();
 
   reset(): void {
     this.lastFlip = null;
@@ -205,6 +214,7 @@ export class OfferLayer {
     this.faces.clear();
     this.reveals.clear();
     this.last = [];
+    this.spots.lit.clear();
     for (const c of this.cards.values()) this.drop(c);
     this.cards.clear();
   }
@@ -257,6 +267,8 @@ export class OfferLayer {
       const t = eng.tileAt(g.x, g.y);
       if (t) occ.add(t.i);
     }
+    this.pickSpots(f, occ);
+    const lit = this.spots.lit;
     for (let i = 0; i < Tm.offers.length; i++) {
       let oi = Tm.offers[i]!;
       const was = last[i] ?? -1;
@@ -314,7 +326,7 @@ export class OfferLayer {
       // One not drawn before its flip (it came into view mid-flip) was one the player could pay for,
       // so it flips undimmed.
       const dim = ft !== undefined ? (c.dim ?? false) : cardDim(eng.tiles[i]!.owner === f.local, look.afford);
-      const full = priceFull(look.afford, ft !== undefined);
+      const full = priceFull(look.afford, ft !== undefined, lit.has(i));
       // the folded price's digits are only hidden (alpha 0): nothing is redrawn while the gold
       // climbs towards it, and the number is set again the frame it can be paid
       if (full) c.cost.set(String(cost), { h: ph, tint: dim ? DIM_PRICE : look.tint, align: 'left', screen: zoom });
@@ -329,11 +341,12 @@ export class OfferLayer {
         c.up = up;
         (up ? c.tag : c.root).addChild(c.glyph, c.coin, c.cost);
       }
-      if (c.dim !== dim || c.full !== full) {
+      if (c.dim !== dim || c.full !== full || c.afford !== look.afford) {
         c.dim = dim;
         c.full = full;
+        c.afford = look.afford;
         c.glyph.tint = dim ? DIM_TINT : 0xffffff;
-        c.coin.tint = !full ? DOT_TINT : dim ? DIM_TINT : 0xffffff;
+        c.coin.tint = !full && !look.afford ? DOT_TINT : dim ? DIM_TINT : 0xffffff;
         c.cost.alpha = full ? 1 : 0;
         c.coin.x = full ? COIN_X : 0;
       }
@@ -346,6 +359,26 @@ export class OfferLayer {
       this.drop(c);
       all.delete(i);
     });
+  }
+
+  /** Feeds the cards in reach on screen to `spots` and picks the ones that print their price: not
+   *  one mid-flip (it prints anyway), not one still waiting to turn up, not one a troop stands on. */
+  private pickSpots(f: Frame, occ: Set<number>): void {
+    const eng = f.eng, cam = f.cam, spots = this.spots, gold = eng.team[f.local]!.gold, offers = eng.team[f.local]!.offers;
+    // the camera's own centre; before it has one, the middle of what is in view
+    const vis = f.vis, mid = cam.cam ?? { x: (vis.x0 + vis.x1) / 2, y: (vis.y0 + vis.y1) / 2 };
+    spots.begin();
+    for (let i = 0; i < offers.length; i++) {
+      const oi = offers[i]!;
+      if (oi < 0 || this.flips.has(i) || occ.has(i)) continue;
+      const cost = cardCost(oi);
+      if (gold < cost) continue;
+      const v = cam.tv[i]!;
+      if (!inView(f.vis, v.x, v.y) || (this.reveals.get(i) ?? 0) < 0) continue;
+      const dx = v.x - mid.x, dy = (v.y - mid.y) / SQUASH;
+      spots.offer(i, cost, dx * dx + dy * dy, eng.tiles[i]!.owner !== f.local);
+    }
+    spots.pick();
   }
 
   private drop(c: CardView): void {
@@ -369,7 +402,7 @@ export class OfferLayer {
     tag.addChild(glyph, cg, cost);
     this.root.addChild(root);
     this.tags.addChild(tag);
-    c = { root, tag, glyph, coin: cg, cost, up: true, dim: null, full: null, key: '', seen: 0 };
+    c = { root, tag, glyph, coin: cg, cost, up: true, dim: null, full: null, afford: null, key: '', seen: 0 };
     this.cards.set(i, c);
     return c;
   }

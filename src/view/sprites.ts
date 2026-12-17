@@ -7,7 +7,7 @@
 import { Container } from 'pixi.js';
 import type { Engine } from '../sim/engine';
 import type { Unit } from '../sim/types';
-import { FP } from '../sim/fixed';
+import { FP, TICK_RATE } from '../sim/fixed';
 import { LUNGE_TICKS, TEAM_BLUE, TEAMS, UNITS } from '../sim/rules';
 import { artSprite, atlas, TILE_FOOT } from './art';
 import { BIRTH_MAX, BirthFx, unitAge } from './birth';
@@ -54,7 +54,7 @@ export class SpriteLayer {
   private readonly look: UnitLook = {
     type: 'militia', team: 0, s: 1, face: 1, lunge: false, bob: 0, step: 0, phase: -1, age: 0,
     ranged: false, cd: 0,
-    flash: 0, hp: 1, own: false, id: 0, rarity: 0, time: 0,
+    flash: 0, hp: 1, hit: 0, own: false, id: 0, rarity: 0, time: 0,
   };
 
   /** New match or new side: the static obstacles, and nothing else yet. */
@@ -235,7 +235,10 @@ export class SpriteLayer {
       look.ranged = !!def.ranged;
       look.cd = u.cd;
       look.flash = uv.gate.at(eng.tick, u.hitT, f.alpha);
-      look.hp = u.hp / u.maxhp;
+      // a squad's leader carries the squad's bar: its own health alone said nothing about the
+      // troops faded into it (D312)
+      look.hp = part > 0 ? squads.squadHp(i) : u.hp / u.maxhp;
+      look.hit = (eng.tick - (part > 0 ? squads.squadHit(i) : u.hitT)) / TICK_RATE;
       look.own = u.team === f.local;
       look.id = u.id;
       look.rarity = def.rarity;

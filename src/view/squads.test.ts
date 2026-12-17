@@ -67,3 +67,17 @@ describe('a squad', () => {
     expect(TAG_H).toBeGreaterThanOrEqual(0.28);
   });
 });
+
+describe("a squad's bar (D312)", () => {
+  it("is the whole squad's health and its latest hit, not the leader's own", () => {
+    const sq = new Squads();
+    sq.size(10);
+    const a = { ...troop(4, 2), hp: 80, maxhp: 80, hitT: 10 } as Unit;
+    const b = { ...troop(7, 2), hp: 20, maxhp: 80, hitT: 50 } as Unit;
+    sq.count([a, b], OLD + 60);
+    expect(sq.part(0, 4)).toBe(2);
+    expect(sq.squadHp(0)).toBeCloseTo(100 / 160);
+    expect(sq.squadHit(0)).toBe(50);
+    sq.end();
+  });
+});
