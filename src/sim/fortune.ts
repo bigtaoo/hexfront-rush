@@ -74,17 +74,21 @@ export class Fortune {
     return { w, why };
   }
 
-  /** The castle below LUCK.rescueHp percent and an enemy troop within LUCK.rescueDist tiles of it. */
+  /** The castle below LUCK.rescueHp percent and an enemy troop within LUCK.rescueDist tiles of it;
+   *  once the castle is rubble (D343, the match goes on while a building stands), an enemy troop
+   *  that close to the nearest building the side has left. */
   private inDanger(team: number): boolean {
     const e = this.e;
-    const base = e.blds.find((b) => b.type === 'base' && b.team === team);
-    if (!base || base.hp * 100 >= base.maxhp * LUCK.rescueHp) return false;
+    const base = e.remnants.castleOf(team);
+    if (base && base.hp * 100 >= base.maxhp * LUCK.rescueHp) return false;
     const home = e.tiles[baseTile(team)];
+    const field = base ? null : e.remnants.fieldOf(team);
     const foe = enemyOf(team);
     for (const u of e.units) {
       if (u.team !== foe || !u.alive) continue;
       const t = e.tileAt(u.x, u.y);
-      if (t && hexDist(t.c, t.r, home.c, home.r) <= LUCK.rescueDist) return true;
+      if (!t) continue;
+      if (field ? field[t.i]! <= LUCK.rescueDist : hexDist(t.c, t.r, home.c, home.r) <= LUCK.rescueDist) return true;
     }
     return false;
   }

@@ -90,14 +90,14 @@ describe('a building falls', () => {
     expect(plain.maxhp - plain.hp).toBe((hard.maxhp - hard.hp) / 2);
   });
 
-  it('the castle ends the match for the side that broke it', () => {
+  it('the last building ends the match for the side that broke it (here the castle, D343)', () => {
     const e = fresh();
     const home = e.blds.find((b) => b.type === 'base' && b.team === TEAM_BLUE)!;
     expect(home.tile).toBe(baseTile(TEAM_BLUE));
     e.combat.damage(home, home.maxhp * 99, TEAM_RED, 1);
     expect(e.phase).toBe(PHASE_END);
     expect(e.result?.winner).toBe(TEAM_RED);
-    expect(e.result?.reason).toBe('base');
+    expect(e.result?.reason).toBe('razed');
   });
 });
 

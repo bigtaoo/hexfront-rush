@@ -5,7 +5,7 @@
 //
 //   slump   one more for each solo loss (at most SLUMP_MAX), two fewer for a win, back to 0 after
 //           two wins in a row; the tier is slump - 1, so one loss is noise and the second counts
-//   fast    a loss where the castle fell before FAST_SHARE of the time limit: one tier more for
+//   fast    a loss where the last building fell before FAST_SHARE of the limit: one tier more for
 //           the next match (a rout says more than a close one)
 //   floors  a new player (fewer than NEWBIE matches) and one back after RETURN_DAYS away get
 //           tier 1 at least: the safety nets and a light tilt while they find their feet again
@@ -40,7 +40,7 @@ export class LuckModel {
     return Math.min(t, LUCK_MAX);
   }
 
-  /** A solo match ended: `fast` when it was lost by the castle before FAST_SHARE of its limit. */
+  /** A solo match ended: `fast` when it was lost by the last building falling before FAST_SHARE of its limit. */
   static note(save: Save, outcome: 'won' | 'lost' | 'draw', fast: boolean, today: number): void {
     if (outcome === 'won') {
       save.winRun++;

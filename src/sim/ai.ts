@@ -51,6 +51,9 @@ export const AI_SKILLS: readonly AiSkill[] = [
   { think: 15, span: 16, noise: 400, save: true, lure: 100, place: true, cap: true, guard: true },
 ];
 
+/** Buildings left, its castle down, at which the AI takes any card it can afford (D343). */
+const LAST_STAND = 3;
+
 /** Percent weights on what each kind of card is worth: mines, towers, barracks, mysteries.
  *  0 balanced, 1 builder (economy first), 2 warlord (barracks), 3 turtle (towers), 4 gambler
  *  (mysteries). Each wins about half against the balanced one (the builder a little more,
@@ -101,7 +104,11 @@ export class AiPlayer {
     const s = e.economy.standingOf(team);
     const el = e.elapsed();
     const capped = k.cap && T.units >= unitCap(el, e.siegeAt) - 2;
-    const flow = e.flow[team]!;
+    // threats are read off the way to its castle, or once that is rubble to the nearest building it
+    // has left (D343); with only a few left each one is a life, so it builds whatever it can afford
+    // and builds it at the back, where the enemy reaches it last
+    const flow = e.remnants.goalField(team);
+    const lastStand = !e.remnants.castleOf(team) && e.remnants.standing(team) <= LAST_STAND;
     let threat = 0;
     // a ram (D264) is read from further off and counts three: it walks past the field to the
     // buildings, and a tower is the one thing that stops it before it gets there
@@ -111,7 +118,7 @@ export class AiPlayer {
       else if (flow[u.tile] <= 5) threat++;
     }
 
-    const valueOf = (oi: number): number => ((baseValue(oi) * style[KIND_IX[OFFER_LIST[oi].kind]]!) / 100) | 0;
+    const valueOf = (oi: number): number => ((baseValue(oi) * style[KIND_IX[OFFER_LIST[oi].kind]]!) / 100 + (lastStand ? 40 : 0)) | 0;
     const baseValue = (oi: number): number => {
       switch (oi) {
         case OF_MINE: return s.mine < 3 ? 95 : s.mine < 6 ? (el < ticks(120) ? 80 : 55) : s.mine < 9 ? 35 : 15;
@@ -158,7 +165,7 @@ export class AiPlayer {
         const oi = T.offers[ti];
         if (oi < 0) continue;
         const v = valueOf(oi) + lure(ti);
-        if (cost[oi]! <= T.gold + (v >= 120 && !threat ? 200 : 40)) top = Math.max(top, v);
+        if (cost[oi]! <= T.gold + (v >= 120 && !threat && !lastStand ? 200 : 40)) top = Math.max(top, v);
       }
     }
     let best = -1, bestScore = 0;
@@ -170,7 +177,7 @@ export class AiPlayer {
       if ((v < 25 && T.gold < 150) || v * 10 < top * 7) continue;
       const r = fwd(e.tiles[ti].r);
       // where: mines at the back, the rest toward the front
-      const place = !k.place ? 0 : OFFER_LIST[oi].kind === 'mine' ? 3 * (ROWS - 1 - r) : el > ticks(60) ? 4 * r : r;
+      const place = !k.place ? 0 : OFFER_LIST[oi].kind === 'mine' || lastStand ? 3 * (ROWS - 1 - r) : el > ticks(60) ? 4 * r : r;
       const score = v * (100 + place) + rng.int(k.noise);
       if (score > bestScore) {
         bestScore = score;

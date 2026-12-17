@@ -3,7 +3,7 @@
 //   npm run balance -- 5 12 99   those seeds, a line per match and the report
 //   J=1 npm run balance          on one thread (default: one worker per spare core, scripts/balanceWorker.ts)
 //
-// A match has no clock: it ends when a castle falls. The report says how long matches run, how
+// A match ends when one side has not a building left (D343), or on the map's clock. The report says how long matches run, how
 // often the side that was behind won anyway (comebacks), what each side flipped and rolled, and
 // how much each piece of luck (a better barracks roll, a mystery jackpot, more mines) is worth.
 
@@ -69,6 +69,16 @@ for (const m of matches) reasons[m.reason] = (reasons[m.reason] ?? 0) + 1;
 out.push(`length   median ${mmss(q(lens, 0.5))}  p10 ${mmss(q(lens, 0.1))}  p90 ${mmss(q(lens, 0.9))}  max ${mmss(Math.max(...lens))}  | ends ${Object.entries(reasons).map(([k, v]) => `${k} ${v}`).join(', ')}`);
 const stuck = matches.filter((m) => m.reason === 'time').map((m) => m.seed);
 if (stuck.length) out.push(`stalemates (the safety valve ended them): seeds ${stuck.join(' ')}`);
+// D343: a castle falling no longer ends the match; how often one fell, how long its side held on
+// with what was left, and how often that side still won (on the clock or by razing the other)
+const lostCastle = matches.filter((m) => m.side[TEAM_BLUE]!.castleAt >= 0 || m.side[TEAM_RED]!.castleAt >= 0);
+const firstFell = (m: MatchStats) => {
+  const b = m.side[TEAM_BLUE]!.castleAt, r = m.side[TEAM_RED]!.castleAt;
+  return b < 0 ? TEAM_RED : r < 0 ? TEAM_BLUE : b <= r ? TEAM_BLUE : TEAM_RED;
+};
+const heldOn = lostCastle.map((m) => m.secs - m.side[firstFell(m)]!.castleAt);
+const heldWon = lostCastle.filter((m) => m.winner === firstFell(m) || (!m.winner && m.reason === 'time')).length;
+out.push(`castles  one fell in ${pct(lostCastle.length, n)}  held on after it: median ${mmss(q(heldOn, 0.5))}  p90 ${mmss(q(heldOn, 0.9))}  | the side it fell for still won ${pct(heldWon, lostCastle.length)}`);
 out.push(`sides    blue ${pct(matches.filter((m) => m.winner === TEAM_BLUE).length, n)}  red ${pct(matches.filter((m) => m.winner === TEAM_RED).length, n)}`);
 
 // comebacks: the tiles bar after the first minute, and the winner's own castle

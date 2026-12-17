@@ -62,7 +62,7 @@ export const CHAPTERS: readonly Chapter[] = [
       { seed: 185, rival: R(1, { income: 85 }), par: 210 },
       { seed: 1104, rival: R(1, { style: 1, income: 80 }), par: 330 },
       { seed: 1129, rival: R(1, { income: 90 }), par: 165 },
-      { seed: 1144, rival: R(2, { style: 2, income: 85 }), par: 210 },
+      { seed: 1144, rival: R(2, { style: 2, income: 85 }), par: 225 },
     ],
   },
   {
@@ -97,7 +97,7 @@ export const CHAPTERS: readonly Chapter[] = [
       { seed: 16083, rival: R(3, { towers: 2, castle: 150, income: 90 }), par: 450 },
       { seed: 16107, rival: R(3, { style: 3, towers: 3, castle: 200, income: 90 }), par: 330 },
       { seed: 16128, rival: R(3, { style: 1, towers: 2, castle: 150, income: 95 }), par: 390 },
-      { seed: 16146, rival: R(3, { style: 3, towers: 3, castle: 200, income: 90 }), par: 300 },
+      { seed: 16146, rival: R(3, { style: 3, towers: 3, castle: 200, income: 90 }), par: 315 },
       { seed: 16174, rival: R(3, { style: 3, towers: 3, castle: 250, barracks: 2, income: 90 }), par: 315 },
     ],
   },

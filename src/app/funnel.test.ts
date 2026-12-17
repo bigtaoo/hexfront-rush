@@ -140,7 +140,7 @@ describe('the funnel events', () => {
     const { t, sent } = tele();
     t.start(levelTag({ kind: 'quick' }), () => 0);
     for (let i = 0; i < 200; i++) t.stalePause('host', 1);
-    t.end('won', 'base');
+    t.end('won', 'razed');
     expect(sent.length).toBe(MATCH_CAP + 2);
     expect(sent.at(-1)![0]).toBe('match_end');
     // the budget is the match's: outside one, and in the next, events go again
@@ -158,10 +158,10 @@ describe('the funnel events', () => {
     t.flipped();
     t.flipped();
     save.wins = 1;
-    t.end('won', 'base');
+    t.end('won', 'razed');
     t.start(levelTag({ kind: 'stage', id: 1 }), () => 9);
     save.wins = 2;
-    t.end('won', 'base');
+    t.end('won', 'razed');
     expect(sent.filter(([n]) => n.startsWith('first_'))).toEqual([
       ['first_flip', { world: 'tutorial', level: '1-1', match_sec: 9, sec: 0, session: 1 }],
       ['first_win', { world: 'tutorial', level: '1-1', mode: 'campaign', duration_sec: 9, session: 1, matches: 1 }],

@@ -31,10 +31,10 @@ describe('Telemetry', () => {
     const tag = levelTag({ kind: 'stage', id: 2 });
     expect(t.start(tag, () => secs)).toBe(tag);
     secs = 95;
-    expect(t.end('won', 'base')).toBe(tag);
+    expect(t.end('won', 'razed')).toBe(tag);
     expect(t.end('lost', 'time')).toBeUndefined();
     t.quit();
-    expect(only('match_end')).toEqual([['match_end', { world: 'campaign', level: '1-3', outcome: 'won', reason: 'base', duration_sec: 95, game_version: GAME_VERSION, stars: 0, mode: 'campaign', difficulty: 'normal', chapter: 1, stage: 3 }]]);
+    expect(only('match_end')).toEqual([['match_end', { world: 'campaign', level: '1-3', outcome: 'won', reason: 'razed', duration_sec: 95, game_version: GAME_VERSION, stars: 0, mode: 'campaign', difficulty: 'normal', chapter: 1, stage: 3 }]]);
   });
 
   it("says the opening hold's seconds for a match that has one, and nothing for one that does not", () => {
@@ -62,18 +62,18 @@ describe('Telemetry', () => {
     t.start(levelTag(m), () => secs, facts, matchStars(m, stats, 0, () => secs));
     secs = 60;
     t.note({ luck_help: 2 });
-    t.end('won', 'base');
+    t.end('won', 'razed');
     // won, every event taken, under par: all three; and what luck did on the way
     expect(sent('match_end')[0]![1]).toMatchObject({ outcome: 'won', stars: 3, head_start: true, relief: 2, luck: 2, luck_help: 2, session: 6, days: 3 });
     // lost, or left before the end: none (a goal only counts with the win)
     t.start(levelTag(m), () => secs, facts, matchStars(m, stats, 0, () => secs));
-    t.end('lost', 'base');
+    t.end('lost', 'razed');
     t.start(levelTag(m), () => secs, facts, matchStars(m, stats, 0, () => secs));
     t.quit();
     expect(sent('match_end').map(([, d]) => d.stars)).toEqual([3, 0, 0]);
     // a quick match has no stars to earn
     t.start(levelTag({ kind: 'quick' }), () => secs, facts, matchStars({ kind: 'quick' }, stats, 0, () => secs));
-    t.end('won', 'base');
+    t.end('won', 'razed');
     expect(sent('match_end').at(-1)![1].stars).toBe(0);
     expect(stageAt(4).par).toBeGreaterThan(60);
   });
