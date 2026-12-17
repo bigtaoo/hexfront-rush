@@ -7,7 +7,7 @@ import { TILE } from './hex';
 import { LIMIT_MAX } from './setup';
 
 /** Bump when a rules change alters the outcome of a replay. */
-export const ENGINE_VERSION = 35;
+export const ENGINE_VERSION = 41;
 
 /** A match ends when a castle falls, a player leaves, or its time limit (setup.ts `limit`, set per
  *  map) runs out and the tiles decide. This is the longest a limit may be set to. */
@@ -15,8 +15,8 @@ export const MAX_PLAY_TICKS = ticks(LIMIT_MAX);
 /** Siege: a long match must end, so from `after` on, each `every` both sides' troops hit
  *  buildings `dmgStep` percent harder and the troop cap rises by `capStep`. The same for both: the
  *  side with more and better barracks fills the new room first and breaks through. A normal match
- *  is over long before. */
-export const SIEGE = { after: ticks(6 * 60), every: ticks(60), dmgStep: 80, capStep: 10 };
+ *  is over long before. D285: from 5:00 (setup.ts STD_SIEGE), and dmgStep 80 -> 150. */
+export const SIEGE = { after: ticks(5 * 60), every: ticks(60), dmgStep: 150, capStep: 10 };
 /** How many siege steps have come after `playT` ticks of play (0 before the siege). */
 export const siegeLevel = (playT: number, after: number = SIEGE.after): number =>
   playT < after ? 0 : 1 + Math.trunc((playT - after) / SIEGE.every);
@@ -58,8 +58,9 @@ export interface BuildingDef {
 // slack keeps an ordinary lead from paying anybody: only a real gap opens them.
 export const BEHIND_SLACK = 3;
 /** 矿脉涌动: percent added to what the mines and the castle pay, per tile behind, and its ceiling
- *  (D225: the castle too, so a side pushed back to its castle still has an income to come back on). */
-export const SURGE_PER_TILE = 8, SURGE_MAX = 100;
+ *  (D225: the castle too, so a side pushed back to its castle still has an income to come back on;
+ *  D281: the ceiling 100 → 60, a doubled income for the side behind outran any early lead).  */
+export const SURGE_PER_TILE = 8, SURGE_MAX = 60;
 /** The outlet fades out linearly and are gone when the siege starts: the comeback window is the
  *  part of a match that is still being played for, and after it the match is being closed. A
  *  subsidy that never ends is what turns an even fight into a 17-minute one. */
@@ -103,13 +104,15 @@ export interface Offer {
    *  better the odds — and it is the only thing that decides a barracks' rarity. */
   rar?: readonly [number, number, number, number];
 }
+// D284: mysteries 16 -> 9 of the filler weight (a side flipped 13 a match, a lottery that drowned
+// the board), the rest to towers (28 -> 33) and the 100 barracks (22 -> 24), so the match keeps its length.
 export const OFFER_LIST: readonly Offer[] = [
   { key: 'mine', kind: 'mine', cost: 50, w: 0 },
-  { key: 'tower', kind: 'tower', cost: 100, w: 28 },
+  { key: 'tower', kind: 'tower', cost: 100, w: 33 },
   { key: 'bar1', kind: 'barracks', cost: 50, w: 34, rar: [80, 20, 0, 0] },
-  { key: 'bar2', kind: 'barracks', cost: 100, w: 22, rar: [15, 55, 30, 0] },
+  { key: 'bar2', kind: 'barracks', cost: 100, w: 24, rar: [15, 55, 30, 0] },
   { key: 'bar3', kind: 'barracks', cost: 200, w: 0, rar: [0, 20, 40, 40] },
-  { key: 'myst', kind: 'mystery', cost: 35, w: 16 },
+  { key: 'myst', kind: 'mystery', cost: 35, w: 9 },
 ];
 export const OF_MINE = 0, OF_TOWER = 1, OF_BAR1 = 2, OF_BAR2 = 3, OF_BAR3 = 4, OF_MYST = 5;
 export const OFFER_W_TOTAL = OFFER_LIST.reduce((sum, o) => sum + o.w, 0);
@@ -283,7 +286,8 @@ const UNIT_DESIGN: Readonly<Record<UnitKey, UnitDesign>> = {
   slinger: { rarity: 0, hp: 59, dmg: 8, rate: 1, range: 1.9, speed: 0.75, spawn: 5, size: 0.28, ranged: 'stone' },
   shield: { rarity: 1, hp: 193, dmg: 11, rate: 1.1, range: 0.9, speed: 0.6, spawn: 9, size: 0.34 },
   bowman: { rarity: 1, hp: 59, dmg: 17, rate: 1.1, range: 2.4, speed: 0.7, spawn: 8, size: 0.3, ranged: 'arrow', prefer: 'big', seek: 3.5 },
-  ogre: { rarity: 2, hp: 284, dmg: 20, rate: 1.4, range: 1.0, speed: 0.55, spawn: 14, size: 0.44 },
+  // D286: hp 284 -> 305, so the heavy comp (shield + ogre + ogre) wins 36% of its matchups, not 26%
+  ogre: { rarity: 2, hp: 305, dmg: 20, rate: 1.4, range: 1.0, speed: 0.55, spawn: 14, size: 0.44 },
   healer: { rarity: 1, hp: 87, dmg: 11, rate: 1.1, range: 2.0, speed: 0.7, spawn: 8, size: 0.3, heal: 15, casts: 10, draw: 3 },
   adept: { rarity: 2, hp: 123, dmg: 19, rate: 1.4, range: 3.0, speed: 0.65, spawn: 13, size: 0.32, ranged: 'orb', splash: 0.5, prefer: 'big' },
   breaker: { rarity: 2, hp: 235, dmg: 28, rate: 1.5, range: 1.0, speed: 0.5, spawn: 14, size: 0.48, bldMult: 3, prefer: 'bld', seek: 5, aggro: 0.8, draw: 3 },
