@@ -5,13 +5,17 @@
 // The game tells it what to silence (the player's effects and music switches, the host's, a pause)
 // through MuteState; while paused the context is suspended and the decks stop.
 //
-// The samples are fetched at boot, before any gesture (preload). The context cannot be opened
-// until the player touches the page, but the bytes can already be here, so the tap that opens it
-// is not the one that goes missing.
+// The samples are fetched at boot, before any gesture (preload), and the context and its chain
+// are built then too (D344): the context cannot run until the player touches the page, but
+// constructing it asks the system for its output device, which froze a first tap for three
+// seconds when it was done inside that tap. A gesture is left with resuming it. Until one has,
+// nothing sounds and no music is fetched, as when there was no context at all (`opened`).
 //
 // The mix: the results' stings sit with the game's own cues rather than over them (they were
 // ~11 dB above), the legendary sting about level with a build, melee as loud as a shot (it was
 // ~7 dB under the arrows).
+
+import type { AudioTiming } from './audioTiming';
 
 interface CueDef {
   pri: number;
@@ -150,26 +154,41 @@ export class Sound {
   private unlockOn = false;
   /** The gesture listeners are on the window now. */
   private listening = false;
+  /** A gesture has asked for the audio (unlock), or the context runs without one (a page allowed
+   *  to autoplay). Before that the context built at boot is left alone: no cue is started on it
+   *  (it would wait and sound at the first tap), no music fetched, no resume asked for. */
+  private opened = false;
 
   constructor(
     private readonly st: MuteState,
     /** Where public/ is served from (Vite's BASE_URL: '/' in dev, './' on the portal). */
     private readonly base: string = import.meta.env.BASE_URL,
+    /** What opening the audio cost, for telemetry (audioTiming.ts); none in the tests of the rest. */
+    private readonly timing: AudioTiming | null = null,
   ) {}
 
-  private init(): void {
+  private init(early = false): void {
     if (this.ctx) return;
     const AC = window.AudioContext ?? (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AC) return;
+    const t0 = this.timing?.now() ?? 0;
     let c: AudioContext;
     try {
       c = new AC();
     } catch {
       return;
     }
+    const t1 = this.timing?.now() ?? 0;
     this.ctx = c;
+    if (c.state === 'running') this.opened = true;
     // suspended by our pause, or taken away by iOS: the gesture listeners go back on (listen)
-    c.onstatechange = () => this.listen();
+    c.onstatechange = () => {
+      if (c.state === 'running') {
+        this.opened = true;
+        this.timing?.running();
+      }
+      this.listen();
+    };
     this.master = c.createGain();
     this.master.connect(c.destination);
     const comp = c.createDynamicsCompressor();
@@ -210,6 +229,7 @@ export class Sound {
       g.connect(this.musicBus);
       return { el, g, level: 0, holds: null, playing: false };
     });
+    if (this.timing) this.timing.built(t1 - t0, this.timing.now() - t1, early);
   }
 
   private fetchCue(f: string): Promise<ArrayBuffer> {
@@ -218,10 +238,12 @@ export class Sound {
 
   /** Call at boot. The samples (~94 KB for all seventeen) come down while the page is still
    *  loading, so the first tap has something to play: fetching them only once a gesture had
-   *  opened the context left the opening cues of a session silent. */
+   *  opened the context left the opening cues of a session silent. The context and its chain are
+   *  built here as well, under the loading screen instead of inside the first tap (D344). */
   preload(): void {
     if (this.ctx || this.raw.size) return;
     for (const f of cueFiles()) this.raw.set(f, this.fetchCue(f));
+    this.init(true);
   }
 
   /** The browser keeps audio locked until a gesture: every kind of gesture tries to open it, for
@@ -232,11 +254,14 @@ export class Sound {
   }
 
   unlock(): void {
+    const t0 = this.timing?.now() ?? 0;
+    this.opened = true;
     this.init();
     // applyMute is the one place that knows how to come back: it resumes the context and starts
     // every deck that is meant to be sounding
     this.applyMute();
     this.listen();
+    if (this.timing) this.timing.gesture(this.timing.now() - t0, this.ctx?.state === 'running');
   }
 
   /** Whether a gesture still has something to open: no context yet, a context that is not running
@@ -261,7 +286,6 @@ export class Sound {
     }
   }
 
-
   /** Call after any change of the mute, volume or pause state. */
   applyMute(): void {
     const c = this.ctx;
@@ -280,6 +304,8 @@ export class Sound {
     // another app's sound took away, which does not come back by itself on every version and used
     // to leave the game silent for the rest of the session (the next gesture's unlock lands here)
     if (c.state !== 'running' && c.state !== 'closed') {
+      // built at boot and not touched yet: the browser would refuse, the first gesture asks
+      if (!this.opened) return;
       // it comes back from silence, not from wherever the pause left the gain frozen
       this.master.gain.cancelScheduledValues(now);
       this.master.gain.setValueAtTime(0, now);
@@ -314,7 +340,7 @@ export class Sound {
     const c = this.ctx;
     // emptied in place, whether or not the cues sound: a new Map every frame was an allocation
     // for nothing on the frames where they do not
-    if (!c || this.st.paused() || this.st.sfxOff()) return void q.clear();
+    if (!c || !this.opened || this.st.paused() || this.st.sfxOff()) return void q.clear();
     const now = c.currentTime;
     for (const [name, { n, vol }] of q) {
       const cue = cueDef(name);
@@ -366,7 +392,7 @@ export class Sound {
   /** Once a frame, with real seconds. */
   update(dt: number): void {
     this.flush();
-    if (!this.decks.length || this.st.paused()) return;
+    if (!this.decks.length || !this.opened || this.st.paused()) return;
     if (this.fade) this.advance(dt);
     if (this.want !== this.track) this.change(this.want);
     else if (!this.fade && this.track !== null && this.live >= 0) {

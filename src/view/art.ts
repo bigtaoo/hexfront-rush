@@ -106,7 +106,7 @@ export class Atlas {
   private readonly troopPages = new Map<UnitKey, number[]>();
   /** Told of each late page's texture the moment it is in (boot.ts sends it to the GPU ahead of its
    *  first draw: gpuWarm.ts). */
-  onSource: ((source: TextureSource) => void) | null = null;
+  onSource: ((page: number, source: TextureSource) => void) | null = null;
 
   /** Half-size pages from now on (before loadArt; boot.ts decides). */
   setHalfArt(on: boolean): void {
@@ -187,7 +187,7 @@ export class Atlas {
     load.got = load.size = Math.max(load.size, load.got, 1);
     load.ready = true;
     this.progressListeners.forEach((fn) => fn());
-    if (!p.first) this.onSource?.(source);
+    if (!p.first) this.onSource?.(n, source);
   }
 
   private startPage(n: number): Promise<void> {

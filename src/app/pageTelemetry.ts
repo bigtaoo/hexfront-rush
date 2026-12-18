@@ -25,6 +25,9 @@ export class PageTelemetry {
     fps: () => number,
     /** The quality level's name (quality.ts LEVELS). */
     level: () => string,
+    /** When the last atlas page went up to the GPU (ms on performance.now's clock, -1: none) and
+     *  which (gpuWarm.ts): a stall soon after one is the GPU still at it (D345). */
+    warmed: () => readonly [number, number] = () => [-1, -1],
     private readonly doc: Document = document,
     win: Window = window,
   ) {
@@ -32,9 +35,12 @@ export class PageTelemetry {
     this.stall = new StallWatch((data) => g.platform.track('long_frame', data), () => {
       const eng = g.eng;
       const down = g.matchEvents.downAt;
+      const [at, page] = warmed();
       return {
         match_sec: eng ? Math.round(eng.playedTicks() / TICK_RATE) : -1,
         since_bld_down_ms: down < 0 ? -1 : Math.round(performance.now() - down),
+        since_warm_ms: at < 0 ? -1 : Math.round(performance.now() - at),
+        warm_page: page,
         quality: level(),
         units: eng ? eng.units.filter((u) => u.alive).length : -1,
         mode: g.mode,

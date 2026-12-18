@@ -59,6 +59,7 @@ import { bossBanner, isBoss } from './rival';
 import { loadSave, persist, type Save } from './save';
 import { StepLoop } from './stepLoop';
 import { simPace } from './tickLoop';
+import { AudioTiming } from './audioTiming';
 import { levelTag, matchFacts, matchSecs, matchStars, Telemetry } from './telemetry';
 import { Tutorial, TUTORIAL_HOLD } from './tutorial';
 import { WatchMode } from './watchMode';
@@ -157,7 +158,7 @@ export class Game {
       sfxVol: () => (this.save.sfxVol / 100) ** 2,
       musicVol: () => (this.save.musicVol / 100) ** 2,
       paused: () => this.pause.sysPaused(),
-    });
+    }, undefined, new AudioTiming((d) => this.tele.audioOpen(d)));
     // the spawn cue waits for the piece to touch the board (see Renderer.onLand); the menu's demo
     // is silent, as it is for every other cue
     this.renderer.onLand = (team, unit) => {

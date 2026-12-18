@@ -13,6 +13,7 @@ import { PAGES } from '../view/atlasPages';
 import { ArtGate, startPages } from './artGate';
 import type { Game } from './game';
 import type { Loading } from './loading';
+import { FakeWarm } from '../test/fakes/fakeWarm';
 
 const BIG: UnitKey[] = [...UNITS_BY_RARITY[2]!, ...UNITS_BY_RARITY[3]!];
 const SMALL: UnitKey[] = [...UNITS_BY_RARITY[0]!, ...UNITS_BY_RARITY[1]!];
@@ -224,5 +225,72 @@ describe('the art gate', () => {
     g.eng = fakeEngine(['colossus', 'drake']);
     expect(gate.holds()).toBe(false);
     expect(loading.up).toBe(false);
+  });
+});
+
+describe('the art gate and the GPU (D345)', () => {
+  it('begins a match only once its pages are up on the GPU, the screen over it until then', async () => {
+    const pages = new FakePages();
+    const warm = new FakeWarm();
+    const late = startPages().filter((n) => !PAGES[n]!.first);
+    for (const n of late) warm.down.add(n);
+    const g = fakeGame();
+    const loading = fakeLoading();
+    new ArtGate(g as unknown as Game, loading as unknown as Loading, warm);
+    g.beginMatch();
+    await pages.arrive(...startPages());
+    // in, not up: the match has not begun
+    expect(g.started).toBe(0);
+    expect(loading.up).toBe(true);
+    expect(warm.asked).toEqual([startPages()]);
+    await warm.land(...late);
+    expect(g.started).toBe(1);
+    expect(loading.up).toBe(false);
+    // the screen stayed for the match's first frames
+    expect(warm.asked[1]).toEqual([]);
+  });
+
+  it('waits under the screen for pages that are in but not up when a match is asked for', async () => {
+    const pages = new FakePages();
+    for (const n of PAGES.keys()) pages.in.add(n);
+    const warm = new FakeWarm();
+    const late = startPages().filter((n) => !PAGES[n]!.first);
+    for (const n of late) warm.down.add(n);
+    const g = fakeGame();
+    const loading = fakeLoading();
+    new ArtGate(g as unknown as Game, loading as unknown as Loading, warm);
+    g.beginMatch();
+    expect(g.started).toBe(0);
+    expect(loading.up).toBe(true);
+    await pages.arrive();
+    await warm.land(...late);
+    expect(g.started).toBe(1);
+    expect(loading.up).toBe(false);
+  });
+
+  it('a match held for a big troop\'s page stays held until that page is up', async () => {
+    const pages = new FakePages();
+    const warm = new FakeWarm();
+    const g = fakeGame();
+    const loading = fakeLoading();
+    const gate = new ArtGate(g as unknown as Game, loading as unknown as Loading, warm);
+    g.beginMatch();
+    await pages.arrive(...startPages());
+    expect(g.started).toBe(1);
+    g.eng = fakeEngine(['colossus']);
+    expect(gate.holds()).toBe(true);
+    for (const n of bigOnly()) warm.down.add(n);
+    await pages.arrive(...bigOnly());
+    expect(gate.holds()).toBe(true);
+    expect(loading.up).toBe(true);
+    await warm.land(...bigOnly());
+    expect(gate.holds()).toBe(false);
+    expect(loading.up).toBe(false);
+  });
+
+  it('the pages of the troops on the field, in or not', () => {
+    new FakePages();
+    expect(ArtGate.fieldPages(fakeEngine([]))).toEqual([]);
+    expect(ArtGate.fieldPages(fakeEngine(['militia'], ['drake']))).toEqual([...new Set([...atlas.unitPages('militia'), ...atlas.unitPages('drake')])].sort((a, b) => a - b));
   });
 });

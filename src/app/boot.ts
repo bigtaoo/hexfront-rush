@@ -121,20 +121,21 @@ export async function boot(platform: Platform, loading = new Loading(platform)):
     cap,
     () => game.result.holdsBoard(performance.now()),
   );
-  const perf = new PageTelemetry(game, () => quality.fps, () => quality.settings.name);
+  const perf = new PageTelemetry(game, () => quality.fps, () => quality.settings.name, () => [warm.lastAt, warm.lastPage] as const);
   quality.onFault = (err) => {
     perf.fault();
     game.fault.handle(err);
   };
   new PageWiring(game, platform, (tap) => new SettingsPanel(game, quality, devInfo, tap));
-  const gate = new ArtGate(game, loading);
-  // a late page goes up to the GPU the frame after it is in, not in the frame that first draws it
-  const warm = new GpuWarm(app.renderer);
-  atlas.onSource = (src) => warm.add(src);
+  // a late page goes up to the GPU while nothing is being played, not in the frame that first draws
+  // it, and a match waits for its pages there (gpuWarm.ts, D345)
+  const warm = new GpuWarm(app.renderer, undefined, (page, upload, settle) => game.tele.gpuWarm(page, upload, settle, perf.screen()));
+  const gate = new ArtGate(game, loading, warm);
+  atlas.onSource = (page, src) => warm.add(page, src);
   app.ticker.add((t) => {
+    warm.frame(game.state !== 'match' || (game.paused && game.mode !== 'online'), () => ArtGate.fieldPages(game.eng));
     // a solo match fielding a troop whose page is still out waits under the loading screen (artGate.ts)
     if (!gate.holds()) game.frame(t);
-    warm.frame();
     perf.frame(performance.now());
   });
   game.toMenu();

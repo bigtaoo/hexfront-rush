@@ -20,7 +20,7 @@ describe('cue samples', () => {
     const r = rig();
     r.sound.preload(); // boot, long before any gesture
     expect(r.asked.length).toBe(21);
-    expect(inside(r.sound).ctx).toBe(null); // no context yet: the page has not been touched
+    expect(inside(r.sound).ctx).not.toBe(null); // the chain is built at boot too (D344)
     await r.deliver(); // they land while the game is still loading
 
     r.sound.unlock(); // the first tap opens the context

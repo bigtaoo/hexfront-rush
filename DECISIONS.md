@@ -8997,3 +8997,58 @@ D191 之后又查了一轮性能和内存（未压缩的生产构建，无头 Ch
 - `npm run check` 全过。
 
 **要同步。** 已同步：GAMEPLAY（胜利条件、守卫、进军、运气救场、AI 背水一战、震动、教程第 4 步）和 STATUS（引擎 42、最新决定 D343、「0.7.0 之后」一节）。尚未发版：网页版和两个 Playgama 页都还是 0.7.0 / 引擎 41。
+
+## D344 音频链在加载时建好，首次点击只剩恢复；新事件 audio_open 记各段耗时（2026-12-18）
+
+**问题。** 0.7.0 / 0.7.1 的遥测（2026-12-17～18，35 个新玩家）里有一个会话（5b76f3）的第一次点击卡了 3.0 秒：`long_frame` 的 `top_script` 是 `boot-DqB6z-_Y.js::796190`，脚本占 3018 / 3053 ms。按 754e690 带 sourcemap 重打包对回去，是 `src/app/audio.ts` 的手势监听 `gesture → unlock() → init()`：新建 `AudioContext`、搭增益和压限、建两个音乐 deck、把 21 个样本交给解码器，全在这一次点击里同步做。最可能慢的是 `new AudioContext()`（它要向系统要输出设备），但 `long_frame` 只说得出是哪个回调，说不出是哪一段，本地也复现不了。同一批数据里另外三次开局卡顿（57947b、d9c2e7 脚本只占 14 / 7 ms，e0d5d5 在开局 13 秒、脚本 0 ms）不是这个原因，这次不管。
+
+**改法。**
+- **加载时就建链。** `Sound.preload()`（`pageWiring.ts` 启动时调，加载进度条还在）取完样本后接着跑 `init(true)`：上下文、整条链、两个 deck、解码都在这时做。浏览器允许不带手势新建上下文，只是它停在 `suspended`。第一次手势的 `unlock()` 只剩 `applyMute()` 里的 `resume()`，是异步的。
+- **手势之前不出声（`opened`）。** 新字段 `opened`：有过手势，或上下文自己就在跑（允许自动播放的页面）才为真。为假时 `flush()` 清掉排队的音效（否则在挂起的上下文上 `start()` 的音效会攒到第一次点击时一起响），`update()` 不换曲、不取音乐文件，`applyMute()` 不去 `resume()`（浏览器会拒绝并在控制台报警）。也就是手势之前的表现和以前「还没有上下文」时一样，手势监听照旧挂着（`locked()` 对 `suspended` 为真）。
+- **允许自动播放的页面**（上下文一建出来就是 `running`）：`opened` 直接为真，菜单音乐不等点击就响。以前这种页面也要等第一次点击。
+- **埋点 `audio_open`**（新类 `AudioTiming`，`src/app/audioTiming.ts`，`Game` 里接到 `Telemetry.audioOpen`）。每个页面一次，在第一次手势时发：
+  - `ctx_ms`：`new AudioContext()` 用了多少毫秒。
+  - `chain_ms`：搭节点、建 deck、交给解码器用了多少毫秒（解码本身是异步的，不在内）。
+  - `early`：链是加载时建的（`true`）还是在手势里建的（`false`；正常不该出现，出现就是 `preload` 没跑到或加载时新建失败）。
+  - `tap_ms`：第一次手势的 `unlock()` 在主线程上从头到尾多少毫秒。
+  - `resume_ms`：从那次手势到上下文变成 `running` 多少毫秒；本来就在跑记 0；5 秒（`RESUME_WAIT`）还没跑起来记 −1 并照样发出，所以「一直开不了声音」的人也数得到。
+  - 另带 `sec`（页面打开后的秒数）和 `game_version`。
+- **怎么读。** 下一批数据里：`ctx_ms` 大就是系统开音频设备慢，现在它落在加载阶段，玩家看到的是进度条而不是卡住的点击；`tap_ms` 应当都是个位数，若仍有上千的，说明卡的是 `resume()` 之前的别的东西；`resume_ms` 大而 `tap_ms` 小，是声音来得晚但画面不卡。同一会话若还有第一次点击的 `long_frame` 指向 `audio.ts`，这次改法就没解决问题。预期：`tap_ms` ≥ 1000 的会话为 0。
+
+**验证。**
+- 新测试 `src/app/audioTiming.test.ts`（8 个）：加载后已有挂起的上下文和两个 deck、没有调过 `resume()`；手势前 `play` / `music` / `update` 不起音效、不给 deck 设地址；手势后在同一个上下文上 `resume()` 一次并出声；事件在加载时不发、第一次手势发一次、第二次不再发；链在手势里建时 `early` 为假；允许自动播放的页面也在第一次手势发；各段按时钟取整；一直不跑时 5 秒后以 −1 发出。假件 `fakeAudioCtx.ts` 加了 `onstatechange` 和 `resumes`，`installWebAudio(true)` 给出一开始挂起的上下文。`audio.test.ts` 里「preload 后还没有上下文」的断言改为「已有」。
+- `npm run check` 全过（159 个测试文件、1314 个测试，文件长度、一文件一类）。
+- 禁止自动播放的无头 Chrome（`scripts/cdp.mjs` 的副本，`--autoplay-policy=document-user-activation-required`，开发服 5207，首开直接进教程）：点击前 `ctx.state = suspended`、`opened = false`、监听挂着、两个 deck 没有地址；`ctx_ms` 71、`chain_ms` 2 记在加载阶段。用 CDP 发一次真实鼠标点击后：`running`、监听摘掉、deck 0 在放 `battle.mp3`，发出 `first_tap` 和 `audio_open {ctx_ms: 71, chain_ms: 2, early: true, tap_ms: 0, resume_ms: 82}`。
+- 内置浏览器（允许自动播放）：加载完上下文就是 `running`，音乐直接响；第一次手势发出 `audio_open {ctx_ms: 29, chain_ms: 1, early: true, tap_ms: 0, resume_ms: 0}`。
+- 没验证的：那台卡 3 秒的机器上 `new AudioContext()` 到底多慢，本地两种浏览器都只有 29～71 ms；iOS Safari 上「手势外新建、手势里 `resume()`」没有真机试过（标准做法，Android Chrome 的行为同上面的无头 Chrome）。
+
+**要同步。** `telemetry.ts` 文件头的事件表已加 `audio_open`，`audio.ts` 文件头已改写。STATUS 的「最新决定」已改为 D344。尚未提交、未发版：线上三处都还是 0.7.1 的旧做法，要等下一个版本上线后才有 `audio_open` 数据。
+
+## D345 图集页在加载画面下传上显卡并等显卡做完，对局中不再上传；新事件 gpu_warm（2026-12-18）
+
+**问题。** D344 之外，同一批遥测里还有三条开局的 `long_frame`，都不是脚本：
+- 57947b（桌面，high）：`match_sec 0`，帧 2301 ms，脚本 14 ms，场上 0 个兵；会话没点过就走。
+- d9c2e7（Windows 桌面，low）：`match_sec 0`，帧 1356 ms，脚本 7 ms，0 个兵；没点过就走。
+- e0d5d5（Windows 桌面，saver）：`match_sec 13`，帧 3200 ms，**长动画帧只有 55 ms**、脚本 0；教程没打完。
+
+对着代码和本地量出来的时序，三条是同一件事：**图集页的显存上传落在了对局里**。首开直接从加载画面进教程（D183），`ArtGate` 等的是小兵页「到了」，不是「传上显卡了」；页一到，`whenPages` 放行、`beginMatch`，`GpuWarm`（D179）在下一帧上传它，而那一帧正是对局的第一帧（它还要建整个棋盘）。大兵页（4096×3312，带 mip）在后面接着下载，首开时总是在教程打到一半才到，到了的下一帧就上传。上传调用本身返回得快，活是显卡进程后做的，做完之前没有帧能上屏，所以 e0d5d5 是主线程 55 ms、画面停 3.2 秒。无头 Chrome 首开实测（改前）：小兵页 `texImage2D` 17 ms、大兵页 35 ms，状态都是 `match`；开局第一帧间隔 133 ms。这台机器上是几十毫秒，弱显卡上就是那 1.3～3.2 秒。4 个开局卡顿的人都没打完 1-1（线索级，4 人）。
+
+**改法。**
+- **对局中不上传（`GpuWarm.frame(quiet, wanted)`）。** 只有没在打的时候（菜单、加载画面、暂停、结算；联机暂停不算，它还在跑）才把排队的页传上去，一次一页，前一页显卡没做完不传下一页。对局中到的页留到对局结束；除非场上或兵营里已经有要用它画的兵（`ArtGate.fieldPages`），那就当帧传，和它第一次被画时 Pixi 自己上传是同一刻，不比以前差。
+- **等显卡真的做完（新类 `GpuSettle`，`src/view/gpuSettle.ts`）。** 上传后用这页纹理往一张 2×2 的离屏纹理画一次（有的驱动把真正的活拖到第一次绘制；画得很小会采最小的 mip，整条 mip 链都得在），再在命令流里放一个 `fenceSync`，每帧用 `clientWaitSync(…, 0)` 不阻塞地问一次。WebGL 1 没有栅栏，数 2 帧；600 帧还不答就放行；上下文丢了也算结束。
+- **开局等上传（`ArtGate`）。** 页到齐后先 `await warm.settled(pages)` 再 `beginMatch`，仍在加载画面下；开局后加载画面再多留 2 帧（`FIRST_FRAMES`），把建棋盘的第一帧也盖住。页「已到但没传完」时从菜单点开局也走这条等待；一局因为缺大兵页被按住时，页到了还要等它传完才放开。等待期间不传别的页（否则放行那一帧刚好又送上去一页）。
+- **埋点。** 新事件 `gpu_warm`，每传一页发一条：`page`、`upload_ms`（上传调用的主线程毫秒）、`settle_ms`（从开始上传到显卡做完）、`screen`（当时在哪个画面）、`sec`、`game_version`。`long_frame` 加两个字段：`since_warm_ms`（距上一次上传开始多少毫秒，没有过记 −1）和 `warm_page`。
+- `atlas.onSource` 现在带页号；`PageTelemetry` 多一个可选参数取上次上传的时刻和页号。
+
+**怎么读下一批数据。** 事先写下的标准：`gpu_warm` 的 `screen` 不应出现 `match`（出现就是大兵在页传完前上场的那种，应当很少）；`match_sec ≤ 1` 的 `long_frame` 应当从 2/35 个会话降到 0，若还有，看它的 `since_warm_ms`——几百毫秒以内就是显卡还在忙（栅栏没管住），−1 或很大就是别的原因（建棋盘、着色器），要另查。`settle_ms` 的分布直接回答「玩家的机器上传一页要多久」：若多数在 100 ms 以内而个别上千，卡顿就是少数弱显卡的事。
+
+**验证。**
+- 新测试：`gpuWarm.test.ts` 9 个（安静时一帧一页、对局中不传、场上有兵要用才传、显卡没做完不传下一页、`settled` 在对局中也传并等做完、等待期间不传别的页、多留几帧、上报的两个耗时）；`gpuSettle.test.ts` 5 个（画一次并放栅栏、过了才算完、上下文丢失、永不回答的放行、WebGL 1 数帧）；`artGate.test.ts` 加 4 个（页到了没传完不开局、从菜单开局时也等、按住的对局等传完、`fieldPages`）。假件 `src/test/fakes/fakeWarm.ts`。
+- `npm run check` 全过（文件长度、一文件一类都过；第一次跑时 `server/match.test.ts` 和 `recorder.test.ts` 各有一个 30 秒超时，当时开发服和无头 Chrome 同时在跑，单独重跑和之后的全量都过）。
+- 无头 Chrome 首开（开发服 5207，空缓存空存档，页内包了 `texImage2D` 和 rAF 间隔）：改后小兵页的上传在 `menu+cover`，接着 `match+cover` 两帧（建棋盘的 71 ms 长帧在里面），再露出对局；对局头 4 秒没有任何大纹理上传。事件顺序 `gpu_warm {page 1, upload_ms 29, settle_ms 63, screen menu}` → `match_start`；回菜单后才有 `gpu_warm {page 2, upload_ms 37, settle_ms 212}`（上传调用 37 ms、显卡 212 ms 才做完，栅栏量到的正是调用之外的那段）。
+- 回访玩家：菜单停 3 秒后开局，两页已传完，直接进对局、不出加载画面；一到菜单就开局，加载画面盖 254 ms 等小兵页传完，大兵页留到对局之后。
+- 没验证的：弱显卡上上传到底多久（本地只有几十到两百毫秒，57947b / d9c2e7 的秒级是推断，要看 `gpu_warm`）；e0d5d5 那次是否就是大兵页（时刻和「主线程很短、画面停很久」都对得上，但那版没有 `since_warm_ms`）；iOS / WebGL 1 的路径只有单元测试；对局中「大兵上场时当帧上传」只有单元测试，没在浏览器里摆出来。
+
+**这轮看过但没改的。** 12 人进了对局没点就走（结论级）：其中 2 人正是上面 `match_sec 0` 卡住的，其余 10 人的原因遥测分不出来，本条和 D344 只去掉了已知的卡顿，剩下的要等下一批数据再看首帧到首次点击之间发生了什么。教程 `win` 步 3/6 超时放行是 3 个人，线索级，没动。第 0 页（菜单页）仍在第一次绘制时上传：首开时那是在加载画面下的菜单帧，回访时是菜单第一帧，都不在对局里，遥测里也没有对应的卡顿。
+
+**要同步。** `telemetry.ts` 事件表已加 `gpu_warm`；`gpuWarm.ts`、`artGate.ts` 文件头已写明新规则；`stallWatch.ts` 没动（字段从 `PageTelemetry` 的上下文来）。STATUS 的「最新决定」改为 D345。与 D344 一样尚未提交、未发版。

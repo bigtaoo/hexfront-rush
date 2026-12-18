@@ -13,6 +13,9 @@ export class Ctx {
   currentTime = 0;
   state: 'running' | 'suspended' | 'interrupted' | 'closed' = 'running';
   destination = {};
+  onstatechange: (() => void) | null = null;
+  /** resume() was asked for, whether or not anything was suspended. */
+  resumes = 0;
   sources: Src[] = [];
   createGain(): Gain {
     return new Gain();
@@ -33,10 +36,13 @@ export class Ctx {
   }
   suspend(): Promise<void> {
     this.state = 'suspended';
+    this.onstatechange?.();
     return Promise.resolve();
   }
   resume(): Promise<void> {
+    this.resumes++;
     this.state = 'running';
+    this.onstatechange?.();
     return Promise.resolve();
   }
 }

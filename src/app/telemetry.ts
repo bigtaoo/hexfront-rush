@@ -21,6 +21,10 @@
 //   brief_open          a stage's or the daily challenge's brief was opened
 //   brief_back          that brief was left by its back button, without playing (seconds on it)
 //   first_tap           the first touch or click of the page's life, and on which screen
+//   audio_open          what opening the audio cost, once a page: building the chain at boot and
+//                       the first gesture's unlock, in ms (audioTiming.ts, D344)
+//   gpu_warm            an atlas page went up to the GPU: the upload call's ms, the ms until the
+//                       GPU was through with it, and on which screen (gpuWarm.ts, D345)
 //   page_hidden         the page went to the background: the exit event, with where it was (in a
 //                       match also its mode and the ground held)
 //   page_back           the page came back after a page_hidden (D204): a page_hidden without one
@@ -279,6 +283,17 @@ export class Telemetry {
     if (this.tapped) return;
     this.tapped = true;
     this.send('first_tap', { screen, sec: this.sec() });
+  }
+
+  /** The audio was opened by the page's first gesture (audioTiming.ts): what each part took. */
+  audioOpen(data: TrackData): void {
+    this.emit('audio_open', { ...data, sec: this.sec(), game_version: GAME_VERSION });
+  }
+
+  /** An atlas page went up to the GPU (gpuWarm.ts, D345): the upload call's ms and the ms until the
+   *  GPU was through with it, on which screen. */
+  gpuWarm(page: number, uploadMs: number, settleMs: number, screen: string): void {
+    this.emit('gpu_warm', { page, upload_ms: uploadMs, settle_ms: settleMs, screen, sec: this.sec(), game_version: GAME_VERSION });
   }
 
   /** A pause of the host's or an ad's outlived what it was for, `heldSec` in: a press reached

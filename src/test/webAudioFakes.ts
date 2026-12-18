@@ -7,6 +7,7 @@
 // in place.
 
 import { Sound, type MuteState } from '../app/audio';
+import type { AudioTiming } from '../app/audioTiming';
 import { Ctx, FILE_BY_SIZE } from './fakes/fakeAudioCtx';
 import { El } from './fakes/fakeAudioEl';
 import type { Gain } from './fakes/fakeGain';
@@ -35,7 +36,7 @@ export const settle = async (): Promise<void> => {
   for (let i = 0; i < 10; i++) await Promise.resolve();
 };
 
-export function rig() {
+export function rig(timing: AudioTiming | null = null) {
   const st = { sfx: false, music: false, sfxV: 1, musicV: 1, paused: false };
   const mute: MuteState = {
     sfxOff: () => st.sfx,
@@ -60,7 +61,7 @@ export function rig() {
       waiting.push(() => res({ arrayBuffer: () => Promise.resolve(body(url)) } as unknown as Response));
     });
   }) as unknown as typeof fetch;
-  const sound = new Sound(mute, '/');
+  const sound = new Sound(mute, '/', timing);
   return {
     st,
     sound,
@@ -82,8 +83,17 @@ export function rig() {
   };
 }
 
-/** Put the fakes where the module looks for them. Call from beforeEach. */
-export function installWebAudio(): void {
-  (globalThis as unknown as { window: unknown }).window = { AudioContext: Ctx, addEventListener: () => {} };
+/** A context as a browser hands it out before any gesture: suspended until resume() is asked. */
+function LockedCtx(): Ctx {
+  const c = new Ctx();
+  c.state = 'suspended';
+  return c;
+}
+
+/** Put the fakes where the module looks for them. Call from beforeEach. `locked`: contexts start
+ *  suspended, as on a page nobody has touched yet (the default is a page allowed to autoplay). */
+export function installWebAudio(locked = false): void {
+  const noop = (): void => {};
+  (globalThis as unknown as { window: unknown }).window = { AudioContext: locked ? LockedCtx : Ctx, addEventListener: noop, removeEventListener: noop };
   (globalThis as unknown as { Audio: unknown }).Audio = El;
 }

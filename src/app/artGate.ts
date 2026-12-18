@@ -14,11 +14,19 @@ import type { Engine } from '../sim/engine';
 import { atlas } from '../view/art';
 import { PAGES } from '../view/atlasPages';
 import { digitsReady, loadDigits } from '../view/digits';
+import type { GpuWarm } from '../view/gpuWarm';
 import type { Game } from './game';
 import type { Loading } from './loading';
 
 /** The number glyphs' share of the loading bar while both wait under it (their sheet is small). */
 const DIGITS_SHARE = 0.06;
+/** Frames the loading screen stays over a match after it has begun: its first frames build and draw
+ *  the whole board (133 ms on a desktop, far more on a weak GPU), under the screen, not as a freeze. */
+const FIRST_FRAMES = 2;
+/** What the gate asks of the pages' way to the GPU (gpuWarm.ts). */
+export type Warmth = Pick<GpuWarm, 'ready' | 'settled'>;
+/** No GPU to wait for (the tests). */
+const NO_WARM: Warmth = { ready: () => true, settled: () => Promise.resolve() };
 /** Every atlas page. */
 const ALL_PAGES: readonly number[] = PAGES.map((_, n) => n);
 
@@ -43,7 +51,11 @@ export const startPages = (): number[] => [...new Set(UNITS_BY_RARITY.slice(0, 2
  *  a player gets that far, and nothing waits. A solo match that comes to field a troop whose page is
  *  still out is held under the same screen until it is in (holds). A replay starts at once (its
  *  controls - replayBar.ts - drive it the moment watch() answers) and is only covered until all of
- *  its art is in. One loading screen, however many wait under it. */
+ *  its art is in. One loading screen, however many wait under it.
+ *
+ *  "In" is not enough to begin on (D345): the pages a match starts on are also sent up to the GPU
+ *  and waited for there, under the same screen (gpuWarm.ts), where before their upload fell in the
+ *  match's first frame. */
 export class ArtGate {
   /** The way into a match asked for last while its art was still coming: the one taken. */
   private waiting: { go: () => void; pages: readonly number[] } | null = null;
@@ -60,17 +72,23 @@ export class ArtGate {
   /** The pages still on their way (not in, not given up) of the troops `eng` has on the field or in
    *  training: a page given up holds nothing, as it did not hold the match back before (D157). */
   static missingPages(eng: Engine): number[] {
+    return ArtGate.fieldPages(eng).filter((n) => !atlas.pageReady(n));
+  }
+
+  /** The pages of the troops `eng` has on the field or in training, in order. */
+  static fieldPages(eng: Engine): number[] {
     const types = new Set<UnitKey>();
     for (const u of eng.units) types.add(u.type);
     for (const b of eng.blds) if (b.unit) types.add(b.unit);
     const out = new Set<number>();
-    for (const t of types) for (const n of atlas.unitPages(t)) if (!atlas.pageReady(n)) out.add(n);
+    for (const t of types) for (const n of atlas.unitPages(t)) out.add(n);
     return [...out].sort((a, b) => a - b);
   }
 
   constructor(
     private readonly g: Game,
     private readonly loading: Loading,
+    private readonly warm: Warmth = NO_WARM,
   ) {
     const begin = g.beginMatch.bind(g);
     g.beginMatch = this.gate(begin, this.solo);
@@ -100,6 +118,9 @@ export class ArtGate {
     const want = g.state === 'match' && g.mode === 'solo' ? ArtGate.missingPages(g.eng) : [];
     if (want.length === 0) {
       if (this.held) {
+        // in, and on its way up (gpuWarm.ts sends a page a troop on the field is drawn from at
+        // once): the screen stays until the GPU is through with it
+        if (!this.warm.ready(this.held)) return true;
         this.held = null;
         this.hide('hold');
       }
@@ -141,7 +162,7 @@ export class ArtGate {
    *  for wins, and its pages are the ones waited for). */
   private gate<A extends unknown[]>(fn: (...a: A) => unknown, pages: readonly number[]): (...a: A) => void {
     return (...a: A): void => {
-      if (lateReady(pages)) return void fn(...a);
+      if (lateReady(pages) && this.warm.ready(pages)) return void fn(...a);
       const first = !this.waiting;
       this.waiting = { go: () => fn(...a), pages };
       if (first) void this.wait();
@@ -160,9 +181,12 @@ export class ArtGate {
         const pages = this.waiting!.pages;
         if (woke ? lateReady(pages) : pages.every((n) => atlas.pageReady(n))) break;
       }
+      // up on the GPU before the match begins, not in its first frame (a page given up is not waited for)
+      await this.warm.settled(this.waiting!.pages);
       const go = this.waiting!.go;
       this.waiting = null;
       go();
+      await this.warm.settled([], FIRST_FRAMES);
       // a troop the match fields at once (a stage's first barracks of a higher rarity) whose page is
       // still out keeps the screen up from here, without a frame of the board in between
       this.holds();
