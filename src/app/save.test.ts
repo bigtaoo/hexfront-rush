@@ -18,7 +18,7 @@ describe('save', () => {
   it('round-trips', () => {
     const s = store();
     const save = {
-      tutorialDone: true, wins: 3, losses: 2, draws: 1, muted: true, musicOff: false, shareReplays: false,
+      tutorialDone: true, wins: 3, losses: 2, draws: 1, muted: true, musicOff: false, musicHeld: true, shareReplays: false,
       stages: [7, 1, 3], best: [95, 0, 210], skirmish: 2, dailyDay: 20400, dailyGoals: 5, streak: 3, streakDay: 20400,
       dailyWins: 9, hints: 5, ach: 0x41, hard: [1, 7], hardBest: [140, 0], quality: 2, vibrate: false,
       sfxVol: 65, musicVol: 0, lossStage: 4, lossRun: 3, sessions: 12, firstDay: 20390, lang: 'de', calm: true, hudSeen: 5,

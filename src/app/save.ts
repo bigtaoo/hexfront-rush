@@ -25,6 +25,8 @@ export interface Save extends MetaSave {
   /** The sound effects are off (the key is older than the music switch). */
   muted: boolean;
   musicOff: boolean;
+  /** The corner speaker turned the music off with the effects and owes it back (soundSwitch.ts). */
+  musicHeld: boolean;
   /** Send each solo match's replay, without anything that says who played (on by default). */
   shareReplays: boolean;
   /** Per campaign stage, the goals ever met there (campaign.ts GOAL_* bits). */
@@ -82,7 +84,7 @@ export interface Save extends MetaSave {
 
 export const freshSave = (): Save => ({
   ...freshMeta(),
-  tutorialDone: false, wins: 0, losses: 0, draws: 0, muted: false, musicOff: false, shareReplays: true,
+  tutorialDone: false, wins: 0, losses: 0, draws: 0, muted: false, musicOff: false, musicHeld: false, shareReplays: true,
   stages: [], best: [], hard: [], hardBest: [], skirmish: SKIRMISH_STD, dailyDay: -1, dailyGoals: 0, streak: 0, streakDay: -1,
   dailyWins: 0, hints: 0, ach: 0, quality: 0, vibrate: true, sfxVol: 100, musicVol: 100,
   lossStage: -1, lossRun: 0, sessions: 0, firstDay: -1, lang: '', calm: false, hudSeen: 0,
@@ -112,6 +114,7 @@ export function loadSave(store: KeyValueStore): Save {
     tutorialDone: r.tutorialDone === true, wins: count(r.wins), losses: count(r.losses), draws: count(r.draws), muted,
     // a save from before the music switch: its one switch silenced both
     musicOff: typeof r.musicOff === 'boolean' ? r.musicOff : muted,
+    musicHeld: r.musicHeld === true,
     shareReplays: r.shareReplays !== false, stages: goals(r.stages), best: times(r.best), hard: goals(r.hard), hardBest: times(r.hardBest), skirmish: intIn(r.skirmish, 0, SKIRMISH.length - 1, SKIRMISH_STD),
     dailyDay: intIn(r.dailyDay, -1, 1e7, -1), dailyGoals: intIn(r.dailyGoals, 0, GOAL_ALL, 0), streak, streakDay: intIn(r.streakDay, -1, 1e7, -1),
     // a save from before the count: the streak is a floor for it

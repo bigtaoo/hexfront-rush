@@ -12,6 +12,7 @@ import { $, applyTexts, refit, updateMuteIcon } from './dom';
 import type { Game } from './game';
 import { haptics } from './haptics';
 import { i18n, LANGS, loadLang, setLang, T } from './i18n';
+import { BACK_ON, SoundSwitch } from './soundSwitch';
 
 export function showQuality(q: number): void {
   for (const b of document.querySelectorAll<HTMLElement>('#optQuality .tab')) {
@@ -76,8 +77,6 @@ export class SettingsPanel {
       tap();
       g.toMenu();
     });
-    /** A volume a sound switched back on comes back at when it was left at 0. */
-    const BACK_ON = 60;
     // the switch (hidden: its name is the label that taps it) and the slider are one control
     check('optSfx').addEventListener('change', (e) => {
       S.unlock();
@@ -88,8 +87,7 @@ export class SettingsPanel {
     });
     check('optMusic').addEventListener('change', (e) => {
       S.unlock();
-      g.save.musicOff = !(e.target as HTMLInputElement).checked;
-      if (!g.save.musicOff && !g.save.musicVol) g.save.musicVol = BACK_ON;
+      new SoundSwitch(() => g.save).setMusic((e.target as HTMLInputElement).checked);
       syncSound();
     });
     // the volume sliders: heard while dragged, kept on release (an effect plays then, to judge it by);
@@ -101,6 +99,8 @@ export class SettingsPanel {
         const v = Number(el.value);
         if (v > 0) g.save[key] = v;
         g.save[flag] = v === 0;
+        // the music set by hand is no longer the corner speaker's to give back (soundSwitch.ts)
+        if (flag === 'musicOff') g.save.musicHeld = false;
         updateMuteIcon(g.save);
         S.applyMute();
       });

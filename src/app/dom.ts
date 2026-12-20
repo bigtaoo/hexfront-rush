@@ -10,6 +10,7 @@ import { masteryTotal } from './mastery';
 import { shownTitle } from './masteryRewards';
 import { settleFocus } from './panelKeys';
 import type { Save } from './save';
+import { SoundSwitch } from './soundSwitch';
 import { placeTray } from './tray';
 
 export function $<E extends HTMLElement = HTMLElement>(id: string): E {
@@ -364,10 +365,12 @@ export function updateShare(save: Save): void {
 }
 
 export function updateMuteIcon(save: Save): void {
-  $('muteBtn').classList.toggle('muted', save.muted);
+  // the speaker is the switch for everything (soundSwitch.ts): crossed out when nothing is heard
+  const silent = SoundSwitch.silent(save);
+  $('muteBtn').classList.toggle('muted', silent);
   $('musicBtn').classList.toggle('muted', save.musicOff);
   // a screen reader hears each as a switch that is on or off (pressed: the sound is on)
-  $('muteBtn').setAttribute('aria-pressed', String(!save.muted));
+  $('muteBtn').setAttribute('aria-pressed', String(!silent));
   $('musicBtn').setAttribute('aria-pressed', String(!save.musicOff));
   $('lblSfx').setAttribute('aria-checked', String(!save.muted));
   $('lblMusic').setAttribute('aria-checked', String(!save.musicOff));

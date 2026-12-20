@@ -12,6 +12,7 @@ import type { Game } from './game';
 import { T } from './i18n';
 import { MEDAL } from './result';
 import type { Save } from './save';
+import { SoundSwitch } from './soundSwitch';
 
 /** The pause menu's buttons and the others that came with it, wired once at boot (`new PauseMenu(...)`). */
 export class PauseMenu {
@@ -42,7 +43,7 @@ export class PauseMenu {
     $('musicBtn').addEventListener('click', (e) => {
       e.stopPropagation();
       S.unlock();
-      g.save.musicOff = !g.save.musicOff;
+      new SoundSwitch(() => g.save).toggleMusic();
       updateMuteIcon(g.save);
       S.applyMute();
       g.persist();

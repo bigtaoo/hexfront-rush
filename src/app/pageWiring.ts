@@ -13,6 +13,7 @@ import { WATCH_SPEEDS } from './watchMode';
 import { panelFocus } from './panelKeys';
 import { PauseMenu } from './pauseMenu';
 import { privacyUrl } from './replayUpload';
+import { SoundSwitch } from './soundSwitch';
 
 /** Page listeners and the HTML buttons. */
 export class PageWiring {
@@ -187,7 +188,7 @@ export class PageWiring {
     $('muteBtn').addEventListener('click', (e) => {
       e.stopPropagation();
       S.unlock();
-      g.save.muted = !g.save.muted;
+      new SoundSwitch(() => g.save).toggleAll();
       updateMuteIcon(g.save);
       S.applyMute();
       g.persist();
