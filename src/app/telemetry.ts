@@ -25,6 +25,8 @@
 //                       the first gesture's unlock, in ms (audioTiming.ts, D344)
 //   gpu_warm            an atlas page went up to the GPU: the upload call's ms, the ms until the
 //                       GPU was through with it, and on which screen (gpuWarm.ts, D345)
+//   pause_stale         a host's or an ad's pause outlived what it was for and a press ended it
+//                       (pauseState.ts, D185); pause_hint: the words that say so came up (D347)
 //   page_hidden         the page went to the background: the exit event, with where it was (in a
 //                       match also its mode and the ground held)
 //   page_back           the page came back after a page_hidden (D204): a page_hidden without one
@@ -35,6 +37,11 @@
 //                       many, how many to 2 and to 3, the tiers now, and the highest one raised
 //   reward_unlock       a counted match unlocked a look: its kind (banner, theme, title, paint),
 //                       which one, by stars or mastery, and at how many (one event each)
+//
+// The page's start and first minute are told by classes of their own, sent outside the match's
+// budget (D347-D349): ready_sent (readySignal.ts), first_frame / seen_3s / seen_10s /
+// first_pointer (openingWatch.ts), frame_stall / frame_resume (frameGap.ts), early_beat
+// (earlyBeat.ts) and load_stage (loadMarks.ts).
 //
 // While a match is open it sends at most MATCH_CAP of these (match_start and match_end always go), so
 // a match that loops on something cannot flood the platform; none is sent per frame. The progress
@@ -54,9 +61,9 @@ import type { Save } from './save';
 import type { ConfigInput } from '../sim/setup';
 import { matchDims, tileSplit } from './funnel';
 import type { Milestones } from './milestones';
+import { GAME_VERSION } from './version';
 
-/** The package version without its commit ('0.5.2'): the build id is one value per commit. */
-export const GAME_VERSION = (typeof __HF_BUILD__ === 'string' ? __HF_BUILD__ : 'test').split('+')[0]!;
+export { GAME_VERSION };
 
 /** What each tutorial step asks for, by its index (tutorial.ts). */
 export const TUTORIAL_STEPS = ['mine', 'barracks', 'event', 'win'] as const;

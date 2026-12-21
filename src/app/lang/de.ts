@@ -106,6 +106,7 @@ export default {
   leaderboard: 'Bestenliste', boardSub: 'Sterne der Kampagne insgesamt', boardLoading: 'Wird geladen …',
   boardEmpty: 'Noch keine Ergebnisse: Hol dir Sterne in der Kampagne!', boardAnon: 'Spieler',
   paused: "Pause",
+  tapResume: "Tippen zum Fortsetzen",
   resume: "Weiter",
   restart: "Neu starten",
   resTime: "Zeit {t}",

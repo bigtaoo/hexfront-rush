@@ -10,7 +10,9 @@
 
 import { BOOT_KEYS } from './app/bootKeys';
 import { CodeLoad } from './app/codeLoad';
+import { LoadMarks } from './app/loadMarks';
 import { Loading, STAGES } from './app/loading';
+import { GAME_VERSION } from './app/version';
 import { PlaygamaBridge } from './platform/playgama/bridge';
 import { PlaygamaPlatform } from './platform/playgama/PlaygamaPlatform';
 
@@ -28,8 +30,11 @@ async function start(): Promise<void> {
   // Bridge hears the bar directly: the platform is made only once the save is read, and the code
   // comes in meanwhile; Loading stops telling it at done(), before game_ready
   const loading = new Loading({ loadingProgress: (p) => bridge.progress(p) });
+  // the start's stretches, each told as it ends (D349): straight to Bridge, the platform not made yet
+  const marks = new LoadMarks((name, data) => bridge.track(name, data), GAME_VERSION);
   let code: Promise<typeof import('./app/boot')> | null = null;
   const platform = await PlaygamaPlatform.create([...BOOT_KEYS], bridge, undefined, undefined, () => {
+    marks.mark('bridge');
     loading.set(STAGES.bridge);
     release();
     // the chunks sit next to this one: the same base as this module's own url
@@ -40,7 +45,8 @@ async function start(): Promise<void> {
     code.catch(() => {});
   });
   const { boot } = await (code ?? import('./app/boot'));
-  await boot(platform, loading);
+  marks.mark('code');
+  await boot(platform, loading, marks);
 }
 
 start().catch((err) => {

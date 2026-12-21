@@ -106,6 +106,7 @@ export default {
   leaderboard: 'Papan peringkat', boardSub: 'Total bintang kampanye', boardLoading: 'Memuat…',
   boardEmpty: 'Belum ada skor: raih bintang di kampanye!', boardAnon: 'Pemain',
   paused: 'Jeda',
+  tapResume: 'Ketuk untuk lanjut',
   resume: 'Lanjut',
   restart: 'Mulai ulang',
   resTime: 'Waktu {t}',

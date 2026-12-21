@@ -106,6 +106,7 @@ export default {
   leaderboard: 'ランキング', boardSub: 'キャンペーンの星の合計', boardLoading: '読み込み中…',
   boardEmpty: 'まだ記録がありません：キャンペーンで星を集めよう！', boardAnon: 'プレイヤー',
   paused: '一時停止',
+  tapResume: 'タップして再開',
   resume: '再開',
   restart: 'やり直す',
   resTime: 'タイム {t}',

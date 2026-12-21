@@ -4,7 +4,7 @@
 
 import { Application } from 'pixi.js';
 import { relayUrl } from '../net/netClient';
-import type { Platform } from '../platform/types';
+import type { Platform, TrackData } from '../platform/types';
 import type { Replay } from '../sim/replay';
 import { checkReplay, ReplayRun } from '../sim/replayRun';
 import { atlas } from '../view/art';
@@ -15,6 +15,15 @@ import { patchSpriteDestroy } from '../view/spriteDestroy';
 import { canvasDensity, densityCap, halfAtlas, isApple, levelRange, QUALITY_MODES, type DeviceInfo } from '../view/quality';
 import { QualityRuntime, gpuName } from '../view/qualityRuntime';
 import { ArtGate, lateArt, lateReady } from './artGate';
+import { CanvasView } from './canvasView';
+import { $ } from './dom';
+import { EarlyBeat } from './earlyBeat';
+import { FrameGap } from './frameGap';
+import { LoadMarks } from './loadMarks';
+import { OpeningWatch } from './openingWatch';
+import { PauseHint } from './pauseHint';
+import { ReadySignal } from './readySignal';
+import { GAME_VERSION } from './version';
 import { allStars } from './campaignUi';
 import { devSwitches, LOCAL_HOST } from './dev';
 import { Game } from './game';
@@ -70,7 +79,11 @@ async function fontReady(): Promise<void> {
 
 /** The start. `loading` is the loading screen's bar, already moved along by a host that did work
  *  of its own first (main.playgama.ts). */
-export async function boot(platform: Platform, loading = new Loading(platform)): Promise<void> {
+export async function boot(
+  platform: Platform,
+  loading = new Loading(platform),
+  marks = new LoadMarks((name, data) => platform.track(name, data), GAME_VERSION),
+): Promise<void> {
   console.info(`[hexfront] build ${__HF_BUILD__} on ${platform.name}`);
   loading.set(STAGES.code);
   const save = loadSave(platform.storage);
@@ -96,6 +109,7 @@ export async function boot(platform: Platform, loading = new Loading(platform)):
     atlas.loadArt(loading.stretch(save.tutorialDone ? STAGES.art : STAGES.firstArt)),
     loadLang(),
   ]);
+  marks.mark('art');
   app.canvas.id = 'game';
   document.body.prepend(app.canvas);
   app.ticker.minFPS = 1;
@@ -131,12 +145,27 @@ export async function boot(platform: Platform, loading = new Loading(platform)):
   // it, and a match waits for its pages there (gpuWarm.ts, D345)
   const warm = new GpuWarm(app.renderer, undefined, (page, upload, settle) => game.tele.gpuWarm(page, upload, settle, perf.screen()));
   const gate = new ArtGate(game, loading, warm);
+  // the page's start and first minute as the player had them (D347, D348)
+  const view = new CanvasView(app.canvas);
+  const track = (name: string, data: TrackData): void => platform.track(name, data);
+  const seen = (): TrackData => ({ screen: perf.screen(), in_view: view.pct(), game_version: GAME_VERSION });
+  const ready = new ReadySignal(platform, () => loading.covering, seen);
+  const opening = new OpeningWatch(track, seen);
+  const gap = new FrameGap(track, () => ({ ...seen(), cover: loading.covering, ready: ready.done }));
+  const beat = new EarlyBeat(track, () => ({ ...seen(), cover: loading.covering }));
+  const hint = new PauseHint(game, $('pauseHint'), track);
   atlas.onSource = (page, src) => warm.add(page, src);
   app.ticker.add((t) => {
     warm.frame(game.state !== 'match' || (game.paused && game.mode !== 'online'), () => ArtGate.fieldPages(game.eng));
     // a solo match fielding a troop whose page is still out waits under the loading screen (artGate.ts)
     if (!gate.holds()) game.frame(t);
-    perf.frame(performance.now());
+    const now = performance.now();
+    perf.frame(now);
+    ready.frame();
+    gap.frame();
+    beat.frame();
+    opening.frame(now, !loading.covering && !document.hidden);
+    hint.frame();
   });
   game.toMenu();
   // a save the host answered with too late for the boot replaces the empty one this session began on
@@ -152,6 +181,8 @@ export async function boot(platform: Platform, loading = new Loading(platform)):
     // watch a recording (replayBar.ts)
     if (game.online.phase === 'off' && !new URLSearchParams(location.search).has('replay')) game.firstRun();
   });
+  marks.mark('ready');
+  ready.arm();
   // behind the menu: the number glyphs (the menu's board shows a few prices), then the troops' pages
   void lateArt();
   // every match is recorded; on a local host the replay bar, the list and ?replay= (replayBar.ts)

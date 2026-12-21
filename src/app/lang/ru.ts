@@ -106,6 +106,7 @@ export default {
   leaderboard: 'Таблица лидеров', boardSub: 'Всего звёзд в кампании', boardLoading: 'Загрузка…',
   boardEmpty: 'Пока нет результатов: заработайте звёзды в кампании!', boardAnon: 'Игрок',
   paused: "Пауза",
+  tapResume: "Нажмите, чтобы продолжить",
   resume: "Продолжить",
   restart: "Заново",
   resTime: "Время {t}",

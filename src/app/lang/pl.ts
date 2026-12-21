@@ -106,6 +106,7 @@ export default {
   leaderboard: 'Ranking', boardSub: 'Suma gwiazdek z kampanii', boardLoading: 'Wczytywanie…',
   boardEmpty: 'Brak wyników: zdobywaj gwiazdki w kampanii!', boardAnon: 'Gracz',
   paused: 'Pauza',
+  tapResume: 'Dotknij, aby kontynuować',
   resume: 'Wznów',
   restart: 'Od nowa',
   resTime: 'Czas {t}',

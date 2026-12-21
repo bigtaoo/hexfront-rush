@@ -9068,3 +9068,70 @@ D191 之后又查了一轮性能和内存（未压缩的生产构建，无头 Ch
 **验证。** `soundSwitch.test.ts` 6 个测试，`save.test.ts` 往返带上新字段；`npm run check` 全过（161 文件 1336 测试）。开发服里真点对局中的喇叭：一次后 `sfxBus`、`musicBus` 增益都是 0、喇叭画叉；再点一次回到 0.9 / 0.32。没在打包后的 Playgama 归档里重跑 QA。
 
 **要同步。** STATUS 的「最新决定」改为 D346。未提交、未打包：现有 0.7.2 归档 `cmxtg42gz15r2jl0hqr9bkw25` 不含这条；重新打包后归档变了，QA 和发布要重新问。
+
+## D347 game_ready 跟着第一帧看得见的画面发；平台暂停挂住时写出「点一下继续」（2026-12-20）
+
+**问题。** 0.7.1～0.7.3 那次免费流量（约 50 次打开）读下来两件事是代码能直接对上的：
+- `match_start` 29 个会话，`game_ready` 只有 22 个。`game_ready` 原来写在 `Game.frame` 末尾，条件是「画过一帧菜单」。首开玩家的图集已经在加载画面下到齐时，`firstRun()` 在第一帧之前就把状态改成对局，于是这条消息要等玩家回到菜单才发——没玩完教程就走的人永远不发。平台靠它收起自己的加载画面、开始算 `gameplay_30s/60s`（Bridge 文档：第一帧可玩画面出来时发，加载画面还在时不发）。
+- 另一头：本地在后台标签页里打开，`document.hidden` 是 false 但浏览器一帧不画。等一帧再报 ready 的游戏在这种页面上永远不报；0.7.2 起 `ArtGate.wait` 还要等显卡上传完（也靠帧），页面就停在加载画面。宿主如果在收到 `game_ready` 之前不显示 iframe，这就是死锁。线上有没有发生不知道（见 D348 的埋点），但不能留着。
+- 宿主暂停（`pause_state_changed`）挂住时棋盘冻住、没有任何提示；D185 让「按到棋盘」能解开，可玩家不知道要按。
+
+**改法。**
+- 新类 `ReadySignal`（`src/app/readySignal.ts`）。启动结束后（`boot` 里 `loading.done` 之后 `arm()`），**加载罩不在的第一帧**就发 `game_ready`，菜单或棋盘都算；`Game` 里的 `readySent` 删掉。`Loading` 新增 `covering`（`done()` 之前、`cover()` 到 `uncover()` 之间为真）。
+- 同一个类里的时钟兜底：启动已结束、页面没隐藏、连续 `READY_WAIT_MS`（1.5 s）一帧没有，就按时钟发（隐藏期间不计，帧在来就不触发）。这时加载罩可能还在——没帧的页面没人看得见它，先让宿主把页面放出来。
+- 新事件 `ready_sent`：`by`（frame / timer）、`ms`、`frames`、`cover`、`screen`、`in_view`。
+- 新类 `PauseHint`（`src/app/pauseHint.ts`）+ `#pauseHint`：对局里宿主或广告的暂停在可见页面上挂满 1.5 s（`PauseState.heldMs()`），全屏半透明层写「点一下继续」（13 种语言，键 `tapResume`），按任意处调 `PauseState.wake()`。广告真在屏幕上时盖在我们上面，字看不见、也按不到。新事件 `pause_hint`（每页最多 3 次）。
+
+**事先写下的判据。** `game_ready` 会话数 ≥ `match_start` 的 95%（原 22/29）算修好。`ready_sent.by = timer` 占多数则说明平台确实在 ready 之前不画我们的页面。`pause_hint` 之后同一会话出现 `pause_stale` 的比例过半，说明提示有用；`pause_hint` 根本不出现则宿主暂停不是流失原因。
+
+**验证。** `readySignal.test.ts`、`pauseHint.test.ts`、`loading.test.ts`、`pauseState.test.ts` 新增用例。开发服（`?tele` 把事件打到控制台，`WebPlatform.track`）：无头 Chrome 首开，`match_start` 之后 2.2 s `game_ready`（by frame，screen match，cover false）；隐藏的预览面板里（hidden=false、0 帧）2.0 s 按时钟发。`setHostPaused(true)` 后 1.5 s 出字（中文截图看过），对它发 pointerdown 后暂停解除、`pause_stale` 发出。没在 Playgama 的 iframe 里验证。
+
+**要同步。** `telemetry.ts` 事件表已加；STATUS 改为 D349。
+
+## D348 开场埋点：画面真的画出来了吗、有人看着吗（2026-12-20）
+
+**问题。** 那批数据里最大的一步流失是「进了对局、没点就走」，而现有事件分不出三种人：页面根本没画出来的、画出来了但人没在看的、看了几秒不想玩的。`match_start` 在建对局时发（一帧还没画），`first_tap` 要按下去才有，`page_hidden` 人真走了就丢。开一次流量不容易，所以这一版先把这一段量细；教程内容和玩法一行没动。
+
+**改法（各一个类，都直接走 `platform.track`，不占对局的事件预算；每条都带 `screen`、`in_view`、`game_version`）。**
+- `OpeningWatch`：`first_frame`（加载罩不在的第一帧，距打开页面的 ms）；`seen_3s` / `seen_10s`（**按画出来的帧累计**：相邻两帧间隔 ≤ 250 ms 才计入，带帧数和 fps）；`first_pointer`（鼠标第一次在页面上移动，触屏没有这一刻）。
+- `FrameGap`：定时器每 0.5 s 看一次，页面没隐藏却超过 1 s 没有帧 → `frame_stall`（带 `cover`、`ready`、已画帧数），帧回来时 `frame_resume`（`gap_ms`）；每页最多 3 次。
+- `EarlyBeat`：`early_beat`，打开页面后第一分钟每 5 秒一次，定时器驱动（没帧也发），带这 5 秒的帧数、`hidden`、`cover`。一个会话最后一条心跳就是它待了多久。
+- `CanvasView`：IntersectionObserver（不设 root，跨域 iframe 里也按顶层视口算）量画布在可见页面里的百分比，没回答时是 -1。
+
+**事先写下的判读标准（分母是有 `first_frame` 的会话）。**
+- `first_frame` 明显少于 `match_start`（差 5 个以上）→ 问题在平台怎么展示页面，不在游戏。
+- 有 `seen_10s` 但没有 `first_pointer`、`first_tap` 的占一半以上 → 人在看但不知道该动手，下一版改开场（镜头拉近、第一步提示提前）。
+- `first_pointer` 之后有 `first_tap` 的 ≥ 70% → 开场本身没问题。
+- `in_view` 为 0 或 `frame_stall` 的会话 3 个以上 → 线索：页面在视口外或被宿主盖住。
+
+**代价与没做的。** Bridge 没有「立即发送」的接口（文档 analytics 页只有 `send`），事件一发生就调 `send`，是否攒批由 SDK 定；所以心跳是兜底。启动更早的心跳（代码还没下完时）没做，那一段由 D349 的 `load_stage` 管。
+
+**验证。** 四个类各有测试。无头 Chrome 首开：`first_frame` 2.2 s、`seen_3s` 5.2 s、`early_beat` 每 5 s 一条、`in_view` 100；隐藏面板里：`frame_stall`（frames 0、cover true），`early_beat` 的 frames 为 0、`in_view` -1。
+
+## D349 加载分段事件 load_stage；版本号在 initialize 之前交给 Bridge（2026-12-20）
+
+**问题。** 平台只数「打开了多少页」和「多少发了 game_ready」，中间丢在哪一段不知道。另外代码里从没设过 `bridge.gameVersion`：平台的错误报告全都不带版本号（遥测指南 v1.2.0 要求每个构建都设，且在 `initialize` 之前）。
+
+**改法。**
+- 新类 `LoadMarks`（`src/app/loadMarks.ts`）：`load_stage`，`stage` = bridge（SDK 应答）/ code（游戏代码到齐）/ art（首批图集和渲染器）/ ready（启动结束），各一次，带距打开页面的 `ms` 和 `navigator.connection.effectiveType`。Playgama 入口里直接经 `bridge.track` 发（平台对象那时还没建好），网页版经平台的空实现。
+- `PlaygamaBridge.init()` 在 `initialize()` 之前写 `sdk.gameVersion`。`GAME_VERSION` 搬到 `src/app/version.ts`，入口小包不必带上整个 `telemetry.ts`。
+- 版本号 0.7.4。
+
+**判读。** 哪一段之后没有下一段的会话最多，下一版就只压那一段（例如 bridge→code 丢得多就拆小代码包）。Bridge 应答之前走掉的人仍然看不到（那时发不了事件），只能用平台的打开数减 `load_stage bridge` 估。
+
+**验证。** `loadMarks.test.ts`、`bridge.test.ts`（版本号在 initialize 时已在）。`npm test` 全过（单跑时 `server/match.test.ts` 过；整套并行时它超时过一次，与本改动无关）、类型检查、`check:classes`、`check:filelength` 过。
+
+**要同步。** STATUS「Latest decision」改为 D349。未提交、未打包、未上传：Playgama 页面仍是 0.7.3；打包后归档是新的，QA 和发布要重新问。
+
+## D350 商店素材按 0.7.4 重拍；脚本只挑玩家获胜的对局，收尾镜头落在最后一栋楼（2026-12-21，只动脚本和 store/）
+
+**问题。** 截图和预告片还是 0.6.0（引擎 35）时拍的，一直没上传；之后平衡、AI、胜利条件（D343 拆光建筑才赢）都变了。用 0.7.4 的构建重跑 `storeShots`，原来的 seed 3 没有治疗和撞楼，脚本换到 seed 4：红方（对手）赢，施治和撞楼也都是红方的，预告片以「Defeat」收尾。另外 D343 之后输家的城堡在终局前就没了，收尾镜头退回到蓝方自己的城堡，画面里没有敌人。
+
+**改法。**
+- `storeShots.mjs`：侦察时只收蓝方（玩家一方）获胜的对局；一次最多试的种子从 12 个加到 24 个。
+- `storePage.mjs`：施治、撞楼两个时刻只从蓝方的事件里挑；记下最后一次打在建筑上的位置，收尾镜头去那里（没有时才退回城堡）。
+- 选中 seed 6：开局 858、撞楼 2026、前线 2330、施治 2722、结束 4219，蓝方胜。
+
+**验证。** 12 张截图（横 1920×1080、竖 1080×1920，JPEG 各 0.3–0.65 MB）拼成对照表逐张看过；预告片 h264 1920×1080 30 fps + aac，25.7 秒，约 27 MB，每 3 秒抽一帧、最后 8 秒每秒抽一帧看过：开场 → FIGHT → 撞楼 → 前线 → 施治 → 最后几块红格被推平 → Victory。没有卡片、提示、滚动条挡画面。只生成文件，没有上传；预告片另存在 `D:\new\archive\store-0.7.4`。
+
+**要同步。** STATUS 的 Playgama 一节：素材已按 0.7.4 重拍、尚未上传。

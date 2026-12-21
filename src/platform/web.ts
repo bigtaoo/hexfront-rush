@@ -37,9 +37,14 @@ export class WebPlatform implements Platform {
     return [...own, ...(navigator.languages ?? []), navigator.language];
   }
 
-  loaded(): void {}
+  loaded(): void {
+    this.track('game_ready');
+  }
   level(_msg: LevelMessage, _tag?: LevelTag): void {}
-  track(_name: string, _data?: TrackData): void {}
+  /** The web build sends nothing; the dev server with ?tele writes the events to the console. */
+  track(name: string, data?: TrackData): void {
+    if (import.meta.env.DEV && typeof location !== 'undefined' && location.search.includes('tele')) console.info('[tele]', name, JSON.stringify(data ?? {}));
+  }
 
   gameplayStart(): void {
     if (this.playing) return;

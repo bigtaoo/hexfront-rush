@@ -47,6 +47,12 @@ export class PauseState {
     this.refresh();
   }
 
+  /** How long (ms) a host's or an ad's pause has held on a visible page; -1 with none on, or
+   *  while the page is hidden (pauseHint.ts). */
+  heldMs(): number {
+    return this.hidden || this.since < 0 ? -1 : this.clock() - this.since;
+  }
+
   /** The pause menu: only in a solo match being played. */
   canPause(): boolean {
     const g = this.g;

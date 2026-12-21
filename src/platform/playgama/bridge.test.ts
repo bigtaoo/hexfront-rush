@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GAME_VERSION } from '../../app/version';
 import { AD_PLAY_MS, AD_START_MS, PlaygamaBridge, STORAGE_WAIT_MS, type Timers } from './bridge';
 import { BridgeStore, REREADS } from './bridgeStore';
 import { fakeBridge } from './testBridge';
@@ -37,6 +38,13 @@ describe('PlaygamaBridge', () => {
     expect(await b.load(['k'])).toEqual(new Map());
     expect(await b.interstitial()).toBe(false);
     expect(b.platformId()).toBeNull();
+  });
+
+  it('names the game’s version to the SDK before initialize() (D349)', async () => {
+    const seen: (string | undefined)[] = [];
+    const sdk: { gameVersion?: string; initialize: () => Promise<void> } = { initialize: async () => void seen.push(sdk.gameVersion) };
+    await new PlaygamaBridge({ bridge: sdk }, () => new Promise(() => {})).init();
+    expect(seen).toEqual([GAME_VERSION]);
   });
 
   it('gives up an initialize() that never answers', async () => {

@@ -62,11 +62,18 @@ export class Loading {
   private base = 0;
   /** While done() hands the screen over: where the start's bar stood. */
   private carry: number | null = null;
+  private up = true;
 
   constructor(
     private readonly platform?: Pick<Platform, 'loadingProgress'>,
     private readonly screen: LoadScreen | null = pageScreen(),
   ) {}
+
+  /** The screen is over the game: the start's, until done(), or a later wait's (cover). What is
+   *  drawn under it is not a frame the player sees (readySignal.ts, openingWatch.ts). */
+  get covering(): boolean {
+    return this.up;
+  }
 
   /** The bar at `f` (0..1). It never goes back while the game starts; `reset` lets it. */
   set(f: number, reset = false): void {
@@ -91,6 +98,7 @@ export class Loading {
     this.set(STAGES.menu);
     this.reporting = false;
     this.screen?.done();
+    this.up = false;
     this.carry = at;
     try {
       then?.();
@@ -106,6 +114,7 @@ export class Loading {
     this.carry = null;
     this.set(this.base, true);
     this.screen?.show();
+    this.up = true;
   }
 
   /** The bar of the wait under cover() at `f` (0..1) of it: from where it began up to the full bar. */
@@ -115,5 +124,6 @@ export class Loading {
 
   uncover(): void {
     this.screen?.hide();
+    this.up = false;
   }
 }

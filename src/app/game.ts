@@ -138,7 +138,6 @@ export class Game {
   readonly launch = new MatchLaunch(this);
   readonly matchEvents = new MatchEvents(this);
   hostMuted = false;
-  private readySent = false;
   /** The status line while a replay plays, and the clock the renderer is drawn on: one each, kept,
    *  so a frame makes no new objects for them. */
   private readonly watchLine: Status = { text: '' };
@@ -440,9 +439,5 @@ export class Game {
     this.clock.paused = this.paused && match;
     this.renderer.draw(this.eng, alpha, this.paused && !online ? 0 : dt, this.ui, this.clock);
     this.sound.update(dt);
-    if (!this.readySent && this.state === 'menu') {
-      this.readySent = true;
-      this.platform.loaded();
-    }
   }
 }

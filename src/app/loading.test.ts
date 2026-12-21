@@ -73,4 +73,15 @@ describe('the loading bar', () => {
     expect([...v].sort((a, b) => a - b)).toEqual(v);
     expect(STAGES.menu).toBe(1);
   });
+
+  it('says whether the screen is over the game: until done, and again through a later wait (D347)', () => {
+    const l = new Loading(undefined, null);
+    expect(l.covering).toBe(true);
+    l.done(() => l.cover());
+    expect(l.covering).toBe(true);
+    l.uncover();
+    expect(l.covering).toBe(false);
+    l.cover();
+    expect(l.covering).toBe(true);
+  });
 });

@@ -106,6 +106,7 @@ export default {
   leaderboard: 'Leaderboard', boardSub: 'Total campaign stars', boardLoading: 'Loading…',
   boardEmpty: 'No scores yet: win stars in the campaign!', boardAnon: 'Player',
   paused: "Paused",
+  tapResume: "Tap to continue",
   resume: "Resume",
   restart: "Restart",
   resTime: "Time {t}",

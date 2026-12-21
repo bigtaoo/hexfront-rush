@@ -106,6 +106,7 @@ export default {
   leaderboard: '순위표', boardSub: '캠페인 별 합계', boardLoading: '불러오는 중…',
   boardEmpty: '아직 기록이 없습니다: 캠페인에서 별을 모으세요!', boardAnon: '플레이어',
   paused: '일시정지',
+  tapResume: '탭하여 계속',
   resume: '계속',
   restart: '재시작',
   resTime: '시간 {t}',

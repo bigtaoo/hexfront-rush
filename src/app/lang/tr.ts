@@ -106,6 +106,7 @@ export default {
   leaderboard: 'Liderlik tablosu', boardSub: 'Toplam sefer yıldızı', boardLoading: 'Yükleniyor…',
   boardEmpty: 'Henüz skor yok: seferde yıldız kazan!', boardAnon: 'Oyuncu',
   paused: "Duraklatıldı",
+  tapResume: "Devam etmek için dokun",
   resume: "Devam",
   restart: "Yeniden başla",
   resTime: "Süre {t}",

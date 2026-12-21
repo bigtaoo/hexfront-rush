@@ -5,6 +5,7 @@
 // coming is given up (AD_START_MS, AD_PLAY_MS). A given-up ad may still be on screen: no other
 // opens over it until its own end arrives or AD_PLAY_MS went by.
 
+import { GAME_VERSION } from '../../app/version';
 import type { ScoreRow } from '../types';
 
 type Listener = (...args: unknown[]) => void;
@@ -15,6 +16,8 @@ interface Emitter {
 
 /** The SDK as used here; every member optional because it is a remote script. */
 export interface BridgeShape {
+  /** The game's version, on every analytics event and error report Bridge sends (SDK 2.1+). */
+  gameVersion?: string;
   initialize?: () => unknown;
   version?: string;
   /** The loading screen's progress, 0 to 100, between initialize() and game_ready. */
@@ -129,6 +132,12 @@ export class PlaygamaBridge {
   async init(): Promise<boolean> {
     const sdk = this.global.bridge;
     if (!sdk || typeof sdk.initialize !== 'function') return false;
+    // before initialize(): the SDK reads it as it sends, and a report sent earlier goes without one
+    try {
+      sdk.gameVersion = GAME_VERSION;
+    } catch {
+      /* a host that froze the object: its reports go unversioned */
+    }
     const done = settle(async () => {
       await sdk.initialize?.();
       return true;

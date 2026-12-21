@@ -86,4 +86,18 @@ describe('the pause', () => {
     p.setUserPause(false);
     expect(p.paused).toBe(false);
   });
+
+  it('says how long a host’s pause has held, not on a hidden page nor with none on (D347)', () => {
+    const { p, at } = match();
+    expect(p.heldMs()).toBe(-1);
+    at(1_000);
+    p.setHostPaused(true);
+    at(3_500);
+    expect(p.heldMs()).toBe(2_500);
+    p.setHidden(true);
+    expect(p.heldMs()).toBe(-1);
+    p.setHidden(false);
+    p.wake();
+    expect(p.heldMs()).toBe(-1);
+  });
 });

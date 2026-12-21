@@ -106,6 +106,7 @@ export default {
   leaderboard: 'Classificação', boardSub: 'Total de estrelas da campanha', boardLoading: 'Carregando…',
   boardEmpty: 'Ainda não há pontuações: ganhe estrelas na campanha!', boardAnon: 'Jogador',
   paused: "Pausado",
+  tapResume: "Toque para continuar",
   resume: "Continuar",
   restart: "Recomeçar",
   resTime: "Tempo {t}",

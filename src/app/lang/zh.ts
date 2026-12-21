@@ -106,6 +106,7 @@ export default {
   leaderboard: '排行榜', boardSub: '战役总星数', boardLoading: '加载中…',
   boardEmpty: '还没有成绩：去战役里赢星星吧！', boardAnon: '玩家',
   paused: "已暂停",
+  tapResume: "点一下继续",
   resume: "继续",
   restart: "重新开始",
   resTime: "用时 {t}",

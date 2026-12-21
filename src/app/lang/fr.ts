@@ -106,6 +106,7 @@ export default {
   leaderboard: 'Classement', boardSub: 'Total d’étoiles de la campagne', boardLoading: 'Chargement…',
   boardEmpty: 'Pas encore de score : gagnez des étoiles dans la campagne !', boardAnon: 'Joueur',
   paused: "Pause",
+  tapResume: "Touchez pour continuer",
   resume: "Reprendre",
   restart: "Recommencer",
   resTime: "Temps {t}",
