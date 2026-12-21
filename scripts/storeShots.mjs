@@ -11,8 +11,8 @@
 // stepped one tick (1/30 s) a frame from here, so a tick is always the same picture.
 //
 // First a scouting pass plays the match out and notes its moments: the opening, the busiest
-// clash, a healer's cast, a breaker's ram on a building, the end. A seed whose match has no healer
-// cast or no ram is passed over for the next one (each tried seed is printed). Then each layout
+// clash, a healer's cast, a breaker's ram on a building, the end. A seed whose match blue (the
+// player's side) loses, or where blue has no healer cast or no ram, is passed over for the next one (each tried seed is printed). Then each layout
 // (landscape 1920x1080, portrait 1080x1920) is opened afresh and stepped to those ticks, the camera
 // sent to each moment a second and a half before it: opening, front, healer, breaker, result, and
 // the codex with every entry lit. Last, the trailer: about 25 s of the same match in landscape at
@@ -42,7 +42,7 @@ const args = Object.fromEntries(
 const DIST = resolve(args.dist ?? 'dist');
 const OUT = resolve(args.out ?? 'store');
 const FIRST_SEED = Number(args.seed ?? 3);
-const SEEDS_TRIED = 12;
+const SEEDS_TRIED = 24;
 const PORT = Number(args.port ?? 5340);
 const CDP_PORT = Number(args.cdp ?? 9412);
 const LANG = args.lang ?? 'en';
@@ -80,11 +80,12 @@ async function openPage(chrome, server, lay, seed) {
   await chrome.eval('window.__shop.freeze()');
 }
 
-/** The scouting pass: the match's moments, or null when the seed shows no cast or no ram. */
+/** The scouting pass: the match's moments, or null when blue (the player's side) does not win it
+ *  or has no healer cast or no ram of its own: the trailer ends on the result screen. */
 async function scout(chrome, server, seed) {
   await openPage(chrome, server, LAYOUTS[0], seed);
   const m = await chrome.eval('window.__shop.scout()');
-  return m.heal && m.ram ? m : null;
+  return m.heal && m.ram && m.winner === 1 ? m : null;
 }
 
 /** The ticks to stop at, in order, with what each is for and where the camera goes. */
@@ -223,9 +224,9 @@ async function main() {
     let m = null;
     for (; seed < FIRST_SEED + SEEDS_TRIED && !m; seed++) {
       m = await scout(chrome, server, seed);
-      console.log(`seed ${seed}: ${m ? `opening ${m.opening}, front ${m.front.tick}, heal ${m.heal.tick}, ram ${m.ram.tick}, end ${m.end} (${m.winner === 1 ? 'blue' : 'red'} wins)` : 'no healer cast or no ram, next'}`);
+      console.log(`seed ${seed}: ${m ? `opening ${m.opening}, front ${m.front.tick}, heal ${m.heal.tick}, ram ${m.ram.tick}, end ${m.end} (${m.winner === 1 ? 'blue' : 'red'} wins)` : 'blue loses, or has no healer cast or no ram, next'}`);
     }
-    if (!m) throw new Error('no seed with both a healer cast and a ram');
+    if (!m) throw new Error('no seed where blue wins with a healer cast and a ram');
     seed--;
     writeFileSync(join(OUT, 'moments.json'), JSON.stringify({ seed, lang: LANG, ...m }, null, 1) + '\n');
     if (args.only !== 'trailer') for (const lay of LAYOUTS) await shoot(chrome, server, lay, seed, m, made);

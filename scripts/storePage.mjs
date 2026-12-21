@@ -143,13 +143,15 @@ export const PAGE_KIT = (healer) => `(() => {
     },
     /** Plays the match out and notes its moments (ticks, and where in the sim's fixed point). */
     scout() {
-      const s = { start: -1, heals: [], rams: [], crowd: [] };
+      const s = { start: -1, heals: [], rams: [], crowd: [], last: null };
       let r = 0;
       kit.begin();
       g.onTick = (e) => {
         if (!r) r = reach(e);
         if (s.start < 0 && e.phase === PHASE_PLAY) s.start = e.tick;
         for (const ev of e.events) {
+          // the last blow on a building: since D343 a match ends where the last one falls
+          if (ev.kind === 'bld' && typeof ev.x === 'number') s.last = { x: ev.x, y: ev.y };
           if (ev.type === 'heal') s.heals.push({ tick: e.tick, x: ev.sx, y: ev.sy, n: near(e, ev.sx, ev.sy, 1.5 * r), team: ev.team });
           if (ev.type === 'melee' && ev.unit === 'breaker' && ev.kind === 'bld') s.rams.push({ tick: e.tick, x: ev.x, y: ev.y, n: near(e, ev.x, ev.y, 1.5 * r), team: ev.team });
         }
@@ -171,8 +173,10 @@ export const PAGE_KIT = (healer) => `(() => {
         const pick = (l) => l.reduce((a, b) => (b.n > a.n ? b : a), l[0]) || null;
         return pick(ok.filter(inPlay)) || pick(ok) || pick(list);
       };
-      const ram = best(s.rams, []);
-      const heal = best(s.heals, [ram]);
+      // the player's own healer and ram (blue): the store shows the side the player will hold
+      const ours = (c) => c.team === 1;
+      const ram = best(s.rams.filter(ours), []);
+      const heal = best(s.heals.filter(ours), [ram]);
       const front = best(s.crowd, [ram, heal]) || { tick: Math.round(s.start + span / 2), x: 0, y: 0, n: 0 };
       return {
         opening: s.start + OPENING,
@@ -180,7 +184,7 @@ export const PAGE_KIT = (healer) => `(() => {
         heal,
         ram,
         end,
-        endAt: castle ? { x: castle.x, y: castle.y } : null,
+        endAt: s.last || (castle ? { x: castle.x, y: castle.y } : null),
         winner: res ? res.winner : 0,
         heals: s.heals.length,
         rams: s.rams.length,
