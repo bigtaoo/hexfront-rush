@@ -15,7 +15,7 @@ import { stageLabel } from '../../campaign';
 /** The systems reached through a page: their dots are the page's. */
 const ON_PAGE: Readonly<Record<PageId, readonly SystemId[]>> = {
   shop: ['shop', 'recruit'],
-  units: ['units', 'relics'],
+  units: ['units', 'ascend', 'relics'],
   battle: ['idle', 'tasks', 'pass'],
   city: ['city', 'talent'],
   adventure: ['exped', 'arena', 'elite'],

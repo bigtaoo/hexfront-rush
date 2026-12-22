@@ -146,6 +146,7 @@ The hosted replay collector, if it is ever turned on:
 | [docs/meta/pass.md](docs/meta/pass.md) | The season pass, the two funds and the season's page: levels, tracks, what each purchase opens, the turn of the season. | current |
 | [docs/meta/relics.md](docs/meta/relics.md) | The relics: what each gives and what that is worth in matches, levels, the pool, the panels. | current |
 | [docs/meta/talent.md](docs/meta/talent.md) | The talent tree: its thirty nodes, how a damaged row is read, what the lines are worth in matches. | current |
+| [docs/meta/ascend.md](docs/meta/ascend.md) | Breakthroughs and class bonuses: tiers, prices, where the cards come from, what the match gets. | current |
 | [docs/meta/econ.md](docs/meta/econ.md) | The meta game's economy: the simulator (`npm run econ`), suggested tables for all five phases, the caps the tests hold. | current |
 | [COUNTERPLAY.md](COUNTERPLAY.md) | The fairness and counterplay proposal (v3.2–v4.2, 2026-11-12 to 11-14). | **archived**: numbers from engine 14 |
 | [UI-AUDIT.md](UI-AUDIT.md) | The UI audit of 2026-11-15, with notes to 2026-11-24. | **archived**: the screens have changed since |

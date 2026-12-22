@@ -18,7 +18,7 @@ import { UnitsSystem } from './units';
 const OGRE = UNIT_KEYS.indexOf('ogre');
 
 function rig(level?: number) {
-  const r = metaRig({ level, makers: { units: (h) => new UnitsSystem(h) } });
+  const r = metaRig({ level, makers: { units: (h) => new UnitsSystem(h), ascend: () => ({ id: 'ascend' }) } });
   const g = { save: r.save, hub: r.hub, match: { kind: 'quick' } as MatchKind, state: 'menu', beginMatch: () => {} };
   const launch = new MatchLaunch(g as unknown as Game);
   return Object.assign(r, { config: (m: MatchKind, tutorial = false) => launch.config(m, 77, tutorial) });
