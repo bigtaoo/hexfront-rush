@@ -1,0 +1,85 @@
+// One save's season pass, read: the level, what each track pays at it and what waits. It changes
+// nothing; pass.ts does. The three tracks: `free` is everybody's, `paid` comes with the advanced
+// pass, both at levels 1 to 30; `top` is the supreme pass's own, the ten levels past the last one,
+// which the levels it jumps ahead run on into (so buying it late, or finishing anyway, loses none).
+
+import type { Save } from '../../save';
+import { PASS_ECONOMY as P } from '../core/economy/pass';
+import type { Gift } from '../core/gift';
+import { GiftDraw } from '../core/giftDraw';
+import type { Reward } from '../core/reward';
+import { seedOf } from '../core/seed';
+
+export type Track = 'free' | 'paid' | 'top';
+export const TRACKS: readonly Track[] = ['free', 'paid', 'top'];
+/** The pass held, as the save has it: none, the advanced one, the supreme one. */
+export const FREE = 0, GOLD = 1, KING = 2;
+/** Where a reward stands: taken, to be taken now, not reached yet, or (reached or not) not bought. */
+export type PassState = 'taken' | 'ready' | 'locked' | 'shut';
+export interface Step {
+  track: Track;
+  lv: number;
+}
+
+export class PassBook {
+  constructor(private readonly save: Save) {}
+
+  get tier(): number {
+    return this.save.meta.pass.tier;
+  }
+
+  /** The last level of the pass held. */
+  get top(): number {
+    return P.levels + (this.tier >= KING ? P.jump : 0);
+  }
+
+  get level(): number {
+    return Math.min(this.top, Math.floor(this.save.meta.pass.xp / P.activity));
+  }
+
+  /** The activity gathered towards the next level; all of it at the last one. */
+  get into(): number {
+    return this.level >= this.top ? P.activity : this.save.meta.pass.xp % P.activity;
+  }
+
+  owns(track: Track): boolean {
+    return this.tier >= TRACKS.indexOf(track);
+  }
+
+  /** The levels a track pays at, first and last. */
+  static span(track: Track): [number, number] {
+    return track === 'top' ? [P.levels + 1, P.levels + P.jump] : [1, P.levels];
+  }
+
+  state(track: Track, lv: number): PassState {
+    if (this.save.meta.pass[track].includes(lv)) return 'taken';
+    if (!this.owns(track)) return 'shut';
+    return lv <= this.level ? 'ready' : 'locked';
+  }
+
+  /** What a level pays, its cards' troops drawn: the same for the same save and season however
+   *  often asked, so the track shows what the button gives. */
+  reward(track: Track, lv: number): Reward[] {
+    const list = track === 'free' ? P.free(lv) : track === 'paid' ? P.paid(lv) : P.free(lv - P.levels);
+    const { salt, pass } = this.save.meta;
+    return new GiftDraw(seedOf(salt, `pass_${track}`, Math.max(0, pass.season) * 100 + lv)).out(list.map(PassBook.real));
+  }
+
+  /** Everything reached and not taken, by level. */
+  waits(): Step[] {
+    const out: Step[] = [];
+    for (let lv = 1; lv <= this.level; lv++) {
+      for (const track of TRACKS) {
+        const [from, to] = PassBook.span(track);
+        if (lv >= from && lv <= to && this.state(track, lv) === 'ready') out.push({ track, lv });
+      }
+    }
+    return out;
+  }
+
+  /** The table's castle skin as the game can give it: gems, for as long as no skin can be put on. The
+   *  `skins` session (phase 5) gives the season's own here once there is one to see. */
+  private static real(x: Gift): Gift {
+    return x.k === 'skin' ? { k: 'gems', n: P.skinGems * x.n } : x;
+  }
+}
