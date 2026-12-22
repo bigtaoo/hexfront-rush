@@ -62,6 +62,9 @@ export const seasonStamp = (): Field<number> => stamp(DAY_MAX, -1, (to) => to.se
 /** The last day of something that runs out. It lies ahead by nature, so it only comes down as far
  *  as `ahead` days from now, the furthest it can honestly be. */
 export const untilDay = (ahead: number): Field<number> => stamp(DAY_MAX, -1, (to) => to.day + ahead);
+/** The moment something running out ends, at most `ahead` ms from now: a clock corrected by a
+ *  second must not end it. */
+export const untilMs = (ahead: number): Field<number> => stamp(Number.MAX_SAFE_INTEGER, 0, (to) => to.ms + ahead);
 
 // ---- several of them ----
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COUNT_MAX, bits, count, dayStamp, flag, ids, int, list, msStamp, row, shape, table, texts, untilDay } from './fields';
+import { COUNT_MAX, bits, count, dayStamp, flag, ids, int, list, msStamp, row, shape, table, texts, untilDay, untilMs } from './fields';
 
 const JUNK = [undefined, null, NaN, Infinity, -1, 1.5, '3', true, [], {}, 1e300];
 const TO = { ms: 1000, day: 10, week: 2, season: 1 };
@@ -43,6 +43,12 @@ describe('the save\'s building blocks', () => {
     const s = shape({ n: count(), at: msStamp(), last: list(3, dayStamp()), by: table(msStamp()), card: untilDay(30), one: row(1, shape({ day: dayStamp() })) });
     const v = { n: 99999, at: 5000, last: [9, 11], by: { x: 2000, y: 500 }, card: 90, one: [{ day: 12 }] };
     expect(s.rewind!(v, TO)).toEqual({ n: 99999, at: 1000, last: [9, 10], by: { x: 1000, y: 500 }, card: 40, one: [{ day: 10 }] });
+  });
+
+  it('an end that lies ahead survives a clock corrected a little, and comes down after a big jump', () => {
+    const f = table(untilMs(500));
+    expect(f.rewind!({ a: TO.ms + 400, b: TO.ms + 9000, c: TO.ms - 1 }, TO)).toEqual({ a: TO.ms + 400, b: TO.ms + 500, c: TO.ms - 1 });
+    expect(untilMs(500).rewind!(0, TO)).toBe(0);
   });
 
   it('none yet stays none when the clock goes back', () => {

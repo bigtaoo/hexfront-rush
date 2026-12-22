@@ -9,7 +9,7 @@
 
 import { STAGE_COUNT } from '../../campaign';
 import { UNIT_KEYS } from '../../../sim/rules';
-import { bits, count, dayStamp, flag, ids, int, list, msStamp, row, seasonStamp, shape, table, texts, untilDay, weekStamp, type Field, type Valued } from './fields';
+import { bits, count, dayStamp, flag, ids, int, list, msStamp, row, seasonStamp, shape, table, texts, untilDay, untilMs, weekStamp, type Field, type Valued } from './fields';
 
 export const UNITS_N = UNIT_KEYS.length;
 export const UNIT_LV_MAX = 15;
@@ -26,6 +26,8 @@ export const MOUNTS_WORN = 3;
 export const MOUNT_GRID = 20;
 /** A month card is sold again only once 30 days or fewer are left of it, so never more than this. */
 export const CARD_DAYS_MAX = 60;
+/** The longest a limited offer stands: one that runs longer is cut to this by a clock put back. */
+export const OFFER_MS_MAX = 3 * 86400000;
 
 const perStage = (f: Field<number>): Field<number[]> => list(STAGE_COUNT, f);
 
@@ -142,7 +144,7 @@ export const META_STATE = shape({
     cents: count(), n: count(), done: texts(60),
   }),
   /** The limited offers: the last day each popped up and until when it stands; what was bought. */
-  offers: shape({ day: dayStamp(), pops: count(), shown: table(dayStamp()), until: table(msStamp()), bought: table(count()) }),
+  offers: shape({ day: dayStamp(), pops: count(), shown: table(dayStamp()), until: table(untilMs(OFFER_MS_MAX)), bought: table(count()) }),
   pass: shape({
     season: seasonStamp(), xp: count(),
     /** 0 free, 1 advanced, 2 supreme. */
