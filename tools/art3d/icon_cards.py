@@ -1,73 +1,65 @@
 """Icons: the troop cards - four empty fronts by rarity, the carved back, and "any troop".
 
 A front fills its picture: the interface rounds the corners and strokes the edge itself, and lays the
-troop, its number and a bar over the middle, so all that is drawn here is the frame (inside 8 % of the
-width) and a quiet parchment field.
+troop, its number and a bar over the middle, so all that is drawn here is the frame (colour, metal
+and its shadow together inside 8 % of the width: names run up to there) and a bare parchment field.
 """
 import math
 
-from iconkit import at, crown, cut, disc, hollow, icon, jewel, line, rrect, stroke, torus
+from iconkit import at, crown, cut, disc, hollow, icon, jewel, rrect, stroke, torus
 from iconparts import card_frame
 from prim import ball, block
 
 W, H = 0.75, 1.0
 CARD = {'use': 'card', 'elev': 0, 'frame': (W, 0, 0)}
-RIM = 0.054
+RIM = 0.038             # with its metal edge and the shadow: 14 px of 192
+MID = 0.020             # the middle of the visible rim, for what sits on it
 
 
-def corners(mat, a=0.15, t=0.030, y=-0.040, rivet=None):
+def corners(mat, a=0.15, t=0.024, y=-0.016, rivet=None):
     """A metal corner over each corner of the frame."""
     for sx in (-1, 1):
         for sz in (-1, 1):
             with at((sx * (W / 2 + 0.01), y, sz * (H / 2 + 0.01)), s=(1, 1, 1)):
-                w = RIM + 0.016
+                w = RIM + 0.018
                 P = [(0, 0), (-sx * a, 0), (-sx * (a - 0.02), -sz * w), (-sx * (w + 0.03), -sz * w), (-sx * w, -sz * (w + 0.03)), (-sx * w, -sz * (a - 0.02)), (0, -sz * a)]
                 cut(P, t, mat, bevel=0.007)
-                ball(0.0125, rivet or mat, (-sx * 0.040, -t / 2, -sz * 0.040))
-
-
-def quiet(col='parchdark'):
-    """The field's own ornament: a thin line and a hint of a lozenge, low contrast."""
-    line([(x, z) for x, z in rrect(W - 2 * RIM - 0.075, H - 2 * RIM - 0.075, 0.03)], 0.0032, col, y=0.014, closed=True, seg=6, steps=1)
+                ball(0.0125, rivet or mat, (-sx * 0.036, -t / 2, -sz * 0.036))
 
 
 @icon('card_common', **CARD)
 def card_common():
-    card_frame(W, H, RIM, 'oak', edge='walnut')
-    quiet()
+    card_frame(W, H, RIM, 'oak', edge='walnut', depth=0.03)
     for sx in (-1, 1):
         for sz in (-1, 1):
-            ball(0.0165, 'iron', (sx * (W / 2 - 0.030), -0.026, sz * (H / 2 - 0.030)))
+            ball(0.0135, 'iron', (sx * (W / 2 - MID), -0.016, sz * (H / 2 - MID)))
 
 
 @icon('card_rare', **CARD)
 def card_rare():
-    card_frame(W, H, RIM, 'greenp', edge='copper')
-    quiet()
+    card_frame(W, H, RIM, 'greenp', edge='copper', depth=0.03)
     corners('copper', rivet='goldlite')
 
 
 @icon('card_epic', **CARD)
 def card_epic():
-    card_frame(W, H, RIM, 'violet', edge='silver')
-    quiet()
+    card_frame(W, H, RIM, 'violet', edge='silver', depth=0.03)
     corners('silver', a=0.18, rivet='white')
     for sz in (-1, 1):
-        with at((0, -0.030, sz * (H / 2 - 0.028)), (0, 45, 0)):
-            cut(rrect(0.040, 0.040, 0.004), 0.03, 'silver', bevel=0.006)
+        with at((0, -0.024, sz * (H / 2 - MID)), (0, 45, 0)):
+            cut(rrect(0.030, 0.030, 0.004), 0.03, 'silver', bevel=0.006)
 
 
 @icon('card_legendary', **CARD)
 def card_legendary():
-    card_frame(W, H, RIM, 'gold', edge='goldlite', field='cream')
-    quiet('golddark')
+    card_frame(W, H, RIM, 'gold', edge='goldlite', field='cream', depth=0.03)
     corners('goldlite', a=0.20, rivet='gold')
     for sx in (-1, 1):
         for sz in (-1, 1):
             jewel(0.021, 0.021, 'rubyg', (sx * (W / 2 - 0.030), -0.056, sz * (H / 2 - 0.030)), h=0.014, w=0.006, rim='golddark')
-        jewel(0.017, 0.030, 'rubyg', (sx * (W / 2 - 0.028), -0.026, 0), h=0.014, w=0.006, rim='golddark')
+        jewel(0.013, 0.028, 'rubyg', (sx * (W / 2 - MID), -0.018, 0), h=0.014, w=0.006, rim='golddark')
     for sz in (-1, 1):
-        jewel(0.030, 0.017, 'rubyg', (0, -0.026, sz * (H / 2 - 0.028)), h=0.014, w=0.006, rim='golddark')
+        jewel(0.028, 0.013, 'rubyg', (0, -0.018, sz * (H / 2 - MID)), h=0.014, w=0.006, rim='golddark')
 
 
 def back_face(gold='gold', field='plank'):

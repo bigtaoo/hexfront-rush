@@ -305,7 +305,7 @@ def nugget(r, loc, mat='gold', seed=0):
 
 
 def heap(load, stuff=None):
-    """Lumps in the box: level and low for a half load, a hill over the rim for a full one. The walls
+    """Lumps in the box: level with the rim for a half load, a hill over it for a full one. The walls
     lean in on what lies below the rim, so the lower layers are narrower than the one on the rim."""
     import random
     rnd = random.Random(7)
@@ -313,7 +313,7 @@ def heap(load, stuff=None):
         def stuff(x, y, h, i):
             nugget(rnd.uniform(0.085, 0.120), (x, y, h), 'goldlite' if i % 4 == 0 else 'gold', seed=i)
     #          width depth height rows cols
-    layers = [(0.60, 0.33, 0.50, 4, 6)] if load < 0.75 else [
+    layers = [(0.60, 0.33, 0.52, 4, 6), (0.68, 0.38, 0.625, 4, 6)] if load < 0.75 else [
         (0.60, 0.33, 0.55, 4, 6), (0.70, 0.40, 0.67, 4, 6), (0.54, 0.31, 0.785, 3, 5), (0.34, 0.18, 0.89, 2, 3), (0.05, 0, 0.965, 1, 1)]
     i = 0
     for w, d, z, rows, cols in layers:
@@ -520,13 +520,14 @@ def helm_stamp(s, loc, mat='inkline', d=0.016):
 
 def card_frame(w, h, rim, mat, edge=None, field='parch', r=0.04, depth=0.05, lip='inkline'):
     """An upright card that fills the film: a field, a frame of `rim` round it, a thin lip inside."""
-    block((w + 0.1, 0.03, h + 0.1), field, (0, 0.03, 0), bevel=0.0)
+    # the field lies a third of the frame's depth under its face: any deeper and the shadow eats the card
+    block((w + 0.1, 0.03, h + 0.1), field, (0, 0.015 - depth * 0.2, 0), bevel=0.0)
     outer = rrect(w + 0.06, h + 0.06, r)
     inner = rrect(w - 2 * rim, h - 2 * rim, r)
     hollow(outer, inner, depth, mat, (0, 0, 0), bevel=0.012)
     if edge:
         i2 = rrect(w - 2 * rim - 0.012, h - 2 * rim - 0.012, r)
-        hollow(rrect(w - 2 * rim + 0.010, h - 2 * rim + 0.010, r), i2, depth + 0.016, edge, bevel=0.004)
+        hollow(rrect(w - 2 * rim + 0.010, h - 2 * rim + 0.010, r), i2, depth + 0.008, edge, bevel=0.004)
 
 
 __all__ = [n for n in dir() if not n.startswith('_')]
