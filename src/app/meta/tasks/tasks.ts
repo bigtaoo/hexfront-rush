@@ -21,18 +21,14 @@ import { TASK_POOL } from './taskPool';
 /** After any of these an achievement may have been earned. */
 const GROWS: readonly MetaEventName[] = ['match', 'level', 'unitUp', 'buildUp', 'pull', 'idleClaim', 'arena', 'promoted', 'expedStart', 'expedClear', 'checkin'];
 
-/** The hub, and whether the platform can show a rewarded ad: asked for in the integration
- *  (docs/meta/tasks.md); without it no ad task is drawn. */
-type Hub = MetaHub & { readonly adsPlay?: () => boolean };
-
 export class TasksSystem implements MetaSystem {
   readonly id = 'tasks';
   readonly day: DayBook;
   readonly check: CheckIn;
   readonly ach: AchBook;
 
-  constructor(readonly hub: Hub) {
-    this.day = new DayBook(hub, new TaskDraw(hub.gate, () => hub.adsPlay?.() ?? false));
+  constructor(readonly hub: MetaHub) {
+    this.day = new DayBook(hub, new TaskDraw(hub.gate, () => hub.adsPlay()));
     this.check = new CheckIn(hub);
     this.ach = new AchBook(hub);
   }
