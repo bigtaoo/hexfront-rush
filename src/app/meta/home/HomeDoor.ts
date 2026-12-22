@@ -5,6 +5,7 @@ import { chapterOfNext } from '../../campaignUi';
 import { dayNumber, nextStage, SKIRMISH, STAGES_PER_CHAPTER } from '../../campaign';
 import { $ } from '../../dom';
 import type { Game } from '../../game';
+import type { Rect } from '../../../view/camera';
 
 /** The old lobby's buttons to the game's own screens. Their wiring (and their count in the telemetry)
  *  is the one the old menu uses: the career panel presses them, it does not repeat what they do. */
@@ -57,6 +58,13 @@ export class HomeDoor {
   /** The day the daily challenge is of: the game's own count of days, not the meta clock's. */
   get today(): number {
     return dayNumber(Date.now());
+  }
+
+  /** The part of the screen the battle page leaves to the board (screen px): the backdrop's camera
+   *  frames the castles in it (camera.ts holdFrame). */
+  hold(part: Rect): void {
+    this.g.renderer.cam.demoHold = part;
+    this.g.meta.home.board.touch();
   }
 
   private tap(): void {

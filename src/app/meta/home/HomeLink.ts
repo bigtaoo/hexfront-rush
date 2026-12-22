@@ -36,7 +36,11 @@ export class HomeLink {
   private timer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private readonly g: Game, private readonly chunk: Chunk = HomeLink.fetch) {
-    this.board = new StillBoard(() => g.app.canvas);
+    this.board = new StillBoard(() => {
+      const { width, height } = g.app.canvas, { cam, scale } = g.renderer.cam;
+      // to a hundredth of a unit: the glide closes in on its end for ever
+      return [width, height, cam?.x.toFixed(2), cam?.y.toFixed(2), scale.toFixed(2)].join();
+    });
   }
 
   /** Once, with the game made. */
