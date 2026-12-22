@@ -4,11 +4,12 @@
 // field by its name. Tables only, no logic and no save: the calibration changes what is in here and
 // nothing else. Prices are in US cents.
 
+import { FRAME } from '../frames';
 import { g } from '../gift';
 
 export const SHOP_ECONOMY = {
-  /** The frame is the one drawn for it (iconList.ts rw_frame). */
-  first: { cents: 99, gift: [g('card', 1, 3), g('gems', 300), { ...g('frame', 1), id: 5 }] },
+  /** A legendary card, gems, and the frame drawn for it (frames.ts). */
+  first: { cents: 99, gift: [g('card', 1, 3), g('gems', 300), { ...g('frame', 1), id: FRAME.first }] },
   /** The first purchase of each pack gives twice the gems. */
   gems: [
     { cents: 99, gems: 100 }, { cents: 299, gems: 320 }, { cents: 499, gems: 550 },

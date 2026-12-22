@@ -3,6 +3,7 @@ import { UNIT_KEYS, UNITS } from '../../../sim/rules';
 import { FakePayments } from '../../../platform/fakePayments';
 import { DAY, grownSave, metaRig, type RigOptions } from '../../../test/metaRig';
 import { SAVE_KEY, loadSave } from '../../save';
+import { FRAME } from '../core/frames';
 import { SHOP_ECONOMY as E } from '../core/economy/shop';
 import type { MatchDone } from '../core/metaBus';
 import { PRODUCTS } from '../core/products';
@@ -60,10 +61,19 @@ describe('the shop\'s goods', () => {
     const r = await rig(), shown = r.shop.firstGift(), got = (await r.shop.buy('first_pack'))!;
     expect(got).toEqual(shown);
     expect(UNITS[UNIT_KEYS[got[0]!.id!]!].rarity).toBe(3);
-    expect(got.find((x) => x.k === 'frame')).toEqual({ k: 'frame', id: 5, n: 1 });
+    expect(got.find((x) => x.k === 'frame')).toEqual({ k: 'frame', id: FRAME.first, n: 1 });
     expect(r.meta().pay.first).toBe(true);
     expect(await r.shop.buy('first_pack')).toBeNull();
     expect(r.meta().gems).toBe(300);
+  });
+
+  it('puts the first pack\'s frame on, and leaves another one that is worn', async () => {
+    const bare = await rig(), king = await rig();
+    king.meta().frames = [FRAME.king];
+    king.meta().frame = FRAME.king;
+    for (const r of [bare, king]) await r.shop.buy('first_pack');
+    expect([bare.meta().frame, king.meta().frame]).toEqual([FRAME.first, FRAME.king]);
+    expect(king.meta().frames).toEqual([FRAME.king, FRAME.first]);
   });
 
   it('takes the ads away for good and gives nothing else', async () => {
