@@ -3,7 +3,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { grownSave, metaRig } from '../../../test/metaRig';
 import { GOAL_ALL, GOAL_WIN, STAGE_COUNT, STAGES_PER_CHAPTER } from '../../campaign';
-import { showBrief, showChapter } from '../../campaignUi';
 import { metaLang } from '../ui/MetaLang';
 import { fakeDom, node, type FakePage } from '../ui/test/fakeDom';
 import type { FakeNode } from '../ui/test/fakeNode';
@@ -46,10 +45,10 @@ const drawn = () => new Promise((r) => setTimeout(r, 20));
 
 describe('the third tab', () => {
   it('is not there for a player it is not open to, and the map is the one before', async () => {
-    const { elite, save } = rig(0);
+    const { elite } = rig(0);
     elite.on = true;
     const pick = vi.fn();
-    showChapter(save, 0, false, pick, 0, elite);
+    elite.chapter(0, false, pick, 0);
     await drawn();
     expect($('modeElite').classList.contains('hidden')).toBe(true);
     expect($('modeNormal').classList.contains('on')).toBe(true);
@@ -59,12 +58,12 @@ describe('the third tab', () => {
 
   it('shows on the map each stage\'s power and card, what is open, and the day\'s repeat', async () => {
     const { elite, save } = rig();
-    showChapter(save, 0, false, vi.fn(), 1300, elite);
+    elite.chapter(0, false, vi.fn(), 1300);
     await drawn();
     expect($('modeElite').classList.contains('hidden')).toBe(false);
     expect(all('.m-elite-corner')).toEqual([]);
     elite.on = true;
-    showChapter(save, 0, true, vi.fn(), 1300, elite);
+    elite.chapter(0, true, vi.fn(), 1300);
     await drawn();
     expect(['modeNormal', 'modeHard', 'modeElite'].map((id) => $(id).classList.contains('on'))).toEqual([false, false, true]);
     const want = Array.from({ length: STAGES_PER_CHAPTER }, (_, id) => elitePower(id));
@@ -77,14 +76,14 @@ describe('the third tab', () => {
     expect(all('.stage').findIndex((n) => n.id === 'stageLast')).toBe(first);
     // back on Normal nothing of it stays
     elite.on = false;
-    showChapter(save, 0, false, vi.fn(), 1300, elite);
+    elite.chapter(0, false, vi.fn(), 1300);
     expect([all('.m-elite-corner'), all('.m-elite-day')]).toEqual([[], []]);
   });
 
   it('says how its stages are opened where none is', async () => {
-    const { elite, save } = rig();
+    const { elite } = rig();
     elite.on = true;
-    showChapter(save, 5, false, vi.fn(), 1300, elite);
+    elite.chapter(5, false, vi.fn(), 1300);
     await drawn();
     expect(all('.m-elite-day').map((n) => n.textContent)).toEqual([metaText('elite.locked')]);
   });
@@ -92,9 +91,9 @@ describe('the third tab', () => {
 
 describe('an elite stage\'s brief', () => {
   it('tells both powers, what each goal pays, and the way on where the player is the weaker', async () => {
-    const { elite, save } = rig();
+    const { elite } = rig();
     elite.onGrow = vi.fn();
-    showBrief(save, { kind: 'elite', id: 2 }, elitePower(2) - 1, elite);
+    elite.brief({ kind: 'elite', id: 2 }, elitePower(2) - 1);
     await drawn();
     expect(all('.m-commander-line')).toHaveLength(1);
     expect(all('.m-commander-line')[0]!.textContent).toContain(String(elitePower(2)));
@@ -103,18 +102,18 @@ describe('an elite stage\'s brief', () => {
     all('.m-elite-grow')[0]!.querySelector('button')!.click();
     expect(elite.onGrow).toHaveBeenCalledTimes(1);
     // strong enough, and won before: no way on, the day's repeat instead; and the powers once
-    showBrief(save, { kind: 'elite', id: 1 }, elitePower(1), elite);
+    elite.brief({ kind: 'elite', id: 1 }, elitePower(1));
     expect([all('.m-elite-grow').length, all('.m-elite-again').length, all('.m-commander-line').length]).toEqual([0, 1, 1]);
     // and a brief of the first two has none of it
-    showBrief(save, { kind: 'stage', id: 1 }, 1300, elite);
+    elite.brief({ kind: 'stage', id: 1 }, 1300);
     expect([all('.m-elite-goods').length, all('.m-elite-again').length, all('.m-commander-line').length]).toEqual([0, 0, 1]);
   });
 
   it('is not written over by parts that come after another screen was drawn', async () => {
-    const { elite, save } = rig();
-    showBrief(save, { kind: 'elite', id: STAGE_COUNT - 1 }, 1300, elite);
+    const { elite } = rig();
+    elite.brief({ kind: 'elite', id: STAGE_COUNT - 1 }, 1300);
     elite.on = true;
-    showChapter(save, 0, false, vi.fn(), 1300, elite);
+    elite.chapter(0, false, vi.fn(), 1300);
     await drawn();
     expect(all('.m-elite-goods')).toEqual([]);
     expect(all('.m-elite-corner')).toHaveLength(STAGES_PER_CHAPTER);

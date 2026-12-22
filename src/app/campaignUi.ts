@@ -12,7 +12,6 @@ import { ACHIEVEMENTS, achCount } from './achievements';
 import { $ } from './dom';
 import { LuckModel } from './luckModel';
 import { markStage, placeBoth, placeMine } from './meta/commander/powerMarks';
-import type { EliteScreens } from './meta/elite/EliteScreens';
 import { fillRivalCard, rivalStyle } from './rival';
 import { T } from './i18n';
 import type { Board, ScoreRow } from '../platform/types';
@@ -247,20 +246,30 @@ export function tabOn(id: string, on: boolean): void {
   el.setAttribute('aria-selected', String(on));
 }
 
+/** What the elite stages say in the campaign's screens (EliteScreens, which draws the rest). */
+export interface EliteLook {
+  /** The third tab's word; empty: there is no such tab. */
+  tab: string;
+  /** The map shows the elite stages. */
+  shown: boolean;
+  /** What is different there, first in the brief's list. */
+  twist: string;
+}
+
 /** The chapter map: chapter ch's seven stages, open or locked, with their stars, on Normal or
  *  Hard (its tabs show once the first stage is won). `mine`: the player's power, to stand beside each
  *  stage's recommended one; 0 shows neither. `elite`: the third tab and, with it chosen, its map. */
-export function showChapter(save: Save, ch: number, hard: boolean, pick: (id: number) => void, mine = 0, elite: EliteScreens | null = null): void {
+export function showChapter(save: Save, ch: number, hard: boolean, pick: (id: number) => void, mine = 0, elite: EliteLook | null = null): void {
   const c = CHAPTERS[ch]!;
-  const word = elite?.tab ?? '', el = !!elite?.shown;
+  const el = !!elite?.shown;
   const goals = el ? save.meta.elite.goals : goalsOf(save, hard);
   $('modeTabs').classList.toggle('hidden', !((save.stages[0] ?? 0) & GOAL_WIN));
   tabOn('modeNormal', !hard && !el);
   tabOn('modeHard', hard && !el);
   if (elite) {
     tabOn('modeElite', el);
-    $('modeElite').textContent = word;
-    $('modeElite').classList.toggle('hidden', !word);
+    $('modeElite').textContent = elite.tab;
+    $('modeElite').classList.toggle('hidden', !elite.tab);
   }
   $('chName').textContent = T('chapterN', { n: ch + 1, name: T(`ch_${c.key}`) });
   // the star gold, the count in the card's brown ink
@@ -294,7 +303,6 @@ export function showChapter(save: Save, ch: number, hard: boolean, pick: (id: nu
   // the newest open stage (on elite, where several open at once, the first not won yet): Enter plays
   // it, and a key that opens the chapter focuses it
   if (last) last.id = 'stageLast';
-  elite?.chapter(grid, ch, mine);
 }
 
 /** The leaderboard's rows (null: still loading); a row's name is the platform's, shown as text.
@@ -353,7 +361,7 @@ export function nextOpen(m: MatchKind, save: Save): boolean {
 }
 
 /** The brief before a stage or the daily challenge (mine, elite: as for showChapter). */
-export function showBrief(save: Save, m: BriefKind, mine = 0, elite: EliteScreens | null = null): void {
+export function showBrief(save: Save, m: BriefKind, mine = 0, elite: EliteLook | null = null): void {
   const st = stageOf(m)!, staged = m.kind !== 'daily';
   const had = m.kind === 'elite' ? (save.meta.elite.goals[m.id] ?? 0) : m.kind === 'stage' ? (goalsOf(save, m.hard)[m.id] ?? 0) : save.dailyDay === m.day ? save.dailyGoals : 0;
   const boss = staged && m.id % STAGES_PER_CHAPTER === STAGES_PER_CHAPTER - 1;
@@ -377,7 +385,6 @@ export function showBrief(save: Save, m: BriefKind, mine = 0, elite: EliteScreen
   $('briefTwists').innerHTML = [...relief, ...(m.kind === 'elite' && elite ? [elite.twist] : []), ...twists(easedStage(st, steps))].map((t) => `<li>${t}</li>`).join('');
   $('briefGoals').innerHTML = GOALS.map((b) => `<li class="${had & b ? '' : 'off'}">${goalText(b, st)}</li>`).join('');
   $('briefTip').textContent = staged ? T(`chtip_${CHAPTERS[Math.floor(m.id / STAGES_PER_CHAPTER)]!.key}`) : '';
-  if (m.kind === 'elite') elite?.brief($('briefRival'), $('briefGoals'), m.id, mine);
   const best = staged ? (timesOf(save, m)![m.id] ?? 0) : 0;
   $('briefBest').textContent = best ? T('bestTime', { t: fmtTime(best) }) : '';
   $('briefBest').classList.toggle('hidden', !best);
