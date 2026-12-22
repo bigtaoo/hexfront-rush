@@ -29,10 +29,9 @@ async function rig(level = 5, desk = true) {
   left.className = 'resL';
   panel.append(left, stats, tip);
   document.body.append(panel as unknown as Node);
-  const g = { state: 'match', hub: r.hub, stats: { troops: new TroopTally() }, ads: { busy: false, offer: (): 'ad' | null => 'ad' } };
+  const open = vi.fn(), table = { open, depth: 0 };
+  const g = { state: 'match', meta: { home: { stack: desk ? table : null } }, hub: r.hub, stats: { troops: new TroopTally() }, ads: { busy: false, offer: (): 'ad' | null => 'ad' } };
   const results = new ResultRewards(g);
-  const open = vi.fn(), table = { open, busy: false };
-  if (desk && level) r.hub.registry.get('rewards').desk = table;
   const el = panel as unknown as HTMLElement;
   results.leave(); // the match begins
   await vi.dynamicImportSettled();
@@ -84,6 +83,13 @@ describe('the strip', () => {
     expect(cards()!.classList.contains('ready')).toBe(true);
     r.hub.registry.get('rewards').pick(0);
     expect(cards()!.classList.contains('ready')).toBe(false);
+    // while the ad for them is on its way, no second panel to ask for a second one
+    r.g.ads.busy = true;
+    cards()!.click();
+    expect(r.open).not.toHaveBeenCalled();
+    r.g.ads.busy = false;
+    cards()!.click();
+    expect(r.open).toHaveBeenCalledExactlyOnceWith('rewards.flip');
     r.hub.registry.get('rewards').takeRest(r.hub.registry.get('rewards').hand!, false);
     expect(cards()).toBeNull();
   });
@@ -132,7 +138,7 @@ describe('the cards over the results', () => {
   it.each([
     ['after a loss', (r: Rig) => r.end(false)],
     ['when the results were left', async (r: Rig) => { await r.end(); r.g.state = 'menu'; r.results.leave(); }],
-    ['under another panel', async (r: Rig) => { r.table.busy = true; await r.end(); }],
+    ['under another panel', async (r: Rig) => { r.table.depth = 1; await r.end(); }],
     ['under an ad', async (r: Rig) => { r.g.ads.busy = true; await r.end(); }],
   ])('do not come up %s', async (_, go) => {
     const r = await rig();

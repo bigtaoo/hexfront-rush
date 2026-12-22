@@ -18,12 +18,6 @@ import type { TroopLine } from './TroopTally';
 
 /** What the results' strip shows of the rewards given while a match's listeners run. */
 const SHOWN: ReadonlySet<string> = new Set(['match', 'first_win', 'campaign']);
-/** The panels over the results, as far as this system needs them (`home` hands over the shell's stack). */
-export interface Desk {
-  open(id: 'rewards.flip' | 'rewards.board', arg?: unknown): void;
-  /** Something is up already: nothing opens by itself then. */
-  readonly busy: boolean;
-}
 /** save.meta.seen: the number of the match whose card is still owed; not there: none is. */
 export const OWED = 'rewards.owed';
 
@@ -33,9 +27,6 @@ export class RewardsSystem implements MetaSystem {
   onHaul: ((h: Haul) => void) | null = null;
   /** And with what a reward card gave. */
   onFlip: ((items: readonly Reward[], hand: FlipHand) => void) | null = null;
-  /** Null until the shell is there: the results then offer no panel, and a card still owed is turned
-   *  when they are left. */
-  desk: Desk | null = null;
   /** What each troop did in the match whose results are up. */
   board: readonly TroopLine[] = [];
   /** The last win's cards while its results are up; null: nothing to turn. */

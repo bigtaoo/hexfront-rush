@@ -16,7 +16,7 @@ import './rewards.css';
 export class FlipPanel implements MetaPanel {
   private stop: (() => void) | null = null;
   /** An ad was asked for. A second tap would wait behind it and play another for nothing; one that
-   *  never answers leaves this so, and the panel closes as ever. */
+   *  never answers leaves this so: the panel closes as ever, and one opened anew asks anew. */
   private asked = false;
 
   constructor(private readonly deps: Pick<MetaDeps, 'hub' | 'ads'>) {}

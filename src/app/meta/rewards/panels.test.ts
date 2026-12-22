@@ -93,6 +93,21 @@ describe('the three cards', () => {
     expect(shown(p.foot)).toHaveLength(1);
   });
 
+  it('close as ever under an ad that never answers, and ask for it anew when opened again', async () => {
+    const r = rig();
+    r.win();
+    const p = r.open('rewards.flip');
+    p.cards()[0]!.click();
+    await settled();
+    p.foot.children[0]!.click();
+    p.foot.children[1]!.click();
+    expect(p.ctx.close).toHaveBeenCalledTimes(1);
+    const again = r.open('rewards.flip');
+    await settled();
+    again.foot.children[0]!.click();
+    expect(r.asked).toHaveLength(2);
+  });
+
   it('have no such button where there is no ad to watch', async () => {
     const r = rig();
     r.ads.how = null;

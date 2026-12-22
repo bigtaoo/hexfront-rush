@@ -22,10 +22,20 @@ export const FLIP_AT = 1200;
 /** And this long after, for the panel's own entrance over it. */
 export const FLIP_HOLD_MS = 500;
 
+/** The panels over the results: the home's shell, with its pages away. */
+export interface Desk {
+  open(id: 'rewards.flip' | 'rewards.board'): void;
+  /** How many are up: nothing opens by itself over another. */
+  readonly depth: number;
+}
+
 /** What it needs of the game. */
 export interface ResultHost {
   readonly state: string;
   readonly hub: Pick<MetaHub, 'gate' | 'registry'>;
+  /** `stack` is null until the home is there: the results then offer no panel, and a card still
+   *  owed is turned when they are left. */
+  readonly meta: { readonly home: { readonly stack: Desk | null } };
   readonly stats: Pick<MatchStats, 'troops'>;
   readonly ads: { readonly busy: boolean; offer(p: 'flip_all'): 'free' | 'ad' | null };
 }
@@ -66,7 +76,7 @@ export class ResultRewards {
     this.strip = null;
     panel.classList.remove('m-rewards-on');
     sys.board = counted ? this.g.stats.troops.lines() : [];
-    sys.onHaul = counted ? (h) => void this.haul(sys, h, panel, turn) : null;
+    sys.onHaul = counted ? (h) => void this.haul(h, panel, turn) : null;
     sys.onFlip = (items, hand) => this.flipped(items, hand);
   }
 
@@ -80,15 +90,15 @@ export class ResultRewards {
     return gate.built('rewards') ? registry.get('rewards') : null;
   }
 
-  private async haul(sys: RewardsSystem, h: Haul, panel: HTMLElement, turn: number): Promise<void> {
+  private async haul(h: Haul, panel: HTMLElement, turn: number): Promise<void> {
     const since = performance.now();
-    if (h.hand) setTimeout(() => this.offer(sys, h, turn), FLIP_AT);
+    if (h.hand) setTimeout(() => this.offer(h, turn), FLIP_AT);
     // loaded as a rule: then the strip is in the card before the results' first frame
     if (!this.Strip) await this.load();
     if (!this.Strip || turn !== this.turn || this.g.state !== 'result') return;
     const strip = (this.strip = new this.Strip(h, {
       flip: () => this.flipState(h.hand),
-      open: sys.desk && ((id) => sys.desk?.open(id)),
+      open: this.g.meta.home.stack && ((id) => this.open(id, h.hand)),
     }));
     if (globalThis.matchMedia?.(SIDE_BY_SIDE).matches) panel.querySelector('.resL')!.append(strip.el);
     else panel.querySelector('#resStats')!.after(strip.el);
@@ -96,14 +106,21 @@ export class ResultRewards {
     if (!motion.reduce()) play(strip.el, popFrames(false, 18), 280, Math.max(0, STRIP_AT - (performance.now() - since)));
   }
 
+  /** Not the cards again while the ad for the other two is on its way: asked for from a second panel,
+   *  it would be followed by another that brings nothing. */
+  private open(id: 'rewards.flip' | 'rewards.board', hand: FlipHand | null): void {
+    if (id === 'rewards.flip' && hand!.picked >= 0 && this.g.ads.busy) return;
+    this.g.meta.home.stack?.open(id);
+  }
+
   private flipState(hand: FlipHand | null): FlipState {
     if (!hand || hand.all) return 'none';
     return hand.picked < 0 ? 'pick' : (this.g.ads.offer('flip_all') ?? 'none');
   }
 
-  private offer(sys: RewardsSystem, h: Haul, turn: number): void {
-    const { desk } = sys;
-    if (!desk || desk.busy || turn !== this.turn || this.g.state !== 'result' || this.g.ads.busy || h.hand!.picked >= 0) return;
+  private offer(h: Haul, turn: number): void {
+    const desk = this.g.meta.home.stack;
+    if (!desk || desk.depth > 0 || turn !== this.turn || this.g.state !== 'result' || this.g.ads.busy || h.hand!.picked >= 0) return;
     this.till = performance.now() + FLIP_HOLD_MS;
     desk.open('rewards.flip');
   }
