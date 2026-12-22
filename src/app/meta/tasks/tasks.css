@@ -1,0 +1,40 @@
+/* The tasks' panels (TasksPanel.ts, CheckinPanel.ts, AchievementsPanel.ts). Upright: the day's bar,
+   the tasks, the week's bar. Lying down: the bars on one side, the tasks on the other. */
+.m-tasks { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.m-tasks .hidden, .m-tasks-late.hidden, .m-tasks-next .hidden { display: none; }
+.m-tasks-doors { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.m-root .m-tasks-doors > .mbtn { min-height: 44px; }
+
+.m-tasks-bar { gap: 2px; padding: 8px 4px; border-radius: var(--r-m); border: 2px solid var(--wood-lo); background: var(--paper-lo); }
+.m-tasks-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; padding: 0 8px; }
+.m-tasks-span { font-size: var(--fs-m); }
+.m-tasks-have { padding: 0 9px; border-radius: 999px; background: var(--ink); color: var(--gold-hi); font-variant-numeric: tabular-nums; }
+.m-tasks-top > .m-clock { margin-left: auto; font-size: var(--fs-s); color: var(--ink-2); }
+.m-tasks-in { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; padding: 6px 8px 0; font-size: var(--fs-s); }
+
+.m-root .m-tasks-swap { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 2px solid var(--wood-lo); border-radius: 50%; background: var(--paper); color: var(--ink-2); cursor: pointer; }
+.m-tasks-swap > svg { width: 22px; height: 22px; }
+.m-tasks-list .m-row:not(.taken) { cursor: pointer; }
+.m-tasks-hint, .m-tasks-next { text-align: center; text-wrap: balance; font-size: var(--fs-s); }
+.m-tasks-next { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.m-tasks-next:has(> .hidden) { display: none; }
+.m-tasks-late { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-bottom: 12px; padding: 8px; border-radius: var(--r-m); border: 2px solid var(--gold-rim); background: var(--q3-lo); text-align: center; text-wrap: balance; }
+
+/* the seven days: four and three, the last one wide; all in a line where there is little height */
+.m-tasks-days { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.m-tasks-day { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 6px 2px 8px; border-radius: var(--r-m); border: 2px solid var(--wood-lo); background: var(--paper-lo); font-size: var(--fs-s); text-align: center; --tile: 52px; }
+.m-tasks-day:last-child { grid-column: span 2; }
+.m-tasks-day.ready { border-color: var(--gold-rim); background: var(--q3-lo); }
+.m-tasks-day.taken > b { opacity: .6; }
+
+@media (max-height: 560px) and (min-aspect-ratio: 5/4) {
+  .m-tasks { grid-template: "doors list" auto "day list" auto "week list" 1fr / minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .m-tasks-late { flex-direction: row; justify-content: center; gap: 12px; }
+  .m-tasks-late > :last-child { flex: none; max-width: 64%; }
+  .m-tasks-doors { grid-area: doors; }
+  .m-tasks-bar.day { grid-area: day; }
+  .m-tasks-bar.week { grid-area: week; }
+  .m-tasks-list { grid-area: list; }
+  .m-tasks-days { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+  .m-tasks-day { --tile: 46px; }
+}

@@ -12,6 +12,7 @@ import { TASKS_ECONOMY } from '../core/economy/tasks';
 import { commanderLevel } from '../core/economy/commander';
 import type { Gift } from '../core/gift';
 import { KING } from '../core/tierTable';
+import type { IconName } from '../ui/iconList';
 
 /** What is counted; the words go by it (tasks.ach.<key>). */
 export type FeatKey = 'troopSum' | 'troopTop' | 'pulls' | 'buildSum' | 'idle' | 'arenaWins' | 'tier' | 'streak' | 'expedRuns' | 'expedClears' | 'commander' | 'checkins';
@@ -36,7 +37,7 @@ const COUNT: Readonly<Record<FeatKey, (s: Save) => number>> = {
   checkins: (s) => s.meta.checkin.n,
 };
 
-const ICON: Readonly<Record<FeatKey, string>> = {
+const ICON: Readonly<Record<FeatKey, IconName>> = {
   troopSum: 'nav_units', troopTop: 'nav_units', pulls: 'in_recruit', buildSum: 'nav_city', idle: 'in_idle', arenaWins: 'in_arena',
   tier: 'in_arena', streak: 'in_arena', expedRuns: 'bn_exped', expedClears: 'bn_exped', commander: 'in_achievements', checkins: 'in_checkin',
 };
@@ -47,7 +48,7 @@ interface Base {
   readonly id: number;
   readonly group: AchGroup;
   readonly gift: readonly Gift[];
-  readonly icon: string;
+  readonly icon: IconName;
 }
 export type OldAch = Base & { readonly old: AchKey };
 export type NewAch = Base & { readonly old: null; readonly feat: FeatKey; readonly n: number; /** 1, 2, 3 of those that count the same; 0: the only one. */ readonly step: number };

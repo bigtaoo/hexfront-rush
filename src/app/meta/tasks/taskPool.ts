@@ -8,6 +8,7 @@ import type { Save } from '../../save';
 import { TASKS_ECONOMY } from '../core/economy/tasks';
 import { BUILD_LV_MAX, UNIT_LV_MAX } from '../core/metaState';
 import type { SystemId } from '../core/systems';
+import type { IconName } from '../ui/iconList';
 import type { PageId, PanelId } from '../ui/panelList';
 
 export type TaskKey = 'login' | 'match' | 'win' | 'flip' | 'mine' | 'event' | 'epic' | 'arena' | 'exped' | 'unitUp' | 'buildUp' | 'pull' | 'idle' | 'ad';
@@ -26,7 +27,7 @@ export interface TaskDef {
   readonly system?: SystemId;
   /** Where a tap on it leads. */
   readonly go: PageId | PanelId;
-  readonly icon: string;
+  readonly icon: IconName;
   readonly on: MetaEventName | null;
   by(e: unknown): number;
   /** Whether it can still be done at all with this save (a troop left to raise). */
@@ -37,7 +38,7 @@ type Rest = Partial<Pick<TaskDef, 'n' | 'system' | 'can'>>;
 
 /** One task, with `by` checked against what its event carries. */
 const task = <K extends MetaEventName>(
-  id: number, key: TaskKey, group: TaskGroup, go: PageId | PanelId, icon: string, on: K, by: (e: MetaEvents[K]) => number, rest: Rest = {},
+  id: number, key: TaskKey, group: TaskGroup, go: PageId | PanelId, icon: IconName, on: K, by: (e: MetaEvents[K]) => number, rest: Rest = {},
 ): TaskDef => ({ id, key, group, go, icon, on, n: 1, can: () => true, ...rest, by: (e) => by(e as MetaEvents[K]) });
 
 const P = TASKS_ECONOMY.pool;
@@ -48,11 +49,11 @@ export const LOGIN: TaskDef = { id: 1, key: 'login', n: 1, group: 'fixed', go: '
 export const MATCH = task(2, 'match', 'fixed', 'home', 'nav_battle', 'match', () => 1);
 
 export const TASK_POOL: readonly TaskDef[] = [
-  task(3, 'win', 'play', 'home', 'nav_battle', 'match', (e) => (e.won ? 1 : 0), { n: P.win }),
-  task(4, 'flip', 'play', 'home', 'nav_battle', 'match', (e) => e.flips, { n: P.flip }),
-  task(5, 'mine', 'play', 'home', 'nav_battle', 'match', (e) => e.builds['mine'] ?? 0, { n: P.mine }),
-  task(6, 'event', 'play', 'home', 'nav_battle', 'match', (e) => total(e.events), { n: P.event }),
-  task(7, 'epic', 'play', 'home', 'nav_battle', 'match', (e) => rare(e.units), { n: P.epic }),
+  task(3, 'win', 'play', 'home', 'in_season', 'match', (e) => (e.won ? 1 : 0), { n: P.win }),
+  task(4, 'flip', 'play', 'home', 'card_any', 'match', (e) => e.flips, { n: P.flip }),
+  task(5, 'mine', 'play', 'home', 'bld_mine', 'match', (e) => e.builds['mine'] ?? 0, { n: P.mine }),
+  task(6, 'event', 'play', 'home', 'chest_wood', 'match', (e) => total(e.events), { n: P.event }),
+  task(7, 'epic', 'play', 'home', 'rw_card_5', 'match', (e) => rare(e.units), { n: P.epic }),
   task(8, 'arena', 'play', 'arena', 'in_arena', 'arena', () => 1, { system: 'arena' }),
   task(9, 'exped', 'play', 'exped', 'bn_exped', 'expedStep', () => 1, { system: 'exped' }),
   task(10, 'unitUp', 'need', 'units', 'nav_units', 'unitUp', () => 1, { system: 'units', can: (s) => s.meta.unitLv.some((lv) => lv < UNIT_LV_MAX) }),
