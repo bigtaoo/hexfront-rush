@@ -23,9 +23,13 @@ import { HIDDEN_TICKS } from './replayUpload';
 
 export type RecSink = (r: ReplayRecord) => unknown;
 
-/** What the record says the match was: `1-3`, `1-3 hard`, `quick`, `daily 812`. */
+/** What the record says the match was: `1-3`, `1-3 hard`, `quick`, `daily 812`, and the meta game's own:
+ *  `arena`, `exped 3` (the fight, from 1), `elite 7` (the stage, from 1), numbered as the telemetry's levels. */
 export function matchLabel(m: MatchKind): string {
   if (m.kind === 'stage') return `${stageLabel(m.id)}${m.hard ? ' hard' : ''}`;
+  if (m.kind === 'arena') return m.kind;
+  if (m.kind === 'exped') return `${m.kind} ${m.step + 1}`;
+  if (m.kind === 'elite') return `${m.kind} ${m.id + 1}`;
   return m.kind === 'daily' ? `daily ${m.day}` : 'quick';
 }
 

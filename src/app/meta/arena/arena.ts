@@ -18,6 +18,7 @@ import { seedOf } from '../core/seed';
 import { addUp } from '../commander/addUp';
 import type { PanelId } from '../ui/panelList';
 import { bigOf, Ladder, ratingOf, type Climb } from './Ladder';
+import type { RatingBoard } from './RatingBoard';
 import { RivalMaker } from './RivalMaker';
 import { RivalNames } from './RivalNames';
 
@@ -35,7 +36,12 @@ export class ArenaSystem implements MetaSystem {
   last: Climb | null = null;
   /** A match counted as lost because it was left; the panel says so once and clears it. */
   left: Climb | null = null;
+  /** The leaderboard, where the game gave it the platform's (game.ts); null: there is none. */
+  board: RatingBoard | null = null;
   private readonly makes = new RivalMaker(this.names);
+  /** The rival made last and what for: names learned off a board meanwhile do not turn the one the
+   *  player has just been shown into another. */
+  private made: { key: string; rival: MetaRival } | null = null;
   /** A match of this visit's is being played: the late save's arrival does not end it. */
   private live = false;
 
@@ -58,8 +64,9 @@ export class ArenaSystem implements MetaSystem {
 
   /** Whom the next match is played against: the same one until a match was counted. */
   rival(): MetaRival {
-    const { meta } = this.hub.save;
-    return this.makes.next(meta.salt, meta.arena);
+    const { salt, arena: a } = this.hub.save.meta, key = [salt, a.wins + a.losses, a.rank, a.promo].join();
+    if (this.made?.key !== key) this.made = { key, rival: this.makes.next(salt, a) };
+    return this.made.rival;
   }
 
   /** A match against `r` starts now, and is lost from here on unless it is won. */

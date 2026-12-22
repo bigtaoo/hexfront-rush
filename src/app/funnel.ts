@@ -6,21 +6,24 @@
 import type { LevelTag, TrackData } from '../platform/types';
 import type { SimEventType } from '../sim/types';
 
-/** The four ways into a match: the campaign (the tutorial and the hard campaign included), the
- *  daily challenge, a quick match, an online one. */
-export type MatchMode = 'campaign' | 'daily' | 'quick' | 'online';
+/** The ways into a match: the campaign (the tutorial and the hard campaign included), the daily
+ *  challenge, a quick match, an online one, and the meta game's own: the arena, the expedition, the
+ *  elite campaign. */
+export type MatchMode = 'campaign' | 'daily' | 'quick' | 'online' | 'arena' | 'exped' | 'elite';
 
 /** A match's mode, difficulty and place in the campaign, from its tag (telemetry.ts levelTag) and
  *  facts (matchFacts: a quick match's difficulty). The difficulty is 'normal' or 'hard' on the
  *  campaign, the quick match's level ('easy' .. 'brutal'), 'daily' on the daily challenge (one
- *  for everyone that day) and 'pvp' online. chapter and stage are the campaign's numbers ('2-3':
- *  2 and 3), 0 elsewhere. */
+ *  for everyone that day), 'pvp' online, and the mode's own name in the arena, the expedition and
+ *  the elite campaign. chapter and stage are the campaign's numbers ('2-3': 2 and 3); the
+ *  expedition's step and the elite stage are a stage without a chapter; 0 elsewhere. */
 export function matchDims(tag: LevelTag, facts: TrackData = {}): { mode: MatchMode | 'other'; difficulty: string; chapter: number; stage: number } {
   const w = tag.world;
   const campaign = w === 'tutorial' || w === 'campaign' || w === 'hard';
-  const mode = campaign ? 'campaign' : w === 'daily' || w === 'quick' || w === 'online' ? w : 'other';
+  const own = w === 'arena' || w === 'exped' || w === 'elite';
+  const mode = campaign ? 'campaign' : own || w === 'daily' || w === 'quick' || w === 'online' ? w : 'other';
   const difficulty = campaign ? (w === 'hard' ? 'hard' : 'normal') : w === 'quick' ? String(facts.difficulty ?? 'other') : w === 'online' ? 'pvp' : w;
-  const [ch, st] = campaign ? tag.level.split('-') : [];
+  const [ch, st] = campaign ? tag.level.split('-') : own ? [0, tag.level] : [];
   return { mode, difficulty, chapter: Number(ch) || 0, stage: Number(st) || 0 };
 }
 
