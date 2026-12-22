@@ -8,7 +8,7 @@ export default {
   'relics.name.4': "Pendobrak",
   'relics.name.5': "Sangkakala perang",
   // what each is good for, a sentence under its name
-  'relics.what.1': "Satu regu berdiri di samping kastelmu sejak awal.",
+  'relics.what.1': "Setiap menit satu regu berangkat dari kastelmu.",
   'relics.what.2': "Lebih banyak emas di awal dan dari setiap pemasukan.",
   'relics.what.3': "Penjaga lebih kuat dan menara pengawas memukul lebih keras.",
   'relics.what.4': "Pasukanmu memukul lebih keras, terutama bangunan.",
@@ -18,7 +18,7 @@ export default {
   // every troop's damage
   'relics.atk': "Serangan semua pasukan",
   // the banner's: how many troops stand beside the castle at the start
-  'relics.squad': "Regu di awal",
+  'relics.squad': "Pasukan per menit",
   // and how much more health those have
   'relics.squadHp': "Nyawa regu",
   // the page while no relic is taken along: a title

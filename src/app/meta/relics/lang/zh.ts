@@ -8,7 +8,7 @@ export default {
   'relics.name.4': "攻城锤",
   'relics.name.5': "号角",
   // what each is good for, a sentence under its name
-  'relics.what.1': "开局就有一队士兵守在城堡旁。",
+  'relics.what.1': "每过一分钟，就有一队士兵从城堡出发。",
   'relics.what.2': "开局金币更多，每次进账也更多。",
   'relics.what.3': "守卫更强，哨塔打得更疼。",
   'relics.what.4': "你的兵打得更疼，拆建筑尤其快。",
@@ -18,7 +18,7 @@ export default {
   // every troop's damage
   'relics.atk': "全体兵种伤害",
   // the banner's: how many troops stand beside the castle at the start
-  'relics.squad': "开局小队人数",
+  'relics.squad': "每分钟增援人数",
   // and how much more health those have
   'relics.squadHp': "小队生命",
   // the page while no relic is taken along: a title

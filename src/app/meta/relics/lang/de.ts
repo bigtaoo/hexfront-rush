@@ -8,7 +8,7 @@ export default {
   'relics.name.4': "Rammbock",
   'relics.name.5': "Kriegshorn",
   // what each is good for, a sentence under its name
-  'relics.what.1': "Ein Trupp steht von Beginn an neben deiner Burg.",
+  'relics.what.1': "Jede Minute rückt ein Trupp aus deiner Burg aus.",
   'relics.what.2': "Mehr Gold zu Beginn und bei jeder Auszahlung.",
   'relics.what.3': "Zähere Wachen und Wachtürme, die härter treffen.",
   'relics.what.4': "Deine Truppen schlagen härter zu, vor allem auf Gebäude.",
@@ -18,7 +18,7 @@ export default {
   // every troop's damage
   'relics.atk': "Schaden aller Truppen",
   // the banner's: how many troops stand beside the castle at the start
-  'relics.squad': "Trupp zu Beginn",
+  'relics.squad': "Truppen pro Minute",
   // and how much more health those have
   'relics.squadHp': "Leben des Trupps",
   // the page while no relic is taken along: a title

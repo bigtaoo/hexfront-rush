@@ -8,7 +8,7 @@ export default {
   'relics.name.4': "Battering ram",
   'relics.name.5': "War horn",
   // what each is good for, a sentence under its name
-  'relics.what.1': "A squad stands beside your castle from the start.",
+  'relics.what.1': "A squad sets out from your castle every minute.",
   'relics.what.2': "More gold at the start and from every payout.",
   'relics.what.3': "Tougher guards and harder-hitting watchtowers.",
   'relics.what.4': "Your troops hit harder, buildings most of all.",
@@ -18,7 +18,7 @@ export default {
   // every troop's damage
   'relics.atk': "Damage of all troops",
   // the banner's: how many troops stand beside the castle at the start
-  'relics.squad': "Squad at the start",
+  'relics.squad': "Troops every minute",
   // and how much more health those have
   'relics.squadHp': "Squad’s health",
   // the page while no relic is taken along: a title

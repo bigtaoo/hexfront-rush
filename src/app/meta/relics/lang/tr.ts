@@ -8,7 +8,7 @@ export default {
   'relics.name.4': "Koçbaşı",
   'relics.name.5': "Savaş borusu",
   // what each is good for, a sentence under its name
-  'relics.what.1': "Baştan itibaren kalenin yanında bir manga bekler.",
+  'relics.what.1': "Her dakika kalenden bir manga yola çıkar.",
   'relics.what.2': "Başlangıçta ve her ödemede daha çok altın.",
   'relics.what.3': "Daha dayanıklı muhafızlar, daha sert vuran gözcü kuleleri.",
   'relics.what.4': "Birliklerin daha sert vurur, en çok da binalara.",
@@ -18,7 +18,7 @@ export default {
   // every troop's damage
   'relics.atk': "Tüm birliklerin hasarı",
   // the banner's: how many troops stand beside the castle at the start
-  'relics.squad': "Başlangıç mangası",
+  'relics.squad': "Dakikada gelen asker",
   // and how much more health those have
   'relics.squadHp': "Manganın canı",
   // the page while no relic is taken along: a title

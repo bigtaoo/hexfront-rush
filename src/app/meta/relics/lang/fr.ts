@@ -8,7 +8,7 @@ export default {
   'relics.name.4': "Bélier",
   'relics.name.5': "Cor de guerre",
   // what each is good for, a sentence under its name
-  'relics.what.1': "Une escouade se tient près de votre château dès le départ.",
+  'relics.what.1': "Chaque minute, une escouade part de votre château.",
   'relics.what.2': "Plus d’or au départ et à chaque versement.",
   'relics.what.3': "Des gardes plus solides et des tours de guet plus puissantes.",
   'relics.what.4': "Vos troupes frappent plus fort, surtout les bâtiments.",
@@ -18,7 +18,7 @@ export default {
   // every troop's damage
   'relics.atk': "Dégâts de toutes les troupes",
   // the banner's: how many troops stand beside the castle at the start
-  'relics.squad': "Escouade au départ",
+  'relics.squad': "Troupes par minute",
   // and how much more health those have
   'relics.squadHp': "Vie de l’escouade",
   // the page while no relic is taken along: a title

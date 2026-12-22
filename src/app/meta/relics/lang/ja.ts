@@ -8,7 +8,7 @@ export default {
   'relics.name.4': "破城槌",
   'relics.name.5': "角笛",
   // what each is good for, a sentence under its name
-  'relics.what.1': "開始時から城のそばに小隊が立ちます。",
+  'relics.what.1': "1分ごとに城から小隊が出撃します。",
   'relics.what.2': "開始時のゴールドと毎回の収入が増えます。",
   'relics.what.3': "衛兵が強くなり、物見塔の攻撃も重くなります。",
   'relics.what.4': "兵の攻撃が強くなり、建物には特によく効きます。",
@@ -18,7 +18,7 @@ export default {
   // every troop's damage
   'relics.atk': "全兵種のダメージ",
   // the banner's: how many troops stand beside the castle at the start
-  'relics.squad': "開始時の小隊",
+  'relics.squad': "1分ごとの兵数",
   // and how much more health those have
   'relics.squadHp': "小隊の体力",
   // the page while no relic is taken along: a title
