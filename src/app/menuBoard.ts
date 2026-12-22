@@ -5,17 +5,17 @@
 // (campaignUi.ts menuHidden).
 //
 // It also tells the lobby's backdrop camera where the lobby's own parts are, so a screen lying down
-// frames the two castles clear of them (ui-fix B, camera.ts castleFrame).
+// frames the two castles clear of them (ui-fix B, backdropFrame.ts castleFrame).
 
-import type { Rect } from '../view/camera';
+import type { Rect } from '../view/backdropFrame';
 import { $ } from './dom';
 import type { Game } from './game';
 
 /** What the lobby draws over its backdrop, which the backdrop's camera keeps the two castles clear
- *  of (ui-fix B, camera.ts castleFrame): the signboard, the buttons, the corner tokens. */
+ *  of (ui-fix B, backdropFrame.ts castleFrame): the signboard, the buttons, the corner tokens. */
 const MENU_PARTS = ['#menu > .menuSide', '#menu > .menuMain', '#menu > .menuTools', '#muteBtn', '#musicBtn'];
 /** The first MENU_BODY of them, the signboard and the buttons: the lobby's body, which the whole
- *  board stands beside when it is all on one side (camera.ts castleFrame, D183); the corner tokens
+ *  board stands beside when it is all on one side (backdropFrame.ts castleFrame, D183); the corner tokens
  *  are on the board's side of the screen whatever the layout. */
 const MENU_BODY = 2;
 /** The air kept between a castle and a button (px). */
