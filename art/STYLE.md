@@ -437,6 +437,23 @@ in Blender like the board's models, but not with the board's camera or light, an
   show only that; the lower corners lie under text. **Cards** (192×256): the lower two fifths lie under text.
 - **Two traps.** Discs of one colour laid over each other in one plane render black where they overlap:
   step them in depth. Glossy red under this light turns pink: large red surfaces (roofs) take the matt `tile` paints.
+- **What is missing.** `python tools/art3d/iconmissing.py` lists the names of `iconList.ts` without a
+  picture and the pictures without a name, and fails if there are any.
+- **One sign a kind** (phases 4 and 5). Relics carry a violet stone and claws of gold, and nothing else
+  does. A breakthrough card is the troop on a board that ends in an arrow up. Talent branches keep their
+  colour everywhere: red attack, green defence, gold economy. Gear is steel, gold and green cloth.
+  Collection pieces tell their set by the material: brick and iron, copper and dough, leather and steel, gold and
+  glass. Eggs show their rank by the stand first, then by the shell. Mounts are heads in one green
+  collar with a bell, told apart by what stands on the head. Raw crystals are rough prisms, never cut brilliants.
+- **Loops and sweeps.** `iconkit.round_off` is for lathe profiles only; a closed outline is smoothed by
+  `iconprops.loop`. `sweep()` takes half-sizes, the first along the section's normal, the second across it.
+- **Castle skins** (`skins.py`, `skinpost.py`, `icon_skins.py`; since 2026-12-22). A skin is
+  `builds.model_castle()` in other paints with other things on it, and its picture is the default
+  castle's canvas to the pixel: same camera fit, same crop, same scale, nothing sticking out
+  (`skinpost.py` fails on it). The game swaps the texture and moves nothing. Roofs, merlon caps and
+  the flag keep the side's colour on every skin; snow, ribs or straw may cover up to half a roof.
+  No blue and no large red on the walls, or the side is misread. Each skin is its own small file
+  in `src/assets/castles/`, never a page of the atlas: `atlasPages.ts` loads every `atlas-*` file.
 
 ## Store covers (art/covers/)
 - Three covers for the Playgama form, uploaded 2026-11-10: `cover_landscape.jpg` 1920×1080,
