@@ -130,6 +130,28 @@ describe('cards nothing is left to buy with', () => {
     expect([units.arrives(other, card(OGRE, 1)).k, units.arrives(save, card(OGRE, 1)).k]).toEqual(['crowns', 'card']);
   });
 
+  it('come through the wallet as crowns, each at its rarity, and the others as cards: one write', () => {
+    // every second troop is at the top and the others one level below it, then the other way round
+    for (const odd of [0, 1]) {
+      const r = rig(), said = r.hear('grant');
+      r.save.meta.unitLv = UNIT_KEYS.map((_, u) => (u % 2 === odd ? UNIT_LV_MAX : UNIT_LV_MAX - 1));
+      const items = UNIT_KEYS.map((k, u) => (u % 2 === odd ? { k: 'crowns' as const, n: (u + 1) * E.spare[UNITS[k].rarity]! } : card(u, u + 1)));
+      const got = r.hub.wallet.grant(UNIT_KEYS.map((_, u) => card(u, u + 1)), 'match');
+      expect(got).toEqual(items);
+      expect(said).toEqual([{ items, from: 'match' }]);
+      const crowns = items.reduce((sum, i) => sum + (i.k === 'crowns' ? i.n : 0), 0);
+      expect([r.save.meta.crowns, r.save.meta.cards, r.writes]).toEqual([crowns, UNIT_KEYS.map((_, u) => (u % 2 === odd ? 0 : u + 1)), 1]);
+      expect(JSON.parse(r.disk)).toEqual(r.save);
+    }
+  });
+
+  it('stay cards where the system is not open', () => {
+    const r = rig({ level: 0 });
+    r.save.meta.unitLv[OGRE] = UNIT_LV_MAX;
+    expect(r.hub.wallet.grant(card(OGRE, 3), 'match')).toEqual([card(OGRE, 3)]);
+    expect([r.save.meta.cards[OGRE], r.save.meta.crowns]).toEqual([3, 0]);
+  });
+
   it('those left over at the last level up are changed with it, whole in the first write', () => {
     const r = paidUp(UNIT_LV_MAX - 1), firsts: string[] = [], worth = 7 * E.spare[UNITS.ogre.rarity]!;
     r.save.meta.cards[OGRE]! += 7;
