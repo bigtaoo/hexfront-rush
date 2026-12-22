@@ -52,4 +52,7 @@
 @media (max-height: 560px) and (min-aspect-ratio: 5/4) {
   .m-root .m-home-plaque { flex-flow: row wrap; justify-content: center; column-gap: 14px; row-gap: 2px; padding: 4px 16px 6px; max-width: 380px; }
   .m-home-chapter { flex-basis: 100%; font-size: var(--fs-m); }
+  /* the badge beside its words: above them it hides the whole board */
+  .m-home-tier .m-ico { --ico: 56px; }
+  .m-home-tier .m-home-chapter { flex-basis: auto; }
 }
