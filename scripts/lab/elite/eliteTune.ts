@@ -5,6 +5,16 @@
 //   npm run campaigntune -- elite check [n]   the game's own table (campaign.ts ELITE) on n matches a
 //                                             stage (200) the tuning never saw: win rate with its
 //                                             95% interval, own map and others, length, par
+//   npm run campaigntune -- elite refit       plays nothing: the table once more, from every match
+//                                             kept, the check's too; what it moves by 3% or more is
+//                                             worth moving, and is then checked afresh:
+//   npm run campaigntune -- elite check 200 2-2,3-1   only these stages, on matches of their own
+//                                             that neither the tuning nor the full check saw (from
+//                                             20000 on; a last argument starts them elsewhere, for
+//                                             a second go)
+// A rival's loadout is one fixed set of troops on one fixed map: a few percent more power is another
+// set, and on the stage's own map that can move the win rate far more than the curve says. So the
+// fit only proposes; what counts is the check of the very loadout the table holds.
 //   J=6                                       threads
 // It takes up where it was cut off (elitePool.ts).
 
@@ -18,6 +28,8 @@ import { ElitePool, type Batch } from './elitePool';
 const SCOUT = [0.85, 1.08];
 /** Where the check's matches start: the tuning's are below. */
 const FRESH = 10_000;
+/** And those of the check of a few stages, after a refit that has used the check's. */
+const AFRESH = 20_000;
 
 const ids = Array.from({ length: STAGE_COUNT }, (_, id) => id);
 const ten = (v: number): number => Math.round(v / 10) * 10;
@@ -44,8 +56,19 @@ async function tune(pool: ElitePool, n: number): Promise<void> {
   }
 }
 
-async function check(pool: ElitePool, n: number): Promise<void> {
-  const batches = ids.map((id): Batch => ({ id, mine: elitePower(id), loadout: ELITE[id]!.loadout, from: FRESH, n }));
+function refit(pool: ElitePool): void {
+  const kept = pool.everything().filter((b) => b.mine === elitePower(b.id));
+  const f = fit(kept.map((b) => ({ id: b.id, x: Math.log(b.loadout / b.mine), rows: b.rows })), STAGE_COUNT);
+  console.log(`steepness ${f.steep.toFixed(2)}, ${kept.reduce((s, b) => s + b.rows.length, 0)} matches`);
+  for (const id of ids) {
+    const now = ELITE[id]!.loadout, to = elitePower(id) * Math.exp(f.even[id]!), off = 100 * (to / now - 1);
+    console.log(`${stageLabel(id)}  set ${now}  fits ${ten(to)}  ${off.toFixed(1)}%${Math.abs(off) >= 3 ? '  <<' : ''}`);
+  }
+}
+
+async function check(pool: ElitePool, n: number, only: readonly string[], again: number): Promise<void> {
+  const some = only.length ? ids.filter((id) => only.includes(stageLabel(id))) : ids, from = only.length ? again : FRESH;
+  const batches = some.map((id): Batch => ({ id, mine: elitePower(id), loadout: ELITE[id]!.loadout, from, n }));
   await pool.play(batches);
   const everything = batches.flatMap((b) => pool.rows(b));
   const line = (name: string, rows: readonly Row[], rest = ''): void => {
@@ -56,11 +79,12 @@ async function check(pool: ElitePool, n: number): Promise<void> {
     console.log(`${name.padEnd(5)} win ${s.pct.toFixed(1).padStart(5)}% [${s.lo.toFixed(0)}-${s.hi.toFixed(0)}] n=${rows.length}  own ${part(own)} others ${part(others)}  length ${fmt(median(t))} clock ${Math.round(100 * clock)}%  events ${Math.round(100 * star)}%  par ${parOf(rows)}${rest}`);
   };
   for (const b of batches) line(stageLabel(b.id), pool.rows(b), ` (set ${ELITE[b.id]!.par})  ${b.mine} v ${b.loadout}`);
-  for (let c = 0; c < 6; c++) line(`ch ${c + 1}`, batches.slice(7 * c, 7 * c + 7).flatMap((b) => pool.rows(b)));
+  for (let c = 0; c < 6 && !only.length; c++) line(`ch ${c + 1}`, batches.slice(7 * c, 7 * c + 7).flatMap((b) => pool.rows(b)));
   line('all', everything);
 }
 
-const [, what = 'check', nArg] = process.argv.slice(2);
+const [, what = 'check', nArg, only, from] = process.argv.slice(2);
 if (what === 'tune') await tune(new ElitePool(), Number(nArg) || 80);
-else if (what === 'check') await check(new ElitePool(), Number(nArg) || 200);
-else throw new Error(`campaigntune elite: tune or check, not ${what}`);
+else if (what === 'check') await check(new ElitePool(), Number(nArg) || 200, only?.split(',') ?? [], Number(from) || AFRESH);
+else if (what === 'refit') refit(new ElitePool());
+else throw new Error(`campaigntune elite: tune, check or refit, not ${what}`);

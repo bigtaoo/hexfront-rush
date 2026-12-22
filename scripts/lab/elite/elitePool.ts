@@ -2,7 +2,7 @@
 // data/elite/v<engine>/ (data/ is not in git), so a run plays only what is missing and can be cut
 // off at any moment; and played on a few threads below normal priority.
 
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { constants, setPriority } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { Worker } from 'node:worker_threads';
@@ -44,6 +44,16 @@ export class ElitePool {
       } catch { /* an empty or a torn line */ }
     }
     return m;
+  }
+
+  /** Every match kept, whatever run played it, by stage and pairing. */
+  everything(): (Pick<Batch, 'id' | 'mine' | 'loadout'> & { rows: Row[] })[] {
+    return readdirSync(this.dir).flatMap((f) => {
+      const m = /^s(\d+)-(\d+)-(\d+)\.jsonl$/.exec(f);
+      if (!m) return [];
+      const b = { id: Number(m[1]), mine: Number(m[2]), loadout: Number(m[3]) };
+      return [{ ...b, rows: [...this.file(fileOf(b)).values()] }];
+    });
   }
 
   rows(b: Batch): Row[] {
