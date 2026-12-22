@@ -1,6 +1,6 @@
 // What a system tells the rest of the game; everything it does beyond that (its actions, its
-// panel) is its own. All of it is optional: an empty system is a whole one. contribute, perks and
-// dots are pure readings of the save they are handed: they change nothing, look at no clock of
+// panel) is its own. All of it is optional: an empty system is a whole one. contribute, perks, dots
+// and arrives are pure readings of the save they are handed: they change nothing, look at no clock of
 // their own and may be called at any time, for a save that is not the player's too (previews).
 
 import type { Save } from '../../save';
@@ -8,6 +8,7 @@ import type { LoadoutDraft } from './loadoutDraft';
 import type { Moment } from './metaClock';
 import type { MetaMode } from './metaMode';
 import type { Perks } from './perks';
+import type { Reward } from './reward';
 import type { SystemId } from './systems';
 
 export interface MetaSystem {
@@ -22,4 +23,7 @@ export interface MetaSystem {
   /** How many things wait to be done or taken here (the red dot; 0: none). `now` is today: what is
    *  stored for another day counts as not begun. */
   dots?(save: Save, now: Moment): number;
+  /** What a reward comes as for the player of `save`: itself, or what it is changed into (the cards
+   *  of a troop at its top level are crowns). The wallet asks before each one goes in. */
+  arrives?(save: Save, r: Reward): Reward;
 }

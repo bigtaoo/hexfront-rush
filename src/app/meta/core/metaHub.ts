@@ -57,7 +57,7 @@ export class MetaHub {
     const { bus } = this;
     this.gate = new MetaGate(save, d.level ?? META_LEVEL);
     this.clock = new MetaClock(save, d.source);
-    this.wallet = new Wallet({ save, persist, track, bus });
+    this.wallet = new Wallet({ save, persist, track, bus, arrives: (r) => this.registry.arrives(this.save, r) });
     this.quota = new AdQuota(save, this.clock, this.gate);
     this.till = new Till({ save, persist, track, bus, gate: this.gate, wallet: this.wallet, payments: d.payments ?? null, settled: d.settled ?? (() => true) });
     this.registry = new MetaRegistry(this, d.makers);

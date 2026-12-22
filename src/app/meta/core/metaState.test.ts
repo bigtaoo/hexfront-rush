@@ -5,11 +5,13 @@ import { META_STATE, UNITS_N } from './metaState';
 
 const JUNK: readonly unknown[] = [null, true, 'x', '', -1, 1.5, 1e300, 7, 40000, [], [1, 'a', null, {}], {}, { day: 'x', 7: -2 }, [[[]]]];
 
+const KEYS = Object.keys(META_STATE.fresh());
+
 /** Any value a broken or foreign save might hold, down to a few levels. */
 function junk(r: Prng, deep = 0): unknown {
   if (deep > 3 || r.chance(1, 2)) return JUNK[r.int(JUNK.length)];
   if (r.chance(1, 3)) return Array.from({ length: r.int(60) }, () => junk(r, deep + 1));
-  return Object.fromEntries(Object.keys(META_STATE.fresh()).filter(() => r.chance(1, 2)).map((k) => [k, junk(r, deep + 1)]));
+  return Object.fromEntries(KEYS.filter(() => r.chance(1, 2)).map((k) => [k, junk(r, deep + 1)]));
 }
 
 describe('the meta game\'s save', () => {
@@ -36,7 +38,7 @@ describe('the meta game\'s save', () => {
     for (let i = 0; i < 400; i++) {
       const one = META_STATE.clean(junk(r));
       expect(META_STATE.clean(JSON.parse(JSON.stringify(one)))).toEqual(one);
-      expect(Object.keys(one)).toEqual(Object.keys(META_STATE.fresh()));
+      expect(Object.keys(one)).toEqual(KEYS);
     }
   });
 

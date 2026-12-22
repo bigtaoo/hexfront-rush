@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { metaRig } from '../../../test/metaRig';
+import { freshSave } from '../../save';
 import { xpAt } from './economy/commander';
 import { COUNT_MAX } from './fields';
+import type { SystemMakers } from './metaRegistry';
 import { GEAR_MAX, META_STATE } from './metaState';
 import type { Cost, Reward } from './reward';
 
@@ -97,6 +99,24 @@ describe('the wallet: giving', () => {
     // and what it wrote is what the save reads back
     expect(META_STATE.clean(JSON.parse(JSON.stringify(m)))).toEqual(m);
     expect(r.writes).toBe(1);
+  });
+
+  it('gives what an open system says a reward comes as: one write, and only that is shown and said', () => {
+    // troop 3's cards are ten crowns each once the player has one
+    const makers: SystemMakers = { units: () => ({ id: 'units', arrives: (s, r) => (r.k === 'card' && r.id === 3 && s.meta.cards[3] ? { k: 'crowns', n: r.n * 10 } : r) }) };
+    const r = metaRig({ makers }), { wallet } = r.hub, said = r.hear('grant');
+    const got = wallet.grant([{ k: 'card', id: 3, n: 1 }, { k: 'card', id: 3, n: 4 }, { k: 'card', id: 2, n: 5 }, { k: 'card', id: 3, n: 1.5 }], 'match');
+    // each is asked about with the ones before it already in; a card and a half is still nonsense
+    const items = [{ k: 'card', id: 3, n: 1 }, { k: 'crowns', n: 40 }, { k: 'card', id: 2, n: 5 }];
+    expect(got).toEqual(items);
+    expect(said).toEqual([{ items, from: 'match' }]);
+    expect(r.sent).toEqual([['reward_grant', { from: 'match', card: 6, crowns: 40 }]]);
+    expect([r.save.meta.cards[3], r.save.meta.cards[2], r.save.meta.crowns, r.writes]).toEqual([1, 5, 40, 1]);
+    // a system that is not open is not asked
+    const shut = metaRig({ makers, save: freshSave() });
+    shut.save.meta.cards[3] = 1;
+    expect(shut.hub.gate.open('units')).toBe(false);
+    expect(shut.hub.wallet.grant({ k: 'card', id: 3, n: 4 }, 'match')).toEqual([{ k: 'card', id: 3, n: 4 }]);
   });
 
   it('a second copy arrives as what it is worth', () => {

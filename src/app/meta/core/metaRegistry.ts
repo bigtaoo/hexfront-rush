@@ -28,6 +28,7 @@ import type { MetaHub } from './metaHub';
 import type { MetaMode } from './metaMode';
 import type { MetaSystem } from './metaSystem';
 import { freshPerks, type Perks } from './perks';
+import type { Reward } from './reward';
 import { SYSTEM_IDS, type SystemId } from './systems';
 
 const MAKE = {
@@ -89,6 +90,11 @@ export class MetaRegistry {
   /** The red dots of one system: how many things wait there; 0 while it is not open. */
   dots(id: SystemId, save: Save, now: Moment): number {
     return this.hub.gate.open(id, save) ? (this.all[id].dots?.(save, now) ?? 0) : 0;
+  }
+
+  /** What a reward comes as, once every open system has had its say (wallet.ts). */
+  arrives(save: Save, r: Reward): Reward {
+    return this.open(save).reduce((x, s) => s.arrives?.(save, x) ?? x, r);
   }
 
   private open(save: Save): MetaSystem[] {

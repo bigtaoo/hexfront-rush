@@ -22,6 +22,8 @@ export interface WalletDeps {
   persist: () => void;
   track: (name: string, data: TrackData) => void;
   bus: MetaBus;
+  /** What a reward comes as for this player (metaSystem.ts); itself when left out. */
+  arrives?: (r: Reward) => Reward;
 }
 
 /** Where each counted good is kept: a field of the save, or a troop's place in a row of it. */
@@ -76,13 +78,14 @@ export class Wallet {
   }
 
   /** Gives the rewards and returns what really arrived, for the reward row to show: a relic owned
-   *  already comes as shards, a skin's second copy as a spare. `mark` writes down that they were
-   *  taken, in the same save. `from` names the source ('match', 'task', 'pass'). */
+   *  already comes as shards, a skin's second copy as a spare, a card of a troop at its top level as
+   *  crowns. `mark` writes down that they were taken, in the same save. `from` names the source ('match', 'task', 'pass'). */
   grant(rewards: Reward | readonly Reward[], from: string, mark?: () => void): Reward[] {
     const was = commanderLevel(this.meta.xp);
     const got: Reward[] = [];
     for (const r of 'k' in rewards ? [rewards] : rewards) {
-      const g = whole(r.n) ? this.take(r) : null;
+      // sense is checked first: a price per card would make a whole number of one and a half
+      const g = whole(r.n) ? this.take(this.d.arrives?.(r) ?? r) : null;
       if (g) got.push(g);
     }
     mark?.();
