@@ -9,7 +9,7 @@ export default {
   'ui.sys.units': "Truppen",
   'ui.sys.city': "Burg",
   'ui.sys.recruit': "Anwerben",
-  'ui.sys.idle': "Goldmine",
+  'ui.sys.idle': "Minenlore",
   'ui.sys.rewards': "Belohnungen",
   'ui.sys.commander': "Pfad des Feldherrn",
   'ui.sys.home': "Kampf",

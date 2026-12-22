@@ -9,7 +9,7 @@ export default {
   'ui.sys.units': "Wojska",
   'ui.sys.city': "Zamek",
   'ui.sys.recruit': "Werbunek",
-  'ui.sys.idle': "Kopalnia złota",
+  'ui.sys.idle': "Wagonik",
   'ui.sys.rewards': "Nagrody",
   'ui.sys.commander': "Droga dowódcy",
   'ui.sys.home': "Bitwa",

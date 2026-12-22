@@ -9,7 +9,7 @@ export default {
   'ui.sys.units': "Pasukan",
   'ui.sys.city': "Kastil",
   'ui.sys.recruit': "Rekrut",
-  'ui.sys.idle': "Tambang emas",
+  'ui.sys.idle': "Kereta tambang",
   'ui.sys.rewards': "Hadiah",
   'ui.sys.commander': "Jalan komandan",
   'ui.sys.home': "Tempur",

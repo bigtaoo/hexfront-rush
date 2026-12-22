@@ -34,7 +34,9 @@ function unpaid(): Save {
 }
 
 function rig(o: Parameters<typeof metaRig>[0] = {}) {
-  const r = metaRig({ level: 1, save: settled(), ...o, makers: { commander: (h) => new CommanderSystem(h) } });
+  // what is counted here is the commander's own: no match pay among it
+  const rewards = () => ({ id: 'rewards' }) as never;
+  const r = metaRig({ level: 1, save: settled(), ...o, makers: { rewards, commander: (h) => new CommanderSystem(h) } });
   return Object.assign(r, { cmd: r.hub.registry.get('commander') });
 }
 

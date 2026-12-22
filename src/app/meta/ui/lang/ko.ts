@@ -9,7 +9,7 @@ export default {
   'ui.sys.units': "병종",
   'ui.sys.city': "왕성",
   'ui.sys.recruit': "모집",
-  'ui.sys.idle': "금광",
+  'ui.sys.idle': "광차",
   'ui.sys.rewards': "보상",
   'ui.sys.commander': "지휘관의 길",
   'ui.sys.home': "전투",

@@ -97,6 +97,7 @@
 .m-root .m-flip { width: var(--card, 100px); }
 .m-side { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 100%; aspect-ratio: 3 / 4; box-sizing: border-box; padding: 6px 2px; border-radius: var(--r-m); border: 3px solid var(--wood-rim); background: var(--gloss), var(--grain), linear-gradient(var(--wood-hi), var(--wood)); --ico: calc(var(--card, 100px) * .62); }
 .m-flip.up .m-side { border-color: var(--q); background: var(--gloss), var(--q-lo); --ico: calc(var(--card, 100px) * .46); }
+.m-root .m-flip.up:not(.whole) .m-side { padding-inline: 3.5px; }
 .m-flip.dim .m-side { opacity: .5; }
 .m-flip.whole .m-side { justify-content: flex-end; }
 .m-flip.whole .m-face { width: auto; max-width: 100%; box-sizing: border-box; padding: 2px 5px; border-radius: 6px; background: var(--ink); color: var(--leather-ink); }

@@ -9,7 +9,7 @@ export default {
   'ui.sys.units': "Birlikler",
   'ui.sys.city': "Kale",
   'ui.sys.recruit': "Topla",
-  'ui.sys.idle': "Altın madeni",
+  'ui.sys.idle': "Maden vagonu",
   'ui.sys.rewards': "Ödüller",
   'ui.sys.commander': "Komutan yolu",
   'ui.sys.home': "Savaş",

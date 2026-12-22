@@ -9,7 +9,7 @@ export default {
   'ui.sys.units': "兵种",
   'ui.sys.city': "王城",
   'ui.sys.recruit': "招募",
-  'ui.sys.idle': "金矿",
+  'ui.sys.idle': "矿车",
   'ui.sys.rewards': "奖励",
   'ui.sys.commander': "指挥官之路",
   'ui.sys.home': "战斗",

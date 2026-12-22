@@ -9,7 +9,7 @@ export default {
   'ui.sys.units': "兵種",
   'ui.sys.city': "王城",
   'ui.sys.recruit': "募兵",
-  'ui.sys.idle': "金鉱",
+  'ui.sys.idle': "トロッコ",
   'ui.sys.rewards': "報酬",
   'ui.sys.commander': "指揮官の道",
   'ui.sys.home': "バトル",

@@ -31,7 +31,7 @@ export const CITY_P = {
   mine: { income: 0.4, gold: [15, 30, 50] },
   tower: { dmg: 3, towers: [0, 1, 2] },
   /** The rarity of the barracks that stands from the start (-1: none). */
-  barracks: { hp: 1, rarity: [-1, 0, 1] },
+  barracks: { hp: 0.5, rarity: [-1, 0, 1] },
   /** The levels the steps above come at. */
   steps: [10, 20, 30],
 };

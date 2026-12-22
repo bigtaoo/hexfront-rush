@@ -13,7 +13,7 @@ export default {
   'ui.sys.units': "Troops",
   'ui.sys.city': "Castle",
   'ui.sys.recruit': "Recruit",
-  'ui.sys.idle': "Gold mine",
+  'ui.sys.idle': "Mine cart",
   'ui.sys.rewards': "Rewards",
   'ui.sys.commander': "Commander road",
   'ui.sys.home': "Battle",

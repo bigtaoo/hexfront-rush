@@ -16,7 +16,7 @@ const panels = {
   'city.building': 'full', // one building
   recruit: 'full',
   'recruit.odds': 'dialog', // the odds, spelled out
-  idle: 'dialog', // the gold mine
+  idle: 'dialog', // the mine cart
   'rewards.flip': 'dialog', // the three cards after a match
   'rewards.board': 'dialog', // what each troop did in the match
   commander: 'full', // the profile: level, road, career

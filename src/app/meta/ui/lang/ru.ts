@@ -9,7 +9,7 @@ export default {
   'ui.sys.units': "Войска",
   'ui.sys.city': "Замок",
   'ui.sys.recruit': "Вербовка",
-  'ui.sys.idle': "Рудник",
+  'ui.sys.idle': "Вагонетка",
   'ui.sys.rewards': "Награды",
   'ui.sys.commander': "Путь командира",
   'ui.sys.home': "Бой",
