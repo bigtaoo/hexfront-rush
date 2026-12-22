@@ -111,6 +111,8 @@ The hosted replay collector, if it is ever turned on:
 | [docs/meta/core.md](docs/meta/core.md) | Manual of the meta game's core: save, wallet, clock, loadout, payments, ads, tests. | current |
 | [docs/meta/kit.md](docs/meta/kit.md) | Manual of the meta screens' components: parameters, examples, how to add a panel, words and icons. | current |
 | [docs/meta/engine-1.md](docs/meta/engine-1.md) | Loadouts in the engine: what each field does, the rounding, old replays. | current |
+| [docs/meta/units.md](docs/meta/units.md) | The troops' levels, their page and panel: numbers, what other systems need from it. | current |
+| [docs/meta/econ.md](docs/meta/econ.md) | The meta game's economy: the simulator (`npm run econ`), suggested tables for all five phases, the caps the tests hold. | current |
 | [COUNTERPLAY.md](COUNTERPLAY.md) | The fairness and counterplay proposal (v3.2–v4.2, 2026-11-12 to 11-14). | **archived**: numbers from engine 14 |
 | [UI-AUDIT.md](UI-AUDIT.md) | The UI audit of 2026-11-15, with notes to 2026-11-24. | **archived**: the screens have changed since |
 | [UI-FIX-PLAN.md](UI-FIX-PLAN.md) | The plan of the whole-UI fix of 2026-12-03, in three workstreams (D163). | **archived**: done, D163 says what shipped |
@@ -128,5 +130,6 @@ The hosted replay collector, if it is ever turned on:
 | `npm run ailab -- '[w,w,w,w]' n` | A level-3 AI with these building weights against the standard one. |
 | `npm run hclab -- '{…}' n` | A level-3 side with this setup against a standard one (`VS='{…}'` for the other side). |
 | `npm run stuck [-- n]` | Troops standing still with somewhere to go, over n headless matches. |
+| `META_LEVEL=<1–5> npm run econ [-- tables]` | How fast players grow with that many phases on, against META-PLAN.md 7.2; `tables` says which numbers are the game's own and which still suggested. About 12 s. |
 
 Kept in `scripts/` itself, because they are part of the routine: `balance`, `campaign`, `campaigntune`, `replays`, `replay`, `storeShots` (the store screenshots and trailer, into `store/`), `slowOpen` (first open on a throttled line, D323), and the build helpers.
