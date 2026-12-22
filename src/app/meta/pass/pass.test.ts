@@ -15,7 +15,8 @@ const SEASON = (2026 - 1970) * 12 + 10;
 
 const start = (o: { save?: Save; level?: number; at?: number; payments?: FakePayments; settled?: () => boolean } = {}) => {
   const pay = o.payments ?? new FakePayments();
-  const rig = metaRig({ level: 3, ...o, payments: pay });
+  // no tasks: the activity is what the test says, and nothing else comes up on the home page
+  const rig = metaRig({ level: 3, ...o, payments: pay, makers: { tasks: () => ({ id: 'tasks' }) } });
   rig.hub.start();
   const sys = rig.hub.registry.get('pass');
   return Object.assign(rig, {
