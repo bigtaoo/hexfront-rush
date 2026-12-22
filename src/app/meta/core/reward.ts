@@ -1,0 +1,34 @@
+// What the meta game gives and takes: one shape for every grant and every price, so the wallet, the
+// reward rows and the telemetry never need to know which system a thing came from. Plain data only.
+
+/** Things that are counted and spent. */
+export const GOODS = [
+  'crowns', 'gems', 'ticket', 'plans', // crowns, gems, recruit tickets, building plans
+  'card', // a troop's cards; id: its UNIT_KEYS index
+  'medal', // expedition medals
+  'shard', // relic shards
+  'breakcard', // a troop's breakthrough card; id: its UNIT_KEYS index
+  'forge', 'egg', // forging stones, mount eggs
+] as const;
+export type Good = (typeof GOODS)[number];
+
+/** Things that are only ever given: experience, and single pieces kept for good (id: which one). */
+export const KEEPSAKES = ['xp', 'relic', 'gear', 'skin', 'piece', 'frame'] as const;
+export type Keepsake = (typeof KEEPSAKES)[number];
+
+export type RewardKind = Good | Keepsake;
+export const REWARD_KINDS: readonly RewardKind[] = [...GOODS, ...KEEPSAKES];
+
+export interface Reward {
+  k: RewardKind;
+  /** Which one, for the kinds that have several (card, breakcard, relic, gear, skin, piece, frame). */
+  id?: number;
+  /** How many, a whole number above 0. */
+  n: number;
+}
+
+export interface Cost {
+  k: Good;
+  id?: number;
+  n: number;
+}
