@@ -6,6 +6,7 @@ import { grownSave, metaRig, type RigOptions } from '../../../test/metaRig';
 import { SHOP_ECONOMY as E } from '../core/economy/shop';
 import type { MetaDeps } from '../core/metaDeps';
 import { PRODUCTS } from '../core/products';
+import { PassSystem } from '../pass/pass';
 import { RecruitSystem } from '../recruit/recruit';
 import { M, metaLang } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
@@ -30,7 +31,7 @@ const settle = async (): Promise<void> => {
 async function rig(o: RigOptions & { pay?: Partial<FakePayments> } = {}) {
   const save = o.save ?? grownSave(), pay = Object.assign(new FakePayments(PRICE), o.pay);
   save.meta.loots = E.offer.matches;
-  const r = metaRig({ payments: pay, ...o, save, makers: { shop: (h) => new ShopSystem(h), units: (h) => new UnitsSystem(h), recruit: (h) => new RecruitSystem(h) } });
+  const r = metaRig({ payments: pay, ...o, save, makers: { shop: (h) => new ShopSystem(h), units: (h) => new UnitsSystem(h), recruit: (h) => new RecruitSystem(h), ...o.makers } });
   const deps = { hub: r.hub } as unknown as MetaDeps;
   r.hub.start();
   await settle();
@@ -58,9 +59,9 @@ describe('the shop\'s page', () => {
 
   it('shows the way to recruiting, every banner and shelf, each with the host\'s price', async () => {
     const r = await rig(), p = await r.open('shop'), said = cards(p.body);
-    expect(said).toHaveLength(5);
+    expect(said).toHaveLength(7);
     expect(said[0]).toContain(M('ui.sys.recruit'));
-    for (const [i, id] of [[1, 'first_pack'], [3, 'month_card'], [4, 'no_ads']] as const) expect(said[i]).toContain(`€ ${id}`);
+    for (const [i, id] of [[1, 'first_pack'], [3, 'month_card'], [4, 'fund_growth'], [5, 'fund_tier'], [6, 'no_ads']] as const) expect(said[i]).toContain(`€ ${id}`);
     expect(said[2]).toContain(M('shop.times', { x: r.shop.offers.times('week') }));
     expect(tiles(p.body)).toHaveLength(2 + 6);
     E.gems.forEach((_, i) => expect(tiles(p.body)[2 + i]!.textContent).toContain(`€ gems_${i + 1}`));
@@ -81,6 +82,23 @@ describe('the shop\'s page', () => {
     const r = await rig({ level: 2 }), p = await r.open('shop');
     expect(cards(p.body)).toHaveLength(1);
     expect(p.body.querySelectorAll('.m-sec').filter((s) => !none(s))).toHaveLength(1);
+    p.panel.drop!();
+  });
+
+  it('has a way to the two funds: with the price until bought, then with a dot until all is fetched', async () => {
+    const r = await rig({ makers: { pass: (h) => new PassSystem(h) } }), p = await r.open('shop');
+    const fund = (): string[] => cards(p.body).filter((c) => c.includes(M('pass.fund.growth')) || c.includes(M('pass.fund.tier')));
+    expect(fund()).toHaveLength(2);
+    expect(fund()[0]).toContain('€ fund_growth');
+    p.body.querySelectorAll('.m-banner').find((b) => b.textContent.includes('€ fund_growth'))!.click();
+    expect(p.open).toHaveBeenCalledWith('pass.fund');
+    r.save.meta.xp = 1e6;
+    await r.hub.till.buy('fund_growth');
+    expect(fund()[0]).not.toContain('€');
+    expect(p.body.textContent).toContain(M('pass.fund.growth'));
+    r.hub.registry.get('pass').funds.claim('growth');
+    expect(fund()).toHaveLength(1);
+    expect(fund()[0]).toContain('€ fund_tier');
     p.panel.drop!();
   });
 

@@ -15,7 +15,8 @@ export class MonthCard {
 
   /** The days it still counts, today included; 0 without one. */
   left(day: number, save: Save = this.hub.save): number {
-    return Math.max(0, save.meta.pay.card - day + 1);
+    const { card } = save.meta.pay; // -1 is no card; so is the day of a save not opened yet
+    return card < 0 ? 0 : Math.max(0, card - day + 1);
   }
 
   /** Whether another may be bought: the save holds two cards' days and no more. */

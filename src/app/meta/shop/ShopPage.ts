@@ -10,8 +10,10 @@ import { Countdown } from '../ui/Countdown';
 import { el, text } from '../ui/el';
 import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
+import { FUND_IDS, FUND_PRODUCT, type FundId } from '../pass/Funds';
+import { PassOffers } from '../pass/PassOffers';
 import { rewardIcon } from '../ui/MetaIcon';
-import { rewardName } from '../ui/words';
+import { rewardName, short } from '../ui/words';
 import { Checkout } from './Checkout';
 import { GoodsTile } from './GoodsTile';
 import { offerId, OFFERS, type Offer } from './offerBook';
@@ -96,7 +98,7 @@ export class ShopPage implements MetaPanel {
     };
     const place = (): void => {
       // in this order whenever one of them comes first or later
-      const order = ['first', ...OFFERS, 'month', 'noads'].flatMap((k) => cards.get(k)?.el ?? []);
+      const order = ['first', ...OFFERS, 'month', ...FUND_IDS, 'noads'].flatMap((k) => cards.get(k)?.el ?? []);
       if (order.some((e, i) => box.children[i] !== e)) box.replaceChildren(...order);
     };
     const offer = (o: Offer): BannerOpts => {
@@ -116,6 +118,7 @@ export class ShopPage implements MetaPanel {
           put(stand.includes(o) ? offer(o) : null, o, () => ctx.open('shop.offer', offerId(o)));
         }
         put(this.month(shop), 'month', () => ctx.open('shop.month'));
+        for (const id of FUND_IDS) put(this.fund(shop, id), id, () => ctx.open(id === 'growth' ? 'pass.fund' : 'pass.rankfund'));
         put(noads && !pay.noAds ? { key: 'noads', icon: 'in_noads', title: M('shop.noads'), sub: M('shop.noadsSub'), right: noads } : null, 'noads', () => ctx.open('shop.noads'));
         place();
       },
@@ -133,6 +136,16 @@ export class ShopPage implements MetaPanel {
       sub: waits ? M('shop.monthReady') : left ? M('shop.monthLeft', { n: left }) : M('shop.monthSub', { n: E.card.now + E.card.daily * E.card.days, d: E.card.days }),
       right: left ? undefined : price!,
       dot: waits,
+    };
+  }
+
+  /** The pass system's own page sells it and pays it out; here is a way there. */
+  private fund(shop: ShopSystem, id: FundId): BannerOpts | null {
+    const { hub } = this.deps, { funds } = hub.registry.get('pass'), price = shop.price(FUND_PRODUCT[id]), has = funds.owns(id);
+    if (!hub.gate.open('pass') || !PassOffers.funds(hub).includes(id) || (!has && !price)) return null;
+    return {
+      key: id, icon: id === 'growth' ? 'in_fund' : 'in_rankfund', title: M(`pass.fund.${id}`),
+      sub: M('pass.fund.sum', { n: short(funds.total(id)) }), right: has ? undefined : price!, dot: funds.waits(id).length > 0,
     };
   }
 

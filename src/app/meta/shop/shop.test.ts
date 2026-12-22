@@ -124,6 +124,12 @@ describe('the shop\'s goods', () => {
 });
 
 describe('the month card', () => {
+  it('is none in a save that never had one, also before its first day is written down', async () => {
+    const r = await rig(), other = grownSave();
+    expect(other.meta.clock.day).toBe(-1);
+    expect([r.hub.registry.perks(other).idleHours, r.hub.registry.dots('shop', other, r.hub.clock.moment())]).toEqual([0, 0]);
+  });
+
   it('gives gems at once, then each day it is fetched, thirty times', async () => {
     const r = await rig();
     expect([r.shop.dots(r.save, r.now()), r.shop.card.claim()]).toEqual([0, null]);
