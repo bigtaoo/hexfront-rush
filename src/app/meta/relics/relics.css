@@ -1,0 +1,31 @@
+/* The relics (RelicsPage.ts, RelicPanel.ts). On a phone lying down the picture stands left of the rest. */
+.m-relics-split { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.m-relics-split.one { gap: 8px 12px; }
+.m-relics-nums { min-width: 0; }
+.m-relics-nums .m-secTitle:empty { display: none; }
+.m-relics-hint { text-align: center; text-wrap: balance; }
+.m-relics-shards { display: flex; align-items: center; gap: 8px; }
+.m-relics-shards > .m-prog { flex: 1 1 0; min-width: 0; }
+/* taking this one along would cost power */
+.m-relics-swap.down .m-cmpRow dd b { color: var(--brick); }
+.m-relics-swap.down .m-arrow { border-left-color: var(--brick); }
+
+/* the five of them: three and two, the two in the middle; all in one row beside the picture */
+.m-relics-worn .m-stand { --ico: clamp(84px, 24vmin, 180px); }
+.m-relics-shelf .m-grid { display: flex; flex-wrap: wrap; justify-content: center; }
+.m-relics-shelf .m-cell { flex: 0 0 84px; }
+
+/* a level gained: the relic hops */
+.m-relics-hero.up .m-stand > .m-ico { animation: m-relics-hop .42s ease-out; }
+@keyframes m-relics-hop { 35% { transform: translateY(-9%) scale(1.12); } 70% { transform: scale(.96, 1.03); } }
+
+@media (max-height: 560px) and (min-aspect-ratio: 5/4) {
+  .m-relics-split { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); align-items: start; }
+  .m-relics-split.one { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .m-relics-split.one > .m-relics-nums { grid-column: 2; grid-row: 1 / span 2; }
+  .m-relics-shelf .m-cell { flex-basis: calc((100% - 32px) / 5); }
+}
+.calm .m-relics-hero.up .m-stand > .m-ico { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .m-relics-hero.up .m-stand > .m-ico { animation: none; }
+}
