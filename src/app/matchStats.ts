@@ -7,6 +7,7 @@
 
 import type { Engine } from '../sim/engine';
 import { TEAMS } from '../sim/rules';
+import { TroopTally } from './meta/rewards/TroopTally';
 
 /** A barracks of this rarity or rarer (epic, legendary) is a "big" one. */
 export const BIG_RARITY = 2;
@@ -52,6 +53,8 @@ export class MatchStats {
   /** The player's mysteries that paid out with luck's hand on them (SimEvent.why, D169): the
    *  telemetry's luck_help. Never shown. */
   luckHelp = 0;
+  /** What each of the player's troops did (the results' battle report). */
+  readonly troops = new TroopTally();
 
   reset(eng: Engine): void {
     this.eventsTotal = eng.tiles.filter((t) => t.event).length;
@@ -60,6 +63,7 @@ export class MatchStats {
     this.big.fill(0);
     this.legend = false;
     this.luckHelp = 0;
+    this.troops.reset();
     this.minesPeak.fill(0);
     this.barracksPeak.fill(0);
     this.standing(eng);
@@ -88,6 +92,7 @@ export class MatchStats {
 
   /** After a tick: its events and the army sizes. */
   step(eng: Engine, me: number): void {
+    this.troops.step(eng.events, me);
     for (const e of eng.events) {
       if (e.type === 'mapEvent' && e.team) this.events[e.team]!++;
       if ((e.type === 'barracks' || e.type === 'mysteryWin') && e.team === me && e.rarity === 3) this.legend = true;

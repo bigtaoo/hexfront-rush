@@ -1,0 +1,93 @@
+// The three cards after a win (D401, D402): one to turn, then what the other two were, and both of
+// them for one ad (or for nothing with the month card). What is given is in the save before the card
+// has finished turning; the panel only shows it.
+
+import type { MetaDeps } from '../core/metaDeps';
+import type { Reward } from '../core/reward';
+import { el, text } from '../ui/el';
+import { FlipBoard } from '../ui/FlipBoard';
+import { rewardFace } from '../ui/FlipCard';
+import { MetaButton } from '../ui/MetaButton';
+import { M } from '../ui/MetaLang';
+import type { MetaPanel, PanelCtx } from '../ui/panel';
+import { HAND, type FlipHand } from './FlipHand';
+import './rewards.css';
+
+export class FlipPanel implements MetaPanel {
+  private stop: (() => void) | null = null;
+  /** An ad was asked for. A second tap would wait behind it and play another for nothing; one that
+   *  never answers leaves this so, and the panel closes as ever. */
+  private asked = false;
+
+  constructor(private readonly deps: Pick<MetaDeps, 'hub' | 'ads'>) {}
+
+  title(): string {
+    return M('rewards.flip');
+  }
+
+  build(ctx: PanelCtx): void {
+    const { hub } = this.deps, rewards = hub.registry.get('rewards'), hand = rewards.hand;
+    if (!hand) {
+      ctx.body.append(el('p', 'm-hint m-rewards-hint', M('ui.empty')));
+      return;
+    }
+    const hint = el('p', 'm-hint m-rewards-hint');
+    const rest = new MetaButton({ label: '', kind: 'gold', onTap: () => this.takeRest(ctx, hand, board, draw) });
+    const done = new MetaButton({ label: M('ui.ok'), kind: 'wood', onTap: () => ctx.close() });
+    const draw = (): void => {
+      const open = hand.picked < 0, offer = open || hand.all ? null : this.deps.ads.offer('flip_all');
+      text(hint, open ? M('rewards.flipHint') : '');
+      rest.set({ label: M('rewards.flipRest'), ad: offer === 'ad' });
+      rest.el.hidden = !offer;
+      done.el.hidden = open;
+    };
+    const lying = (i: number): ReturnType<typeof rewardFace> => rewardFace(hand.cards[i]!);
+    const board: FlipBoard = new FlipBoard({
+      cards: HAND, picks: hand.picked < 0 ? 1 : 0,
+      face: (i) => {
+        const got: Reward | undefined = rewards.pick(i)?.[0];
+        return got ? rewardFace(got) : lying(i);
+      },
+      onDone: () => {
+        draw();
+        if (ctx.alive) void board.showRest(lying).then(() => this.light(board, hand));
+      },
+      sound: (cue, vol) => ctx.sound(cue, vol),
+    });
+    // built again after the pick (another language, opened again from the results)
+    if (hand.picked >= 0) void board.showRest(lying).then(() => this.light(board, hand));
+    draw();
+    ctx.body.append(el('div', 'm-rewards-flip', board.el, hint));
+    ctx.foot.append(rest.el, done.el);
+    // the results were left under the panel and the card turned by itself: nothing to pick here now
+    this.stop = hub.bus.on('grant', ({ from }) => {
+      if (from === 'flip' && rewards.hand !== hand && ctx.alive) ctx.close();
+    });
+  }
+
+  drop(): void {
+    this.stop?.();
+    this.stop = null;
+  }
+
+  /** The ad's answer may come after the panel is gone, or never: the button waits for nothing. */
+  private takeRest(ctx: PanelCtx, hand: FlipHand, board: FlipBoard, draw: () => void): void {
+    if (this.asked) return;
+    this.asked = true;
+    const { hub, ads } = this.deps, free = ads.offer('flip_all') === 'free';
+    ads.watch('flip_all', (earned) => {
+      this.asked = false;
+      const got = earned ? hub.registry.get('rewards').takeRest(hand, free) : null;
+      if (!ctx.alive) return;
+      draw();
+      if (!got) return;
+      this.light(board, hand);
+      void ctx.gain(got);
+    });
+  }
+
+  /** The cards that were given stand in full colour, the others stay dimmed. */
+  private light(board: FlipBoard, hand: FlipHand): void {
+    [...board.el.children].forEach((c, i) => c.classList.toggle('dim', !hand.all && i !== hand.picked));
+  }
+}
