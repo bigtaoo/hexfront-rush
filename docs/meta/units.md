@@ -23,6 +23,7 @@
 
 ## 2. 给别的系统
 
+- **所有用到兵种序号的系统：** 序号按 `UNIT_KEYS`（`src/sim/rules.ts`），不是按 `UNIT_DESIGN` 的书写顺序。两者只差一处：`UNIT_KEYS` 里治疗兵是 4、食人魔是 5，`UNIT_DESIGN` 里食人魔写在前面。`cards`、`breakcards`、`unitLv`、`card` 奖励的 `id`、`draft.unit`、`unitHp` / `unitAtk` 都用这个序号。数错了不会报错，只会把卡发给另一个兵种，所以代码和测试里写 `UNIT_KEYS.indexOf('healer')`，不要写数字。
 - **`rewards`、`recruit`：现在没有任何系统发兵种卡。** 发 `{ k: 'card', id: 兵种序号, n }` 就行，页面和红点自己跟上。曲线按每天普通约 12 张、稀有 6 张、史诗 3 张、传说 1–2 张（**每个兵种**）和约 500 王冠算的。
 - **`home`：** `ctx.open('units.page', 序号)` 可以直接开某个兵种；页签红点用 `hub.dots('units')`。**挂上壳要和 `META_LEVEL` 升到 1 同一版发**：升到 1 以后图鉴就没有兵种页签了，壳没挂的话玩家哪里也看不到兵种。
 - **`recruit`：** 系统开着时，详情页「获取更多」的说明框会多一个去招募的按钮，不用再接线。
