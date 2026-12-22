@@ -10,8 +10,9 @@
 //   the brief before a stage or the daily, and on the results after a loss, where it starts the
 //   retry at once with the gold. The bonus is granted only when the ad said `rewarded`
 //   (Platform.rewarded resolves true), never on a bare close.
-// Either way the ad is on screen over the canvas, so the game pauses and mutes while it is there
-// and picks up when it goes (PauseState.refresh). Only one ad is in flight at a time.
+// - the rewarded ads of the meta game's own placements (watch), each a few times a day.
+// Any of them is on screen over the canvas, so the game pauses and mutes while it is
+// there and picks up when it goes (PauseState.refresh). Only one ad is in flight at a time.
 //
 // A tap that lands while one is in flight is not dropped. There is a real gap between asking for
 // an ad and the ad opening -- the host still has to fetch it -- and the panel underneath is live
@@ -21,9 +22,10 @@
 
 import type { LevelTag } from '../platform/types';
 import { AdTelemetry, type RewardPlacement } from './adTelemetry';
-import type { MatchKind } from './campaignUi';
+import { hasBrief, type MatchKind } from './campaignUi';
 import type { Game } from './game';
 import { HeadStart, headStartSecs } from './headStart';
+import type { MetaAd } from './meta/core/economy/ads';
 import { levelTag, ONLINE_TAG } from './telemetry';
 
 /** The campaign's first stages (1-1 is the tutorial the first time, 1-2 the first real match)
@@ -93,6 +95,10 @@ export class Ads {
       this.tele.interSkip(tag, 'early');
       return this.run();
     }
+    if (g.hub.adFree) {
+      this.tele.interSkip(tag, 'paid');
+      return this.run();
+    }
     this.pending = true;
     this.tele.interRequest(tag);
     g.platform
@@ -148,7 +154,7 @@ export class Ads {
    *  waiting. `opening` as for the brief. */
   showRetry(lost: boolean, opening = false): void {
     const g = this.g, m = g.match;
-    const offer = lost && g.mode === 'solo' && m.kind !== 'quick' && g.platform.rewardedReady();
+    const offer = lost && g.mode === 'solo' && hasBrief(m) && g.platform.rewardedReady();
     const shown = this.headStart.showRetry(m, offer, headStartSecs(m, g.save));
     if (opening && shown) this.tele.offer('retry');
   }
@@ -159,28 +165,63 @@ export class Ads {
    *  that one, as any later tap is: the offer used to do nothing at all then. */
   private rewardedFor(p: RewardPlacement, done: (earned: boolean, tapped: boolean) => void): void {
     const hs = this.headStart, m = this.g.match;
-    if (hs.busy || m.kind === 'quick' || hs.readyFor(m)) return;
+    if (hs.busy || !hasBrief(m) || hs.readyFor(m)) return;
     if (this.pending) return void (this.queued = () => this.rewardedFor(p, done));
+    hs.busy = true;
+    this.play(p, undefined, (ok, tapped) => {
+      hs.busy = false;
+      // the bonus is recorded before whatever was tapped meanwhile runs, so a Play tapped
+      // during the ad starts the match with it
+      if (ok) hs.earned(m);
+      done(ok, tapped);
+    });
+    this.redraw(p);
+  }
+
+  /** What the button of a meta placement is now: 'free' (the month card), 'ad' (one can play),
+   *  or null for none: today's uses are up, or no ad can play here. */
+  offer(p: MetaAd): 'free' | 'ad' | null {
+    const { quota } = this.g.hub;
+    if (quota.left(p) <= 0) return null;
+    return quota.free(p) ? 'free' : this.g.platform.rewardedReady() ? 'ad' : null;
+  }
+
+  /** The player taps a meta placement's button: `done(earned)` once, with the use counted and
+   *  whether the bonus is due (grant it there). An ad left early or failed costs no use.
+   *  Tapped while another ad is out it waits for its end as every tap does, and a later tap takes
+   *  its place: `done` then never comes, so nothing may be locked until it does. */
+  watch(p: MetaAd, done: (earned: boolean) => void): void {
+    const how = this.offer(p), { hub } = this.g;
+    if (!how) return done(false);
+    const earned = (free: boolean): void => {
+      hub.quota.use(p);
+      hub.persist();
+      hub.bus.emit('ad', { placement: p, free });
+      done(true);
+    };
+    if (how === 'free') return earned(true);
+    if (this.pending) return void (this.queued = () => this.watch(p, done));
+    this.play(p, p, (ok) => (ok ? earned(false) : done(false)));
+  }
+
+  /** One rewarded ad from the tap to its end; `over(ok, tapped)` runs before whatever was tapped
+   *  meanwhile. `id`: the platform's placement (the head start's when left out). */
+  private play(p: RewardPlacement, id: string | undefined, over: (ok: boolean, tapped: boolean) => void): void {
     this.g.sound.play('tap');
     this.tele.click(p);
-    hs.busy = this.pending = true;
-    this.redraw(p);
+    this.pending = true;
     let opened = false;
     this.g.platform
       .rewarded(() => {
         opened = true;
         this.screen(true);
-      })
+      }, id)
       .catch(() => false)
       .then((ok) => {
-        hs.busy = this.pending = false;
+        this.pending = false;
         this.screen(false);
         this.tele.rewardedEnd(p, ok, opened);
-        // the bonus is recorded before whatever was tapped meanwhile runs, so a Play tapped
-        // during the ad starts the match with it
-        if (ok) hs.earned(m);
-        const tapped = this.queued !== null;
-        done(ok, tapped);
+        over(ok, this.queued !== null);
         this.run();
       });
   }

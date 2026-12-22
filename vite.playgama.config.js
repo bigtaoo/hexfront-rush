@@ -35,11 +35,12 @@ const SDK_TAG = '<script src="https://bridge.playgama.com/v2/stable/playgama-bri
 const DEFAULT_ENTRY = '/src/main.ts';
 const PORTAL_ENTRY = '/src/main.playgama.ts';
 
-/** One interstitial placement, after a match, no closer than a minute to the last. */
+/** One interstitial placement, after a match, no closer than a minute to the last; the rewarded
+ *  ones are the head start's and the meta game's three (src/app/meta/core/economy/ads.ts). */
 export const BRIDGE_CONFIG = {
   advertisement: {
     interstitial: { placementFallback: 'match_end', placements: [{ id: 'match_end' }], minimumDelayBetweenInterstitial: 60 },
-    rewarded: { placementFallback: 'head_start', placements: [{ id: 'head_start' }] },
+    rewarded: { placementFallback: 'head_start', placements: [{ id: 'head_start' }, { id: 'flip_all' }, { id: 'idle_rush' }, { id: 'free_pull' }] },
   },
   // the leaderboards (total campaign stars, daily challenges won) run on Bridge SaaS: the playgama
   // platform has none of its own; the tags are the console's (bridge.ts LEADERBOARDS), the token is public

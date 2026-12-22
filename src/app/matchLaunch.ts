@@ -7,9 +7,16 @@
 // the fade is the browser's (an opacity animation, dom.ts panelOut), so it plays on while the match
 // is built, and the tap answers at once (D197).
 
+import type { ConfigInput } from '../sim/setup';
+import { matchConfig, type MatchKind } from './campaignUi';
 import { openPanel } from './dom';
-import type { MatchKind } from './campaignUi';
 import type { Game } from './game';
+import type { MetaSide } from './meta/core/loadoutDraft';
+import { rivalSide, type MetaRival } from './meta/core/metaRival';
+import { joinSide } from './meta/core/sides';
+
+/** The meta game's own matches: each is played against a rival it brings along. */
+export type MetaKind = Extract<MatchKind, { kind: 'arena' | 'exped' | 'elite' }>;
 
 /** The longest a launch waits for its frame: a page whose frames are held back still starts. */
 const WAIT_MS = 250;
@@ -18,7 +25,40 @@ export class MatchLaunch {
   /** The launch waiting for its frame (null: none); a second tap meanwhile is the same launch. */
   private pending: (() => void) | null = null;
 
+  /** The meta match last set out: the rival is good for that very match (the same object), so
+   *  Play again meets it again and any other match does not. */
+  private set: { m: MetaKind; rival: MetaRival; mine?: MetaSide } | null = null;
+
   constructor(private readonly g: Game) {}
+
+  /** Starts a match of the meta game's against `rival`. `mine` is the player's side where the mode
+   *  has its own (the expedition's worn castle and its picks); left out, it is the loadout. */
+  meta(m: MetaKind, rival: MetaRival, mine?: MetaSide): void {
+    if (this.pending) return;
+    this.set = { m, rival, ...(mine ? { mine } : {}) };
+    this.start(m);
+  }
+
+  /** The rival of the match being played or last played; null when it has none of its own. */
+  get rival(): MetaRival | null {
+    return this.set && this.set.m === this.g.match ? this.set.rival : null;
+  }
+
+  /** What the match is played with: matchConfig's own setup, the player's build on top of it, the
+   *  rival of a meta match in place of the quick match's. With the meta game off, and always in
+   *  the tutorial and the daily challenge, exactly matchConfig's. The arena and the expedition are
+   *  played without luck (META-PLAN.md section 3): there a win is worth something. */
+  config(m: MatchKind, seed: number, tutorial: boolean): ConfigInput {
+    const { save, hub } = this.g;
+    const c = matchConfig(m, save, seed);
+    const set = this.set?.m === m ? this.set : null;
+    const mine = set?.mine ?? hub.loadout.compile(save, tutorial ? 'tutorial' : m.kind);
+    if (Object.keys(mine).length) c.blue = joinSide(c.blue, mine);
+    if (!set) return c;
+    c.red = rivalSide(set.rival);
+    if (m.kind !== 'elite') c.blue = { ...c.blue, luck: -1 };
+    return c;
+  }
 
   /** A match set to start, its panel already fading. */
   get waiting(): boolean {

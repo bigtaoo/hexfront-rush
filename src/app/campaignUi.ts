@@ -17,8 +17,15 @@ import type { Board, ScoreRow } from '../platform/types';
 import type { Save } from './save';
 import type { Status } from '../view/hud';
 
-/** A campaign stage (hard: the hard campaign's), a quick match or the day's challenge. */
-export type MatchKind = { kind: 'stage'; id: number; hard?: boolean } | { kind: 'quick' } | { kind: 'daily'; day: number };
+/** A campaign stage (hard: the hard campaign's), a quick match, the day's challenge, or one of the
+ *  meta game's: the arena, the expedition's fight number `step`, the elite stage `id`. Those three
+ *  are launched with their rival (MatchLaunch.meta); without one they are played as a quick match. */
+export type MatchKind =
+  | { kind: 'stage'; id: number; hard?: boolean } | { kind: 'quick' } | { kind: 'daily'; day: number }
+  | { kind: 'arena' } | { kind: 'exped'; step: number } | { kind: 'elite'; id: number };
+/** The matches with a brief, three goals and a head start: a stage and the daily challenge. */
+export type BriefKind = Extract<MatchKind, { kind: 'stage' | 'daily' }>;
+export const hasBrief = (m: MatchKind): m is BriefKind => m.kind === 'stage' || m.kind === 'daily';
 
 /** The campaign's goals (stars) per stage, and the best times: the normal or the hard one's. */
 export const goalsOf = (save: Save, hard: boolean | undefined): number[] => (hard ? save.hard : save.stages);
@@ -82,7 +89,7 @@ function noteRun(save: Save, id: number, won: boolean): void {
  *  saved. A quick match earns none. */
 export function recordGoals(m: MatchKind, save: Save, won: boolean, taken: number, total: number, secs: number): { now: number; before: number } | null {
   const st = stageOf(m);
-  if (!st || m.kind === 'quick') return null;
+  if (!st || !hasBrief(m)) return null;
   const now = goalsMet(won, taken, total, secs, st.par);
   if (m.kind === 'stage') {
     if (!m.hard) noteRun(save, m.id, won);
@@ -322,7 +329,7 @@ export function nextOpen(m: MatchKind, save: Save): boolean {
 }
 
 /** The brief before a stage or the daily challenge. */
-export function showBrief(save: Save, m: Exclude<MatchKind, { kind: 'quick' }>): void {
+export function showBrief(save: Save, m: BriefKind): void {
   const st = stageOf(m)!;
   const had = m.kind === 'stage' ? (goalsOf(save, m.hard)[m.id] ?? 0) : save.dailyDay === m.day ? save.dailyGoals : 0;
   const boss = m.kind === 'stage' && m.id % STAGES_PER_CHAPTER === STAGES_PER_CHAPTER - 1;

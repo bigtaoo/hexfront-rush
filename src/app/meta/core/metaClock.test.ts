@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest';
+import { DAY, NOON, grownSave } from '../../../test/metaRig';
+import { dayNumber } from '../../campaign';
+import { MetaClock } from './metaClock';
+
+function rig(at = NOON) {
+  const r = { save: grownSave(), at };
+  return Object.assign(r, { clock: new MetaClock(() => r.save, () => r.at) });
+}
+const HOUR = 3600000;
+
+describe('the meta game\'s clock', () => {
+  it('counts the days as the daily challenge does, weeks from Monday, seasons by the month', () => {
+    const r = rig(Date.UTC(2026, 10, 15, 23, 59)); // a Sunday
+    const sun = r.clock.moment();
+    expect(sun.day).toBe(dayNumber(r.at));
+    r.at += 2 * 60000;
+    const mon = r.clock.moment();
+    expect([mon.day - sun.day, mon.week - sun.week, mon.season - sun.season]).toEqual([1, 1, 0]);
+    r.at = Date.UTC(2026, 11, 1);
+    expect(r.clock.season).toBe(sun.season + 1);
+    r.at = Date.UTC(2027, 0, 1);
+    expect(r.clock.season).toBe(sun.season + 2);
+  });
+
+  it('says how long is left of the day, the week and the season', () => {
+    const r = rig(NOON); // Wednesday the 18th, noon
+    expect(r.clock.left('day')).toBe(12 * HOUR);
+    expect(r.clock.left('week')).toBe(12 * HOUR + 4 * DAY);
+    expect(r.clock.left('season')).toBe(12 * HOUR + 12 * DAY);
+  });
+
+  it('put back a little: today stays today, so nothing of today comes a second time', () => {
+    const r = rig();
+    const { day } = r.clock.moment();
+    r.save.meta.checkin.day = day;
+    r.save.meta.idle.at = r.at;
+    r.at -= 30 * HOUR;
+    expect(r.clock.dayKey).toBe(day);
+    expect(r.save.meta.checkin.day).toBe(day);
+    // the mine cart starts from the present: nothing piled up, and nothing to wait out
+    expect(r.save.meta.idle.at).toBe(r.at);
+    // right again: the same day, and the next one comes when it comes
+    r.at = NOON;
+    expect(r.clock.dayKey).toBe(day);
+    r.at = NOON + DAY;
+    expect(r.clock.dayKey).toBe(day + 1);
+  });
+
+  it('put back a long way: today is used up all the same, and tomorrow is tomorrow', () => {
+    const r = rig();
+    const { day } = r.clock.moment();
+    const m = r.save.meta;
+    m.checkin.day = m.tasks.day = m.ads.day = day;
+    m.crowns = 900;
+    m.unitLv[2] = 6;
+    r.at -= 40 * DAY;
+    const back = r.clock.moment();
+    expect(back.day).toBe(day - 40);
+    const now = r.save.meta;
+    expect([now.checkin.day, now.tasks.day, now.ads.day]).toEqual([back.day, back.day, back.day]);
+    expect([now.crowns, now.unitLv[2]]).toEqual([900, 6]);
+    r.at += DAY;
+    expect(r.clock.dayKey).toBe(back.day + 1);
+  });
+
+  it('going to and fro never opens a day already used', () => {
+    const r = rig();
+    let given = 0;
+    const claim = (): void => {
+      const day = r.clock.dayKey;
+      if (r.save.meta.checkin.day === day) return;
+      r.save.meta.checkin.day = day;
+      given++;
+    };
+    claim();
+    for (const hours of [-30, 30, -47, 47, -5, 5, -24 * 9, -3]) {
+      r.at += hours * HOUR;
+      claim();
+    }
+    expect(given).toBe(1);
+  });
+
+  it('a clock put forward is believed', () => {
+    const r = rig();
+    const { day } = r.clock.moment();
+    r.at += 3 * DAY;
+    expect(r.clock.dayKey).toBe(day + 3);
+  });
+
+  it('a month card outlives a clock put back, and no longer than one can last', () => {
+    const r = rig();
+    const { day } = r.clock.moment();
+    r.save.meta.pay.card = day + 30;
+    r.at -= 10 * DAY;
+    r.clock.moment();
+    expect(r.save.meta.pay.card).toBe(day + 30);
+    r.at -= 100 * DAY;
+    r.clock.moment();
+    expect(r.save.meta.pay.card).toBe(day - 110 + 60);
+  });
+
+  it('a device without a clock (1970) breaks nothing', () => {
+    const r = rig(-5);
+    expect(r.clock.moment()).toEqual({ ms: 0, day: 0, week: 0, season: 0 });
+  });
+});

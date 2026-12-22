@@ -66,7 +66,8 @@ export const ADBLOCK_WAIT_MS = 1500;
 export const STORAGE_WAIT_MS = 5000;
 
 type AdKind = 'interstitial' | 'rewarded';
-/** The placements, as playgama-bridge-config.json names them (vite.playgama.config.js). */
+/** The placements, as playgama-bridge-config.json names them (vite.playgama.config.js); the meta
+ *  game's rewarded ones are named by their caller (app/meta/core/economy/ads.ts). */
 export const PLACEMENT = { interstitial: 'match_end', rewarded: 'head_start' } as const;
 /** The leaderboards' tags, in the console and in the config: total campaign stars, and daily
  *  challenges won (the console's boards never reset, so the daily one counts the days won). */
@@ -243,8 +244,8 @@ export class PlaygamaBridge {
 
   /** One rewarded ad, asked for by the player; `started` runs when it is on screen. Resolves true
    *  only when the platform said `rewarded` (watched through), never on a bare close. */
-  rewarded(started?: () => void): Promise<boolean> {
-    return this.ad('rewarded', started);
+  rewarded(started?: () => void, placement?: string): Promise<boolean> {
+    return this.ad('rewarded', started, placement);
   }
 
   /** Whether the game shows its own leaderboard: Bridge says `in_game` (on Playgama that is its
@@ -273,7 +274,7 @@ export class PlaygamaBridge {
     return rows.sort((a, b) => a.rank - b.rank);
   }
 
-  private ad(kind: AdKind, started?: () => void): Promise<boolean> {
+  private ad(kind: AdKind, started?: () => void, placement: string = PLACEMENT[kind]): Promise<boolean> {
     const ad = this.sdk?.advertisement;
     const supported = kind === 'interstitial' ? ad?.isInterstitialSupported : ad?.isRewardedSupported;
     if (!ad || supported !== true || typeof ad.on !== 'function') return Promise.resolve(false);
@@ -320,7 +321,7 @@ export class PlaygamaBridge {
         );
       }
       try {
-        const asked: unknown = kind === 'interstitial' ? ad.showInterstitial?.(PLACEMENT.interstitial) : ad.showRewarded?.(PLACEMENT.rewarded);
+        const asked: unknown = kind === 'interstitial' ? ad.showInterstitial?.(placement) : ad.showRewarded?.(placement);
         // a show() answering with a rejected promise is the SDK saying no, as much as a throw is:
         // uncaught, that rejection went to the page, the ad sat there until AD_START_MS, and its
         // give-up then shut every later ad out for five minutes -- the head start among them

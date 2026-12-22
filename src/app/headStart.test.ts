@@ -23,6 +23,8 @@ describe('which match a bonus belongs to', () => {
   it('tells the hard stage from the normal one, and one day from the next', () => {
     expect(keyOf(stage(4))).not.toBe(keyOf(stage(4, true)));
     expect(keyOf(daily(20331))).not.toBe(keyOf(daily(20332)));
+    const all: MatchKind[] = [{ kind: 'quick' }, { kind: 'arena' }, { kind: 'exped', step: 1 }, { kind: 'exped', step: 2 }, { kind: 'elite', id: 1 }, { kind: 'elite', id: 2 }, stage(1), daily(1)];
+    expect(new Set(all.map(keyOf)).size).toBe(all.length);
     expect(keyOf({ kind: 'quick' })).toBe('q');
   });
 

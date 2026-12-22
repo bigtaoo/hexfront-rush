@@ -33,6 +33,17 @@ describe('PlaygamaPlatform', () => {
     expect((await platform({})).pg.languages()).toEqual(['en']);
   });
 
+  it('asks for a rewarded ad under its own placement, the head start when none is named', async () => {
+    const { f, pg } = await platform();
+    for (const p of ['flip_all', undefined]) {
+      const ad = pg.rewarded(() => undefined, p);
+      f.emit('rewarded_state_changed', 'opened');
+      f.emit('rewarded_state_changed', 'closed');
+      await ad;
+    }
+    expect(f.placements).toEqual(['flip_all', 'head_start']);
+  });
+
   it('holds gameplay_started until game_ready and drops repeats', async () => {
     const { f, pg } = await platform();
     pg.gameplayStart();
