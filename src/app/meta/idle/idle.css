@@ -1,0 +1,28 @@
+/* The mine cart's panel (IdlePanel.ts): the cart with its load on one side, the rate and what comes
+   next on the other. */
+.m-idle-cart { --ico: clamp(76px, 21vmin, 150px); }
+.m-idle-state, .m-idle-note { text-align: center; text-wrap: balance; }
+.m-idle-state { font-size: var(--fs-s); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.m-idle-state.full { font-size: var(--fs-m); color: var(--ink); }
+/* twice: a button's own display is as strong as one class */
+.m-idle-note:empty, .m-idle-goods:empty, .m-root .m-idle-none.m-idle-none { display: none; }
+/* a full cart's five kinds stay in one line on the narrowest phone */
+.m-rewards.m-idle-goods { justify-content: center; --tile: 52px; }
+
+/* the whole rate, then what it is made of, smaller and set in */
+.m-idle-rate dd { font-size: var(--fs-l); }
+.m-stats > .m-idle-part { min-height: 0; padding-top: 0; padding-bottom: 0; padding-left: 24px; background: none; font-size: var(--fs-s); }
+.m-stats > div:is(.m-idle-rate, .m-idle-part) ~ div dd { font-variant-numeric: tabular-nums; }
+
+/* on its way: the cart rattles over the rail joints now and then */
+.m-idle-cart.going > .m-ico { animation: m-idle-rattle 2.6s ease-in-out infinite; }
+@keyframes m-idle-rattle { 0%, 70%, 100% { transform: none; } 76% { transform: translateY(-3%) rotate(-1.5deg); } 82% { transform: rotate(1deg); } 88% { transform: translateY(-1.5%); } }
+
+@media (max-height: 560px) and (min-aspect-ratio: 5/4) {
+  .m-layer.dialog .m-idle-cart { width: 100%; --ico: 64px; padding: 4px; }
+  .m-rewards.m-idle-goods { --tile: 44px; }
+}
+.calm .m-idle-cart.going > .m-ico { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .m-idle-cart.going > .m-ico { animation: none; }
+}
