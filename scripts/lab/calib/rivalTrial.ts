@@ -23,23 +23,32 @@ export function rivalOf(f: Formula, power: number, style: number, seed: number):
   const p = power / 1000;
   if (p <= 1) {
     let income = 100;
-    while (income > FLOOR && f({ income }) > power) income--;
+    while (income > FLOOR && Math.round(f({ income })) > power) income--;
     return income === 100 ? { style } : { style, income };
   }
   const l = LEAN[style]!, rng = new Prng(seed);
   const part = (e: number, hi = 400): number => clamp(100 * p ** e, 100, hi);
-  const side: Side = { style, castle: part(l.castle), income: part(l.income), tower: part(l.tower), guard: part(l.guard), raze: part(l.raze, 200) };
-  const stray = UNIT_KEYS.flatMap(() => [0, 0]).map(() => 1 + (STRAY * (rng.int(201) - 100)) / 100);
-  const set = (t: number): Side => {
-    side.unitHp = UNIT_KEYS.map((_, i) => clamp(100 + t * stray[2 * i]!, 100, 400));
-    side.unitAtk = UNIT_KEYS.map((_, i) => clamp(100 + t * stray[2 * i + 1]!, 100, 400));
-    return side;
+  const side: Side = { style };
+  for (const k of ['castle', 'income', 'tower', 'guard', 'raze'] as const) {
+    const v = part(l[k], k === 'raze' ? 200 : 400);
+    if (v !== 100) side[k] = v;
+  }
+  const stray = Array.from({ length: 2 * UNIT_KEYS.length }, () => 1 + (STRAY * (rng.int(201) - 100)) / 100);
+  const troops = (over: number): Side => {
+    const row = (from: number): number[] => UNIT_KEYS.map((_, i) => clamp(100 + over * stray[from + i]!, 100, 400));
+    return { ...side, unitHp: row(0), unitAtk: row(UNIT_KEYS.length) };
   };
-  let lo = 0, hi = 500;
-  for (let i = 0; i < 40; i++) {
+  let lo = 0, hi = 800;
+  for (let i = 0; i < 30; i++) {
     const mid = (lo + hi) / 2;
-    if (f(set(mid)) < power) lo = mid;
+    if (Math.round(f(troops(mid))) <= power) lo = mid;
     else hi = mid;
   }
-  return set(lo);
+  const best = troops(lo);
+  // the last few points, a percent on one troop at a time
+  for (let i = 0; i < 2 * UNIT_KEYS.length && Math.round(f(best)) < power; i++) {
+    const row = i % 2 ? best.unitAtk! : best.unitHp!, u = i >> 1;
+    row[u] = Math.min(400, row[u]! + 1);
+  }
+  return best;
 }

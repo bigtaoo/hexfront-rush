@@ -35,7 +35,7 @@ export const formula = (w: Weights, mult: boolean): Formula => (s) => {
  *  towards the common ones as the matches of one rarity against all ten asked (suite `sources`). */
 const RARITY = UNIT_KEYS.map((k) => [4, 3, 2, 1.5][UNITS[k].rarity]!);
 const FITTED = [4.5, 8.5, 3, 4, 4.5, 2, 1.5, 3, 1.5, 1];
-const REST = { castle: 0.02, tower: 0.12, guard: 0.02, raze: 0.03, gold10: 0.001, towers: 0.005, barracks: [0.002, 0.004, 0.008, 0.012] };
+const REST = { castle: 0.05, tower: 0.12, guard: 0.02, raze: 0.03, gold10: 0.001, towers: 0.005, barracks: [0.002, 0.004, 0.008, 0.012] };
 
 export const FORMULAS: Record<string, Formula> = {
   draft: (s) => Power.of(s),
