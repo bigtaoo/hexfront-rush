@@ -3,7 +3,7 @@
 
 import { UNIT_KEYS, UNITS } from '../../../sim/rules';
 import { T } from '../../i18n';
-import type { Reward } from '../core/reward';
+import { gearGrade, type Reward } from '../core/reward';
 import { M } from './MetaLang';
 
 /** A quality, as the game's troop cards have them. */
@@ -44,8 +44,10 @@ export function rewardName(r: Pick<Reward, 'k' | 'id'>): string {
   return key ? T(`u_${key}`) : M(`ui.good.${r.k}`);
 }
 
-/** The quality a reward shows in its edge: a troop card's is the troop's; the rest have none of their own. */
+/** The quality a reward shows in its edge: a troop card's is the troop's, a piece of gear's its grade;
+ *  the rest have none of their own. */
 export function rewardRarity(r: Pick<Reward, 'k' | 'id'>): Rarity | null {
+  if (r.k === 'gear' && r.id !== undefined) return gearGrade(r.id);
   const key = (r.k === 'card' || r.k === 'breakcard') && r.id !== undefined ? UNIT_KEYS[r.id] : undefined;
   return key ? (UNITS[key].rarity as Rarity) : null;
 }

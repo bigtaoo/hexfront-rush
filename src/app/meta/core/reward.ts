@@ -12,6 +12,12 @@ export const GOODS = [
 ] as const;
 export type Good = (typeof GOODS)[number];
 
+/** A piece of gear's number: where it is worn (0-5) and its grade (0-3), in one. The seed of its
+ *  affixes, its level and the rest are the piece's own (metaState.ts). */
+export const gearId = (slot: number, grade: number): number => slot + 6 * grade;
+export const gearSlot = (id: number): number => id % 6;
+export const gearGrade = (id: number): 0 | 1 | 2 | 3 => Math.min(3, Math.floor(id / 6)) as 0 | 1 | 2 | 3;
+
 /** Things that are only ever given: experience, and single pieces kept for good (id: which one). */
 export const KEEPSAKES = ['xp', 'relic', 'gear', 'skin', 'piece', 'frame'] as const;
 export type Keepsake = (typeof KEEPSAKES)[number];

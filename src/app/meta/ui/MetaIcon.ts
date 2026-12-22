@@ -4,7 +4,7 @@
 
 import { UNIT_KEYS } from '../../../sim/rules';
 import { figureSvg, fillFigures } from '../../atlasFigure';
-import type { Reward } from '../core/reward';
+import { gearSlot, type Reward } from '../core/reward';
 import { el, fill } from './el';
 import { iconSpec, type IconName } from './iconList';
 
@@ -26,7 +26,8 @@ export const iconLetter = (name: string): string => {
 /** The icon of a reward or a price (docs/meta/contract-0.md): `rw_<kind>`, with its number where the
  *  kind has several. A kind that needs a number and came without one gets the "any troop" card. */
 export function rewardIcon(r: Pick<Reward, 'k' | 'id'>): IconName {
-  if (r.id !== undefined) return `rw_${r.k}_${r.id}` as IconName;
+  // a piece of gear is drawn by where it is worn; its grade is the tile's edge
+  if (r.id !== undefined) return `rw_${r.k}_${r.k === 'gear' ? gearSlot(r.id) : r.id}` as IconName;
   return (iconSpec(`rw_${r.k}`) ? `rw_${r.k}` : 'card_any') as IconName;
 }
 

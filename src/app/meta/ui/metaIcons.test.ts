@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { UNIT_KEYS, UNITS } from '../../../sim/rules';
-import { GOODS, KEEPSAKES } from '../core/reward';
+import { gearId, GOODS, KEEPSAKES } from '../core/reward';
 import { ICON_SIZE, iconNames, iconSpec } from './iconList';
 import { icon, iconLetter, iconUrl, MetaIcon, rewardIcon } from './MetaIcon';
 import { fakeDom, node } from './test/fakeDom';
@@ -32,6 +32,7 @@ describe('the icon list', () => {
     for (const k of [...GOODS, ...KEEPSAKES]) expect([k, iconSpec(rewardIcon({ k } as never)) !== undefined]).toEqual([k, true]);
     expect(rewardIcon({ k: 'card', id: 4 })).toBe('rw_card_4');
     expect(rewardIcon({ k: 'card' })).toBe('card_any');
+    expect(rewardIcon({ k: 'gear', id: gearId(4, 3) })).toBe('rw_gear_4');
   });
 });
 
@@ -70,6 +71,7 @@ describe('numbers, times and names', () => {
   it('calls a troop card by its troop and gives it the troop\'s quality', () => {
     expect(rewardRarity({ k: 'card', id: 0 })).toBe(UNITS[UNIT_KEYS[0]!].rarity);
     expect(rewardRarity({ k: 'crowns' })).toBeNull();
+    expect([0, 1, 2, 3].map((q) => rewardRarity({ k: 'gear', id: gearId(5, q) }))).toEqual([0, 1, 2, 3]);
     expect(rewardName({ k: 'card', id: 0 })).not.toContain('ui.');
     expect(rewardName({ k: 'crowns' })).toBe('ui.good.crowns'); // the words are not loaded here
   });

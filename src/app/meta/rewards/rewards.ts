@@ -17,7 +17,7 @@ import { MatchPay } from './MatchPay';
 import type { TroopLine } from './TroopTally';
 
 /** What the results' strip shows of the rewards given while a match's listeners run. */
-const SHOWN: ReadonlySet<string> = new Set(['match', 'first_win', 'campaign', 'exped']);
+const SHOWN: ReadonlySet<string> = new Set(['match', 'first_win', 'campaign', 'exped', 'gear_drop', 'egg_drop', 'piece_drop']);
 /** save.meta.seen: the number of the match whose card is still owed; not there: none is. */
 export const OWED = 'rewards.owed';
 
