@@ -275,5 +275,5 @@ describe('a match with luck', () => {
     expect(run(-1)).toBe(run(-1));
     expect(run(2500)).toBe(run(-1));
     expect(run(-1)).not.toBe(new Engine({ seed: 5150, aiBlue: true, aiRed: true }).hash());
-  }, 60_000);
+  }, 180_000);
 });

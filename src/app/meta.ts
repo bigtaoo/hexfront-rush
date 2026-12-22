@@ -20,6 +20,7 @@ import type { Game } from './game';
 import { T } from './i18n';
 import { masteryTotal, tierUps, topUnit, type TierUp } from './mastery';
 import { newMasteryRewards, shownPaint, type MasteryReward } from './masteryRewards';
+import { HomeLink } from './meta/home/HomeLink';
 import { bank, copyCodex, freshCodex, type Codex } from './metaSave';
 import { codexEntries } from './codex';
 import { THEME_FIG, newUnlocks, pickedTheme, shownBanner, themeAt, themeOpen, type Unlock } from './unlocks';
@@ -59,9 +60,12 @@ export class Meta {
   private freshM: MasteryReward[] = [];
   private ups: TierUp[] = [];
   private readonly panel: CodexPanel;
+  /** The new home, where the long game's screens are on (meta/home/HomeLink.ts); idle otherwise. */
+  readonly home: HomeLink;
 
   constructor(private readonly g: Game) {
     this.panel = new CodexPanel(g, () => this.refresh());
+    this.home = new HomeLink(g);
   }
 
   private stars(): number {
@@ -77,6 +81,7 @@ export class Meta {
     this.refresh();
     // the tray's theme row is drawn as the tray opens, with the stars as they stand then
     $('quickBtn').addEventListener('click', () => this.themeRow());
+    this.home.wire();
   }
 
   /** The lobby's title: the guard and the ogre were painted pictures beside the logo, in another

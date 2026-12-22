@@ -1,4 +1,4 @@
-import type { Application, Renderer as PixiRenderer } from 'pixi.js';
+import { UPDATE_PRIORITY, type Application, type Renderer as PixiRenderer } from 'pixi.js';
 import { setFxLevel } from './fx';
 import { lightLevel } from './lightLevel';
 import { FrameClock } from './frameClock';
@@ -53,6 +53,9 @@ export function watchDensity(onChange: (dpr: number) => void, win: Pick<Window, 
   return () => off();
 }
 
+/** How often the frame's listeners run over a board that is not drawn (the sound wants 4 a second). */
+const STILL_FPS = 10;
+
 export class QualityRuntime {
   governor: FrameGovernor;
   private readonly gate: FrameGate;
@@ -76,6 +79,9 @@ export class QualityRuntime {
     /** True while the canvas keeps its last frame and nothing is stepped: the results coming in
      *  over the board (result.ts holdsBoard). */
     private readonly hold: () => boolean = () => false,
+    /** True while the canvas keeps its last frame but the frame's listeners go on (the sound, the
+     *  watches), slowly: the new home over its still board (meta/home/HomeLink.ts). */
+    private readonly still: () => boolean = () => false,
   ) {
     this.governor = new FrameGovernor(range);
     this.dpr = globalThis.window?.devicePixelRatio || 1;
@@ -84,6 +90,9 @@ export class QualityRuntime {
     // a later ticker.add() would otherwise start the ticker's own loop again
     app.ticker.autoStart = false;
     app.ticker.stop();
+    // the render is ours to pass over: Pixi's own listener draws every tick
+    app.ticker.remove(app.render, app);
+    app.ticker.add(() => void (this.still() || app.render()), undefined, UPDATE_PRIORITY.LOW);
     this.apply();
     // the loop runs for the page's life: a fault restarts the page (app/faultGuard.ts) rather than
     // stopping the frames, so the density watch above is never unhooked either
@@ -91,7 +100,7 @@ export class QualityRuntime {
       requestAnimationFrame(loop);
       if (this.hold()) return;
       const calm = this.calm();
-      this.gate.fps = targetFps(this.settings, calm);
+      this.gate.fps = this.still() ? STILL_FPS : targetFps(this.settings, calm);
       if (!this.gate.pass(now)) return;
       // calm frames come slower on purpose and say nothing about the load, nor does the first
       // battle frame after them (its time runs from a calm frame)

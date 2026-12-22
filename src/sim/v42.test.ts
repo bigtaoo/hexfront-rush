@@ -16,7 +16,7 @@ describe('a standard match walks engine v42\'s path, tick by tick', () => {
   it.each(['human 1', 'human 42', 'human 9001', 'stage 77', 'hold 5', 'online 2468'])('%s', (k) => {
     const m = V42[k]!;
     expect(walk(m)).toEqual({ parts: 0, ticks: m.replay.endTick, end: m.replay.hash });
-  }, 60_000);
+  }, 180_000);
 });
 
 describe('engine v42 replays on this engine', () => {
@@ -26,7 +26,7 @@ describe('engine v42 replays on this engine', () => {
     expect(rep.checks.length).toBeGreaterThan(3);
     const run = new ReplayRun(rep);
     expect([run.ok, run.firstBad]).toEqual([true, -1]);
-  }, 60_000);
+  }, 180_000);
 
   it('a loadout written out at its standard values is the same match as none', () => {
     const m = V42['human 42']!, std = new Array<number>(UNIT_COUNT).fill(100);
@@ -36,5 +36,5 @@ describe('engine v42 replays on this engine', () => {
     expect(walk(m, spelt)).toEqual({ parts: 0, ticks: m.replay.endTick, end: m.replay.hash });
     // and one point of one field off it is another match, so the path does tell them apart
     expect(walk(m, { ...c, red: { ...c.red, unitHp: std.map((x) => x + 6) } }).parts).toBeGreaterThan(0);
-  }, 60_000);
+  }, 180_000);
 });

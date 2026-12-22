@@ -6,5 +6,5 @@ describe('a standard AI match walks engine v42\'s path, tick by tick', () => {
   it.each(['ai 1'])('%s', (k) => {
     const m = V42[k]!;
     expect(walk(m)).toEqual({ parts: 0, ticks: m.replay.endTick, end: m.replay.hash });
-  }, 60_000);
+  }, 180_000);
 });

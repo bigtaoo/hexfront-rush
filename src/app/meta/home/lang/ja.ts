@@ -1,0 +1,17 @@
+export default {
+  'home.lockTutorial': "先にチュートリアルをクリア",
+  'home.lockStage': "ステージ {s} に勝つと開放",
+  'home.continue': "つづける {s}",
+  'home.points': "{n} ポイント",
+  'home.firstWin': "初勝利",
+  'home.quickSub': "1試合、相手の強さを選べる",
+  'home.onlineSub': "部屋コードで友だちと対戦",
+  'home.freePull': "今日の無料募集が残っています",
+  'home.noFree': "明日また無料",
+  'home.tickets': "チケット {n}",
+  'home.pity': "あと {n} 回以内に伝説の兵が必ず出ます。",
+  'home.career': "戦歴",
+  'home.wins': "勝った試合",
+  'home.losses': "負けた試合",
+  'home.dailyWins': "デイリー挑戦の勝利",
+};

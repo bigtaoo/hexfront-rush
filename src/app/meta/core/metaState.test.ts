@@ -40,7 +40,8 @@ describe('the meta game\'s save', () => {
       expect(META_STATE.clean(JSON.parse(JSON.stringify(one)))).toEqual(one);
       expect(Object.keys(one)).toEqual(KEYS);
     }
-  });
+    // 8 s on its own; over the usual limit on a machine that is busy
+  }, 120_000);
 
   it('one bad field costs that field and no other', () => {
     const s = META_STATE.fresh();

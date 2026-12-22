@@ -191,6 +191,7 @@ export class Game {
     if (panel !== 'board') this.boardFromMenu = false;
     if (panel !== 'result') this.result.leave();
     show(panel, this.mode === 'online' || this.mode === 'watch', this.mode === 'watch', this.mode === 'solo' && this.state === 'match' && this.eng?.phase !== PHASE_END);
+    this.meta.home.shown(panel);
   }
 
   /** Start a fresh engine and point the view and the input at it. */
@@ -212,7 +213,7 @@ export class Game {
 
   /** A fresh AI-vs-AI match behind the menu (matchTimers.ts starts the next when one is over). */
   newDemo(): void {
-    this.setupEngine({ seed: randomSeed(), aiBlue: true, aiRed: true }, TEAM_BLUE, new LocalInput());
+    this.setupEngine(this.meta.home.scene() ?? { seed: randomSeed(), aiBlue: true, aiRed: true }, TEAM_BLUE, new LocalInput());
   }
 
   /** Some pause is on (pauseState.ts). */
@@ -424,11 +425,13 @@ export class Game {
     const ms = Math.max(0, ticker.deltaMS);
     const dt = Math.min(0.05, ms / 1000);
     const realDt = Math.min(1, ms / 1000);
+    // the new home's board, once drawn, stands still: only the sound goes on
+    if (this.meta.home.asleep) return this.sound.update(realDt);
     const online = this.mode === 'online';
     const match = this.state === 'match';
     const active = match || this.state === 'result' || this.mode === 'demo';
     // online the sim cannot pause: the rival keeps playing, so it always follows the relay
-    const run = active && (online || !this.paused);
+    const run = active && (online || !this.paused) && !this.meta.home.still;
     let alpha = 1;
     let pace = 1;
     if (run) {

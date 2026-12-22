@@ -1,0 +1,66 @@
+// What the home's pages may do with the game: start something, or go to one of its own screens. One
+// place, so a page needs no Game to be tested, and a way out of the home is spelled once.
+
+import { chapterOfNext } from '../../campaignUi';
+import { dayNumber, nextStage, SKIRMISH, STAGES_PER_CHAPTER } from '../../campaign';
+import { $ } from '../../dom';
+import type { Game } from '../../game';
+
+/** The old lobby's buttons to the game's own screens. Their wiring (and their count in the telemetry)
+ *  is the one the old menu uses: the career panel presses them, it does not repeat what they do. */
+export type OldButton = 'codexBtn' | 'achBtn' | 'menuBoardBtn' | 'setBtn' | 'howBtn' | 'onlineBtn';
+
+export class HomeDoor {
+  constructor(private readonly g: Game) {}
+
+  /** The main button: the tutorial until it is played, then the brief of the stage to be won next. */
+  play(): void {
+    const { g } = this;
+    if (!g.save.tutorialDone) return g.startMatch();
+    const id = nextStage(g.save.stages);
+    this.g.sound.unlock();
+    // the way back from the brief's stage, and what "next" goes on from
+    g.chapter = Math.floor(id / STAGES_PER_CHAPTER);
+    g.hardMode = false;
+    g.screens.brief({ kind: 'stage', id });
+  }
+
+  /** The chapter map, at the chapter being played. */
+  map(): void {
+    this.tap();
+    this.g.screens.campaign(chapterOfNext(this.g.save));
+  }
+
+  daily(): void {
+    this.g.sound.unlock();
+    this.g.screens.brief({ kind: 'daily', day: this.today });
+  }
+
+  /** A quick match at once, at this difficulty, which is kept for the next. */
+  quick(level: number): void {
+    const { g } = this;
+    this.tap();
+    g.save.skirmish = Math.min(SKIRMISH.length - 1, Math.max(0, level));
+    g.persist();
+    g.launch.start({ kind: 'quick' });
+  }
+
+  press(id: OldButton): void {
+    $(id).click();
+  }
+
+  /** The button is there for this player on this platform (campaignUi.ts menuHidden decides it). */
+  has(id: OldButton): boolean {
+    return !$(id).classList.contains('hidden');
+  }
+
+  /** The day the daily challenge is of: the game's own count of days, not the meta clock's. */
+  get today(): number {
+    return dayNumber(Date.now());
+  }
+
+  private tap(): void {
+    this.g.sound.unlock();
+    this.g.sound.play('tap');
+  }
+}

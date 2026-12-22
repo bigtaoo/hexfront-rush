@@ -1,0 +1,17 @@
+export default {
+  'home.lockTutorial': "먼저 튜토리얼을 끝내세요",
+  'home.lockStage': "{s} 스테이지에서 이기면 열려요",
+  'home.continue': "계속하기 {s}",
+  'home.points': "{n}점",
+  'home.firstWin': "첫 승리",
+  'home.quickSub': "한 판, 상대는 직접 골라요",
+  'home.onlineSub': "방 코드로 친구와 대결",
+  'home.freePull': "오늘의 무료 모집이 남아 있어요",
+  'home.noFree': "내일 다시 무료",
+  'home.tickets': "모집권 {n}",
+  'home.pity': "{n}회 안에 전설 병종이 반드시 나와요.",
+  'home.career': "경력",
+  'home.wins': "이긴 경기",
+  'home.losses': "진 경기",
+  'home.dailyWins': "일일 도전 승리",
+};

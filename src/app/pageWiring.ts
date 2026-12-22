@@ -132,7 +132,8 @@ export class PageWiring {
       g.ads.whenFree(() => g.launch.start());
     });
     $('briefBack').addEventListener('click', () => {
-      if (g.match.kind !== 'stage') return toMenuPanel();
+      // a stage goes back to the map of its chapter, one started from the new home back to the home
+      if (g.match.kind !== 'stage' || g.meta.home.briefed) return toMenuPanel();
       tap();
       g.screens.campaign(g.chapter);
     });
