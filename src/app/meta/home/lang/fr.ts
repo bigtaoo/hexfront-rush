@@ -20,4 +20,9 @@ export default {
   'home.guideIdle': "Nouveau : le wagonnet. Il se remplit en votre absence.",
   'home.guideRecruit': "Nouveau : le recrutement. Il apporte des cartes de troupe.",
   'home.guideAdventure': "Le défi du jour et les parties rapides sont ici.",
+  'home.first': "Premier pack",
+  'home.offer': "Offre",
+  'home.checkin': "Présence",
+  'home.expedSub': "Une fois par jour : {n} combats de suite",
+  'home.arenaSub': "Gagnez pour monter de rang",
 };

@@ -20,4 +20,9 @@ export default {
   'home.guideIdle': "새로 열림: 광차. 자리를 비워도 채워집니다.",
   'home.guideRecruit': "새로 열림: 모집. 병종 카드를 얻습니다.",
   'home.guideAdventure': "일일 도전과 빠른 대전은 여기에 있어요.",
+  'home.first': "첫 구매",
+  'home.offer': "특가",
+  'home.checkin': "출석",
+  'home.expedSub': "하루 한 번, {n}연전",
+  'home.arenaSub': "이겨서 등급을 올려요",
 };

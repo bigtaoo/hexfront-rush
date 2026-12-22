@@ -8,6 +8,9 @@ import { freshSave, type Save } from '../../../save';
 import type { Game } from '../../../game';
 import { fakeDom, node } from '../../ui/test/fakeDom';
 import { FakeNode } from '../../ui/test/fakeNode';
+import type { PanelMaker } from '../../ui/panel';
+import { PanelBook } from '../../ui/PanelBook';
+import { PANEL_IDS, type PanelId } from '../../ui/panelList';
 import { UnitsSystem } from '../../units/units';
 import { HomeScreen } from '../HomeScreen';
 
@@ -61,8 +64,15 @@ export function homePage() {
 
 export type HomeRig = Awaited<ReturnType<typeof homeRig>>;
 
-/** The home, made and not shown yet. */
-export async function homeRig(o: RigOptions = {}) {
+/** The panels of the later phases that the home has a place for. */
+const LATER: readonly PanelId[] = ['shop', 'shop.first', 'shop.offer', 'pass', 'tasks', 'tasks.checkin', 'arena', 'exped'];
+
+/** In place of one of them: it says its id. */
+const stand = (id: PanelId): PanelMaker => () => ({ title: () => id, build: (ctx) => ctx.body.append(id) });
+
+/** The home, made and not shown yet. `panels`: which of LATER are in the book, each a stand-in;
+ *  whether their systems are in the game yet makes no difference then. Left out: the game's own book. */
+export async function homeRig({ panels, ...o }: RigOptions & { panels?: readonly PanelId[] } = {}) {
   const r = metaRig({ level: 1, save: played(), ...o, makers: { units: (h) => new UnitsSystem(h), ...o.makers } });
   // as in the game: the systems hear of everything before the home does
   r.hub.start();
@@ -79,7 +89,17 @@ export async function homeRig(o: RigOptions = {}) {
     renderer: { cam: { demoHold: null } },
     meta: { home: { board: { touch } } },
   };
+  const found = PanelBook.found.bind(PanelBook);
+  const spy = vi.spyOn(PanelBook, 'found').mockImplementation((deps, sets) => {
+    const all = found(deps, sets);
+    if (!panels) return all;
+    const book = new PanelBook();
+    for (const id of panels) book.add({ [id]: stand(id) });
+    for (const id of PANEL_IDS) if (!LATER.includes(id) && all.has(id)) book.add({ [id]: all.maker(id) });
+    return book;
+  });
   const home = await HomeScreen.make(game as unknown as Game, touch, page.host as unknown as HTMLElement);
+  spy.mockRestore();
   const q = (sel: string): FakeNode => {
     const e = page.host.querySelector(sel);
     if (!e) throw new Error(`nothing there: ${sel}`);

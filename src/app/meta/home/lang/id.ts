@@ -20,4 +20,9 @@ export default {
   'home.guideIdle': "Baru: kereta tambang. Terisi saat kamu pergi.",
   'home.guideRecruit': "Baru: rekrut. Memberi kartu pasukan.",
   'home.guideAdventure': "Tantangan harian dan main cepat ada di sini.",
+  'home.first': "Paket perdana",
+  'home.offer': "Promo",
+  'home.checkin': "Absen",
+  'home.expedSub': "Sekali sehari: {n} laga beruntun",
+  'home.arenaSub': "Menang untuk naik tingkat",
 };

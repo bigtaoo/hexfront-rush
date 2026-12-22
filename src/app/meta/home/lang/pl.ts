@@ -20,4 +20,9 @@ export default {
   'home.guideIdle': "Nowość: wagonik. Napełnia się, gdy cię nie ma.",
   'home.guideRecruit': "Nowość: werbunek. Daje karty jednostek.",
   'home.guideAdventure': "Tu są wyzwanie dnia i szybki mecz.",
+  'home.first': "Pierwszy pakiet",
+  'home.offer': "Oferta",
+  'home.checkin': "Obecność",
+  'home.expedSub': "Raz dziennie: {n} walk z rzędu",
+  'home.arenaSub': "Wygrywaj i awansuj wyżej",
 };

@@ -20,4 +20,9 @@ export default {
   'home.guideIdle': "Yeni: maden vagonu. Sen yokken dolar.",
   'home.guideRecruit': "Yeni: asker topla. Birlik kartları getirir.",
   'home.guideAdventure': "Günlük görev ve hızlı maçlar burada.",
+  'home.first': "İlk paket",
+  'home.offer': "Fırsat",
+  'home.checkin': "Yoklama",
+  'home.expedSub': "Günde bir kez: art arda {n} savaş",
+  'home.arenaSub': "Kazan, kademe atla",
 };

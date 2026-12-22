@@ -20,4 +20,9 @@ export default {
   'home.guideIdle': "Novità: il carrello. Si riempie mentre non ci sei.",
   'home.guideRecruit': "Novità: il reclutamento. Porta carte truppa.",
   'home.guideAdventure': "Qui trovi la sfida del giorno e le partite veloci.",
+  'home.first': "Primo pacco",
+  'home.offer': "Offerta",
+  'home.checkin': "Presenza",
+  'home.expedSub': "Una volta al giorno: {n} scontri di fila",
+  'home.arenaSub': "Vinci per salire di grado",
 };
