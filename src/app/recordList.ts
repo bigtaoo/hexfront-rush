@@ -2,7 +2,7 @@
 // panel it opens with this browser's records and, on the dev server, the disk's files; each row
 // watches its recording or exports it. Shown on the menu only.
 
-import { ENGINE_VERSION } from '../sim/rules';
+import { ENGINE_VERSION, playable } from '../sim/rules';
 import type { Game } from './game';
 import type { Recordings } from './replayBar';
 import { BOX, BTN, clock, DISK, el } from './replayDom';
@@ -59,7 +59,7 @@ export class RecordList {
     const mine: RecordMeta[] = (await R.store?.list().catch(() => [])) ?? [];
     if (!mine.length) panel.append(el('div', 'color:#64748b;', 'none yet: play a match'));
     for (const m of mine) {
-      const meta = `${m.mode} ${m.end} ${clock(m.ticks)}${m.v !== ENGINE_VERSION ? ` v${m.v}!` : ''}`;
+      const meta = `${m.mode} ${m.end} ${clock(m.ticks)}${!playable(m.v) ? ` v${m.v}!` : ''}`;
       const get = async (): Promise<ReplayRecord> => {
         const r = await R.store!.get(m.id);
         if (!r) throw new Error('no longer in this browser');
