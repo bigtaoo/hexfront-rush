@@ -21,6 +21,16 @@ describe('WebPlatform', () => {
   });
 });
 
+describe('the pretend shop', () => {
+  it('is there only with ?pay=fake on a local host', async () => {
+    expect(new WebPlatform('?pay=fake', 'example.com').payments).toBeUndefined();
+    expect(new WebPlatform('', 'localhost').payments).toBeUndefined();
+    const { payments } = new WebPlatform('?pay=fake', 'localhost');
+    expect(payments?.supported).toBe(true);
+    expect((await payments!.catalog(['a', 'b'])).map((i) => i.id)).toEqual(['a', 'b']);
+  });
+});
+
 describe('SafeStore', () => {
   it('falls back to memory when the store throws', () => {
     const s = new SafeStore({

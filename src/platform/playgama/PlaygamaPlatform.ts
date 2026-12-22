@@ -123,8 +123,12 @@ export class PlaygamaPlatform extends WebPlatform implements Platform {
   }
 
   /** The player's own ask. */
-  override rewarded(onStart: () => void): Promise<boolean> {
-    return this.bridge.rewarded(onStart);
+  override rewarded(onStart: () => void, placement?: string): Promise<boolean> {
+    return this.bridge.rewarded(onStart, placement);
+  }
+
+  saveSettled(): boolean {
+    return !this.saves?.held;
   }
 
   override leaderboardReady(): boolean {

@@ -10,17 +10,21 @@
 //      so an old player is not greeted with every unlock they had long earned (starsSeen -1, which
 //      meta.ts sets to the stars on first sight).
 //   1  the codex and the stars' unlocks (0.6.0).
-//   2  this one (D305): the title and the banner's colours the codex's mastery unlocks
+//   2  (D305) the title and the banner's colours the codex's mastery unlocks
 //      (masteryRewards.ts). The mastery itself is read from the codex's counts and needs no field;
 //      a save from 1 or 0 gets the title shown by itself (-1: the highest one its tiers open) and
 //      the banner's own colours, so an old player's titles are there the first time they look.
+//   3  this one (D351): the meta game's own state under `meta` (meta/core/metaState.ts), all five
+//      phases of it. A save from before gets an empty one (meta/core/metaMigrate.ts).
 
 import { THEME_KEYS } from '../sim/map';
 import { UNIT_KEYS } from '../sim/rules';
 import { PAINTS, TITLE_COUNT } from './masteryRewards';
+import { migrateMeta } from './meta/core/metaMigrate';
+import { META_STATE, type MetaState } from './meta/core/metaState';
 import { BANNERS } from './unlocks';
 
-export const META_V = 2;
+export const META_V = 3;
 
 /** The codex's pages: the troops (every UNIT_KEYS key, so a new troop gets its entry by itself)
  *  and the castle guard; the buildings; the map events. */
@@ -51,11 +55,13 @@ export interface MetaSave {
   title: number;
   /** The banner's colours (masteryRewards.ts PAINTS index; 0 the banner's own), if unlocked. */
   paint: number;
+  /** The meta game: wallet, levels, arena, tasks... (meta/core/metaState.ts). */
+  meta: MetaState;
 }
 
 export const freshCodex = (): Codex => ({ units: {}, builds: {}, events: {} });
 
-export const freshMeta = (): MetaSave => ({ metaV: META_V, codex: freshCodex(), starsSeen: -1, boardTheme: '', banner: 0, title: -1, paint: 0 });
+export const freshMeta = (): MetaSave => ({ metaV: META_V, codex: freshCodex(), starsSeen: -1, boardTheme: '', banner: 0, title: -1, paint: 0, meta: META_STATE.fresh() });
 
 const count = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.min(Math.floor(v), 1e9) : 0);
 
@@ -88,7 +94,7 @@ export function loadMeta(r: Record<string, unknown>): MetaSave {
   const title = v < 2 ? -1 : pick(r.title, -1, TITLE_COUNT, -1);
   const paint = v < 2 ? 0 : pick(r.paint, 0, PAINTS.length, 0);
   const seen = v === 0 ? -1 : Number.isSafeInteger(r.starsSeen) && (r.starsSeen as number) >= -1 ? (r.starsSeen as number) : -1;
-  return { metaV: META_V, codex, starsSeen: seen, boardTheme: theme, banner, title, paint };
+  return { metaV: META_V, codex, starsSeen: seen, boardTheme: theme, banner, title, paint, meta: migrateMeta(r.meta, v) };
 }
 
 /** A copy of the codex, to tell what a match's counts moved (meta.ts bank). */

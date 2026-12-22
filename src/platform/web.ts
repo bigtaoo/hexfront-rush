@@ -1,3 +1,5 @@
+import { FakePayments } from './fakePayments';
+import type { Payments } from './payments';
 import { SafeStore, type Board, type KeyValueStore, type LevelMessage, type LevelTag, type Platform, type ScoreRow, type TrackData } from './types';
 
 export function browserStorage(): KeyValueStore | null {
@@ -11,7 +13,8 @@ export function browserStorage(): KeyValueStore | null {
 /** Plain web: local storage and no portal. With `?ads=fake` on a local host a pretend ad that
  *  lasts a second plays at every break the game asks for one, to try the pause and mute, and
  *  the rewarded offer shows, its pretend ad always watched through; with `?lb=fake` a pretend
- *  leaderboard shows, the player's own best among made-up rows. */
+ *  leaderboard shows, the player's own best among made-up rows; with `?pay=fake` everything can
+ *  be bought and costs nothing. */
 export class WebPlatform implements Platform {
   readonly name: string = 'web';
   storage: KeyValueStore = new SafeStore(browserStorage());
@@ -19,6 +22,7 @@ export class WebPlatform implements Platform {
   private readonly fakeBoard: boolean;
   private readonly mine: Record<Board, number> = { stars: 0, daily: 0 };
   private playing = false;
+  readonly payments?: Payments;
 
   constructor(search = typeof location === 'undefined' ? '' : location.search, host = typeof location === 'undefined' ? '' : location.hostname) {
     const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(host);
@@ -26,6 +30,7 @@ export class WebPlatform implements Platform {
     this.fakeAds = local && q.get('ads') === 'fake';
     this.fakeBoard = local && q.get('lb') === 'fake';
     this.lang = q.get('lang');
+    if (local && q.get('pay') === 'fake') this.payments = new FakePayments();
   }
 
   /** `?lang=zh` picks the language over the browser's (to check a translation). */
@@ -70,7 +75,7 @@ export class WebPlatform implements Platform {
     return this.fakeAds;
   }
 
-  async rewarded(onStart: () => void): Promise<boolean> {
+  async rewarded(onStart: () => void, _placement?: string): Promise<boolean> {
     if (!this.fakeAds) return false;
     onStart();
     await new Promise((r) => setTimeout(r, 1000));

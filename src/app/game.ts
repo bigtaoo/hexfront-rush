@@ -33,12 +33,14 @@ import { Renderer } from '../view/renderer';
 import { LAND_CUE, Sound } from './audio';
 import type { Board } from '../platform/types';
 import { dayNumber } from './campaign';
-import { allStars, chapterOfNext, goalTrack, matchConfig, stageOf, type MatchKind } from './campaignUi';
+import { allStars, chapterOfNext, goalTrack, stageOf, type MatchKind } from './campaignUi';
 import { Controls } from './controls';
 import type { DevSwitches } from './dev';
 import { show, updateMuteIcon, type Panel } from './dom';
 import { IntroFlag } from './introFlag';
 import { Meta } from './meta';
+import { MetaDev } from './meta/core/metaDev';
+import { MetaHub } from './meta/core/metaHub';
 import { MenuBoard } from './menuBoard';
 import { Ads } from './ads';
 import { MatchEvents, type Fx } from './events';
@@ -137,6 +139,8 @@ export class Game {
   /** Setting a match out once the panels' fade has its first frame (matchLaunch.ts, D197). */
   readonly launch = new MatchLaunch(this);
   readonly matchEvents = new MatchEvents(this);
+  /** The meta game: units, buildings, tasks, the shop (meta/core/metaHub.ts); nothing at META_LEVEL 0. */
+  readonly hub: MetaHub;
   hostMuted = false;
   /** The status line while a replay plays, and the clock the renderer is drawn on: one each, kept,
    *  so a frame makes no new objects for them. */
@@ -149,6 +153,10 @@ export class Game {
     readonly save: Save,
     readonly dev: DevSwitches,
   ) {
+    this.hub = new MetaHub({
+      save: () => this.save, persist: () => this.persist(), track: (name, data) => this.tele.metaEvent(name, data),
+      level: dev.meta, payments: platform.payments ?? null, settled: () => platform.saveSettled?.() ?? true,
+    });
     this.renderer = new Renderer(app);
     this.sound = new Sound({
       sfxOff: () => this.save.muted || this.hostMuted,
@@ -170,6 +178,8 @@ export class Game {
     this.introFlag = new IntroFlag(hudIntro, this.save, () => this.persist());
     this.introFlag.wire();
     this.fault = new FaultGuard(() => (this.tele.quit('fault'), this.toMenu()));
+    this.hub.start();
+    if (dev.meta) new MetaDev(this.hub).attach();
   }
 
   persist(): void {
@@ -233,6 +243,7 @@ export class Game {
     this.lateSave = false;
     if (!this.platform.adoptLateSave?.()) return;
     Object.assign(this.save, loadSave(this.platform.storage));
+    this.hub.reopen();
     // the labels' flag was read from the save the session began on
     this.introFlag.wire();
     updateMuteIcon(this.save);
@@ -270,6 +281,7 @@ export class Game {
 
   /** The menu's panel (screens.ts); menuBoard.ts comes back to it from the menu's leaderboard. */
   menuPanel(): void {
+    this.hub.look();
     this.screens.menu();
   }
 
@@ -304,7 +316,7 @@ export class Game {
     this.state = 'match';
     // the tutorial is the first stage, on its own map (TUTORIAL_SEED: the card layout comes from the seed)
     const tutorial = !this.save.tutorialDone && !this.dev.autoplay && m.kind === 'stage' && m.id === 0;
-    const config = matchConfig(m, this.save, this.meta.seed(m, randomSeed));
+    const config = this.launch.config(m, this.meta.seed(m, randomSeed), tutorial);
     if (this.dev.seed !== null) config.seed = this.dev.seed;
     // whether the head start goes into this match, for its match_end (asked before it is used up)
     const headStart = this.ads.headStart.readyFor(m);
@@ -324,7 +336,7 @@ export class Game {
     // clock skips: Engine.playedTicks); the par star counts the clock, as the results show it
     const eng = this.eng;
     const played = (): number => Math.floor(eng.playedTicks() / TICK_RATE);
-    const facts = matchFacts(m, this.save, config, headStart);
+    const facts = { ...matchFacts(m, this.save, config, headStart), ...this.hub.facts() };
     const held = eng.config.hold ? (): number => Math.floor(eng.held / TICK_RATE) : undefined;
     this.platform.level('level_started', this.tele.start(levelTag(m, tutorial), played, facts, matchStars(m, this.stats, TEAM_BLUE, matchSecs(eng)), held));
     this.platform.gameplayStart();
@@ -339,6 +351,7 @@ export class Game {
   /** The results panel; `res` null for a replay cut short (result.ts). */
   showResult(res: MatchResult | null): void {
     this.result.show(res);
+    this.hub.tally.over(this, res);
   }
 
   /** The results panel's "play again": the same match again (a solo one after a replay). */
@@ -367,6 +380,7 @@ export class Game {
     eng.recordChecks();
     this.stats.step(eng, this.localTeam);
     this.meta.step(eng);
+    this.hub.tally.step(this);
     this.matchEvents.handle(eng, fx);
     this.onTick?.(eng);
     if (this.mode === 'online' && eng.tick % HASH_EVERY === 0) this.online.sendHash(eng);

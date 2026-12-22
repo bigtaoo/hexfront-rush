@@ -1,0 +1,99 @@
+import { describe, expect, it, vi } from 'vitest';
+import { DAY, NOON, grownSave, metaRig } from '../../../test/metaRig';
+import { freshSave } from '../../save';
+import type { MetaHub } from './metaHub';
+import { MetaDev } from './metaDev';
+import { SYSTEM_IDS } from './systems';
+
+describe('the hub', () => {
+  it('with the meta game off touches nothing and says nothing', () => {
+    const start = vi.fn(), contribute = vi.fn();
+    const r = metaRig({ level: 0, save: freshSave(), makers: { rewards: () => ({ id: 'rewards', start, contribute, dots: () => 3 }) } });
+    const before = JSON.stringify(r.save), said = [r.hear('open'), r.hear('day')];
+    r.hub.start();
+    r.hub.look();
+    r.hub.reopen();
+    r.at += DAY;
+    r.hub.look();
+    r.hub.track('spend', {});
+    r.hub.loadout.compile(r.save, 'quick');
+    expect(JSON.stringify(r.save)).toBe(before);
+    expect([said, r.sent, r.writes, r.hub.facts(), r.hub.adFree, r.hub.dots('rewards')]).toEqual([[[], []], [], 0, {}, false, 0]);
+    expect(start).not.toHaveBeenCalled();
+    expect(contribute).not.toHaveBeenCalled();
+    expect(r.hub.perks()).toEqual({ crowns: 0, idle: 0, idleHours: 0 });
+  });
+
+  it('starts the systems of its phase, then opens the page', () => {
+    const order: string[] = [];
+    const sys = (id: 'units' | 'shop') => (h: MetaHub) => ({
+      id, start: () => {
+        order.push(id);
+        h.bus.on('open', () => void order.push(`${id} open`));
+      },
+    });
+    const r = metaRig({ level: 2, makers: { units: sys('units'), shop: sys('shop') } });
+    r.hub.start();
+    expect(order).toEqual(['units', 'units open']);
+    expect(r.save.meta.salt).toBe(7);
+  });
+
+  it('every system is there, under its own id', () => {
+    const r = metaRig();
+    for (const id of SYSTEM_IDS) expect(r.hub.registry.get(id).id).toBe(id);
+  });
+
+  it('a new day is said once, with how many it has been', () => {
+    const r = metaRig(), said = r.hear('day');
+    r.hub.start();
+    r.hub.look();
+    r.at += 3 * DAY;
+    r.hub.look();
+    r.hub.look();
+    // the page opened again on the same day, over the same save
+    const later = metaRig({ save: JSON.parse(r.disk), at: r.at }), again = later.hear('day');
+    later.hub.start();
+    // and the clock put back, then right again
+    r.at -= 30 * DAY;
+    r.hub.look();
+    expect(said.map((e) => e.away)).toEqual([0, 3]);
+    expect(again).toEqual([]);
+  });
+
+  it('a save arriving late is the one that counts from then on', () => {
+    const r = metaRig(), opened = r.hear('open');
+    r.hub.start();
+    r.save = grownSave();
+    r.save.meta.gems = 50;
+    r.save.meta.salt = 0;
+    r.hub.reopen();
+    expect(r.hub.wallet.count('gems')).toBe(50);
+    expect(r.save.meta.salt).toBeGreaterThan(0);
+    expect(opened).toHaveLength(2);
+  });
+
+  it('says where the player stands with a match', () => {
+    const r = metaRig();
+    r.save.meta.arena.rank = 4;
+    expect(r.hub.facts()).toEqual({ commander: 20, power: 1000, tier: 4, payer: false });
+  });
+
+  it('the console\'s tools do what they say', () => {
+    const r = metaRig({ at: NOON });
+    r.hub.start();
+    const dev = new MetaDev(r.hub);
+    expect([dev.set('gems', 500), dev.set('gems', 20), dev.set('card', 7, 3)]).toEqual([500, 20, 7]);
+    expect(dev.give('relic', 1, 2)).toEqual([{ k: 'relic', id: 2, n: 1 }]);
+    dev.unit(null, 99);
+    dev.unit(3, 4);
+    dev.build('mine', 12);
+    expect([r.save.meta.unitLv[2], r.save.meta.unitLv[3], r.save.meta.build[1]]).toEqual([15, 4, 12]);
+    dev.commander(9);
+    expect(r.hub.facts().commander).toBe(9);
+    const said = r.hear('day');
+    dev.days(2);
+    expect(said).toHaveLength(1);
+    expect(dev.clear()).toMatchObject({ gems: 0, xp: 0, build: [1, 1, 1, 1] });
+    expect(JSON.parse(r.disk).meta.gems).toBe(0);
+  });
+});

@@ -15,6 +15,8 @@ export interface FakeBridge {
   shown: number;
   /** How many rewarded ads were asked for. */
   rewards: number;
+  /** The placement each was asked for (undefined: the SDK's own default). */
+  placements: (string | undefined)[];
   /** The scores set, as [leaderboard, score]. */
   scores: [string, number][];
   emit(event: string, value: unknown): void;
@@ -31,6 +33,7 @@ export function fakeBridge(opts: { id?: string; stored?: Record<string, unknown>
     saved: [],
     shown: 0,
     rewards: 0,
+    placements: [],
     scores: [],
     emit: (event, value) => listeners.get(event)?.forEach((cb) => cb(value)),
   };
@@ -55,8 +58,9 @@ export function fakeBridge(opts: { id?: string; stored?: Record<string, unknown>
         return opts.refuse === true ? Promise.reject(new Error('no ad')) : undefined;
       },
       isRewardedSupported: opts.rewarded ?? true,
-      showRewarded: () => {
+      showRewarded: (placement) => {
         fake.rewards++;
+        fake.placements.push(placement);
         return opts.refuse === true ? Promise.reject(new Error('no ad')) : undefined;
       },
       on,

@@ -10,6 +10,8 @@ import type { MatchKind } from './campaignUi';
 import { freshSave } from './save';
 import type { TrackData } from '../platform/types';
 import { installDom } from '../test/domFakes';
+import { metaRig } from '../test/metaRig';
+import type { MetaHub } from './meta/core/metaHub';
 import type { FakeEl } from '../test/fakes/fakeEl';
 
 /** A promise the test resolves by hand, standing in for an ad that is still loading. */
@@ -40,6 +42,7 @@ function rig(match: MatchKind = { kind: 'stage', id: 4 }) {
     state: 'result' as string,
     pauses: 0,
     sound: { play: (c: string) => log.push(`sound:${c}`) },
+    hub: { adFree: false } as Partial<MetaHub>,
     pause: { refresh: () => void g.pauses++ },
     again: () => log.push('again'),
     platform: {
@@ -48,8 +51,8 @@ function rig(match: MatchKind = { kind: 'stage', id: 4 }) {
         if (opens) onStart();
         return mid.p;
       },
-      rewarded: (onStart: () => void): Promise<boolean> => {
-        log.push('rewarded');
+      rewarded: (onStart: () => void, placement?: string): Promise<boolean> => {
+        log.push(placement ? `rewarded:${placement}` : 'rewarded');
         if (opens) onStart();
         return rew.p;
       },
@@ -395,5 +398,55 @@ describe('the ad events', () => {
     r.ads.afterAd(() => r.log.push('next'));
     await r.endMid();
     expect(r.log).toEqual(['midgame', 'next']);
+  });
+});
+
+describe('the meta game\'s placements', () => {
+  /** The rig with a real hub at `level`. */
+  const meta = (level: number) => {
+    const m = metaRig({ level }), r = rig();
+    r.g.hub = m.hub;
+    return { ...r, m };
+  };
+
+  it('a watched ad gives its bonus once and counts; one left early costs nothing', async () => {
+    const r = meta(5), got: boolean[] = [], said = r.m.hear('ad');
+    expect(r.ads.offer('free_pull')).toBe('ad');
+    r.ads.watch('free_pull', (ok) => void got.push(ok));
+    await r.endRewarded(false);
+    expect([got, r.ads.offer('free_pull')]).toEqual([[false], 'ad']);
+    r.ads.watch('free_pull', (ok) => void got.push(ok));
+    await r.endRewarded(true);
+    expect(r.log.filter((l) => l.startsWith('rewarded'))).toEqual(['rewarded:free_pull', 'rewarded:free_pull']);
+    expect([got, r.ads.offer('free_pull'), said]).toEqual([[false, true], null, [{ placement: 'free_pull', free: false }]]);
+    // today's one is used up
+    r.ads.watch('free_pull', (ok) => void got.push(ok));
+    expect(got).toEqual([false, true, false]);
+  });
+
+  it('the month card gives it at once, and still counts it', () => {
+    const r = meta(5), got: boolean[] = [];
+    r.m.save.meta.pay.card = r.m.hub.clock.dayKey + 3;
+    for (let i = 0; i < 4; i++) r.ads.watch('flip_all', (ok) => void got.push(ok));
+    expect(got).toEqual([true, true, true, false]);
+    expect(r.log).toEqual([]);
+  });
+
+  it('there is none where no ad can play, nor with the meta game off', () => {
+    const r = meta(5), off = meta(0);
+    r.g.platform.rewardedReady = () => false;
+    expect([r.ads.offer('idle_rush'), off.ads.offer('idle_rush')]).toEqual([null, null]);
+  });
+
+  it('no ads bought: no interstitial, and the way on is open at once', () => {
+    const r = meta(5);
+    r.m.save.meta.pay.noAds = true;
+    r.ads.afterAd(() => r.log.push('again'));
+    expect(r.log).toEqual(['again']);
+    expect(r.sent[0]).toMatchObject(['ad_inter_skip', { why: 'paid' }]);
+    const off = meta(0);
+    off.m.save.meta.pay.noAds = true;
+    off.ads.afterAd(() => undefined);
+    expect(off.log).toEqual(['midgame']);
   });
 });

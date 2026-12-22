@@ -4,6 +4,8 @@
 // brackets, an interstitial at the natural breaks the game picks (how often is the host's call),
 // an opt-in rewarded ad, two leaderboards, and the host's pause and sound switches.
 
+import type { Payments } from './payments';
+
 /** A key/value store that behaves like localStorage. */
 export interface KeyValueStore {
   getItem(key: string): string | null;
@@ -60,8 +62,9 @@ export interface Platform {
   /** Whether a rewarded ad can be offered (the player asks for it; the game shows its button only then). */
   rewardedReady(): boolean;
   /** One rewarded ad the player asked for: `onStart` runs when it is on screen (pause and mute
-   *  there). Resolves true only when it was watched through: grant the bonus then, never else. */
-  rewarded(onStart: () => void): Promise<boolean>;
+   *  there). Resolves true only when it was watched through: grant the bonus then, never else.
+   *  `placement` is the host's own name for the spot; left out, the head start's. */
+  rewarded(onStart: () => void, placement?: string): Promise<boolean>;
   /** Whether the leaderboards can be shown (their buttons show only then). */
   leaderboardReady(): boolean;
   /** The player's score on a board (the best one counts); 0 sends nothing. */
@@ -75,6 +78,11 @@ export interface Platform {
   /** The host's pause outlived what it was for (a press reached the game: app/pauseState.ts wake):
    *  its silence goes with it, until the host pauses again. */
   dropHostPause(): void;
+  /** Buying for real money; hosts without it leave it out, and no paid entry shows (payments.ts). */
+  readonly payments?: Payments;
+  /** Whether the save is the player's for certain: false while the host's storage has not answered
+   *  (what is given then may be lost). Hosts that always know leave it out. */
+  saveSettled?(): boolean;
   /** Sends any batched save at once (the page may be on its way out). */
   flush(): void;
   /** Called once the host's save answered after the game had already started on an empty one

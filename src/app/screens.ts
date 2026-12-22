@@ -6,7 +6,7 @@
 // Words that change while a panel is up (a leaderboard's rows coming in) are fitted again then.
 
 import type { Board } from '../platform/types';
-import { showBoard, showBrief, showChapter, updateMenu, type MatchKind } from './campaignUi';
+import { showBoard, showBrief, showChapter, updateMenu, type BriefKind } from './campaignUi';
 import { $, openPanel, refit, updateRecord } from './dom';
 import type { Game } from './game';
 import { levelTag } from './telemetry';
@@ -54,7 +54,7 @@ export class Screens {
   }
 
   /** The brief before a stage or the daily challenge; its button starts the match. */
-  brief(m: Exclude<MatchKind, { kind: 'quick' }>): void {
+  brief(m: BriefKind): void {
     const g = this.g;
     g.sound.play('tap');
     g.state = 'brief';
