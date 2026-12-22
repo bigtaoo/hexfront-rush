@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 import {
-  ELITE, GOAL_ALL, GOAL_EVENTS, GOAL_PAR, GOAL_WIN, STAGE_COUNT, STAGES_PER_CHAPTER, eliteOpen, eliteStage, goalsMet, hardOpen, hardStage, stageAt, stageConfig, stageOpen,
+  ELITE, GOAL_ALL, GOAL_EVENTS, GOAL_PAR, GOAL_WIN, STAGE_COUNT, eliteOpen, eliteStage, goalsMet, hardOpen, hardStage, stageAt, stageConfig, stageOpen,
 } from './campaign';
 import { bestOf, goalsOf, hasBrief, nextOpen, recordGoals, stageOf, timesOf, type MatchKind } from './campaignUi';
 import { freshSave } from './save';

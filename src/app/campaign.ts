@@ -174,7 +174,14 @@ export const hardOpen = (normal: readonly number[], hard: readonly number[], id:
  *  par time. Measured, not reckoned (`npm run campaigntune -- elite`, docs/meta/elite.md): with this
  *  loadout the stand-in wins half its matches at the stage's recommended power, whatever map and
  *  conditions the stage has. */
-export const ELITE: readonly { loadout: number; par: number }[] = CHAPTERS.flatMap((c) => c.stages.map((st) => ({ loadout: 1000, par: st.par })));
+export const ELITE: readonly { loadout: number; par: number }[] = ([
+  [1180, 405], [1170, 270], [1320, 300], [1270, 195], [1390, 180], [1280, 285], [1490, 210],
+  [1430, 240], [1070, 195], [1420, 225], [1430, 195], [1400, 195], [1400, 225], [1490, 405],
+  [1580, 240], [1500, 225], [1490, 360], [1440, 225], [1880, 165], [1570, 270], [1920, 165],
+  [1640, 330], [1370, 315], [1610, 255], [1390, 300], [1660, 285], [1770, 330], [1460, 330],
+  [1840, 195], [1630, 210], [1800, 210], [1660, 195], [1810, 225], [1850, 240], [1890, 255],
+  [1980, 450], [1970, 270], [1880, 225], [1860, 450], [1760, 195], [1900, 285], [1970, 255],
+] as const).map(([loadout, par]) => ({ loadout, par }));
 
 /** The elite campaign: the same 42 stages and maps, and a rival who brings a loadout as the player
  *  does. A stage keeps its idea (the style, the gold, the barracks, the towers, a stronger castle,
