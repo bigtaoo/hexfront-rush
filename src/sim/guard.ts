@@ -98,7 +98,7 @@ export class CastleGuard {
       if (d <= GUARD.range) {
         if (g.cd <= 0) {
           g.cd = GUARD.rate;
-          e.combat.fire(g, target, GUARD.dmg, 'bolt', PROJ.bolt, 0, 1);
+          e.combat.fire(g, target, e.power.guardBlow(g), 'bolt', PROJ.bolt, 0, 1);
           e.emit('shoot', { team: g.team, guard: 1 });
         }
         if (Math.abs(target.x - g.x) > 50) g.face = target.x > g.x ? 1 : -1;

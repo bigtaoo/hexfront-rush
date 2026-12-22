@@ -15,6 +15,7 @@ import { NetInput } from '../net/netInput';
 import type { Engine } from '../sim/engine';
 import type { Cmd, PackedCmd } from '../sim/input';
 import { ENGINE_VERSION, PHASE_END, TEAM_BLUE } from '../sim/rules';
+import { onlineConfig } from '../sim/setup';
 import type { SimEvent } from '../sim/types';
 import type { Status } from '../view/hud';
 import { COL } from '../view/viewConst';
@@ -353,7 +354,7 @@ export class Online {
     g.mode = 'online';
     g.tut = null;
     this.net = new NetInput({ seat, startFrame: startFrame | 0 });
-    g.setupEngine({ seed, aiBlue: false, aiRed: false }, seat, this.net);
+    g.setupEngine(onlineConfig(seed), seat, this.net);
     g.recorder.start(g.eng, this.net.log, { mode: 'online', label: 'online', team: seat });
     g.show(null);
     g.state = 'match';

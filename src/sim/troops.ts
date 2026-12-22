@@ -74,9 +74,10 @@ export class Troops {
         if (d <= reach) {
           if (u.cd <= 0) {
             u.cd = def.rate;
-            if (def.ranged) e.combat.fire(u, tg, def.dmg, def.ranged, PROJ.unit, def.splash, def.bldMult);
+            const dmg = e.power.unitBlow(u);
+            if (def.ranged) e.combat.fire(u, tg, dmg, def.ranged, PROJ.unit, def.splash, def.bldMult);
             else {
-              e.combat.damage(tg, def.dmg, u.team, def.bldMult);
+              e.combat.damage(tg, dmg, u.team, def.bldMult);
               u.lungeT = e.tick;
               // a healer's blow is a cast that lands where it looks, with no missile in between
               if (def.heal) e.emit('hit', { team: u.team, victim: tg.team, x: tg.x, y: tg.y - PROJ.aimDy, kind: 'zap' });

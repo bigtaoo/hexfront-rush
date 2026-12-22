@@ -6,7 +6,7 @@
 import type { Replay } from './replay';
 import { ReplayRun } from './replayRun';
 import { parseReplay } from './replayShape';
-import { ENGINE_VERSION } from './rules';
+import { ENGINE_VERSION, playable } from './rules';
 
 export interface Desync {
   tick: number;
@@ -28,13 +28,13 @@ export interface DesyncVerdict {
 
 export function desyncVerdict(rep: Replay, d: Desync): DesyncVerdict {
   const out: DesyncVerdict = { tick: d.tick, hash: null, agree: [] };
-  if (rep.v !== ENGINE_VERSION) return { ...out, note: `engine v${rep.v}, this is v${ENGINE_VERSION}` };
+  if (!playable(rep.v)) return { ...out, note: `engine v${rep.v}, this is v${ENGINE_VERSION}` };
   const on = parseReplay({ ...rep, log: [...rep.log, ...(d.log ?? [])], endTick: d.tick, hash: 0, result: null });
   if (!on) return { ...out, note: 'the commands up to it do not read' };
   try {
     const run = new ReplayRun(on);
     if (run.firstBad >= 0) return { ...out, note: `already off at the agreed checkpoint ${run.firstBad}` };
-    const h = run.engine.hash();
+    const h = run.engine.hash(rep.v);
     return { ...out, hash: h, agree: [1, 2].filter((s) => d.h[s - 1] === h) };
   } catch (e) {
     return { ...out, note: e instanceof Error ? e.message : String(e) };

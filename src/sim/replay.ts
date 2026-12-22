@@ -16,7 +16,7 @@ import type { EngineConfig, MatchResult } from './types';
 export const REPLAY_CHECK_EVERY = 300;
 
 export interface Replay {
-  /** ENGINE_VERSION of the engine that played it: another version plays it differently. */
+  /** ENGINE_VERSION of the engine that played it: only the versions rules.ts playable() names play the same. */
   v: number;
   config: EngineConfig;
   log: PackedCmd[];

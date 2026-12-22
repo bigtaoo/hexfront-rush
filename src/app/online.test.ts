@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { NetClient, NetMsg } from '../net/netClient';
-import type { Engine } from '../sim/engine';
+import { Engine } from '../sim/engine';
 import { InputCollector } from '../sim/input';
+import { ENGINE_VERSION } from '../sim/rules';
+import { makeConfig } from '../sim/setup';
 import type { Game } from './game';
 import { HELD_MS, loadRoom, Online, resumeHere, ROOM_KEY } from './online';
 
@@ -162,6 +164,21 @@ describe('sending hashes', () => {
   });
 });
 
+describe('the config of an online match', () => {
+  it('is the seed and nothing else, whatever the message says', () => {
+    const g = { ...fakeGame(), recorder: { start: vi.fn() }, show: vi.fn(), renderer: { banner: vi.fn() }, sound: { music: vi.fn() },
+      eng: new Engine({ seed: 77 }), tele: { quit: vi.fn(), start: vi.fn() }, platform: { name: 'web', level: vi.fn(), gameplayStart: vi.fn() } };
+    vi.stubGlobal('sessionStorage', fakeStorage().store);
+    const on = new Online(g as unknown as Game, 'ws://relay');
+    on.client = fakeLink().client;
+    const grown = { unitAtk: new Array<number>(10).fill(400), raze: 200 };
+    const m = { t: 'match_start', code: 'AB12', seat: 1, seed: 77, startFrame: 0, token: 't', blue: grown, config: { seed: 1, blue: grown } };
+    (on as unknown as { onMessage: (m: NetMsg) => void }).onMessage(m as unknown as NetMsg);
+    expect(g.setupEngine).toHaveBeenCalledTimes(1);
+    expect(g.setupEngine.mock.calls[0]!.slice(0, 2)).toEqual([makeConfig({ seed: 77 }), 1]);
+  });
+});
+
 describe('resuming at boot', () => {
   const room = JSON.stringify({ code: 'AB12', seat: 2, token: 't' });
   const resync: NetMsg = { t: 'conn_resync', code: 'AB12', seat: 2, seed: 7, startFrame: 0, curFrame: 40, log: [] };
@@ -287,6 +304,22 @@ describe('the end of a room', () => {
       expect(g.toMenu).toHaveBeenCalledTimes(toMenu);
       // a match the relay cut short is a quit of its own kind (D203)
       expect(g.tele.quit.mock.calls).toEqual(toMenu ? [['dropped']] : []);
+    }
+  });
+});
+
+describe('the engine version of an online match', () => {
+  // the relay seats two players together only when both send the same `ev` (server/relay.ts): this
+  // engine playing older recordings (rules.ts playable) must never loosen that
+  it('goes out with a new room and with a join, exactly this one', () => {
+    vi.stubGlobal('document', { getElementById: () => ({ value: 'ab12', textContent: '', style: {}, classList: { toggle: vi.fn(), add: vi.fn(), remove: vi.fn() } }) });
+    for (const ask of ['create', 'join'] as const) {
+      const on = new Online({ ...fakeGame(), sound: { play: vi.fn() } } as unknown as Game, 'ws://relay');
+      const { sent, client } = fakeLink();
+      on.client = client;
+      on.lobbyText = () => {};
+      on[ask]();
+      expect(sent).toEqual([{ t: ask, ev: ENGINE_VERSION, ...(ask === 'join' ? { code: 'AB12' } : {}) }]);
     }
   });
 });

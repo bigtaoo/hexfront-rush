@@ -7,7 +7,7 @@ import type { Engine } from './engine';
 import type { Cmd } from './input';
 import type { Replay } from './replay';
 import { ReplayRun } from './replayRun';
-import { ENGINE_VERSION, TEAMS, UNIT_CAP, type OfferKind, type UnitKey } from './rules';
+import { playable, TEAMS, UNIT_CAP, type OfferKind, type UnitKey } from './rules';
 import type { EndReason } from './types';
 import { TICK_RATE } from './fixed';
 
@@ -195,10 +195,10 @@ class SeatTally {
   }
 }
 
-/** Plays `r` again into `s`. 'old': another engine version; 'desync': it did not play back to
+/** Plays `r` again into `s`. 'old': an engine version this one does not play; 'desync': it did not play back to
  *  its own hashes (or threw); neither is counted. */
 export function addReplay(s: ReplayStats, r: Replay): 'ok' | 'old' | 'desync' {
-  if (r.v !== ENGINE_VERSION) {
+  if (!playable(r.v)) {
     s.oldVersion++;
     return 'old';
   }

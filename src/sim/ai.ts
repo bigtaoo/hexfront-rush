@@ -111,12 +111,15 @@ export class AiPlayer {
     const lastStand = !e.remnants.castleOf(team) && e.remnants.standing(team) <= LAST_STAND;
     let threat = 0;
     // a ram (D264) is read from further off and counts three: it walks past the field to the
-    // buildings, and a tower is the one thing that stops it before it gets there
+    // buildings, and a tower is the one thing that stops it before it gets there. Each troop counts
+    // for what it is with its side's loadout (SidePower.weight, 100 for a standard one), summed in
+    // hundredths and cut to whole troops at the end
     if (k.guard) for (const u of e.units) {
       if (!u.alive || u.team === team || u.tile < 0) continue;
-      if (UNITS[u.type].prefer === 'bld') threat += flow[u.tile] <= 7 ? 3 : 0;
-      else if (flow[u.tile] <= 5) threat++;
+      const ram = UNITS[u.type].prefer === 'bld';
+      if (flow[u.tile] <= (ram ? 7 : 5)) threat += (ram ? 3 : 1) * e.power.weight(u.team, u.type);
     }
+    threat = Math.trunc(threat / 100);
 
     const valueOf = (oi: number): number => ((baseValue(oi) * style[KIND_IX[OFFER_LIST[oi].kind]]!) / 100 + (lastStand ? 40 : 0)) | 0;
     const baseValue = (oi: number): number => {

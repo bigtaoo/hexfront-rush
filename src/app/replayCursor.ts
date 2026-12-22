@@ -12,6 +12,7 @@
 
 import { Engine, type EngineState } from '../sim/engine';
 import type { Replay } from '../sim/replay';
+import { ENGINE_VERSION } from '../sim/rules';
 
 /** Ticks between kept states: 20 s of play, about 75 for a 25-minute match. */
 export const KEY_EVERY = 600;
@@ -40,10 +41,13 @@ export class ReplayCursor {
     const t = e.tick;
     const want = this.want.get(t);
     if (want !== undefined && this.diverged < 0) {
-      const got = e.checks.length && e.checks[e.checks.length - 1]![0] === t ? e.checks[e.checks.length - 1]![1] : e.hash();
+      // the engine's own checkpoint hash is this version's: a replay from an older one it still
+      // plays (rules.ts playable) needs the hash that version took
+      const last = e.checks[e.checks.length - 1];
+      const got = this.rep.v === ENGINE_VERSION && last && last[0] === t ? last[1] : e.hash(this.rep.v);
       if (got !== want) this.diverged = t;
     }
-    if (t === this.rep.endTick && this.diverged < 0 && e.hash() !== this.rep.hash) this.diverged = t;
+    if (t === this.rep.endTick && this.diverged < 0 && e.hash(this.rep.v) !== this.rep.hash) this.diverged = t;
     if (t % this.every === 0 && !this.keys.has(t)) this.keys.set(t, { state: e.snapshot(), checks: e.checks.length });
   }
 

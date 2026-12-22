@@ -3,11 +3,11 @@
 
 import { Engine } from './engine';
 import { indexLog, type PlayHooks, type Replay } from './replay';
-import { ENGINE_VERSION } from './rules';
+import { ENGINE_VERSION, playable } from './rules';
 
-/** Whether `rep` plays back to its own hashes on this engine (false for another version). */
+/** Whether `rep` plays back to its own hashes on this engine (false for a version it does not play). */
 export function checkReplay(rep: Replay): boolean {
-  if (rep.v !== ENGINE_VERSION) return false;
+  if (!playable(rep.v)) return false;
   try {
     return new ReplayRun(rep).ok;
   } catch {
@@ -25,7 +25,7 @@ export class ReplayRun {
   readonly firstBad: number;
 
   constructor(rep: Replay, untilTick?: number, onTick?: (e: Engine) => void, hooks: PlayHooks = {}) {
-    if (rep.v !== ENGINE_VERSION) throw new Error(`replay from engine v${rep.v}, this is v${ENGINE_VERSION}`);
+    if (!playable(rep.v)) throw new Error(`replay from engine v${rep.v}, this is v${ENGINE_VERSION}`);
     const e = new Engine(rep.config);
     const by = indexLog(rep.log);
     const end = untilTick === undefined ? rep.endTick : untilTick;
@@ -38,10 +38,10 @@ export class ReplayRun {
       hooks.beforeStep?.(e);
       e.step(cmds);
       if (onTick) onTick(e);
-      if (checks.has(e.tick) && firstBad < 0 && checks.get(e.tick) !== e.hash()) firstBad = e.tick;
+      if (checks.has(e.tick) && firstBad < 0 && checks.get(e.tick) !== e.hash(rep.v)) firstBad = e.tick;
     }
     this.engine = e;
-    this.ok = firstBad < 0 && (end !== rep.endTick || e.hash() === rep.hash);
+    this.ok = firstBad < 0 && (end !== rep.endTick || e.hash(rep.v) === rep.hash);
     this.firstBad = firstBad;
   }
 }
