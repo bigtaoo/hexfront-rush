@@ -2,10 +2,10 @@
 // no logic and no save: the calibration changes what is in here and nothing else. The class bonuses
 // (5.5) come with phase 4.
 //
-// A draft until `calib` and `econ` have measured it. The cards follow 7.2 (a free player's troops at
-// 2-3 after a day, 5 after a week, 8-9 after a month, 12 after three) for about 12 cards a day of
-// each common troop, 6 of a rare, 3 of an epic and 1 to 2 of a legendary one; the crowns for about
-// 500 a day going into the troops.
+// A draft until `calib` and `econ` have measured it. With about 12 cards a day of each common troop, 6
+// of a rare, 3 of an epic and 1 to 2 of a legendary one, and 500 crowns a day going into the troops,
+// the levels come to 2-3 after a day, 5 after a week, 8 after a month and 11 after three: a little
+// under 7.2 (8-9 and 12), which leaves room for what the later phases give on top.
 
 /** `cards[r][i]` and `crowns[i]` are the price of the step from level i + 1 to i + 2: fourteen steps
  *  to level 15 (metaState.ts UNIT_LV_MAX). */

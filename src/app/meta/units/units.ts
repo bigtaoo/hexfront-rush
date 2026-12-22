@@ -8,6 +8,7 @@ import type { LoadoutDraft } from '../core/loadoutDraft';
 import type { MetaHub } from '../core/metaHub';
 import { UNIT_LV_MAX } from '../core/metaState';
 import type { MetaSystem } from '../core/metaSystem';
+import type { Cost } from '../core/reward';
 
 /** What the next level of a troop asks for. */
 export interface UnitStep {
@@ -30,27 +31,23 @@ export class UnitsSystem implements MetaSystem {
 
   /** Whether `save` holds what the next level of `u` asks for. */
   ready(u: number, save: Save = this.hub.save): boolean {
-    const step = this.next(u, save), { cards, crowns } = save.meta;
-    return !!step && cards[u]! >= step.cards && crowns >= step.crowns;
+    const step = this.next(u, save);
+    return !!step && this.hub.wallet.has(this.price(u, step), save);
+  }
+
+  private price(u: number, step: UnitStep): Cost[] {
+    return [{ k: 'card', id: u, n: step.cards }, { k: 'crowns', n: step.crowns }];
   }
 
   /** Pays for the next level of `u` and gives it, both in one write; false when it cannot. */
   upgrade(u: number): boolean {
     const { hub } = this, step = this.next(u);
     if (!step || !hub.gate.open(this.id)) return false;
-    const price = [{ k: 'card' as const, id: u, n: step.cards }, { k: 'crowns' as const, n: step.crowns }];
-    if (!hub.wallet.spend(price, 'unit_up', () => void hub.save.meta.unitLv[u]!++)) return false;
+    if (!hub.wallet.spend(this.price(u, step), 'unit_up', () => void hub.save.meta.unitLv[u]!++)) return false;
     const lv = hub.save.meta.unitLv[u]!;
     hub.bus.emit('unitUp', { unit: u, lv });
     hub.track('unit_up', { unit: u, lv });
     return true;
-  }
-
-  /** `save` as it would be with troop `u` a level up and nothing paid: to show what a level brings
-   *  (Loadout.compile and MetaHub.power read any save). The save itself is left alone. */
-  raised(u: number, save: Save = this.hub.save): Save {
-    const unitLv = save.meta.unitLv.map((lv, i) => (i === u ? Math.min(UNIT_LV_MAX, lv + 1) : lv));
-    return { ...save, meta: { ...save.meta, unitLv } };
   }
 
   contribute(save: Save, draft: LoadoutDraft): void {

@@ -117,13 +117,11 @@ describe('what a level is worth', () => {
   });
 
   it('can be seen beforehand without touching the save', () => {
-    const r = paidUp(), was = JSON.stringify(r.save), next = r.units.raised(OGRE), told = r.hub.power(next);
+    const r = paidUp(), was = JSON.stringify(r.save), next = r.hub.trial((m) => void m.unitLv[OGRE]!++), told = r.hub.power(next);
     expect(told).toBeGreaterThan(r.hub.power());
     expect([JSON.stringify(r.save), r.writes]).toEqual([was, 0]);
     r.units.upgrade(OGRE);
     expect(r.hub.power()).toBe(told);
-    r.save.meta.unitLv[OGRE] = UNIT_LV_MAX;
-    expect(r.units.raised(OGRE).meta.unitLv[OGRE]).toBe(UNIT_LV_MAX);
   });
 });
 
