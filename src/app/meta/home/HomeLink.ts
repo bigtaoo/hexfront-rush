@@ -36,7 +36,11 @@ export class HomeLink {
   private timer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private readonly g: Game, private readonly chunk: Chunk = HomeLink.fetch) {
-    this.board = new StillBoard(() => g.app.canvas);
+    this.board = new StillBoard(() => {
+      const { width, height } = g.app.canvas, { cam, scale } = g.renderer.cam;
+      // to a hundredth of a unit: the glide closes in on its end for ever
+      return [width, height, cam?.x.toFixed(2), cam?.y.toFixed(2), scale.toFixed(2)].join();
+    });
   }
 
   /** Once, with the game made. */
@@ -70,6 +74,12 @@ export class HomeLink {
   /** The brief on the screen was opened from the home, not from the chapter map: its way back. */
   get briefed(): boolean {
     return this.live && this.briefHere;
+  }
+
+  /** The first troop can be raised and the player has not been shown how: from the tutorial's results
+   *  the way on is the home, not the next brief. */
+  get lesson(): boolean {
+    return this.live && !!this.screen?.lesson;
   }
 
   /** The panels over the page, also over the results with the pages hidden; null until it is there. */
@@ -122,7 +132,11 @@ export class HomeLink {
       return;
     }
     // come to anew: another try, whatever stood here before
-    if (from !== 'menu') this.old = false;
+    if (from !== 'menu' && this.old) {
+      this.old = false;
+      // the board there is the old menu's demo match, stopped where it had got to: the field instead
+      this.g.newDemo();
+    }
     this.enter();
   }
 

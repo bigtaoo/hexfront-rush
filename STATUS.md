@@ -117,6 +117,7 @@ The hosted replay collector, if it is ever turned on:
 | [docs/meta/idle.md](docs/meta/idle.md) | The mine cart: what it loads and when, the quick haul, what the home page draws it by. | current |
 | [docs/meta/rewards.md](docs/meta/rewards.md) | What a match pays, the reward cards, the battle report, the results' strip. | current |
 | [docs/meta/commander.md](docs/meta/commander.md) | The commander: the road of levels, one-time campaign rewards, the welcome of old players, recommended power, the last quick match rival. | current |
+| [docs/meta/home.md](docs/meta/home.md) | The new home: its pages, where each way back leads, the guides and how one is added, what stands still behind it. | current |
 | [docs/meta/art-1.md](docs/meta/art-1.md) | The icons of phases 1–3: the list, their size, how to render one again, what `art-2` still draws. | current |
 | [docs/meta/econ.md](docs/meta/econ.md) | The meta game's economy: the simulator (`npm run econ`), suggested tables for all five phases, the caps the tests hold. | current |
 | [COUNTERPLAY.md](COUNTERPLAY.md) | The fairness and counterplay proposal (v3.2–v4.2, 2026-11-12 to 11-14). | **archived**: numbers from engine 14 |

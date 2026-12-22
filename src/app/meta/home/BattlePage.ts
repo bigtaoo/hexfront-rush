@@ -3,6 +3,7 @@
 
 import type { MetaHub } from '../core/metaHub';
 import type { SystemId } from '../core/systems';
+import { cartIcon } from '../idle/cartIcon';
 import { el, fill } from '../ui/el';
 import type { IconName } from '../ui/iconList';
 import { MetaButton } from '../ui/MetaButton';
@@ -18,15 +19,15 @@ import { TierCentre } from './TierCentre';
 interface Entry {
   readonly sys: SystemId;
   readonly panel: PanelId;
-  readonly icon: IconName;
+  readonly icon: (hub: MetaHub) => IconName;
   readonly label: () => string;
 }
 
 /** The right side, top to bottom: each shows from the day its system opens. */
 const RIGHT: readonly Entry[] = [
-  { sys: 'tasks', panel: 'tasks', icon: 'in_tasks', label: () => M('ui.sys.tasks') },
-  { sys: 'idle', panel: 'idle', icon: 'in_idle', label: () => M('ui.sys.idle') },
-  { sys: 'recruit', panel: 'recruit', icon: 'in_recruit', label: () => M('ui.sys.recruit') },
+  { sys: 'tasks', panel: 'tasks', icon: () => 'in_tasks', label: () => M('ui.sys.tasks') },
+  { sys: 'idle', panel: 'idle', icon: (hub) => cartIcon(hub.registry.get('idle').load()), label: () => M('ui.sys.idle') },
+  { sys: 'recruit', panel: 'recruit', icon: () => 'in_recruit', label: () => M('ui.sys.recruit') },
 ];
 /** How often the dots and the cart are looked at again while the page is up (ms). */
 const LOOK_MS = 5000;
@@ -52,20 +53,37 @@ export class BattlePage implements MetaPanel {
         main.classList.add('m-home-play');
         fill(ctx.foot, second && new MetaButton(second).el, main);
       } else mid.draw();
-      rail.set(this.entries());
+      const items = this.entries();
+      rail.set(items);
+      // by name, for the guides (guideSteps.ts)
+      items.forEach((it, i) => ((rail.el.children[i] as HTMLElement).dataset.entry = it.key));
     };
     draw();
     ctx.body.append(el('div', 'm-home-battle', box, rail.el));
+    const stop = this.window(ctx.body, box);
     const timer = setInterval(draw, LOOK_MS);
-    this.off = [bus.on('open', draw), bus.on('grant', draw), bus.on('spend', draw), () => clearInterval(timer)];
+    this.off = [bus.on('open', draw), bus.on('grant', draw), bus.on('spend', draw), () => clearInterval(timer), stop];
   }
 
   drop(): void {
     for (const stop of this.off.splice(0)) stop();
   }
 
+  /** Keeps the camera told of the part between the top bar and the plaque: the screen turned, a word
+   *  that wraps, another centre. */
+  private window(body: HTMLElement, box: HTMLElement): () => void {
+    if (typeof ResizeObserver === 'undefined') return () => {};
+    const seen = new ResizeObserver(() => {
+      const all = body.getBoundingClientRect(), under = box.getBoundingClientRect();
+      if (under.top > all.top) this.door.hold({ x: all.left, y: all.top, w: all.width, h: under.top - all.top });
+    });
+    seen.observe(body);
+    seen.observe(box);
+    return () => seen.disconnect();
+  }
+
   private entries(): RailItem[] {
     const { hub } = this;
-    return RIGHT.filter((e) => hub.gate.open(e.sys)).map((e) => ({ key: e.panel, icon: e.icon, label: e.label(), dot: hub.dots(e.sys) }));
+    return RIGHT.filter((e) => hub.gate.open(e.sys)).map((e) => ({ key: e.panel, icon: e.icon(hub), label: e.label(), dot: hub.dots(e.sys) }));
   }
 }

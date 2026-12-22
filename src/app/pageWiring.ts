@@ -144,6 +144,8 @@ export class PageWiring {
       const id = m.id + 1;
       g.ads.afterAd(() => {
         g.toMenu();
+        // after the tutorial the new home shows how a troop is raised; its button goes on from there
+        if (m.id === 0 && g.meta.home.lesson) return;
         g.chapter = Math.floor(id / STAGES_PER_CHAPTER);
         g.screens.brief(m.hard ? { kind: 'stage', id, hard: true } : { kind: 'stage', id });
       });

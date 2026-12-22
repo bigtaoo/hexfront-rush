@@ -32,3 +32,27 @@
 .m-home-doors { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
 .m-root .m-home-door { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; min-height: 84px; padding: 8px 4px; border-radius: var(--r-s); border: 2px solid var(--wood-rim); background: var(--paper); color: var(--ink); font-size: var(--fs-s); line-height: 1.1; text-align: center; }
 .m-home-title { text-align: center; font-size: var(--fs-l); padding-bottom: 6px; }
+
+/* a guide: a ring round the thing and words beside it, over everything and in nobody's way: only the words take a tap, and go */
+.m-home-mark { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.m-home-ring { position: absolute; box-sizing: border-box; border: 4px solid var(--gold-hi); border-radius: 14px; box-shadow: 0 0 0 2px var(--ink), inset 0 0 0 2px var(--ink); animation: m-home-ring .8s ease-in-out 6 alternate; }
+@keyframes m-home-ring { from { transform: none; } to { transform: scale(1.06); } }
+.m-home-say { position: absolute; pointer-events: auto; cursor: pointer; box-sizing: border-box; width: max-content; max-width: min(236px, 100% - 16px); padding: 9px 13px 10px; border: 3px solid var(--wood-rim); border-radius: var(--r-m); background: var(--paper); color: var(--ink); box-shadow: 0 4px 0 var(--wood-lo); font-size: var(--fs-m); line-height: 1.25; text-align: center; text-wrap: balance; overflow-wrap: break-word; }
+.m-home-tip { position: absolute; width: 14px; height: 14px; box-sizing: border-box; margin: -7px; background: var(--paper); border: solid var(--wood-rim); border-width: 0 3px 3px 0; }
+.m-home-say[data-side='above'] .m-home-tip { top: calc(100% + 2px); transform: rotate(45deg); }
+.m-home-say[data-side='below'] .m-home-tip { top: -2px; transform: rotate(225deg); }
+.m-home-say[data-side='left'] .m-home-tip { left: calc(100% + 2px); transform: rotate(-45deg); }
+.m-home-say[data-side='right'] .m-home-tip { left: -2px; transform: rotate(135deg); }
+.calm .m-home-ring { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .m-home-ring { animation: none; }
+}
+
+/* lying down on a phone there is little height: the plaque is two lines, and no wider than it needs */
+@media (max-height: 560px) and (min-aspect-ratio: 5/4) {
+  .m-root .m-home-plaque { flex-flow: row wrap; justify-content: center; column-gap: 14px; row-gap: 2px; padding: 4px 16px 6px; max-width: 380px; }
+  .m-home-chapter { flex-basis: 100%; font-size: var(--fs-m); }
+  /* the badge beside its words: above them it hides the whole board */
+  .m-home-tier .m-ico { --ico: 56px; }
+  .m-home-tier .m-home-chapter { flex-basis: auto; }
+}

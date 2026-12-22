@@ -2,17 +2,20 @@
 // stepped, META-PLAN.md section 8), so once a picture is right it stays right until something the
 // picture depends on changes: another board, another canvas size, a sheet of art that came in late, a
 // tab shown again, a GPU context given back. Each of those is a `touch`, and the drawing goes on for a
-// moment after the last one, which is also the time the backdrop's camera needs to come to rest.
+// moment after the last one. The camera's glide is one too, for as long as it takes: on a slow machine
+// that is longer than any clock would allow it.
 
-/** How long after the last touch the board is still drawn (ms): the camera glides for about one. */
+/** How long after the last touch the board is still drawn (ms). */
 export const SETTLE_MS = 1500;
 
 export class StillBoard {
   private touched = -Infinity;
-  private size = '';
+  private last = '';
 
   constructor(
-    private readonly canvas: () => Pick<HTMLCanvasElement, 'width' | 'height'>,
+    /** The canvas's size and where the camera is, as one word: a canvas sized anew is empty, whoever
+     *  sized it. */
+    private readonly view: () => string,
     private readonly now: () => number = () => performance.now(),
   ) {}
 
@@ -29,11 +32,11 @@ export class StillBoard {
     return this;
   }
 
-  /** The picture on the canvas is the right one. A canvas sized anew is empty, whoever sized it. */
+  /** The picture on the canvas is the right one. */
   get settled(): boolean {
-    const { width, height } = this.canvas(), size = `${width}x${height}`;
-    if (size !== this.size) {
-      this.size = size;
+    const view = this.view();
+    if (view !== this.last) {
+      this.last = view;
       this.touch();
     }
     return this.now() - this.touched > SETTLE_MS;

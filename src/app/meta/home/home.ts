@@ -1,5 +1,6 @@
-// The home screen: the tabs' own page, the notices, the first-time guides (META-PLAN.md 8, phase 1). Empty for now: it is registered, says
-// nothing and adds nothing. The `home` session fills it in (docs/meta/core.md, "From empty to wired").
+// The home's entry in the hub. It keeps nothing of its own but what was pointed out (seen, home.*) and
+// has no dot: the pages, the guides and the way into the game are HomeScreen.ts, a chunk of its own,
+// and HomeLink.ts, the game's end of it (docs/meta/home.md).
 
 import type { MetaHub } from '../core/metaHub';
 import type { MetaSystem } from '../core/metaSystem';

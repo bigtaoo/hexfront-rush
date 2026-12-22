@@ -13,6 +13,7 @@ import { BattlePage } from './BattlePage';
 import { CareerPanel } from './CareerPanel';
 import { HomeBars } from './HomeBars';
 import { HomeDoor } from './HomeDoor';
+import { HomeGuide } from './HomeGuide';
 import { StorePage } from './StorePage';
 import './home.css';
 
@@ -26,7 +27,10 @@ const FROM_CAREER: ReadonlySet<Panel | null> = new Set<Panel | null>(['settings'
 
 export class HomeScreen {
   private readonly bars: HomeBars;
+  private readonly guide: HomeGuide;
   private timer: ReturnType<typeof setInterval> | null = null;
+  /** A panel has come up by itself since the home did: one each time (D536). */
+  private greeted = false;
   /** Opened again when the pages are next up. */
   private again: PanelId | null = null;
 
@@ -37,7 +41,7 @@ export class HomeScreen {
     let turned: (page: PageId) => void = () => {};
     HomeScreen.pages(book, g.hub, door);
     const shell = await MetaShell.mount(host, { book, sound: (cue, vol) => g.sound.play(cue, vol), onPage: (p) => turned(p) });
-    const home = new HomeScreen(shell, g.hub, host, touch);
+    const home = new HomeScreen(shell, book, g.hub, host, touch);
     turned = (p) => home.turned(p);
     return home;
   }
@@ -52,10 +56,12 @@ export class HomeScreen {
     if (!book.has('shop')) book.add({ shop: () => new StorePage(hub) });
   }
 
-  private constructor(readonly shell: MetaShell, hub: MetaHub, private readonly host: HTMLElement, private readonly touch: () => void) {
+  private constructor(readonly shell: MetaShell, private readonly book: PanelBook, private readonly hub: MetaHub, private readonly host: HTMLElement, private readonly touch: () => void) {
     this.bars = new HomeBars(shell, hub);
+    this.guide = new HomeGuide(host, shell, hub);
     const { bus } = hub, again = (): void => this.look();
     for (const e of ['open', 'day', 'grant', 'spend', 'level', 'unitUp', 'buildUp'] as const) bus.on(e, again);
+    bus.on('open', () => this.greet());
     metaLang.watch(again);
   }
 
@@ -66,23 +72,46 @@ export class HomeScreen {
     this.turned(this.shell.current);
     const { again } = this;
     this.again = null;
+    this.greeted = false;
     if (again) this.shell.stack.open(again);
+    this.greet();
+    this.guide.arrive();
     this.timer ??= setInterval(() => this.look(), DOTS_MS);
+  }
+
+  /** The way on from the tutorial is by the home: there is a troop to raise. */
+  get lesson(): boolean {
+    return this.guide.lesson;
   }
 
   /** Off the screen: `to` is what comes instead. */
   hide(to: Panel | null): void {
     if (this.shell.shown) this.again = FROM_CAREER.has(to) && this.shell.stack.top?.id === 'home.career' ? 'home.career' : null;
     this.shell.hide();
+    this.guide.leave();
     if (this.timer !== null) clearInterval(this.timer);
     this.timer = null;
   }
 
+  /** The panel a system wants the player to see first, if any does: as soon as the home is up, or
+   *  when the host's save comes in later. A guide waits until that is closed. */
+  private greet(): void {
+    const { shell: { shown, stack }, hub } = this;
+    if (!shown || stack.top || this.greeted) return;
+    const panel = hub.registry.greets(hub.save, hub.clock.moment());
+    if (!panel || !this.book.has(panel)) return;
+    this.greeted = true;
+    stack.open(panel);
+  }
+
   private look(): void {
-    if (this.shell.shown) this.bars.draw();
+    if (!this.shell.shown) return;
+    this.bars.draw();
+    this.guide.look();
   }
 
   private turned(page: PageId): void {
+    this.guide.turned();
     this.host.classList.toggle(WINDOW, page === 'battle');
     this.touch();
   }
