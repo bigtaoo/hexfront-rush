@@ -20,4 +20,9 @@ export default {
   'home.guideIdle': "Novo: o vagonete. Ele enche enquanto você está fora.",
   'home.guideRecruit': "Novo: recrutar. Traz cartas de tropas.",
   'home.guideAdventure': "O desafio diário e as partidas rápidas ficam aqui.",
+  'home.first': "Primeiro pacote",
+  'home.offer': "Oferta",
+  'home.checkin': "Presença",
+  'home.expedSub': "Uma vez por dia: {n} lutas seguidas",
+  'home.arenaSub': "Vença para subir de nível",
 };

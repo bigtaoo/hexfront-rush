@@ -20,4 +20,9 @@ export default {
   'home.guideIdle': "Новое: вагонетка. Она наполняется, пока тебя нет.",
   'home.guideRecruit': "Новое: вербовка. Она приносит карты войск.",
   'home.guideAdventure': "Вызов дня и быстрый бой здесь.",
+  'home.first': "Первый набор",
+  'home.offer': "Акция",
+  'home.checkin': "Отметка",
+  'home.expedSub': "Раз в день: {n} боёв подряд",
+  'home.arenaSub': "Побеждай и поднимайся в рангах",
 };

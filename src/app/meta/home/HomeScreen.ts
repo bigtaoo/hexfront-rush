@@ -46,11 +46,12 @@ export class HomeScreen {
     return home;
   }
 
-  /** The panels that are the home's own. The shop's page is held for the system of phase 3. */
+  /** The panels that are the home's own. The shop's page is one until the shop itself
+   *  comes with its own. */
   static pages(book: PanelBook, hub: MetaHub, door: HomeDoor): void {
     book.add({
-      home: () => new BattlePage(hub, door),
-      'home.adventure': () => new AdventurePage(hub, door),
+      home: () => new BattlePage(hub, door, book),
+      'home.adventure': () => new AdventurePage(hub, door, book),
       'home.career': () => new CareerPanel(hub, door),
     });
     if (!book.has('shop')) book.add({ shop: () => new StorePage(hub) });

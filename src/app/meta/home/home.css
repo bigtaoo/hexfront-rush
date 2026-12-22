@@ -5,7 +5,9 @@
 .m-homeBoard .m-layer.page > .m-foot { background: none; }
 
 .m-home-battle { position: relative; display: flex; flex-direction: column; min-height: 100%; box-sizing: border-box; }
-.m-home-battle > .m-rail { position: absolute; top: 4px; right: 0; }
+.m-home-battle > .m-rail { position: absolute; top: 4px; }
+.m-home-battle > .m-rail.left { left: 0; }
+.m-home-battle > .m-rail.right { right: 0; }
 .m-home-mid { margin-top: auto; display: flex; justify-content: center; padding: 0 0 4px; }
 .m-root .m-home-plaque { display: flex; flex-direction: column; align-items: center; gap: 6px; box-sizing: border-box; min-width: min(100%, 250px); max-width: 100%; padding: 8px 18px 10px; border-radius: var(--r-m); border: 3px solid var(--wood-rim); background: var(--gloss), var(--grain), linear-gradient(var(--wood-hi), var(--wood)); color: var(--ink); box-shadow: 0 4px 0 var(--wood-lo); }
 .m-home-chapter { font-size: var(--fs-l); line-height: 1.15; text-align: center; text-wrap: balance; overflow-wrap: break-word; }
@@ -48,11 +50,29 @@
   .m-home-ring { animation: none; }
 }
 
+/* on a low screen the badge is beside its words: above them it hides the board, and reaches up to the
+   entries at the sides */
+@media (max-height: 740px) {
+  .m-root .m-home-tier { flex-flow: row wrap; justify-content: center; column-gap: 14px; row-gap: 2px; }
+  .m-home-tier .m-ico { --ico: 56px; }
+  .m-root .m-home-tier .m-home-chapter { flex-basis: auto; }
+}
+
+/* lower still, four entries one under another do not fit: two and two */
+@media (max-height: 600px) {
+  .m-home-battle > .m-rail.left { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); grid-auto-columns: 68px; gap: 4px 10px; align-items: start; width: auto; }
+}
+
 /* lying down on a phone there is little height: the plaque is two lines, and no wider than it needs */
 @media (max-height: 560px) and (min-aspect-ratio: 5/4) {
   .m-root .m-home-plaque { flex-flow: row wrap; justify-content: center; column-gap: 14px; row-gap: 2px; padding: 4px 16px 6px; max-width: 380px; }
   .m-home-chapter { flex-basis: 100%; font-size: var(--fs-m); }
-  /* the badge beside its words: above them it hides the whole board */
-  .m-home-tier .m-ico { --ico: 56px; }
-  .m-home-tier .m-home-chapter { flex-basis: auto; }
+}
+/* and with less height than that, the plaque stands between the entries, not under them */
+@media (max-height: 345px) and (min-aspect-ratio: 5/4) {
+  .m-home-battle > .m-rail { gap: 4px; }
+  .m-home-battle > .m-rail .m-entry { min-height: 50px; --ico: 36px; }
+  .m-home-mid { padding: 0 74px 4px; }
+  .m-home-battle:has(> .m-rail.left > :nth-child(3)) .m-home-mid { padding-left: 148px; }
+  .m-root .m-home-plaque { padding: 2px 8px 4px; }
 }

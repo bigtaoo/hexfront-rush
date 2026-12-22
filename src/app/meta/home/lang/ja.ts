@@ -20,4 +20,9 @@ export default {
   'home.guideIdle': "新登場：トロッコ。離れている間もたまります。",
   'home.guideRecruit': "新登場：募兵。兵種カードが手に入ります。",
   'home.guideAdventure': "デイリー挑戦とクイック対戦はここです。",
+  'home.first': "初回パック",
+  'home.offer': "特価",
+  'home.checkin': "ログイン",
+  'home.expedSub': "1日1回、{n}連戦",
+  'home.arenaSub': "勝ってランクを上げよう",
 };

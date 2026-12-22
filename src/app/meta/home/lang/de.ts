@@ -20,4 +20,9 @@ export default {
   'home.guideIdle': "Neu: die Minenlore. Sie füllt sich, auch wenn du weg bist.",
   'home.guideRecruit': "Neu: Anwerben. Das bringt Truppenkarten.",
   'home.guideAdventure': "Hier findest du die Tagesaufgabe und das Schnellspiel.",
+  'home.first': "Startpaket",
+  'home.offer': "Angebot",
+  'home.checkin': "Tagesgabe",
+  'home.expedSub': "Einmal am Tag: {n} Kämpfe am Stück",
+  'home.arenaSub': "Siege bringen dich in höhere Ränge",
 };

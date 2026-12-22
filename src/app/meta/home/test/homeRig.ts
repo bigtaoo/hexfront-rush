@@ -8,6 +8,9 @@ import { freshSave, type Save } from '../../../save';
 import type { Game } from '../../../game';
 import { fakeDom, node } from '../../ui/test/fakeDom';
 import { FakeNode } from '../../ui/test/fakeNode';
+import type { PanelMaker } from '../../ui/panel';
+import { PanelBook } from '../../ui/PanelBook';
+import type { PanelId } from '../../ui/panelList';
 import { UnitsSystem } from '../../units/units';
 import { HomeScreen } from '../HomeScreen';
 
@@ -61,8 +64,11 @@ export function homePage() {
 
 export type HomeRig = Awaited<ReturnType<typeof homeRig>>;
 
-/** The home, made and not shown yet. */
-export async function homeRig(o: RigOptions = {}) {
+/** A panel of a system that is not in this branch: it says its id. */
+const stand = (id: PanelId): PanelMaker => () => ({ title: () => id, build: (ctx) => ctx.body.append(id) });
+
+/** The home, made and not shown yet. `panels`: put in the book as if their systems had. */
+export async function homeRig({ panels = [], ...o }: RigOptions & { panels?: readonly PanelId[] } = {}) {
   const r = metaRig({ level: 1, save: played(), ...o, makers: { units: (h) => new UnitsSystem(h), ...o.makers } });
   // as in the game: the systems hear of everything before the home does
   r.hub.start();
@@ -79,7 +85,14 @@ export async function homeRig(o: RigOptions = {}) {
     renderer: { cam: { demoHold: null } },
     meta: { home: { board: { touch } } },
   };
+  const found = PanelBook.found.bind(PanelBook);
+  const spy = vi.spyOn(PanelBook, 'found').mockImplementation((deps, sets) => {
+    const book = found(deps, sets);
+    for (const id of panels) if (!book.has(id)) book.add({ [id]: stand(id) });
+    return book;
+  });
   const home = await HomeScreen.make(game as unknown as Game, touch, page.host as unknown as HTMLElement);
+  spy.mockRestore();
   const q = (sel: string): FakeNode => {
     const e = page.host.querySelector(sel);
     if (!e) throw new Error(`nothing there: ${sel}`);

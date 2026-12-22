@@ -32,4 +32,12 @@ export default {
   'home.guideIdle': "New: the mine cart. It fills while you are away.",
   'home.guideRecruit': "New: recruiting. It brings troop cards.",
   'home.guideAdventure': "Daily challenge and quick matches are here.",
+  // the entries at the sides of the battle page, a word or two under a small picture: the pack only
+  // the first purchase buys, the limited offers (read aloud only: a countdown shows), the day's check-in
+  'home.first': "First pack",
+  'home.offer': "Offer",
+  'home.checkin': "Check-in",
+  // two more cards of the adventure page: the expedition's fights, the arena
+  'home.expedSub': "Once a day: {n} fights in a row",
+  'home.arenaSub': "Win to climb the tiers",
 };

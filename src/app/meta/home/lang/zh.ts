@@ -20,4 +20,9 @@ export default {
   'home.guideIdle': "新：矿车。你不在时它也在装金子。",
   'home.guideRecruit': "新：招募，能得到兵种卡。",
   'home.guideAdventure': "每日挑战和快速对局在这里。",
+  'home.first': "首充",
+  'home.offer': "特惠",
+  'home.checkin': "签到",
+  'home.expedSub': "每天一次，连打 {n} 场",
+  'home.arenaSub': "赢了升段，段位越高对手越强",
 };
