@@ -78,13 +78,13 @@ export class PassOffers {
     return [...all].map(([k, n]) => ({ k, n }));
   }
 
-  /** How many rewards wait the moment it is bought. */
+  /** How many rewards it opens the moment it is bought, over those that wait already. */
   private atOnce(id: PassProduct, book: PassBook): number {
     const { pass } = this.hub.save.meta, tier = TIER_OF[id];
     const lv = tier === 2 ? book.level + P.jump : book.level;
     return TRACKS.slice(0, tier + 1).reduce((n, track) => {
       const [from, to] = PassBook.span(track);
       return n + Math.max(0, Math.min(to, lv) - from + 1) - pass[track].filter((x) => x <= lv).length;
-    }, 0);
+    }, -book.waits().length);
   }
 }

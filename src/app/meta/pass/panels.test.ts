@@ -110,7 +110,7 @@ describe('the pass\'s panel', () => {
     r.act(3 * 80);
     const p = await r.open('pass', 'offers');
     expect(sold(p.body)).toHaveLength(2);
-    expect(p.body.textContent).toContain(M('pass.now', { n: 6 }));
+    expect(p.body.textContent).toContain(M('pass.now', { n: 3 }));
     sold(p.body)[0]!.click();
     await tick();
     expect(r.save.meta.pass.tier).toBe(1);

@@ -8,22 +8,23 @@
 .m-pass-line > .m-lv { flex: none; }
 .m-root .m-pass-when { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: 0; padding: 4px 8px; box-sizing: border-box; border: 2px solid var(--wood-rim); border-radius: var(--r-s); background: var(--paper); color: inherit; font: inherit; font-size: var(--fs-s); cursor: pointer; }
 .m-pass-when:active { transform: translateY(2px); }
-.m-body > :is(.m-pass-road, .m-pass-offers) { flex: 1 1 0; min-height: 0; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--wood-lo) transparent; }
+.m-body > :is(.m-pass-road, .m-pass-offers) { flex: 1 1 0; min-height: 0; overflow: hidden auto; padding: 0 6px 6px 0; scrollbar-width: thin; scrollbar-color: var(--wood-lo) transparent; }
 /* the sides' names stay over the levels */
-.m-pass-road > .n2 > .m-trackHead { position: sticky; top: 0; z-index: 2; padding: 4px 0; background: var(--paper); }
+.m-pass-road > .n2 > .m-trackHead { position: sticky; top: 0; z-index: 2; padding: 4px 0; border: 2px solid var(--wood-rim); border-radius: var(--r-s); background: var(--paper); }
 .m-pass-road > .n2 > .m-trackHead > span { min-width: 0; line-height: 1.1; }
 .m-pass-road > .m-pass-topName { margin: 14px 0 8px; text-align: center; font-size: var(--fs-m); text-wrap: balance; }
 .m-track2.m-pass-top .m-tside { background: var(--q2-lo); }
 
 .m-pass-offers { display: flex; flex-direction: column; gap: 10px; }
 .m-pass-offers > * { flex-shrink: 0; }
-.m-pass-offers > .m-hint { font-size: var(--fs-s); text-align: center; }
+.m-pass-offers > .m-hint { font-size: var(--fs-s); text-align: center; text-wrap: balance; }
 .m-pass-card { display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; padding: 10px 12px 14px; border: 3px solid var(--gold-rim); border-radius: var(--r-m); background: var(--q3-lo); }
 .m-pass-card:is(.pass_king, .pass_up) { border-color: var(--q2); background: var(--q2-lo); }
 .m-pass-card h3 { font-size: var(--fs-l); line-height: 1.1; text-align: center; }
 .m-pass-card ul { display: flex; flex-direction: column; gap: 8px; }
 .m-pass-card li { display: flex; flex-direction: column; gap: 5px; line-height: 1.2; }
 .m-pass-now { text-align: center; color: var(--lacquer); line-height: 1.15; }
+.m-pass-card > .m-hint { text-align: center; font-size: var(--fs-s); }
 .m-pass-card > .mbtn { align-self: center; min-width: 60%; min-height: 44px; }
 .m-pass-has { display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center; }
 
@@ -41,5 +42,6 @@
   .m-body.m-pass-body { flex-direction: row; gap: 12px; }
   .m-body > .m-pass-head { flex: 0 0 38%; min-width: 0; justify-content: center; }
   .m-pass-who { flex-wrap: wrap; }
+  .m-pass-at { flex-basis: 60%; }
   .m-pass-when { flex: 1 1 100%; justify-content: center; }
 }
