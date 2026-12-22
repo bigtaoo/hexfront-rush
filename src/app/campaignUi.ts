@@ -11,6 +11,7 @@ import {
 import { ACHIEVEMENTS, achCount } from './achievements';
 import { $ } from './dom';
 import { LuckModel } from './luckModel';
+import { markStage, placeBoth, placeMine } from './meta/commander/powerMarks';
 import { fillRivalCard, rivalStyle } from './rival';
 import { T } from './i18n';
 import type { Board, ScoreRow } from '../platform/types';
@@ -238,8 +239,9 @@ export function tabOn(id: string, on: boolean): void {
 }
 
 /** The chapter map: chapter ch's seven stages, open or locked, with their stars, on Normal or
- *  Hard (its tabs show once the first stage is won). */
-export function showChapter(save: Save, ch: number, hard: boolean, pick: (id: number) => void): void {
+ *  Hard (its tabs show once the first stage is won). `mine`: the player's power, to stand beside each
+ *  stage's recommended one; 0 shows neither. */
+export function showChapter(save: Save, ch: number, hard: boolean, pick: (id: number) => void, mine = 0): void {
   const c = CHAPTERS[ch]!;
   const goals = goalsOf(save, hard);
   $('modeTabs').classList.toggle('hidden', !((save.stages[0] ?? 0) & GOAL_WIN));
@@ -248,6 +250,7 @@ export function showChapter(save: Save, ch: number, hard: boolean, pick: (id: nu
   $('chName').textContent = T('chapterN', { n: ch + 1, name: T(`ch_${c.key}`) });
   // the star gold, the count in the card's brown ink
   $('chStars').innerHTML = `${starHtml()} ${chapterStars(goals, ch)}/${STAGES_PER_CHAPTER * 3}`;
+  placeMine($('chStars'), mine);
   $<HTMLButtonElement>('chPrev').disabled = ch === 0;
   $<HTMLButtonElement>('chNext').disabled = ch === CHAPTERS.length - 1;
   const grid = $('stageGrid');
@@ -264,6 +267,7 @@ export function showChapter(save: Save, ch: number, hard: boolean, pick: (id: nu
     b.innerHTML = `<span class="n">${open ? '' : LOCK}${stageLabel(id)}</span><span class="st">${starsHtml(goals[id] ?? 0)}</span>`;
     // a screen reader hears the stage and its stars ("Stage 1-3, 2 of 3 stars"), not three ★
     b.setAttribute('aria-label', T('aStage', { n: stageLabel(id), s: starCount(goals[id] ?? 0) }));
+    markStage(b, id, hard, mine);
     if (open) {
       b.addEventListener('click', () => pick(id));
       last = b;
@@ -328,8 +332,8 @@ export function nextOpen(m: MatchKind, save: Save): boolean {
   return m.hard ? hardOpen(save.stages, save.hard, m.id + 1) : stageOpen(save.stages, m.id + 1);
 }
 
-/** The brief before a stage or the daily challenge. */
-export function showBrief(save: Save, m: BriefKind): void {
+/** The brief before a stage or the daily challenge (mine: as for showChapter). */
+export function showBrief(save: Save, m: BriefKind, mine = 0): void {
   const st = stageOf(m)!;
   const had = m.kind === 'stage' ? (goalsOf(save, m.hard)[m.id] ?? 0) : save.dailyDay === m.day ? save.dailyGoals : 0;
   const boss = m.kind === 'stage' && m.id % STAGES_PER_CHAPTER === STAGES_PER_CHAPTER - 1;
@@ -341,6 +345,7 @@ export function showBrief(save: Save, m: BriefKind): void {
     $('briefSub').textContent = save.streak && save.streakDay >= m.day - 1 ? T('streak', { n: save.streak }) : T('dailyNew');
   }
   fillRivalCard($('briefRival'), rivalStyle(st), boss);
+  placeBoth($('briefRival'), m.kind === 'stage' ? m.id : null, m.kind === 'stage' && !!m.hard, mine);
   // each list under a small heading (CSS draws data-h), so the twists and the goals read as two things
   $('briefTwists').dataset.h = T('briefTwists');
   $('briefGoals').dataset.h = T('briefGoals');
