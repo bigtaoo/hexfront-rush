@@ -31,6 +31,7 @@
     "campaign": "node --import ./scripts/tsResolve.mjs scripts/campaign.ts",
     "econ": "node --import ./scripts/tsResolve.mjs scripts/lab/econ.ts",
     "campaigntune": "node --import ./scripts/tsResolve.mjs scripts/campaignTune.ts",
+    "calib": "node --import ./scripts/tsResolve.mjs scripts/lab/calib/calib.ts",
     "axes": "node --import ./scripts/tsResolve.mjs scripts/lab/axes.ts"
   },
   "dependencies": {

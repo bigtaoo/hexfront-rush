@@ -16,6 +16,8 @@
 //   npm run arena -- quick       1 seed a cell, a smoke test only
 //   npm run arena -- mix         compositions, not single kinds: where a counter CYCLE can live
 //                                (18 seeds; `mix quick`: 3)
+//   LOADOUT=units=130 npm run arena   the row's squads bring this and the column's LOADOUT_VS
+//                                (loadoutArg.ts); with neither, the squads are standard
 //
 // D288: the 18-seed table is the default; the one-seed one used to be, and was quoted as if it
 // were the real thing.
@@ -28,6 +30,7 @@ import { Engine } from '../../src/sim/engine';
 import { TICK_RATE } from '../../src/sim/fixed';
 import { hexX, hexY, idx, MID_ROW } from '../../src/sim/hex';
 import { TEAM_BLUE, TEAM_RED, UNIT_KEYS, UNITS, type UnitKey } from '../../src/sim/rules';
+import { envSides, sayLoadouts, type Side } from './loadoutArg';
 
 const BUDGET = 126;
 const MAX_SECS = 90;
@@ -56,9 +59,11 @@ const valueOf = (e: Engine, team: number): number => {
   return v / TICK_RATE;
 };
 
-/** Blue's share of the surviving value after the two squads meet. */
-export function clash(blue: UnitKey, red: UnitKey, seed: number): number {
-  const e = new Engine({ seed, aiBlue: false, aiRed: false });
+const ENV = envSides();
+
+/** Blue's share of the surviving value after the two squads meet, each with what it brings. */
+export function clash(blue: UnitKey, red: UnitKey, seed: number, bring: { blue?: Side; red?: Side } = {}): number {
+  const e = new Engine({ seed, aiBlue: false, aiRed: false, ...bring });
   place(e, TEAM_BLUE, blue, countOf(blue), MID_ROW + 2);
   place(e, TEAM_RED, red, countOf(red), MID_ROW - 2);
   for (let t = 0; t < MAX_SECS * TICK_RATE; t++) {
@@ -76,7 +81,7 @@ export function clash(blue: UnitKey, red: UnitKey, seed: number): number {
 /** A pairing, both ways round, averaged: 50% = even, 100% = `a` wipes `b` without a loss. */
 export function matchup(a: UnitKey, b: UnitKey, seeds: number[]): number {
   let s = 0;
-  for (const sd of seeds) s += clash(a, b, sd) + (1 - clash(b, a, sd));
+  for (const sd of seeds) s += clash(a, b, sd, { blue: ENV.a, red: ENV.b }) + (1 - clash(b, a, sd, { blue: ENV.b, red: ENV.a }));
   return (100 * s) / (2 * seeds.length);
 }
 
@@ -111,7 +116,7 @@ export function compMatch(a: UnitKey[], b: UnitKey[], seeds: number[]): number {
   let s = 0;
   for (const sd of seeds) {
     for (const swap of [false, true]) {
-      const e = new Engine({ seed: sd, aiBlue: false, aiRed: false });
+      const e = new Engine({ seed: sd, aiBlue: false, aiRed: false, blue: swap ? ENV.b : ENV.a, red: swap ? ENV.a : ENV.b });
       const [t1, t2] = swap ? [TEAM_RED, TEAM_BLUE] : [TEAM_BLUE, TEAM_RED];
       placeComp(e, t1, a, t1 === TEAM_BLUE ? MID_ROW + 2 : MID_ROW - 2);
       placeComp(e, t2, b, t2 === TEAM_BLUE ? MID_ROW + 2 : MID_ROW - 2);
@@ -136,6 +141,7 @@ export const WIDE_SEEDS = [11, 22, 33, 44, 55, 66, 77, 88, 99, 111, 122, 133, 14
 if (process.argv[1]?.includes('arena') && process.argv.includes('mix')) {
   const seeds = process.argv.includes('quick') ? [11, 22, 33] : WIDE_SEEDS;
   const pad = (s: string, n: number) => s.padStart(n);
+  sayLoadouts();
   console.log(`arena mix  budget ${BUDGET} spawn-seconds a side, ${seeds.length} seeds a cell, colours swapped`);
   for (const c of COMPS) console.log(`  ${c.name.padEnd(7)} ${c.of.join(' + ')}`);
   console.log(`
@@ -153,6 +159,7 @@ ${pad('', 8)}${COMPS.map((c) => pad(c.name, 8)).join('')}${pad('mean', 8)}${pad(
   const seeds = process.argv.includes('quick') ? [11] : process.argv.includes('squad') ? [11, 22, 33] : WIDE_SEEDS;
   const ks = UNIT_KEYS.slice();
   const pad = (s: string, n: number) => s.padStart(n);
+  sayLoadouts();
   console.log(`arena  budget ${BUDGET} spawn-seconds a side  (${ks.map((k) => `${k} x${countOf(k)}`).join(', ')})`);
   console.log(`\n${pad('', 9)}${ks.map((k) => pad(k.slice(0, 7), 8)).join('')}${pad('mean', 8)}${pad('spread', 8)}`);
   for (const a of ks) {

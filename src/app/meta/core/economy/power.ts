@@ -1,16 +1,22 @@
-// What each part of a setup is worth in power, the one integer the player sees beside their name
-// (owner: `calib`, which measures these against win rates; until then they are a draft). The
-// standard side is STANDARD. Every percent of a part is worth its weight's share of STANDARD, and
-// the weights add up to 1: a side with everything 10% better reads 10% more.
+// What each part of a setup is worth in power, the one integer the player sees beside their name.
+// Measured by `calib` on engine 43 (docs/meta/calib.md): 16,000 matches between random setups,
+// fitted, then the whole formula played again. The standard side is STANDARD, and the parts
+// multiply: each one's multiplier is raised to its weight here, so a weight of 1 means 10% more of
+// it is 10% more power, and an edge of one ratio is worth the same win rate at every level.
+//
+// The castle, the guard, the raze and what stands from the start hardly move the win rate between
+// two AIs, so their weights are small. The castle's measured 0.00 +- 0.02 and is 0.05 here for the
+// player's sake: an upgrade that costs plans has to show in the number (3% over a full castle).
 
 export const POWER = {
   STANDARD: 1000,
-  /** The troops together, then each rarity's say in them (common, rare, epic, legendary): what
-   *  is on the board most counts most. */
-  units: 0.72,
-  rarity: [4, 3, 2, 1.5],
-  castle: 0.06, income: 0.1, tower: 0.04, guard: 0.04, raze: 0.04,
-  /** Things there from the start, each in shares of STANDARD: per 10 gold, per watchtower, for a
-   *  barracks of each rarity; a relic per level. */
-  gold10: 0.006, towers: 0.015, barracks: [0.02, 0.035, 0.05, 0.08], relic: 0.01,
+  /** The troops together; each one's say in them, in UNIT_KEYS order; and hp's share of a troop's
+   *  strength, the rest being its damage's. */
+  units: 1.45,
+  say: [4.5, 8.5, 3, 4, 4.5, 2, 1.5, 3, 1.5, 1],
+  hpShare: 0.45,
+  castle: 0.05, income: 1, tower: 0.12, guard: 0.02, raze: 0.03,
+  /** Things there from the start, each a share of the whole: per 10 gold, per watchtower, for a
+   *  barracks of each rarity; a relic per level (not measured, the sim has none yet: 5% for the last level of one). */
+  gold10: 0.001, towers: 0.005, barracks: [0.002, 0.004, 0.008, 0.012], relic: 0.005,
 } as const;

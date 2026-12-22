@@ -7,7 +7,7 @@ import { g, gifts, type Gift } from './econGift';
 // ---------------- economy/units.ts (UNITS_ECONOMY) ----------------
 export const UNITS_P = {
   /** Percent of the standard hp and damage a level adds (`calib` decides; the plan says 6). */
-  hp: 6, atk: 6,
+  hp: 4, atk: 4,
   /** Cards from level i + 1 to i + 2, per rarity (common, rare, epic, legendary). */
   cards: [
     [4, 8, 16, 30, 50, 70, 100, 140, 190, 250, 330, 430, 560, 720],

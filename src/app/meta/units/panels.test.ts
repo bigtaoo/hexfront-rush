@@ -102,7 +102,7 @@ describe('one troop\'s panel', () => {
 
   it('says now and after as the match will have them, power included', () => {
     const r = rig(), p = r.open('units.page', HEALER), { hp, dmg, heal } = UNITS.healer;
-    const loadout = (lv: number) => unitNumbers(HEALER, { unitHp: Array(10).fill(100 + 6 * (lv - 1)), unitAtk: Array(10).fill(100 + 6 * (lv - 1)) });
+    const loadout = (lv: number) => unitNumbers(HEALER, { unitHp: Array(10).fill(100 + UNITS_ECONOMY.hp * (lv - 1)), unitAtk: Array(10).fill(100 + UNITS_ECONOMY.atk * (lv - 1)) });
     const after = loadout(2);
     expect(rows(p.body)).toHaveLength(4);
     expect(rows(p.body)[0]).toContain(String(r.hub.power(r.hub.trial((m) => void m.unitLv[HEALER]!++))));

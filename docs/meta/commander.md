@@ -89,7 +89,7 @@
    - 还差一处：回到主城时，`hub.registry.get('commander').welcome()` 不为空就打开 `commander.welcome`。不接，老玩家收到补发但看不到说明。
 4. **`scripts/lab/econFacts.ts`**：`stagePower` 可以改用 `STAGE_POWER`（现在是两份相同的数）；`QUICK_POWER` 最后一个 1200 应改成直接调用 `topPower()`，不要换成另一个常数：旧权重下是 1060，`calib` 的草稿下是 1255。改完要重跑 `npm run econ`，本会话没有跑过改后的结果。
 
-`calib` 量完权重后，`STAGE_POWER.steep` 要跟着改，见第 5 节。
+`STAGE_POWER.steep` 已改成 `calib` 量出的 5.45（2026-12-22）；最高档换对手处的跳变也重量过，见 `calib.md` 5.3。
 
 ## 4. `GAMEPLAY.md` 要加的段落
 

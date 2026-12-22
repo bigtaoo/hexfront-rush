@@ -4,65 +4,70 @@
 // follows the seed: two rivals of one power are not one rival.
 
 import { Prng } from '../../../sim/prng';
-import { POWER } from './economy/power';
 import type { MetaSide } from './loadoutDraft';
 import { UNITS_N } from './metaState';
 import { Power } from './power';
 
-/** How a rival's strength is spread, by ai.ts AI_STYLES index (balanced, builder, warlord, turtle,
- *  gambler); each line adds up to 1. */
-const SPREAD: readonly { units: number; castle: number; income: number; tower: number; guard: number; raze: number }[] = [
-  { units: 0.74, castle: 0.06, income: 0.08, tower: 0.04, guard: 0.04, raze: 0.04 },
-  { units: 0.68, castle: 0.06, income: 0.14, tower: 0.06, guard: 0.04, raze: 0.02 },
-  { units: 0.82, castle: 0.03, income: 0.06, tower: 0.01, guard: 0.02, raze: 0.06 },
-  { units: 0.66, castle: 0.12, income: 0.05, tower: 0.08, guard: 0.08, raze: 0.01 },
-  { units: 0.76, castle: 0.04, income: 0.12, tower: 0.02, guard: 0.02, raze: 0.04 },
+/** How a rival's buildings grow with its strength, by ai.ts AI_STYLES index (balanced, builder,
+ *  warlord, turtle, gambler): each part's multiplier is the rival's power, over the standard
+ *  side's, to this. What is then missing is its troops'. */
+const LEAN: readonly { castle: number; income: number; tower: number; guard: number; raze: number }[] = [
+  { castle: 0.7, income: 0.12, tower: 0.7, guard: 0.8, raze: 0.15 },
+  { castle: 0.7, income: 0.25, tower: 0.9, guard: 0.7, raze: 0.05 },
+  { castle: 0.4, income: 0.08, tower: 0.3, guard: 0.5, raze: 0.4 },
+  { castle: 1.2, income: 0.08, tower: 1.2, guard: 1.2, raze: 0 },
+  { castle: 0.5, income: 0.2, tower: 0.5, guard: 0.5, raze: 0.25 },
 ];
-export const RIVAL_STYLES = SPREAD.length;
+export const RIVAL_STYLES = LEAN.length;
 /** How far a troop's own multiplier strays from the rival's average, of what it has over 100. */
 const STRAY = 0.35;
-/** The castle's, the income's and the gold's floor for a rival weaker than the standard side. */
+/** The income's floor for a rival weaker than the standard side. */
 const FLOOR = 50;
+const TOP = 400;
 
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, Math.round(v)));
 
-/** Below the standard side the troops cannot go (loadoutSide.ts): the weakness is the castle's hp
- *  and the income's, to FLOOR and no further. */
-function weak(short: number): MetaSide {
-  const v = clamp(100 * (1 - short / (POWER.castle + POWER.income)), FLOOR, 100);
-  return v === 100 ? {} : { castle: v, income: v };
+/** Below the standard side the troops cannot go (loadoutSide.ts), and a castle of less hp is not
+ *  felt: the weakness is the income's, to FLOOR and no further. */
+function weak(power: number): MetaSide {
+  let income = 100;
+  while (income > FLOOR && Power.of({ income }) > power) income--;
+  return income === 100 ? {} : { income };
 }
 
 export const RivalLoadout = {
   /** A side of `power` (Power's number; the standard side is 1000) in `style`, the same for the
-   *  same three. Exact to a point or two from 920 to 3500; past that
-   *  the troops are at the channel's own bound (400%), and it falls short by more and more. */
+   *  same three. Exact to a point or two from 1000 to 3500, to five below that (a percent of income
+   *  is ten points); past it the troops come to the channel's own bound (400%), and it falls short
+   *  by more and more. */
   forPower(power: number, style: number, seed: number): MetaSide {
-    const over = power / Power.STANDARD - 1;
-    const st = clamp(style, 0, RIVAL_STYLES - 1);
-    if (over <= 0) return { ...weak(-over), style: st };
-    const s = SPREAD[st]!, rng = new Prng(seed);
-    const part = (share: number, weight: number, hi = 400): number => clamp(100 * (1 + (over * share) / weight), 100, hi);
-    const side: MetaSide = {
-      style: st,
-      castle: part(s.castle, POWER.castle), income: part(s.income, POWER.income),
-      tower: part(s.tower, POWER.tower), guard: part(s.guard, POWER.guard), raze: part(s.raze, POWER.raze, 200),
-    };
-    const base = (100 * over * s.units) / POWER.units;
-    const troop = (): number => clamp(100 + base * (1 + (STRAY * (rng.int(201) - 100)) / 100), 100, 400);
-    side.unitHp = Array.from({ length: UNITS_N }, troop);
-    side.unitAtk = Array.from({ length: UNITS_N }, troop);
-    // the straying and the rounding are made good a percent at a time, going round the troops
-    for (let i = 0, still = 0; still < 2 * UNITS_N; i++) {
-      const off = power - Power.of(side), row = i % 2 ? side.unitAtk : side.unitHp, u = (i >> 1) % UNITS_N;
-      const next = clamp(row[u]! + Math.sign(off), 100, 400);
-      if (!off || next === row[u]) still = off ? still + 1 : 2 * UNITS_N;
-      else {
-        row[u] = next;
-        still = 0;
-      }
-      if (i > 20000) break;
+    const p = power / Power.STANDARD, st = clamp(style, 0, RIVAL_STYLES - 1);
+    if (p <= 1) return { ...weak(power), style: st };
+    const lean = LEAN[st]!, rng = new Prng(seed);
+    const part = (e: number, hi = TOP): number => clamp(100 * p ** e, 100, hi);
+    const side: MetaSide = { style: st };
+    for (const k of ['castle', 'income', 'tower', 'guard', 'raze'] as const) {
+      const v = part(lean[k], k === 'raze' ? 200 : TOP);
+      if (v !== 100) side[k] = v; // standard is left out, as everywhere
     }
-    return side;
+    const stray = Array.from({ length: 2 * UNITS_N }, () => 1 + (STRAY * (rng.int(201) - 100)) / 100);
+    const troops = (over: number): MetaSide => {
+      const row = (from: number): number[] => Array.from({ length: UNITS_N }, (_, i) => clamp(100 + over * stray[from + i]!, 100, TOP));
+      return { ...side, unitHp: row(0), unitAtk: row(UNITS_N) };
+    };
+    // as much over 100 as the power asks for, halved down to; the most that is not over it
+    let lo = 0, hi = 2 * TOP;
+    for (let i = 0; i < 30; i++) {
+      const mid = (lo + hi) / 2;
+      if (Power.of(troops(mid)) <= power) lo = mid;
+      else hi = mid;
+    }
+    const best = troops(lo);
+    // a percent on every troop at once is a few points: the last of them go on one troop at a time
+    for (let i = 0; i < 2 * UNITS_N && Power.of(best) < power; i++) {
+      const row = i % 2 ? best.unitAtk! : best.unitHp!, u = i >> 1;
+      row[u] = Math.min(TOP, row[u]! + 1);
+    }
+    return best;
   },
 };

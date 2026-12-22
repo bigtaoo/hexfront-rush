@@ -4,11 +4,13 @@
 //   npm run ladder -- 0 3 40       level 0 against level 3, 40 seeds
 //   npm run ladder -- all 20       the whole table, 20 seeds a pair
 //   npm run ladder -- styles 30    each AI style against the balanced one (all level 3)
+// LOADOUT= and LOADOUT_VS= (loadoutArg.ts) are what the first and the second side bring.
 
 import { AI_STYLES } from '../../src/sim/ai';
-import { AI_SKILL_MAX, AI_SKILL_STD, type SideSetup } from '../../src/sim/setup';
+import { AI_SKILL_MAX, AI_SKILL_STD, type SideConfig } from '../../src/sim/setup';
 import { TEAM_BLUE, TEAM_RED } from '../../src/sim/rules';
 import { playBalanceMatch } from '../balanceMatch';
+import { envSides, sayLoadouts } from './loadoutArg';
 
 interface Pair {
   wins: number;
@@ -18,11 +20,16 @@ interface Pair {
   /** Quests handed in, a's and the standard side's, one entry a match (COUNTERPLAY.md §9's 21). */
   quests: number[];
   questsB: number[];
+  /** Each match's final state hash. */
+  hashes: number[];
 }
 
-/** Level a (with setup sa) against level b (sb) over n seeds, both colours. */
-export function duel(a: Partial<SideSetup>, b: Partial<SideSetup>, n: number, seed0 = Number(process.env.SEED0 ?? 1000), siege?: number): Pair {
-  const p: Pair = { wins: 0, games: 0, secs: [], castleLow: [], quests: [], questsB: [] };
+/** Side a against side b over n seeds, both colours. Each brings the environment's loadout as
+ *  well (LOADOUT, LOADOUT_VS); a field the caller sets itself is the caller's. */
+export function duel(sa: Partial<SideConfig>, sb: Partial<SideConfig>, n: number, seed0 = Number(process.env.SEED0 ?? 1000), siege?: number): Pair {
+  const p: Pair = { wins: 0, games: 0, secs: [], castleLow: [], quests: [], questsB: [], hashes: [] };
+  const env = envSides();
+  const a = { ...env.a, ...sa }, b = { ...env.b, ...sb };
   for (let i = 0; i < n; i++) {
     const seed = seed0 + i * 7919;
     for (const aBlue of [true, false]) {
@@ -31,6 +38,7 @@ export function duel(a: Partial<SideSetup>, b: Partial<SideSetup>, n: number, se
       p.games++;
       if (m.winner === aTeam) p.wins++;
       p.secs.push(m.secs);
+      p.hashes.push(m.hash);
       p.castleLow.push(m.side[aTeam]!.castleLow);
       p.quests.push(m.side[aTeam]!.quests);
       p.questsB.push(m.side[aBlue ? TEAM_RED : TEAM_BLUE]!.quests);
@@ -49,6 +57,7 @@ function line(label: string, p: Pair): string {
 
 if (process.argv[1]?.endsWith('ladder.ts')) {
   const args = process.argv.slice(2);
+  sayLoadouts();
   if (args[0] === 'styles') {
     const n = Number(args[1] ?? 30);
     for (let st = 1; st < AI_STYLES.length; st++) console.log(line(`style ${st} vs 0`, duel({ style: st }, { style: 0 }, n)));

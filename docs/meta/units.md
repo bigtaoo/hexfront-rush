@@ -6,7 +6,7 @@
 
 ## 1. 做了什么
 
-- 十个兵种，1–15 级，每级生命和伤害各 +6%。升级花**该兵种自己的卡**加王冠，扣费和升级同一次写盘。
+- 十个兵种，1–15 级，每级生命和伤害各 +4%（D377，初稿是 6%）。升级花**该兵种自己的卡**加王冠，扣费和升级同一次写盘。
 - 兵种页（面板 `units`）：十格，等级、卡片进度、能升级时的红点。
 - 详情页（面板 `units.page`，参数是 `UNIT_KEYS` 的序号或键名）：大图、卡片进度、「现在 → 升级后」（战力、生命、伤害，治疗兵多一行治疗）、精通条、其余数值、升级按钮。
 - 图鉴的兵种页并入详情页（精通、数值、一句话说明都在）。
@@ -52,7 +52,7 @@
 
 ### D380 兵种等级：卡片加王冠，生命和伤害同升（2026-12-22）
 
-每级生命、伤害各 +6%，满级 +84%。两个数同升，兵种之间的克制关系不变，只是整体更硬。卡片按稀有度分四条曲线，传说要的最少，因为来得也最少；王冠所有兵种一个价，因为一级在哪个兵种上都值一样多。
+每级生命、伤害各 +4%，满级 +56%。两个数同升，兵种之间的克制关系不变，只是整体更硬。卡片按稀有度分四条曲线，传说要的最少，因为来得也最少；王冠所有兵种一个价，因为一级在哪个兵种上都值一样多。
 
 **没选的。** 通用卡：玩家会全砸在一个兵种上，其余九个永远一级。
 
@@ -85,7 +85,7 @@
 **等 `META_LEVEL` 升到 1 再改 `GAMEPLAY.md`：**
 
 - 「Mastery」那条之后加：
-  > - **Troop levels** (`src/app/meta/units`, numbers in `src/app/meta/core/economy/units.ts`; D380–D382, D384): each of the ten troops has a level from 1 to 15. A level costs the troop's own cards and crowns and adds 6% of the standard health and damage (healing too). At level 15 a further card of the troop turns into crowns: 2, 4, 10 or 60 by rarity (D384). The *Troops* page shows the ten with their level and cards; a troop's panel compares its numbers now and after the next level as a match will have them, and keeps its mastery and the codex's other numbers. The levels count in the campaign, quick matches, the arena, the expedition and elite stages; the tutorial, the daily challenge and online are played without them.
+  > - **Troop levels** (`src/app/meta/units`, numbers in `src/app/meta/core/economy/units.ts`; D380–D382, D384): each of the ten troops has a level from 1 to 15. A level costs the troop's own cards and crowns and adds 4% of the standard health and damage (healing too). At level 15 a further card of the troop turns into crowns: 2, 4, 10 or 60 by rarity (D384). The *Troops* page shows the ten with their level and cards; a troop's panel compares its numbers now and after the next level as a match will have them, and keeps its mastery and the codex's other numbers. The levels count in the campaign, quick matches, the arena, the expedition and elite stages; the tutorial, the daily challenge and online are played without them.
 - 「Codex」那条末尾加：
   > Once the troops' page is open the codex has no *Troops* tab, and the castle guard is the first of the *Buildings* (D383).
 
@@ -102,7 +102,7 @@
 
 ## 7. 没做、没验证的
 
-- **`calib` 的胜率验收没有量**（战力 +5% 时胜率最多 +8 个百分点）。6% 是初稿。
+- 胜率验收由 `calib` 量过，每级百分比定为 4%（`docs/meta/calib.md` 第 6 节）。
 - **两个面板只在陈列页里看过**，用的是真的 `MetaHub` 和假存档；没从真菜单走进来过，要等 `home`。
 - 联机没有真连一局，只在测试里确认不带出战配置。
 - 没在真手机上看过。除中文和德文外，其余语言的截图没有逐张看，文案也没有母语者看过。

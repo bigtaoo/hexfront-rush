@@ -67,6 +67,8 @@ Pure helpers that take only plain data (interfaces, numbers, arrays: `hexDist`, 
 - **`replay.ts`:** `engine.makeReplay(log)` stores the log, the final hash and the checkpoint hashes the match recorded (`engine.recordChecks()` after each step: every 300 ticks, 10 s). `new ReplayRun(rep)` (`replayRun.ts`) re-simulates and reports the first checkpoint that differs; `checkReplay(rep)` is that as a yes/no (no for a version `playable()` in rules.ts does not name). More in **Replays** below.
 - **Snapshots:** `engine.snapshot()` / `Engine.restore(s)` round-trip the full state through plain JSON, with identical hashes.
 
+**Measuring loadouts.** Every lab tool takes `LOADOUT=` and `LOADOUT_VS=` (`scripts/lab/loadoutArg.ts`); without them the matches are the ones it always played. `scripts/lab/calib/calib.ts <suite>` plays paired, side-swapped matches between two setups on up to half the cores, keeps every pair under `data/calib/v<engine>/` and goes on where it stopped. The power formula (`src/app/meta/core/power.ts`, weights in `economy/power.ts`) is fitted from the `random` suite (`fit.ts`) and must be accepted by playing `final` again: equal power about 50%, +5% at most 8 points, +20% at most 25. Win rate follows the ratio of the powers, P = 1 / (1 + (theirs / ours)^5.45). A change to the troops' numbers or to how a match is won calls for both again.
+
 ### Guards
 All of these run in `npm test` (vitest):
 - **`determinismLint.test.ts`:** scans every non-test file under `src/sim` (comments and strings blanked first). It bans:

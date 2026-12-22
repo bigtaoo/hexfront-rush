@@ -33,6 +33,6 @@ export const COMMANDER_ECONOMY = { road } as const;
 /** What a stage's recommended power is read from: the stand-in's win rate on it in percent, on the
  *  standard setup (npm run campaign's target curve: a start per chapter, `step` less every stage,
  *  `boss` less on the seventh, `hard` less on Hard), and how steeply a power edge turns into wins,
- *  1 / (1 + (theirs / mine) ^ steep): the steepest META-PLAN.md 7.3 allows, and what econ reckons
- *  with (ECON_STEEP). */
-export const STAGE_POWER = { chapter: [96, 85, 75, 65, 55, 45], step: 1.5, boss: 14, hard: 18, least: 5, steep: 6 } as const;
+ *  1 / (1 + (theirs / mine) ^ steep): measured by `calib` (docs/meta/calib.md 4.3), and what econ
+ *  reckons with (ECON_STEEP). */
+export const STAGE_POWER = { chapter: [96, 85, 75, 65, 55, 45], step: 1.5, boss: 14, hard: 18, least: 5, steep: 5.45 } as const;
