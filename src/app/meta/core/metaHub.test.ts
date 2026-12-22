@@ -104,6 +104,7 @@ describe('the hub', () => {
     const said = r.hear('day');
     dev.days(2);
     expect(said).toHaveLength(1);
+    r.save.stages = []; // or the commander's welcome pays for them at once
     expect(dev.clear()).toMatchObject({ gems: 0, xp: 0, build: [1, 1, 1, 1] });
     expect(JSON.parse(r.disk).meta.gems).toBe(0);
   });

@@ -16,13 +16,16 @@ export const DAY = 86400000;
 /** A Wednesday, noon UTC, in the middle of a month. */
 export const NOON = Date.UTC(2026, 10, 18, 12);
 
-/** A player far enough on for every system to be open to them, with nothing else in the save. */
+/** A player far enough on for every system to be open to them, with nothing else in the save: what
+ *  the stages pay once is noted as paid, so the commander's welcome has nothing to add. */
 export function grownSave(): Save {
   const s = freshSave();
   s.tutorialDone = true;
   s.stages = new Array<number>(STAGE_COUNT).fill(1);
   s.meta.xp = xpAt(20);
   s.meta.salt = 7;
+  s.meta.welcomed = true;
+  s.meta.paid.normal = [...s.stages];
   return s;
 }
 

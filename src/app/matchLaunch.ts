@@ -54,7 +54,10 @@ export class MatchLaunch {
     const set = this.set?.m === m ? this.set : null;
     const mine = set?.mine ?? hub.loadout.compile(save, tutorial ? 'tutorial' : m.kind);
     if (Object.keys(mine).length) c.blue = joinSide(c.blue, mine);
-    if (!set) return c;
+    if (!set) {
+      if (!tutorial) c.red = hub.registry.get('commander').quickRival(m, seed) ?? c.red;
+      return c;
+    }
     c.red = rivalSide(set.rival);
     if (m.kind !== 'elite') c.blue = { ...c.blue, luck: -1 };
     return c;

@@ -34,7 +34,7 @@ export class Screens {
     const g = this.g;
     g.state = 'campaign';
     g.chapter = ch;
-    showChapter(g.save, ch, g.hardMode, (id) => this.brief(g.hardMode ? { kind: 'stage', id, hard: true } : { kind: 'stage', id }));
+    showChapter(g.save, ch, g.hardMode, (id) => this.brief(g.hardMode ? { kind: 'stage', id, hard: true } : { kind: 'stage', id }), g.hub.registry.get('commander').shownPower());
     $('boardBtn').classList.toggle('hidden', !g.platform.leaderboardReady());
     g.show('campaign');
   }
@@ -59,7 +59,7 @@ export class Screens {
     g.sound.play('tap');
     g.state = 'brief';
     g.match = m;
-    showBrief(g.save, m);
+    showBrief(g.save, m, g.hub.registry.get('commander').shownPower());
     g.tele.briefOpen(levelTag(m));
     g.ads.showBrief(true);
     g.show('brief');
