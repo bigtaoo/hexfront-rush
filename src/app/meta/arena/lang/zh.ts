@@ -34,7 +34,7 @@ export default {
   // under it. {s}: the tier it leads to; {n}: per cent of the points kept after a loss
   'arena.promoHint': "赢了升入{s}，输了保留 {n}% 的分数。",
   // on the results and before the match: the next one is it. {s}: the tier
-  'arena.due': "下一局：{s}晋级赛",
+  'arena.due': "下一局：晋级赛（{s}）",
   // a tier reached. {s}: "Silver II"
   'arena.promoted': "晋升{s}！",
   // the promotion match lost: {n} per cent of the points are kept
@@ -42,7 +42,7 @@ export default {
   // a new big tier brings its ground. {s}: the ground
   'arena.newGround': "解锁新场地：{s}",
   // the next ground. {t}: the tier that opens it; {s}: the ground
-  'arena.groundNext': "升到{t}解锁{s}",
+  'arena.groundNext': "升到{t}，解锁{s}",
   // while an opponent is looked for
   'arena.search': "正在搜寻对手…",
   // one has been found
@@ -66,7 +66,7 @@ export default {
   // its highest tier
   'arena.seasonBest': "最高段位：{s}",
   // where the new season begins
-  'arena.seasonNow': "新赛季从{s}开始。",
+  'arena.seasonNow': "新赛季起点：{s}。",
   // the leaderboard: a title
   'arena.board': "排行榜",
   // under it, on the button to it
