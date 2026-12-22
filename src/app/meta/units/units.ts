@@ -4,11 +4,12 @@
 import { UNIT_KEYS, UNITS } from '../../../sim/rules';
 import type { Save } from '../../save';
 import { UNITS_ECONOMY } from '../core/economy/units';
+import { COUNT_MAX } from '../core/fields';
 import type { LoadoutDraft } from '../core/loadoutDraft';
 import type { MetaHub } from '../core/metaHub';
 import { UNIT_LV_MAX } from '../core/metaState';
 import type { MetaSystem } from '../core/metaSystem';
-import type { Cost } from '../core/reward';
+import type { Cost, Reward } from '../core/reward';
 
 /** What the next level of a troop asks for. */
 export interface UnitStep {
@@ -39,11 +40,37 @@ export class UnitsSystem implements MetaSystem {
     return [{ k: 'card', id: u, n: step.cards }, { k: 'crowns', n: step.crowns }];
   }
 
+  /** The crowns a card of troop `u` is worth in `save`: 0 while it still has levels to buy with it. */
+  spare(u: number, save: Save = this.hub.save): number {
+    const key = UNIT_KEYS[u];
+    return key && save.meta.unitLv[u]! >= UNIT_LV_MAX ? UNITS_ECONOMY.spare[UNITS[key].rarity]! : 0;
+  }
+
+  /** What a reward comes as: the cards of a troop at the top level are crowns, all else is itself.
+   *  Who gives cards need not ask about levels. */
+  arrives(save: Save, r: Reward): Reward {
+    const each = r.k === 'card' ? this.spare(r.id ?? -1, save) : 0;
+    return each ? { k: 'crowns', n: Math.min(COUNT_MAX, r.n * each) } : r;
+  }
+
+  /** Changes the cards left over at the top level. Paid out from inside the spending, so there is no
+   *  written save with the cards gone and the crowns not there. */
+  private trade(u: number): void {
+    const { wallet, save } = this.hub, n = wallet.count('card', u);
+    if (!n || !this.spare(u)) return;
+    const card = { k: 'card' as const, id: u, n };
+    wallet.spend(card, 'unit_spare', () => void wallet.grant(this.arrives(save, card), 'unit_spare'));
+  }
+
   /** Pays for the next level of `u` and gives it, both in one write; false when it cannot. */
   upgrade(u: number): boolean {
     const { hub } = this, step = this.next(u);
     if (!step || !hub.gate.open(this.id)) return false;
-    if (!hub.wallet.spend(this.price(u, step), 'unit_up', () => void hub.save.meta.unitLv[u]!++)) return false;
+    const paid = hub.wallet.spend(this.price(u, step), 'unit_up', () => {
+      hub.save.meta.unitLv[u]!++;
+      this.trade(u);
+    });
+    if (!paid) return false;
     const lv = hub.save.meta.unitLv[u]!;
     hub.bus.emit('unitUp', { unit: u, lv });
     hub.track('unit_up', { unit: u, lv });

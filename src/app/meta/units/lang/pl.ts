@@ -7,4 +7,6 @@ export default {
   'units.short': "Brakujące karty: {n}",
   // where a troop's cards come from
   'units.source': "Wojska wystawione do bitwy przynoszą własne karty. Werbunek daje ich więcej.",
+  // under the cards of a troop at the top level: what a card of its is worth from then on
+  'units.spare': "Każda kolejna karta zamienia się w korony: {n}.",
 };

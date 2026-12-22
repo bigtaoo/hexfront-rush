@@ -7,4 +7,6 @@ export default {
   'units.short': "还差 {n} 张卡",
   // where a troop's cards come from
   'units.source': "出战时放过的兵种会带回自己的卡，招募也能得到。",
+  // under the cards of a troop at the top level: what a card of its is worth from then on
+  'units.spare': "满级后，多出的卡每张换 {n} 王冠。",
 };

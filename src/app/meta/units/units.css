@@ -2,6 +2,7 @@
    rest. On a phone lying down the picture and the mastery stand left of the numbers. */
 .m-units-split { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
 .m-units-hint { text-align: center; text-wrap: balance; }
+.m-units-hint:empty { display: none; }
 .m-units-cards { display: flex; align-items: center; gap: 8px; }
 .m-units-cards > .m-prog { flex: 1 1 0; min-width: 0; }
 

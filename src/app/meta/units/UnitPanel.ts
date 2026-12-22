@@ -50,6 +50,7 @@ export class UnitPanel implements MetaPanel {
     cards.el.setAttribute('aria-label', M('ui.good.card'));
     const more = new MetaButton({ label: M('ui.more'), kind: 'wood', size: 's', onTap: () => this.whence(ctx, u) });
     const compared = new CompareBlock([]), rest = new StatTable([]), hint = el('p', 'm-hint m-units-hint');
+    const spare = el('p', 'm-hint m-units-hint');
     const mastery = new MasteryBar(key, 0);
     const up = new MetaButton({ label: '', onTap: () => this.raise(ctx, u, stage) });
 
@@ -59,7 +60,8 @@ export class UnitPanel implements MetaPanel {
       pill.set(crowns);
       hero.set({ lv: hub.save.meta.unitLv[u] });
       if (step) cards.set(held, step.cards);
-      else cards.set(1, 1, M('ui.owned', { n: held }));
+      else cards.set(1, 1, M('ui.max'));
+      text(spare, step ? '' : M('units.spare', { n: units.spare(u) }));
       compared.set(this.compared(u));
       mastery.set(key, fielded);
       rest.set(full ? this.rest(u) : []);
@@ -76,7 +78,7 @@ export class UnitPanel implements MetaPanel {
     ctx.body.append(el(
       'div', 'm-units-split',
       stage,
-      el('div', 'm-sec m-units-nums', el('div', 'm-units-cards', cards.el, more.el), compared.el),
+      el('div', 'm-sec m-units-nums', el('div', 'm-units-cards', cards.el, more.el), spare, compared.el),
       el('div', 'm-sec m-units-rest', mastery.el, rest.el, hint),
     ));
     ctx.foot.append(up.el);

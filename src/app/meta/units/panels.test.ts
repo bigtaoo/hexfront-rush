@@ -142,6 +142,16 @@ describe('one troop\'s panel', () => {
     expect([button.disabled, button.querySelector('.m-price'), p.body.querySelector('.m-arrow')]).toEqual([true, null, null]);
   });
 
+  it('says at the top, and only there, what a further card is worth', () => {
+    const r = rig(), line = (body: FakeNode) => body.querySelector('.m-units-nums .m-units-hint')!.textContent;
+    r.save.meta.unitLv[OGRE] = UNIT_LV_MAX - 1;
+    const p = r.open('units.page', OGRE);
+    expect(line(p.body)).toBe('');
+    give(r, OGRE);
+    p.foot.querySelector('button')!.click();
+    expect(line(p.body)).toContain(String(UNITS_ECONOMY.spare[UNITS.ogre.rarity]));
+  });
+
   it('keeps the mastery, and all the numbers from its second tier on', () => {
     const r = rig(), few = r.open('units.page', OGRE);
     expect(few.body.querySelector('.m-stats')!.children).toHaveLength(0);

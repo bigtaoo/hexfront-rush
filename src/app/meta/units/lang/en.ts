@@ -7,4 +7,6 @@ export default {
   'units.short': "Cards missing: {n}",
   // where a troop's cards come from
   'units.source': "Troops you field in battle bring their own cards home. Recruiting brings more.",
+  // under the cards of a troop at the top level: what a card of its is worth from then on
+  'units.spare': "Each further card turns into {n} crowns.",
 };

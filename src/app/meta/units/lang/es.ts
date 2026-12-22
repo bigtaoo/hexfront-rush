@@ -7,4 +7,6 @@ export default {
   'units.short': "Cartas que faltan: {n}",
   // where a troop's cards come from
   'units.source': "Las tropas que usas en batalla traen sus propias cartas. Reclutar te da más.",
+  // under the cards of a troop at the top level: what a card of its is worth from then on
+  'units.spare': "Cada carta adicional se convierte en {n} coronas.",
 };

@@ -7,4 +7,6 @@ export default {
   'units.short': "Eksik kart: {n}",
   // where a troop's cards come from
   'units.source': "Savaşa sürdüğün birlikler kendi kartlarını getirir. Asker toplamak daha fazlasını verir.",
+  // under the cards of a troop at the top level: what a card of its is worth from then on
+  'units.spare': "Fazladan her kart {n} taca dönüşür.",
 };

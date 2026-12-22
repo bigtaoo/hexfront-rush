@@ -6,6 +6,7 @@ import { UNIT_KEYS, UNITS } from '../../../sim/rules';
 import { grownSave, metaRig } from '../../../test/metaRig';
 import { freshSave, loadSave, SAVE_KEY } from '../../save';
 import { UNITS_ECONOMY as E } from '../core/economy/units';
+import { COUNT_MAX } from '../core/fields';
 import { UNIT_LV_MAX } from '../core/metaState';
 import { Power } from '../core/power';
 import { UnitsSystem } from './units';
@@ -94,6 +95,59 @@ describe('a level up', () => {
     const r = rig();
     r.save.meta.crowns = 1e6;
     expect([r.units.next(u), r.units.ready(u), r.units.upgrade(u), r.writes]).toEqual([null, false, false, 0]);
+  });
+});
+
+describe('cards nothing is left to buy with', () => {
+  const card = (id: number, n: number) => ({ k: 'card' as const, id, n });
+
+  it('has a price for each rarity, higher the rarer', () => {
+    expect(E.spare).toHaveLength(E.cards.length);
+    E.spare.forEach((n, i) => expect(Number.isInteger(n) && n > (i ? E.spare[i - 1]! : 0)).toBe(true));
+  });
+
+  it('a troop at the top gets crowns for them, by its rarity', () => {
+    const { save, units } = rig();
+    save.meta.unitLv = UNIT_KEYS.map(() => UNIT_LV_MAX);
+    UNIT_KEYS.forEach((k, u) => expect(units.arrives(save, card(u, 3))).toEqual({ k: 'crowns', n: 3 * E.spare[UNITS[k].rarity]! }));
+    expect(units.arrives(save, card(9, COUNT_MAX))).toEqual({ k: 'crowns', n: COUNT_MAX });
+  });
+
+  it('one level below it, another troop, another good: as it was', () => {
+    const { save, units } = rig(), said = JSON.stringify(save.meta);
+    save.meta.unitLv[OGRE] = UNIT_LV_MAX - 1;
+    save.meta.unitLv[0] = UNIT_LV_MAX;
+    for (const r of [card(OGRE, 3), card(1, 3), card(99, 3), card(-1, 3), { k: 'card' as const, n: 3 }, { k: 'breakcard' as const, id: 0, n: 3 }, { k: 'gems' as const, n: 3 }]) {
+      expect(units.arrives(save, r)).toBe(r);
+    }
+    save.meta.unitLv[OGRE] = save.meta.unitLv[0] = 1;
+    expect(JSON.stringify(save.meta)).toBe(said);
+  });
+
+  it('is asked about the save it is handed, not the live one', () => {
+    const { save, units } = rig(), other = grownSave();
+    other.meta.unitLv[OGRE] = UNIT_LV_MAX;
+    expect([units.arrives(other, card(OGRE, 1)).k, units.arrives(save, card(OGRE, 1)).k]).toEqual(['crowns', 'card']);
+  });
+
+  it('those left over at the last level up are changed with it, whole in the first write', () => {
+    const r = paidUp(UNIT_LV_MAX - 1), firsts: string[] = [], worth = 7 * E.spare[UNITS.ogre.rarity]!;
+    r.save.meta.cards[OGRE]! += 7;
+    r.hub.bus.on('grant', () => void firsts.push(r.disk));
+    expect(r.units.upgrade(OGRE)).toBe(true);
+    expect(firsts).toHaveLength(1);
+    for (const disk of [firsts[0]!, r.disk]) {
+      const { meta } = JSON.parse(disk) as typeof r.save;
+      expect([meta.unitLv[OGRE], meta.cards[OGRE], meta.crowns]).toEqual([UNIT_LV_MAX, 0, worth]);
+    }
+    expect(r.sent.map(([name, d]) => [name, d.to ?? d.from ?? ''])).toEqual([['reward_grant', 'unit_spare'], ['spend', 'unit_spare'], ['spend', 'unit_up'], ['unit_up', '']]);
+  });
+
+  it('a level below the top keeps its left over cards', () => {
+    const r = paidUp(UNIT_LV_MAX - 2);
+    r.save.meta.cards[OGRE]! += 7;
+    r.units.upgrade(OGRE);
+    expect([r.save.meta.cards[OGRE], r.save.meta.crowns]).toEqual([7, 0]);
   });
 });
 
