@@ -24,7 +24,7 @@ export class Showcase {
   private constructor(private readonly shell: MetaShell) {}
 
   static async open(q: URLSearchParams): Promise<Showcase> {
-    document.getElementById('loading')?.classList.add('hidden');
+    window.__hfLoad?.done(); // hidden by hand it would be back after 25 s, as a start that failed
     document.getElementById('menu')?.classList.add('hidden');
     await Showcase.speak(q.get('lang') ?? 'en');
     await atlas.loadArt();

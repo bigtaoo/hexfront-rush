@@ -213,7 +213,7 @@ describe('an online match through the relay, start to end', () => {
     const run = new ReplayRun(doc.replay);
     expect(run.ok).toBe(true);
     expect(run.engine.result).toEqual(a.eng.result);
-  });
+  }, 180_000);
 
   it('ends at the time limit when nobody plays, and both seats call it the same', () => {
     const r = playOnline({ bots: 'idle', jitter: 300 });

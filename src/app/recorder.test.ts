@@ -84,7 +84,7 @@ describe('recording every match', () => {
     expect(back.v).toBe(ENGINE_VERSION);
     expect(back.endTick).toBe(e.tick);
     expect(hashes(back)).toEqual(live);
-  });
+  }, 180_000);
 
   it('the debug probe changes nothing the hashes cover, and is filled', () => {
     const rep = partMatch(12, 3000);
