@@ -92,6 +92,7 @@ describe('the new home as the menu', () => {
 describe('the home that does not come', () => {
   it('failed: the old menu with its demo match, and another try the next time', async () => {
     let bad = true;
+    const scenes: unknown[] = [];
     const r = rig(async () => {
       if (bad) throw new Error('offline');
     });
@@ -103,7 +104,12 @@ describe('the home that does not come', () => {
     expect(await r.home.open('home.career')).toBe(false);
     bad = false;
     r.home.shown('brief');
+    // the old menu's match plays on behind the panels opened from it
+    expect([r.g.newDemo.mock.calls.length, r.home.still]).toEqual([1, false]);
+    r.g.newDemo.mockImplementation(() => void scenes.push(r.home.scene()));
     r.home.shown('menu');
+    // the board is laid anew at once, with the next stage's field: not the match where it had got to
+    expect(scenes).toEqual([expect.objectContaining({ aiBlue: false })]);
     await wait();
     expect(r.newHome()).toBe(true);
     expect(r.screen.show).toHaveBeenCalledTimes(1);

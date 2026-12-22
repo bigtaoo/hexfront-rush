@@ -132,7 +132,11 @@ export class HomeLink {
       return;
     }
     // come to anew: another try, whatever stood here before
-    if (from !== 'menu') this.old = false;
+    if (from !== 'menu' && this.old) {
+      this.old = false;
+      // the board there is the old menu's demo match, stopped where it had got to: the field instead
+      this.g.newDemo();
+    }
     this.enter();
   }
 
