@@ -31,14 +31,15 @@ export const formula = (w: Weights, mult: boolean): Formula => (s) => {
   return 1000 * (1 + parts.reduce((a, [k, m]) => a + k * (m - 1), 0) + flat);
 };
 
-/** The draft's say of a troop is its rarity's; the fit's is each troop's own. */
+/** The draft's say of a troop is its rarity's; the fit's is each troop's own, leant
+ *  towards the common ones as the matches of one rarity against all ten asked (suite `sources`). */
 const RARITY = UNIT_KEYS.map((k) => [4, 3, 2, 1.5][UNITS[k].rarity]!);
-const FITTED = [1, 3, 1, 2, 2, 1, 1, 1.5, 0.5, 0.5];
-const REST = { castle: 0.02, tower: 0.12, guard: 0.02, raze: 0.05, gold10: 0.001, towers: 0.008, barracks: [0.004, 0.006, 0.01, 0.015] };
+const FITTED = [4.5, 8.5, 3, 4, 4.5, 2, 1.5, 3, 1.5, 1];
+const REST = { castle: 0.02, tower: 0.12, guard: 0.02, raze: 0.03, gold10: 0.001, towers: 0.005, barracks: [0.002, 0.004, 0.008, 0.012] };
 
 export const FORMULAS: Record<string, Formula> = {
   draft: (s) => Power.of(s),
-  sum: formula({ units: 1.42, say: RARITY, hpShare: 0.5, income: 1, ...REST }, false),
-  product: formula({ units: 1.42, say: RARITY, hpShare: 0.5, income: 1, ...REST }, true),
-  final: formula({ units: 1.42, say: FITTED, hpShare: 0.5, income: 1, ...REST }, true),
+  sum: formula({ units: 1.45, say: RARITY, hpShare: 0.5, income: 1, ...REST }, false),
+  product: formula({ units: 1.45, say: RARITY, hpShare: 0.5, income: 1, ...REST }, true),
+  final: formula({ units: 1.45, say: FITTED, hpShare: 0.45, income: 1, ...REST }, true),
 };

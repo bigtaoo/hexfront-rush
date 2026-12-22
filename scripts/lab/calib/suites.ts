@@ -7,8 +7,11 @@ import { acceptance, rivals, sources } from './acceptance';
 import { FORMULAS } from './formulas';
 import { HIGH, LOW, randomCase } from './drawnSides';
 
-/** Everything at the last level the plan has: troops 15, buildings 30 (META-PLAN.md 5.1, 5.2). */
-const TOP = 'hp=239,atk=184,castle=190,income=112,tower=190,guard=200,gold=110,towers=2,barracks=1';
+/** Everything at the last level the plan has: troops 15, buildings 30 (META-PLAN.md 5.1, 5.2), at
+ *  the draft's percentages (troops +6% a level, barracks +1%) and at the ones to take their place. */
+const REST = 'castle=190,income=112,tower=190,guard=200,gold=110,towers=2,barracks=1';
+const TOP_DRAFT = 'hp=239,atk=184,' + REST;
+const TOP = 'hp=179,atk=156,' + REST;
 
 const short = (list: readonly string[]): Case[] => list.map((s) => versus(s, parseSide(s)));
 
@@ -29,6 +32,8 @@ export const SUITES: Record<string, () => Case[]> = {
   final: () => acceptance(FORMULAS.final!),
   sources: () => [...sources(FORMULAS.final!, 1.4), ...sources(FORMULAS.final!, 1.9)],
   rivals: () => rivals(FORMULAS.final!),
+  /** One level more on every troop, all else equal, low on the ladder and high: +6% a level and +4%. */
+  level: () => [6, 4].flatMap((p) => [1, 5, 9, 14].map((l) => versus(`+${p}% a level: ${l + 1} v ${l}`, units(100 + p * l), units(100 + p * (l - 1))))),
   /** Both sides equally grown: what a match between two such is like next to the standard one. */
   both: () => [
     ...[100, 125, 150, 200, 300].map((p) => versus(`both units ${p}`, units(p), units(p))),
@@ -49,5 +54,6 @@ const MAXED: readonly [string, string][] = [
   ['all damage', 'atk=250,raze=200'],
   ['all standing', 'hp=250,castle=300,tower=300,guard=300'],
   ['all walls', 'castle=1000,tower=400,guard=400,towers=3'],
-  ['top of the plan', TOP],
+  ['top of the draft', TOP_DRAFT],
+  ['top level', TOP],
 ];

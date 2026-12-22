@@ -1,0 +1,296 @@
+diff --git a/src/app/meta/core/economy/power.ts b/src/app/meta/core/economy/power.ts
+index 568f368..a264c3a 100644
+--- a/src/app/meta/core/economy/power.ts
++++ b/src/app/meta/core/economy/power.ts
+@@ -1,16 +1,21 @@
+-// What each part of a setup is worth in power, the one integer the player sees beside their name
+-// (owner: `calib`, which measures these against win rates; until then they are a draft). The
+-// standard side is STANDARD. Every percent of a part is worth its weight's share of STANDARD, and
+-// the weights add up to 1: a side with everything 10% better reads 10% more.
++// What each part of a setup is worth in power, the one integer the player sees beside their name.
++// Measured by `calib` on engine 43 (docs/meta/calib.md): 16,000 matches between random setups,
++// fitted, then the whole formula played again. The standard side is STANDARD, and the parts
++// multiply: each one's multiplier is raised to its weight here, so a weight of 1 means 10% more of
++// it is 10% more power, and an edge of one ratio is worth the same win rate at every level.
++//
++// The castle, the guard, the raze and what stands from the start hardly move the win rate between
++// two AIs; their weights are small on purpose, and above zero so that every upgrade shows.
+ 
+ export const POWER = {
+   STANDARD: 1000,
+-  /** The troops together, then each rarity's say in them (common, rare, epic, legendary): what
+-   *  is on the board most counts most. */
+-  units: 0.72,
+-  rarity: [4, 3, 2, 1.5],
+-  castle: 0.06, income: 0.1, tower: 0.04, guard: 0.04, raze: 0.04,
+-  /** Things there from the start, each in shares of STANDARD: per 10 gold, per watchtower, for a
+-   *  barracks of each rarity; a relic per level. */
+-  gold10: 0.006, towers: 0.015, barracks: [0.02, 0.035, 0.05, 0.08], relic: 0.01,
++  /** The troops together; each one's say in them, in UNIT_KEYS order; and hp's share of a troop's
++   *  strength, the rest being its damage's. */
++  units: 1.45,
++  say: [4.5, 8.5, 3, 4, 4.5, 2, 1.5, 3, 1.5, 1],
++  hpShare: 0.45,
++  castle: 0.02, income: 1, tower: 0.12, guard: 0.02, raze: 0.03,
++  /** Things there from the start, each a share of the whole: per 10 gold, per watchtower, for a
++   *  barracks of each rarity; a relic per level (not measured, the sim has none yet: 5% for the last level of one). */
++  gold10: 0.001, towers: 0.005, barracks: [0.002, 0.004, 0.008, 0.012], relic: 0.005,
+ } as const;
+diff --git a/src/app/meta/core/economy/units.ts b/src/app/meta/core/economy/units.ts
+index 3ee3a70..e36b832 100644
+--- a/src/app/meta/core/economy/units.ts
++++ b/src/app/meta/core/economy/units.ts
+@@ -12,8 +12,8 @@
+  *  to level 15 (metaState.ts UNIT_LV_MAX). */
+ export const UNITS_ECONOMY = {
+   /** Percent of the standard hp and damage that every level after the first adds. */
+-  hp: 6,
+-  atk: 6,
++  hp: 4,
++  atk: 4,
+   /** The troop's own cards, by its rarity: common, rare, epic, legendary. */
+   cards: [
+     [4, 8, 16, 30, 50, 70, 100, 140, 190, 250, 330, 430, 560, 720],
+diff --git a/src/app/meta/core/power.test.ts b/src/app/meta/core/power.test.ts
+index a31a3e7..9d01c1c 100644
+--- a/src/app/meta/core/power.test.ts
++++ b/src/app/meta/core/power.test.ts
+@@ -1,18 +1,29 @@
+ import { describe, expect, it } from 'vitest';
+ import { UNIT_KEYS } from '../../../sim/rules';
+ import { POWER } from './economy/power';
++import { UNITS_ECONOMY } from './economy/units';
+ import { LoadoutDraft } from './loadoutDraft';
+ import { Power } from './power';
+ import { RIVAL_STYLES, RivalLoadout } from './rivalLoadout';
+ import { BIG_TIERS, KING, TIERS, nextBig, rivalPower, tierOf } from './tierTable';
+ 
+ describe('power', () => {
+-  it('is a thousand for the standard side, and ten percent more of everything is ten percent more', () => {
++  it('is a thousand for the standard side, and its parts multiply', () => {
+     expect(Power.of({})).toBe(1000);
+-    const d = new LoadoutDraft().all(10);
+-    for (const k of ['castle', 'income', 'tower', 'guard', 'raze'] as const) d.more(k, 10);
+-    expect(Power.of(d.side())).toBe(1100);
+-    expect(POWER.units + POWER.castle + POWER.income + POWER.tower + POWER.guard + POWER.raze).toBeCloseTo(1);
++    const troops = Power.of(new LoadoutDraft().all(20).side()), income = Power.of(new LoadoutDraft().more('income', 10).side());
++    expect(troops).toBe(Math.round(1000 * 1.2 ** POWER.units));
++    expect(income).toBe(1100);
++    expect(Math.abs(Power.of(new LoadoutDraft().all(20).more('income', 10).side()) - (troops * income) / 1000)).toBeLessThanOrEqual(1);
++    expect(POWER.say.length).toBe(UNIT_KEYS.length);
++  });
++
++  it('gives one level more on every troop about one small tier, at every level', () => {
++    const at = (lv: number): number => Power.of(new LoadoutDraft().all(UNITS_ECONOMY.hp * (lv - 1), UNITS_ECONOMY.atk * (lv - 1)).side());
++    for (let lv = 1; lv < 15; lv++) {
++      const more = at(lv + 1) / at(lv);
++      expect(more).toBeGreaterThan(1.03);
++      expect(more).toBeLessThan(1.07);
++    }
+   });
+ 
+   it('goes up with every single thing a build can have', () => {
+diff --git a/src/app/meta/core/power.ts b/src/app/meta/core/power.ts
+index 20f34fc..358d2f1 100644
+--- a/src/app/meta/core/power.ts
++++ b/src/app/meta/core/power.ts
+@@ -2,32 +2,30 @@
+ // cannot promise what the match does not hold): the player's beside their name, a rival's on the
+ // versus screen, a stage's recommended one. The weights are economy/power.ts.
+ 
+-import { UNIT_KEYS, UNITS } from '../../../sim/rules';
+ import { POWER } from './economy/power';
+ import { STD_GOLD, type MetaSide } from './loadoutDraft';
+ 
+-const SAY: readonly number[] = UNIT_KEYS.map((k) => POWER.rarity[UNITS[k].rarity]!);
+-const SAYS = SAY.reduce((a, b) => a + b, 0);
++const SAYS = POWER.say.reduce((a, b) => a + b, 0);
++const PARTS = ['castle', 'income', 'tower', 'guard', 'raze'] as const;
+ 
+-/** The troops' multiplier: hp and damage are worth the same, so a troop is their geometric mean. */
++/** The troops' multiplier: each one's hp and damage by their shares, then the mean by its say. */
+ function troops(s: MetaSide): number {
++  const { say, hpShare } = POWER;
+   let sum = 0;
+-  SAY.forEach((w, i) => (sum += w * Math.sqrt((s.unitHp?.[i] ?? 100) * (s.unitAtk?.[i] ?? 100))));
+-  return sum / SAYS / 100;
++  say.forEach((w, i) => (sum += w * ((s.unitHp?.[i] ?? 100) / 100) ** hpShare * ((s.unitAtk?.[i] ?? 100) / 100) ** (1 - hpShare)));
++  return sum / SAYS;
+ }
+ 
+-const more = (v: number | undefined): number => (v ?? 100) / 100 - 1;
+-
+ export const Power = {
+   STANDARD: POWER.STANDARD,
+ 
+   /** The power of a side (loadout.compile, RivalLoadout.forPower); the empty side is STANDARD. */
+   of(s: MetaSide): number {
+     const p = POWER;
+-    const share = 1 + p.units * (troops(s) - 1)
+-      + p.castle * more(s.castle) + p.income * more(s.income) + p.tower * more(s.tower) + p.guard * more(s.guard) + p.raze * more(s.raze)
+-      + (p.gold10 * ((s.gold ?? STD_GOLD) - STD_GOLD)) / 10 + p.towers * (s.towers ?? 0)
++    let share = troops(s) ** p.units;
++    for (const k of PARTS) share *= ((s[k] ?? 100) / 100) ** p[k];
++    const start = (p.gold10 * ((s.gold ?? STD_GOLD) - STD_GOLD)) / 10 + p.towers * (s.towers ?? 0)
+       + ((s.barracks ?? -1) >= 0 ? p.barracks[s.barracks!]! : 0) + (s.relic ? p.relic * (s.relicLv ?? 1) : 0);
+-    return Math.max(1, Math.round(p.STANDARD * share));
++    return Math.max(1, Math.round(p.STANDARD * share * Math.exp(start)));
+   },
+ };
+diff --git a/src/app/meta/core/rivalLoadout.ts b/src/app/meta/core/rivalLoadout.ts
+index 562ae30..995d72a 100644
+--- a/src/app/meta/core/rivalLoadout.ts
++++ b/src/app/meta/core/rivalLoadout.ts
+@@ -4,65 +4,70 @@
+ // follows the seed: two rivals of one power are not one rival.
+ 
+ import { Prng } from '../../../sim/prng';
+-import { POWER } from './economy/power';
+ import type { MetaSide } from './loadoutDraft';
+ import { UNITS_N } from './metaState';
+ import { Power } from './power';
+ 
+-/** How a rival's strength is spread, by ai.ts AI_STYLES index (balanced, builder, warlord, turtle,
+- *  gambler); each line adds up to 1. */
+-const SPREAD: readonly { units: number; castle: number; income: number; tower: number; guard: number; raze: number }[] = [
+-  { units: 0.74, castle: 0.06, income: 0.08, tower: 0.04, guard: 0.04, raze: 0.04 },
+-  { units: 0.68, castle: 0.06, income: 0.14, tower: 0.06, guard: 0.04, raze: 0.02 },
+-  { units: 0.82, castle: 0.03, income: 0.06, tower: 0.01, guard: 0.02, raze: 0.06 },
+-  { units: 0.66, castle: 0.12, income: 0.05, tower: 0.08, guard: 0.08, raze: 0.01 },
+-  { units: 0.76, castle: 0.04, income: 0.12, tower: 0.02, guard: 0.02, raze: 0.04 },
++/** How a rival's buildings grow with its strength, by ai.ts AI_STYLES index (balanced, builder,
++ *  warlord, turtle, gambler): each part's multiplier is the rival's power, over the standard
++ *  side's, to this. What is then missing is its troops'. */
++const LEAN: readonly { castle: number; income: number; tower: number; guard: number; raze: number }[] = [
++  { castle: 0.7, income: 0.12, tower: 0.7, guard: 0.8, raze: 0.15 },
++  { castle: 0.7, income: 0.25, tower: 0.9, guard: 0.7, raze: 0.05 },
++  { castle: 0.4, income: 0.08, tower: 0.3, guard: 0.5, raze: 0.4 },
++  { castle: 1.2, income: 0.08, tower: 1.2, guard: 1.2, raze: 0 },
++  { castle: 0.5, income: 0.2, tower: 0.5, guard: 0.5, raze: 0.25 },
+ ];
+-export const RIVAL_STYLES = SPREAD.length;
++export const RIVAL_STYLES = LEAN.length;
+ /** How far a troop's own multiplier strays from the rival's average, of what it has over 100. */
+ const STRAY = 0.35;
+-/** The castle's, the income's and the gold's floor for a rival weaker than the standard side. */
++/** The income's floor for a rival weaker than the standard side. */
+ const FLOOR = 50;
++const TOP = 400;
+ 
+ const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, Math.round(v)));
+ 
+-/** Below the standard side the troops cannot go (loadoutSide.ts): the weakness is the castle's hp
+- *  and the income's, to FLOOR and no further. */
+-function weak(short: number): MetaSide {
+-  const v = clamp(100 * (1 - short / (POWER.castle + POWER.income)), FLOOR, 100);
+-  return v === 100 ? {} : { castle: v, income: v };
++/** Below the standard side the troops cannot go (loadoutSide.ts), and a castle of less hp is not
++ *  felt: the weakness is the income's, to FLOOR and no further. */
++function weak(power: number): MetaSide {
++  let income = 100;
++  while (income > FLOOR && Power.of({ income }) > power) income--;
++  return income === 100 ? {} : { income };
+ }
+ 
+ export const RivalLoadout = {
+   /** A side of `power` (Power's number; the standard side is 1000) in `style`, the same for the
+-   *  same three. Exact to a point or two from 920 to 3500; past that
+-   *  the troops are at the channel's own bound (400%), and it falls short by more and more. */
++   *  same three. Exact to a point or two from 1000 to 3500, to five below that (a percent of income
++   *  is ten points); past it the troops come to the channel's own bound (400%), and it falls short
++   *  by more and more. */
+   forPower(power: number, style: number, seed: number): MetaSide {
+-    const over = power / Power.STANDARD - 1;
+-    const st = clamp(style, 0, RIVAL_STYLES - 1);
+-    if (over <= 0) return { ...weak(-over), style: st };
+-    const s = SPREAD[st]!, rng = new Prng(seed);
+-    const part = (share: number, weight: number, hi = 400): number => clamp(100 * (1 + (over * share) / weight), 100, hi);
+-    const side: MetaSide = {
+-      style: st,
+-      castle: part(s.castle, POWER.castle), income: part(s.income, POWER.income),
+-      tower: part(s.tower, POWER.tower), guard: part(s.guard, POWER.guard), raze: part(s.raze, POWER.raze, 200),
++    const p = power / Power.STANDARD, st = clamp(style, 0, RIVAL_STYLES - 1);
++    if (p <= 1) return { ...weak(power), style: st };
++    const lean = LEAN[st]!, rng = new Prng(seed);
++    const part = (e: number, hi = TOP): number => clamp(100 * p ** e, 100, hi);
++    const side: MetaSide = { style: st };
++    for (const k of ['castle', 'income', 'tower', 'guard', 'raze'] as const) {
++      const v = part(lean[k], k === 'raze' ? 200 : TOP);
++      if (v !== 100) side[k] = v; // standard is left out, as everywhere
++    }
++    const stray = Array.from({ length: 2 * UNITS_N }, () => 1 + (STRAY * (rng.int(201) - 100)) / 100);
++    const troops = (over: number): MetaSide => {
++      const row = (from: number): number[] => Array.from({ length: UNITS_N }, (_, i) => clamp(100 + over * stray[from + i]!, 100, TOP));
++      return { ...side, unitHp: row(0), unitAtk: row(UNITS_N) };
+     };
+-    const base = (100 * over * s.units) / POWER.units;
+-    const troop = (): number => clamp(100 + base * (1 + (STRAY * (rng.int(201) - 100)) / 100), 100, 400);
+-    side.unitHp = Array.from({ length: UNITS_N }, troop);
+-    side.unitAtk = Array.from({ length: UNITS_N }, troop);
+-    // the straying and the rounding are made good a percent at a time, going round the troops
+-    for (let i = 0, still = 0; still < 2 * UNITS_N; i++) {
+-      const off = power - Power.of(side), row = i % 2 ? side.unitAtk : side.unitHp, u = (i >> 1) % UNITS_N;
+-      const next = clamp(row[u]! + Math.sign(off), 100, 400);
+-      if (!off || next === row[u]) still = off ? still + 1 : 2 * UNITS_N;
+-      else {
+-        row[u] = next;
+-        still = 0;
+-      }
+-      if (i > 20000) break;
++    // as much over 100 as the power asks for, halved down to; the most that is not over it
++    let lo = 0, hi = 2 * TOP;
++    for (let i = 0; i < 30; i++) {
++      const mid = (lo + hi) / 2;
++      if (Power.of(troops(mid)) <= power) lo = mid;
++      else hi = mid;
++    }
++    const best = troops(lo);
++    // a percent on every troop at once is a few points: the last of them go on one troop at a time
++    for (let i = 0; i < 2 * UNITS_N && Power.of(best) < power; i++) {
++      const row = i % 2 ? best.unitAtk! : best.unitHp!, u = i >> 1;
++      row[u] = Math.min(TOP, row[u]! + 1);
+     }
+-    return side;
++    return best;
+   },
+ };
+diff --git a/src/app/meta/core/tierTable.ts b/src/app/meta/core/tierTable.ts
+index 41ece97..4845d03 100644
+--- a/src/app/meta/core/tierTable.ts
++++ b/src/app/meta/core/tierTable.ts
+@@ -17,14 +17,15 @@ export interface Tier {
+   base: number;
+ }
+ 
+-/** The base power over the standard side's: about 5% from each small tier to the next. */
++/** The base power over the standard side's, 6% from each small tier to the next: one tier up is
++ *  about 8 points of win rate, one level more on every troop is about one tier (docs/meta/calib.md). */
+ const BASE: readonly number[] = [
+-  1.0, 1.05, 1.1, // bronze III II I
+-  1.16, 1.22, 1.28, // silver
+-  1.34, 1.41, 1.48, // gold
+-  1.55, 1.63, 1.71, // platinum
+-  1.8, 1.89, 1.98, // diamond
+-  2.08, // king
++  1.0, 1.06, 1.12, // bronze III II I
++  1.19, 1.26, 1.34, // silver
++  1.42, 1.5, 1.59, // gold
++  1.69, 1.79, 1.9, // platinum
++  2.01, 2.13, 2.26, // diamond
++  2.4, // king
+ ];
+ 
+ export const TIERS: readonly Tier[] = BASE.map((b, rank) => ({
+diff --git a/src/app/meta/units/panels.test.ts b/src/app/meta/units/panels.test.ts
+index 547e23c..a4b08b4 100644
+--- a/src/app/meta/units/panels.test.ts
++++ b/src/app/meta/units/panels.test.ts
+@@ -102,7 +102,7 @@ describe('one troop\'s panel', () => {
+ 
+   it('says now and after as the match will have them, power included', () => {
+     const r = rig(), p = r.open('units.page', HEALER), { hp, dmg, heal } = UNITS.healer;
+-    const loadout = (lv: number) => unitNumbers(HEALER, { unitHp: Array(10).fill(100 + 6 * (lv - 1)), unitAtk: Array(10).fill(100 + 6 * (lv - 1)) });
++    const loadout = (lv: number) => unitNumbers(HEALER, { unitHp: Array(10).fill(100 + UNITS_ECONOMY.hp * (lv - 1)), unitAtk: Array(10).fill(100 + UNITS_ECONOMY.atk * (lv - 1)) });
+     const after = loadout(2);
+     expect(rows(p.body)).toHaveLength(4);
+     expect(rows(p.body)[0]).toContain(String(r.hub.power(r.hub.trial((m) => void m.unitLv[HEALER]!++))));
