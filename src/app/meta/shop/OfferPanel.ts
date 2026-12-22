@@ -68,6 +68,7 @@ export class OfferPanel extends GoodsPanel implements MetaPanel {
       goods.set(offers.gift(o));
       text(times, M('shop.times', { x: offers.times(o) }));
       grid?.set(this.troops());
+      ends.classList.toggle('hidden', !on); // bought: nothing runs out any more
       buy.set({ label: on ? shop.price(offerId(o))! : M('ui.timeUp'), off: !on });
     };
     this.off.push(() => clock.stop());
