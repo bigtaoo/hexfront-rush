@@ -126,7 +126,7 @@
 - **补丁**（都在共享笔记目录）：
   - `talent-shared.patch`：`src/app/telemetry.ts` 的事件清单和 `docs/meta/core.md` 的遥测表各加两个事件。
   - `talent-econ.patch`：`scripts/lab/econDepth.ts`、`econTables4.ts` 改用游戏自己的表，并认得防守线的生命和经济线的收入。
-  - `talentLines.ts`：第 3 节的量测脚本，要留就放到 `scripts/lab/calib/`。
+  - `scripts/lab/calib/talentLines.ts`：第 3 节的量测脚本（已收进来）。
 - **`DECISIONS.md`**：并入第 5 节。
 - **`STATUS.md`** 的 Documents 表加一行：
   > | [docs/meta/talent.md](docs/meta/talent.md) | The talent tree: its thirty nodes, how a damaged row is read, what the lines are worth in matches. | current |

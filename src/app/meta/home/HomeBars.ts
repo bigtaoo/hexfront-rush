@@ -17,7 +17,7 @@ const ON_PAGE: Readonly<Record<PageId, readonly SystemId[]>> = {
   shop: ['shop', 'recruit'],
   units: ['units', 'relics'],
   battle: ['idle', 'tasks', 'pass'],
-  city: ['city'],
+  city: ['city', 'talent'],
   adventure: ['exped', 'arena', 'elite'],
 };
 /** The stage whose win opens the city and the mine (metaGate.ts). */

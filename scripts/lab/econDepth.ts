@@ -151,7 +151,7 @@ export class Depth {
       const { attack, defence, economy } = T.talent;
       d.more('raze', (n / 2) * attack.raze).all(0, (n / 2) * attack.unitAtk);
       d.more('castle', (n / 3) * defence.castle).more('guard', (n / 3) * defence.guard).more('tower', (n / 3) * defence.tower);
-      d.gold((n / 3) * economy.gold);
+      d.gold((n / 3) * economy.gold).all((n / 3) * defence.unitHp, 0).more('income', (n / 3) * economy.income);
     }
     if (p.open('ascend')) {
       UNIT_KEYS.forEach((_, i) => {

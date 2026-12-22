@@ -10,8 +10,9 @@ import { TALENT_NODES } from '../core/metaState';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { M, metaLang } from '../ui/MetaLang';
 import { PanelBook } from '../ui/PanelBook';
-import { nodeFaces, nodeName, nodeValue, nodeWhose } from './nodeWords';
+import { lineName, nodeFaces, nodeName, nodeValue, nodeWhose } from './nodeWords';
 import panels from './panels';
+import { TalentEntry } from './TalentEntry';
 import { TalentSystem } from './talent';
 import { SPOTS } from './talentTree';
 
@@ -145,6 +146,34 @@ describe('the talents\' panel', () => {
     const { body } = rig(59, { level: 0 }).show();
     expect(having(body, 'ready')).toEqual([]);
     expect(buttons(body).one.disabled).toBe(true);
+  });
+});
+
+describe('the way in from the city\'s page', () => {
+  const entry = (r: ReturnType<typeof rig>) => {
+    const tap = vi.fn(), card = new TalentEntry(r.hub, tap), at = node(card.el);
+    return { card, at, tap, dot: () => at.querySelector('.m-dot') !== null };
+  };
+
+  it('says how many points wait, with a dot, and leads to the panel', () => {
+    const e = entry(rig(4));
+    expect([e.at.textContent.includes(M('talent.free')), e.at.querySelector('.m-right')!.textContent, e.dot()]).toEqual([true, '4', true]);
+    e.at.click();
+    expect(e.tap).toHaveBeenCalledTimes(1);
+  });
+
+  it('all spent, says where they went, without a dot', () => {
+    const r = rig(4), e = entry(r);
+    r.talent.raise(0, 3);
+    r.talent.raise(20, 1);
+    e.card.draw();
+    expect([e.at.textContent.includes(`${lineName(0)} 3 · ${lineName(2)} 1`), e.at.querySelector('.m-right'), e.dot()]).toEqual([true, null, false]);
+  });
+
+  it('is not there before the talents are open', () => {
+    const r = rig();
+    vi.spyOn(r.hub.gate, 'open').mockReturnValue(false);
+    expect(entry(r).at.classList.contains('hidden')).toBe(true);
   });
 });
 

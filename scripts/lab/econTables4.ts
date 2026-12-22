@@ -20,8 +20,8 @@ export const TALENT_P = {
   perLevel: 1, nodes: 10, points: 5,
   /** What a point in a line is worth, percent, averaged over its nodes. */
   attack: { raze: 0.6, unitAtk: 0.25 },
-  defence: { castle: 0.8, guard: 0.8, tower: 0.8 },
-  economy: { gold: 0.8, crowns: 0.4, idle: 0.6 },
+  defence: { castle: 0.8, guard: 0.8, tower: 0.8, unitHp: 0 },
+  economy: { gold: 0.8, crowns: 0.4, idle: 0.6, income: 0 },
 };
 
 // ---------------- economy/ascend.ts (ASCEND_ECONOMY) ----------------

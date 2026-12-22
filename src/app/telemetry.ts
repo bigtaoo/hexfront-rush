@@ -50,6 +50,7 @@
 //   exped_step            a fight of the expedition ended
 //   task_chest            an activity chest was opened
 //   offer_show / offer_buy  a limited offer came up / was taken
+//   talent_up / talent_reset  a point went into a talent / all were taken back
 //
 // With it on, match_end also says the player's commander level, power, small tier and whether
 // they ever paid (MetaHub.facts).

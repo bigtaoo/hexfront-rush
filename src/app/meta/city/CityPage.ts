@@ -1,11 +1,12 @@
 // The city's page: the four buildings at one glance, two by two, or side by side on a phone lying down.
 // A tap opens the building (BuildingPanel.ts).
 //
-// The ways into the later systems that belong to the city (talents in phase 4, gear and mounts in
-// phase 5) go below the four, as banners (ui/BannerCard.ts); nothing is shown until they are there.
+// The ways into the later systems that belong to the city (the talents; gear and mounts in phase 5) go
+// below the four, as banners (ui/BannerCard.ts); each is hidden until its system is open.
 
 import type { MetaDeps } from '../core/metaDeps';
 import { BUILDINGS } from '../core/metaState';
+import { TalentEntry } from '../talent/TalentEntry';
 import { el } from '../ui/el';
 import { KeyedList } from '../ui/KeyedList';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
@@ -20,12 +21,16 @@ export class CityPage implements MetaPanel {
   build(ctx: PanelCtx): void {
     const four = el('div', 'm-city-four');
     const list = new KeyedList<BuildingItem>(four, (item) => new BuildingCard(item, (b) => ctx.open('city.building', b)));
-    const draw = (): void => list.sync(this.items());
+    const talent = new TalentEntry(this.deps.hub, () => ctx.open('talent'));
+    const draw = (): void => {
+      list.sync(this.items());
+      talent.draw();
+    };
     draw();
-    ctx.body.append(four);
+    ctx.body.append(four, el('div', 'm-city-more', talent.el));
     // the page stays under a building's panel and is not told when that closes: it follows the save itself
     const { bus } = this.deps.hub;
-    this.off = [bus.on('open', draw), bus.on('grant', draw), bus.on('spend', draw)];
+    this.off = [bus.on('open', draw), bus.on('grant', draw), bus.on('spend', draw), bus.on('level', draw), bus.on('talentUp', draw), bus.on('talentReset', draw)];
   }
 
   drop(): void {

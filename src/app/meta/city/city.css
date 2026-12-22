@@ -5,6 +5,7 @@
 .m-city-pic > svg.fig.wide { width: 100%; height: auto; }
 
 .m-city-four { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
+.m-city-more { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
 .m-root .m-city-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; margin: 0; padding: 0 0 8px; box-sizing: border-box; border: 3px solid var(--wood-rim); border-radius: var(--r-m); background: var(--gloss), var(--paper); box-shadow: 0 4px 0 var(--wood-rim); color: inherit; font: inherit; line-height: 1.15; text-align: center; cursor: pointer; transition: transform .08s; }
 .m-root .m-city-card:active { transform: translateY(2px); }
 .m-city-stand { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; box-sizing: border-box; padding: 8px 6px 4px; border-radius: calc(var(--r-m) - 3px) calc(var(--r-m) - 3px) 0 0; background: var(--gloss), var(--q-lo); --ico: clamp(84px, 17vh, 150px); }
