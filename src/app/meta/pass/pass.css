@@ -1,0 +1,45 @@
+/* The season pass's panels: the head and the tabs stay, the levels or the offers scroll under them. */
+.m-body.m-pass-body { overflow: hidden; gap: 8px; }
+.m-pass-head { display: flex; flex-direction: column; gap: 6px; }
+.m-pass-head > .m-hint { font-size: var(--fs-s); text-align: center; text-wrap: balance; }
+.m-pass-who { display: flex; align-items: center; gap: 8px; }
+.m-pass-at { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.m-pass-line { display: flex; align-items: center; justify-content: space-between; gap: 6px; line-height: 1.1; }
+.m-pass-line > .m-lv { flex: none; }
+.m-root .m-pass-when { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: 0; padding: 4px 8px; box-sizing: border-box; border: 2px solid var(--wood-rim); border-radius: var(--r-s); background: var(--paper); color: inherit; font: inherit; font-size: var(--fs-s); cursor: pointer; }
+.m-pass-when:active { transform: translateY(2px); }
+.m-body > :is(.m-pass-road, .m-pass-offers) { flex: 1 1 0; min-height: 0; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--wood-lo) transparent; }
+/* the sides' names stay over the levels */
+.m-pass-road > .n2 > .m-trackHead { position: sticky; top: 0; z-index: 2; padding: 4px 0; background: var(--paper); }
+.m-pass-road > .n2 > .m-trackHead > span { min-width: 0; line-height: 1.1; }
+.m-pass-road > .m-pass-topName { margin: 14px 0 8px; text-align: center; font-size: var(--fs-m); text-wrap: balance; }
+.m-track2.m-pass-top .m-tside { background: var(--q2-lo); }
+
+.m-pass-offers { display: flex; flex-direction: column; gap: 10px; }
+.m-pass-offers > * { flex-shrink: 0; }
+.m-pass-offers > .m-hint { font-size: var(--fs-s); text-align: center; }
+.m-pass-card { display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; padding: 10px 12px 14px; border: 3px solid var(--gold-rim); border-radius: var(--r-m); background: var(--q3-lo); }
+.m-pass-card:is(.pass_king, .pass_up) { border-color: var(--q2); background: var(--q2-lo); }
+.m-pass-card h3 { font-size: var(--fs-l); line-height: 1.1; text-align: center; }
+.m-pass-card ul { display: flex; flex-direction: column; gap: 8px; }
+.m-pass-card li { display: flex; flex-direction: column; gap: 5px; line-height: 1.2; }
+.m-pass-now { text-align: center; color: var(--lacquer); line-height: 1.15; }
+.m-pass-card > .mbtn { align-self: center; min-width: 60%; min-height: 44px; }
+.m-pass-has { display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center; }
+
+.m-pass-fund > .m-hero { flex-direction: row; text-align: left; }
+.m-pass-fund > .m-hero .m-stand { flex: none; width: auto; padding: 8px; --ico: 72px; }
+.m-pass-fund > .m-hero .m-heroText { align-items: flex-start; }
+.m-pass-fund > .m-hint { font-size: var(--fs-s); text-align: center; }
+
+.m-pass-season .m-hint { font-size: var(--fs-s); text-align: center; text-wrap: balance; }
+.m-pass-last { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; border: 3px solid var(--gold-rim); border-radius: var(--r-m); background: var(--q3-lo); text-align: center; }
+.m-pass-last h3 { font-size: var(--fs-l); line-height: 1.1; }
+.m-pass-last .m-rewards { justify-content: center; }
+
+@media (max-height: 560px) and (min-aspect-ratio: 5/4) {
+  .m-body.m-pass-body { flex-direction: row; gap: 12px; }
+  .m-body > .m-pass-head { flex: 0 0 38%; min-width: 0; justify-content: center; }
+  .m-pass-who { flex-wrap: wrap; }
+  .m-pass-when { flex: 1 1 100%; justify-content: center; }
+}
