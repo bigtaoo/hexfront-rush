@@ -17,7 +17,7 @@ export default {
   'home.guideRaise': "Questa truppa può salire di livello. Toccala.",
   'home.guideRaiseNow': "Migliorala qui. Sarà più forte in ogni partita.",
   'home.guideCity': "Novità: il tuo castello. I suoi edifici ti rendono più forte.",
-  'home.guideIdle': "Novità: la miniera d’oro. Si riempie mentre non ci sei.",
+  'home.guideIdle': "Novità: il carrello. Si riempie mentre non ci sei.",
   'home.guideRecruit': "Novità: il reclutamento. Porta carte truppa.",
   'home.guideAdventure': "Qui trovi la sfida del giorno e le partite veloci.",
 };

@@ -17,7 +17,7 @@ export default {
   'home.guideRaise': "Pasukan ini bisa naik level. Ketuk.",
   'home.guideRaiseNow': "Tingkatkan di sini. Ia lebih kuat di setiap laga.",
   'home.guideCity': "Baru: kastilmu. Bangunannya membuatmu lebih kuat.",
-  'home.guideIdle': "Baru: tambang emas. Terisi saat kamu pergi.",
+  'home.guideIdle': "Baru: kereta tambang. Terisi saat kamu pergi.",
   'home.guideRecruit': "Baru: rekrut. Memberi kartu pasukan.",
   'home.guideAdventure': "Tantangan harian dan main cepat ada di sini.",
 };

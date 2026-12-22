@@ -17,7 +17,7 @@ export default {
   'home.guideRaise': "Bu birlik yükseltilebilir. Ona dokun.",
   'home.guideRaiseNow': "Buradan yükselt. Her maçta daha güçlü olur.",
   'home.guideCity': "Yeni: kalen. Binaları seni güçlendirir.",
-  'home.guideIdle': "Yeni: altın madeni. Sen yokken dolar.",
+  'home.guideIdle': "Yeni: maden vagonu. Sen yokken dolar.",
   'home.guideRecruit': "Yeni: asker topla. Birlik kartları getirir.",
   'home.guideAdventure': "Günlük görev ve hızlı maçlar burada.",
 };
