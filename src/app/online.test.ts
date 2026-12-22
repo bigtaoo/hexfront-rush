@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { NetClient, NetMsg } from '../net/netClient';
-import type { Engine } from '../sim/engine';
+import { Engine } from '../sim/engine';
 import { InputCollector } from '../sim/input';
+import { makeConfig } from '../sim/setup';
 import type { Game } from './game';
 import { HELD_MS, loadRoom, Online, resumeHere, ROOM_KEY } from './online';
 
@@ -159,6 +160,21 @@ describe('sending hashes', () => {
     on.client = client;
     on.sendInput();
     expect(sent).toEqual([]);
+  });
+});
+
+describe('the config of an online match', () => {
+  it('is the seed and nothing else, whatever the message says', () => {
+    const g = { ...fakeGame(), recorder: { start: vi.fn() }, show: vi.fn(), renderer: { banner: vi.fn() }, sound: { music: vi.fn() },
+      eng: new Engine({ seed: 77 }), tele: { quit: vi.fn(), start: vi.fn() }, platform: { name: 'web', level: vi.fn(), gameplayStart: vi.fn() } };
+    vi.stubGlobal('sessionStorage', fakeStorage().store);
+    const on = new Online(g as unknown as Game, 'ws://relay');
+    on.client = fakeLink().client;
+    const grown = { unitAtk: new Array<number>(10).fill(400), raze: 200 };
+    const m = { t: 'match_start', code: 'AB12', seat: 1, seed: 77, startFrame: 0, token: 't', blue: grown, config: { seed: 1, blue: grown } };
+    (on as unknown as { onMessage: (m: NetMsg) => void }).onMessage(m as unknown as NetMsg);
+    expect(g.setupEngine).toHaveBeenCalledTimes(1);
+    expect(g.setupEngine.mock.calls[0]!.slice(0, 2)).toEqual([makeConfig({ seed: 77 }), 1]);
   });
 });
 

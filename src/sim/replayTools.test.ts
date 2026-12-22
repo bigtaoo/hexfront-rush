@@ -11,7 +11,7 @@ import { formatReport } from './replayReport';
 import { MAX_REPLAY_CMDS, parseReplay } from './replayShape';
 import { addReplay, newStats } from './replayStats';
 import { makeConfig } from './setup';
-import { ENGINE_VERSION, TEAM_BLUE } from './rules';
+import { ENGINE_VERSION, OLDEST_PLAYED, TEAM_BLUE } from './rules';
 import { checkReplay, ReplayRun } from './replayRun';
 
 const solo = playMatch(4242);
@@ -107,7 +107,7 @@ describe('replay statistics', () => {
     expect(addReplay(s, soloReplay)).toBe('ok');
     const ai = playMatch(77, { aiBlue: true });
     expect(addReplay(s, ai.engine.makeReplay(ai.log))).toBe('ok');
-    expect(addReplay(s, { ...soloReplay, v: ENGINE_VERSION - 1 })).toBe('old');
+    expect(addReplay(s, { ...soloReplay, v: OLDEST_PLAYED - 1 })).toBe('old');
     expect(addReplay(s, { ...soloReplay, hash: soloReplay.hash ^ 1 })).toBe('desync');
     expect([s.played, s.oldVersion, s.desynced]).toEqual([2, 1, 1]);
     const k = s.kinds.get('solo')!;

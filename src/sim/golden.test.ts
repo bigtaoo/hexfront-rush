@@ -4,12 +4,14 @@ import { Engine } from './engine';
 import golden from './golden.json';
 import { makeCmd, type Cmd } from './input';
 import type { Replay } from './replay';
-import { ENGINE_VERSION, OFFER_LIST, PHASE_PLAY } from './rules';
+import { ENGINE_VERSION, OLDEST_PLAYED, OFFER_LIST, PHASE_PLAY } from './rules';
 import { ReplayRun } from './replayRun';
 
 // Determinism suite for the lockstep sim. golden.json pins the final hash of six whole matches;
 // change it only together with an ENGINE_VERSION bump after an intended rules change
-// (UPDATE_GOLDEN=1 npx vitest run src/sim/golden.test.ts prints the new values).
+// (UPDATE_GOLDEN=1 npx vitest run src/sim/golden.test.ts prints the new values). The version is part
+// of the hashed state, so a bump changes all six even when play does not: v42.test.ts is what shows
+// that 43's are 42's matches.
 
 const SEEDS = [1, 42, 9001] as const;
 
@@ -83,7 +85,7 @@ describe('replays', () => {
 
   it('refuse a replay from another engine version', () => {
     const old = JSON.parse(text) as Replay;
-    old.v = ENGINE_VERSION - 1;
+    old.v = OLDEST_PLAYED - 1;
     expect(() => new ReplayRun(old)).toThrow();
   });
 });

@@ -5,7 +5,7 @@ import { LocalInput } from '../sim/localInput';
 import { NTILES } from '../sim/hex';
 import { Prng } from '../sim/prng';
 import { PHASE_END, TEAM_BLUE, TEAM_RED } from '../sim/rules';
-import { makeConfig, type EngineConfig } from '../sim/setup';
+import { makeConfig, type ConfigInput, type EngineConfig } from '../sim/setup';
 
 export const hex = (h: number): string => (h >>> 0).toString(16).padStart(8, '0');
 
@@ -33,11 +33,14 @@ export interface MatchOpts {
   aiBlue?: boolean;
   hashEvery?: number;
   restoreEvery?: number;
+  /** Each side's setup, when it is not the standard one. */
+  blue?: ConfigInput['blue'];
+  red?: ConfigInput['red'];
 }
 
 /** Play a whole match: AI red, scripted blue (or AI both). */
 export function playMatch(seed: number, o: MatchOpts = {}): { engine: Engine; log: PackedCmd[]; hashes: number[]; config: EngineConfig } {
-  const config = makeConfig({ seed, aiBlue: !!o.aiBlue, aiRed: true });
+  const config = makeConfig({ seed, aiBlue: !!o.aiBlue, aiRed: true, blue: o.blue, red: o.red });
   let e = new Engine(config);
   const input = new LocalInput();
   const bot = o.aiBlue ? null : scriptedPlayer(TEAM_BLUE, seed ^ 0x5a5a);

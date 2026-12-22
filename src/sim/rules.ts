@@ -6,8 +6,15 @@ import { perTick, TICK_RATE, ticks, toFp } from './fixed';
 import { TILE } from './hex';
 import { LIMIT_MAX } from './setup';
 
-/** Bump when a rules change alters the outcome of a replay. */
-export const ENGINE_VERSION = 42;
+/** Bump when a rules change alters the outcome of a replay, or when a config may say something the
+ *  engine before could not play (43: the loadout, D370). */
+export const ENGINE_VERSION = 43;
+/** The oldest engine whose replays this one plays tick for tick (43 changed nothing for a match
+ *  without a loadout). A bump that does change play sets it to the new version. */
+export const OLDEST_PLAYED = 42;
+/** Whether this engine plays a replay from engine version `v` as it was played. Its hashes were
+ *  taken by that version: compare them with Engine.hash(v). */
+export const playable = (v: number): boolean => v >= OLDEST_PLAYED && v <= ENGINE_VERSION;
 
 /** A match ends when a castle falls, a player leaves, or its time limit (setup.ts `limit`, set per
  *  map) runs out and the tiles decide. This is the longest a limit may be set to. */

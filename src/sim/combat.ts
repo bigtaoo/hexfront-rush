@@ -13,6 +13,8 @@ function isPrey(ent: Guard | Unit, p: Prefer): boolean {
   if (ent.kind !== 'unit') return false;
   const d = UNITS[ent.type];
   if (p === 'ranged') return d.ranged !== '';
+  // the table's hp, not this side's (D370): "big" is a kind of troop, and one side's growth must not
+  // turn its small troops into the enemy's prey
   if (p === 'big') return d.hp >= BIG_HP;
   return false;
 }
@@ -44,9 +46,10 @@ export class Combat {
   spawnUnit(team: number, type: UnitKey, x: number, y: number, barId: number): Unit {
     const e = this.e;
     const def = UNITS[type];
+    const hp = e.power.unitHp(team, type);
     const t = e.tileAt(x, y);
     const u: Unit = {
-      kind: 'unit', type, team, id: e.nextId++, x, y, px: x, py: y, hp: def.hp, maxhp: def.hp,
+      kind: 'unit', type, team, id: e.nextId++, x, y, px: x, py: y, hp, maxhp: hp,
       cd: Math.trunc(def.rate / 2), alive: 1, tgt: 0, retT: 0, step: -1, tile: t ? t.i : -1, bar: barId,
       hitT: -1000, lungeT: -1000, face: team === TEAM_BLUE ? 1 : -1, lane: e.rng.unit.int(1000), bornT: e.tick, mate: 0, casts: def.casts,
     };
@@ -119,8 +122,8 @@ export class Combat {
 
   damage(target: Entity, amount: number, srcTeam: number, bldMult: number): void {
     const e = this.e;
-    if (target.kind === 'bld') amount = muldiv(amount * bldMult, siegePct(e.elapsed(), e.siegeAt), 100);
     if (isDown(target)) return;
+    if (target.kind === 'bld') amount = e.power.razed(target, muldiv(amount * bldMult, siegePct(e.elapsed(), e.siegeAt), 100), srcTeam);
     target.hp -= amount;
     target.hitT = e.tick;
     if (target.kind !== 'unit') e.emit('dmg', { id: target.id, team: target.team, x: target.x, y: target.y, amount });
@@ -219,7 +222,7 @@ export class Combat {
           const target = this.nearestEnemyMobile(b.team, b.x, b.y, def.range!);
           if (target) {
             b.cd = def.rate!;
-            this.fire(b, target, def.dmg, 'tower', PROJ.tower, def.splash || 0, 1);
+            this.fire(b, target, e.power.towerBlow(b), 'tower', PROJ.tower, def.splash || 0, 1);
           }
         }
       }

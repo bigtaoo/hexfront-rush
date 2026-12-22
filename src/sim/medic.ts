@@ -76,10 +76,10 @@ export class Medic {
     return best;
   }
 
-  /** One cast: f gets `heal` hp back, never above its full. */
+  /** One cast: f gets the healer's `heal` (its side's: SidePower) hp back, never above its full. */
   private mend(u: Unit, f: Unit, def: UnitDef): void {
     const e = this.e;
-    const amount = Math.min(def.heal, f.maxhp - f.hp);
+    const amount = Math.min(e.power.unitHeal(u), f.maxhp - f.hp);
     u.casts--;
     f.hp += amount;
     u.cd = def.rate;

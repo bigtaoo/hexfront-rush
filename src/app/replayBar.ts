@@ -22,7 +22,7 @@
 // (replayDom.ts), kept out of the game's panels.
 
 import type { Replay } from '../sim/replay';
-import { ENGINE_VERSION } from '../sim/rules';
+import { playable } from '../sim/rules';
 import type { Game } from './game';
 import { playgamaBuild } from './host';
 import { RecordList } from './recordList';
@@ -90,7 +90,7 @@ export class Recordings {
   /** Watches a replay, or says why not; `rec`, the record it came in, is what the bar exports. */
   watch(rep: Replay, rec?: ReplayRecord): boolean {
     if (rec) this.known.set(rep, rec);
-    if (rep.v !== ENGINE_VERSION) {
+    if (!playable(rep.v)) {
       this.notice(versionNote(rep.v));
       return false;
     }

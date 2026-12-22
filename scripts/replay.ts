@@ -25,7 +25,7 @@ import { replayFromJson, versionNote } from '../src/app/replayFile';
 import type { Engine } from '../src/sim/engine';
 import { TICK_RATE } from '../src/sim/fixed';
 import { ReplayRun } from '../src/sim/replayRun';
-import { ENGINE_VERSION, TEAM_BLUE, TEAM_RED, UNITS } from '../src/sim/rules';
+import { playable, TEAM_BLUE, TEAM_RED, UNITS } from '../src/sim/rules';
 import type { Unit } from '../src/sim/types';
 import { StandWatch } from '../src/sim/standWatch';
 import { newProbe, type PushProbe } from '../src/sim/unitDebug';
@@ -66,7 +66,7 @@ if (!rep) {
   process.exit(1);
 }
 const meta = doc.kind === 'hexfront-replay' ? doc : null;
-if (rep.v !== ENGINE_VERSION) {
+if (!playable(rep.v)) {
   console.error(versionNote(rep.v));
   process.exit(2);
 }
@@ -169,12 +169,12 @@ if (has('json')) {
   console.log(JSON.stringify({
     file, record: meta && { id: meta.id, mode: meta.mode, label: meta.label, end: meta.end, build: meta.build, team: meta.team },
     v: rep.v, tick: e.tick, endTick: rep.endTick, phase: e.phase, result: e.result, hashOk: run.firstBad < 0 && (until !== rep.endTick || run.ok), firstBad: run.firstBad,
-    hash: e.hash(), units: rows, unit: sel ? { ...(sel.alive ? rowOf(sel) : { id: sel.id, dead: true }), trail } : null, stuck: has('stuck') ? stuckList : undefined,
+    hash: e.hash(rep.v), units: rows, unit: sel ? { ...(sel.alive ? rowOf(sel) : { id: sel.id, dead: true }), trail } : null, stuck: has('stuck') ? stuckList : undefined,
   }, null, 1));
 } else {
   console.log(`${file}`);
   if (meta) console.log(`record ${String(meta.id)}: ${String(meta.mode)} ${String(meta.label)}, ${String(meta.end)}, build ${String(meta.build)}, player team ${String(meta.team)}`);
-  console.log(`engine v${rep.v}  tick ${e.tick}/${rep.endTick} (${clock(e.tick)}/${clock(rep.endTick)})  phase ${["intro", "play", "end"][e.phase] ?? e.phase}  result ${e.result ? `team ${e.result.winner} wins` : '-'}  hash ${e.hash()}`);
+  console.log(`engine v${rep.v}  tick ${e.tick}/${rep.endTick} (${clock(e.tick)}/${clock(rep.endTick)})  phase ${["intro", "play", "end"][e.phase] ?? e.phase}  result ${e.result ? `team ${e.result.winner} wins` : '-'}  hash ${e.hash(rep.v)}`);
   console.log(`hashes: ${hashes}`);
   console.log(`\n${rows.length} troops alive${team >= 0 ? ` (team ${team})` : ''}; push = what it moved under the crowd last tick`);
   const pad = (s: string | number, n: number): string => String(s).padEnd(n);

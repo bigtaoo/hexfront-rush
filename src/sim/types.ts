@@ -4,7 +4,7 @@
 
 import type { BuildingType, Missile, OfferKind, UnitKey } from './rules';
 
-export type { EngineConfig, SideSetup } from './setup';
+export type { EngineConfig, SideConfig, SideLoadout, SideSetup } from './setup';
 
 export interface Guard {
   kind: 'guard';
@@ -27,6 +27,9 @@ export interface Guard {
   aim: number;
   moving: number;
   regen: number;
+  /** Hundredths of a point of damage its last blow left over (SidePower); absent, as on a troop and
+   *  a tower, unless its side's loadout raises that damage. */
+  part?: number;
 }
 
 export interface Unit {
@@ -56,6 +59,8 @@ export interface Unit {
   mate: number;
   /** Casts a healer has left (D261); once they are spent it only fights. 0 for every other troop. */
   casts: number;
+  /** As a guard's: hundredths its last blow or cast left over. */
+  part?: number;
 }
 
 export interface Building {
@@ -77,6 +82,10 @@ export interface Building {
   unit: UnitKey | '';
   rarity: number;
   spawnT: number;
+  /** As a guard's: hundredths a tower's last shot left over. */
+  part?: number;
+  /** Hundredths left over of the damage done TO it by a side with `raze` in its loadout. */
+  razePart?: number;
 }
 
 export type Entity = Guard | Unit | Building;

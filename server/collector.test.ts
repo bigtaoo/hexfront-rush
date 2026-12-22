@@ -121,6 +121,9 @@ describe('onlineDoc', () => {
     expect(d.replay.endTick).toBe(end);
     expect(d.replay.hash).toBe(final);
     expect(d.replay.config).toEqual(makeConfig({ seed: 4040 }));
+    // whatever a room record came to carry, no loadout gets into an online match's replay
+    const more = room({ reports: [null, report, null], blue: { raze: 200 }, config: { blue: { raze: 200 } } } as Partial<RoomRecord>);
+    expect(onlineDoc(more, 1)!.replay.config).toEqual(makeConfig({ seed: 4040 }));
     expect(checkReplay(d.replay)).toBe(true);
     expect(d.desync).toBeUndefined();
     // one seat's report is enough

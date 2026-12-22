@@ -10,12 +10,12 @@ import { AI_SKILLS, AI_STYLES, eventWorth } from './ai';
 import { Engine } from './engine';
 import { NTILES, ROWS } from './hex';
 import { baseTile } from './map';
-import { AI_SKILL_MAX, AI_SKILL_STD } from './setup';
-import { EV_CAMP, EV_CHEST, EV_HOARD, EV_WARBAND, EVENT_LIST, MAX_PLAY_TICKS, OF_BAR1, OF_MINE, OFFER_LIST, PHASE_PLAY, TEAM_RED } from './rules';
+import { AI_SKILL_MAX, AI_SKILL_STD, type ConfigInput } from './setup';
+import { EV_CAMP, EV_CHEST, EV_HOARD, EV_WARBAND, EVENT_LIST, MAX_PLAY_TICKS, OF_BAR1, OF_MINE, OFFER_LIST, PHASE_PLAY, TEAM_BLUE, TEAM_RED } from './rules';
 
 /** A match being played, with the engine's own AI switched off: the tests drive it by hand. */
-const board = (seed = 31) => {
-  const e = new Engine({ seed, aiBlue: false, aiRed: false });
+const board = (seed = 31, blue: ConfigInput['blue'] = {}) => {
+  const e = new Engine({ seed, aiBlue: false, aiRed: false, blue });
   while (e.phase !== PHASE_PLAY) e.step([]);
   for (const t of e.tiles) t.event = 0; // no map events: nothing pulls the choice sideways
   const T = e.team[TEAM_RED]!;
@@ -103,6 +103,23 @@ describe('where it builds', () => {
     const only = offer(e, 14, OF_MINE);
     expect(decide(e)).toBe(only);
     expect(e.economy.standingOf(TEAM_RED).mine).toBe(1);
+  });
+
+  it('builds the tower against one grown troop at its castle, which one standard troop does not earn', () => {
+    // a tower is worth 20 + 25 a troop, a common barracks 75: one standard troop leaves the barracks
+    // ahead, one worth four (its hp and damage at 400%, D370) puts the tower first
+    const all = new Array<number>(10).fill(400);
+    const builds = (blue: ConfigInput['blue']): string => {
+      const e = board(31, blue), g = e.guards[TEAM_RED]!;
+      offer(e, 5, OFFER_LIST.findIndex((o) => o.kind === 'tower'));
+      offer(e, 6, OFFER_LIST.findIndex((o) => o.kind === 'barracks'));
+      e.team[TEAM_RED]!.gold = 1000;
+      e.spawnUnit(TEAM_BLUE, 'militia', g.x, g.y, 0);
+      expect(decide(e)).toBeGreaterThanOrEqual(0);
+      return e.blds.at(-1)!.type;
+    };
+    expect(builds({})).toBe('barracks');
+    expect(builds({ unitHp: all, unitAtk: all })).toBe('tower');
   });
 
   it('does nothing at all with an empty purse, however the board looks', () => {
