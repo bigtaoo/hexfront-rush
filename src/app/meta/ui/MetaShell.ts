@@ -55,6 +55,7 @@ export class MetaShell {
       book: o.book,
       sound: o.sound,
       byKey: () => this.keys.byKey,
+      turn: (id) => this.toPage(id),
       onChange: (depth, covered) => this.under(depth, covered),
     });
     this.shell = el('div', 'm-shell hidden', this.top.el, this.stage, this.bar.el);
@@ -102,10 +103,16 @@ export class MetaShell {
 
   /** Opens a panel over the page; the ones that are pages are turned to. */
   openPanel(id: PanelId, arg?: unknown): void {
+    this.stack.open(id, arg);
+  }
+
+  /** The same from a page and from a panel over it: what is over the page goes. */
+  private toPage(id: PanelId): boolean {
     const page = (Object.keys(PAGE_PANEL) as PageId[]).find((p) => PAGE_PANEL[p] === id);
-    if (!page || !this.open) return this.stack.open(id, arg);
+    if (!page || !this.open) return false;
     this.stack.closeAll();
     this.go(page);
+    return true;
   }
 
   /** What the bar at the top says; what is left out stays. */

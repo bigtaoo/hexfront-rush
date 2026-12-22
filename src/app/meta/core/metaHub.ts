@@ -33,6 +33,8 @@ export interface HubDeps {
   payments?: Payments | null;
   /** Whether the save is the player's for certain (Platform.saveSettled). */
   settled?: () => boolean;
+  /** Whether a rewarded ad can be played here now (Platform.rewardedReady). */
+  adsPlay?: () => boolean;
   /** The time in ms (tests). */
   source?: () => number;
   /** Stand-ins for systems (tests). */
@@ -125,6 +127,11 @@ export class MetaHub {
   /** The red dots of a system; 0 while it is not open. */
   dots(id: SystemId): number {
     return this.gate.open(id) ? this.registry.dots(id, this.save, this.clock.moment()) : 0;
+  }
+
+  /** Whether this host plays rewarded ads: no task asks for one where it does not. */
+  adsPlay(): boolean {
+    return this.d.adsPlay?.() ?? false;
   }
 
   /** No interstitials: bought for good (the rewarded ads, which the player asks for, stay). */

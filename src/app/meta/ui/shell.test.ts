@@ -268,6 +268,14 @@ describe('MetaShell', () => {
     expect([shell.current, shell.stack.depth]).toEqual(['shop', 0]);
   });
 
+  it('turns to a page from a panel over another one too, and takes that panel away', async () => {
+    const { shell, onPage } = await up({ tasks: () => ({ build: (ctx) => ctx.open('units') }) });
+    shell.show();
+    shell.openPanel('tasks');
+    await settle();
+    expect([shell.current, shell.stack.depth, onPage.mock.calls]).toEqual(['units', 0, [['units']]]);
+  });
+
   it('answers the keys: arrows turn pages past the locked ones, the back key goes back, Enter takes the main button', async () => {
     const main = vi.fn();
     const { shell } = await up({

@@ -156,6 +156,7 @@ export class Game {
     this.hub = new MetaHub({
       save: () => this.save, persist: () => this.persist(), track: (name, data) => this.tele.metaEvent(name, data),
       level: dev.meta, payments: platform.payments ?? null, settled: () => platform.saveSettled?.() ?? true,
+      adsPlay: () => platform.rewardedReady(),
     });
     this.renderer = new Renderer(app);
     this.sound = new Sound({

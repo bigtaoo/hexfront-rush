@@ -29,6 +29,8 @@ export interface StackOpts {
   sound?: (cue: Cue, vol?: number) => void;
   /** Called when a panel came or went; `covered`: a full one hides everything under it. */
   onChange?: (depth: number, covered: boolean) => void;
+  /** Turns to the page a panel is, when it is one and the pages are up; false: it is opened here. */
+  turn?: (id: PanelId) => boolean;
   /** The last thing the player did was a key: a panel that opens takes the focus. */
   byKey?: () => boolean;
 }
@@ -64,6 +66,7 @@ export class PanelStack implements PanelHost {
   /** Opens a panel over what is there. One that is up already comes to the top anew, and what was over
    *  it goes: a troop -> the recruits -> that troop again is one step back, not a third panel. */
   open(id: PanelId, arg?: unknown): void {
+    if (this.o.turn?.(id)) return;
     const at = this.ups.findIndex((u) => u.layer.id === id);
     if (at >= 0) while (this.ups.length > at) this.remove(false);
     void this.push({ id, layout: PANELS[id] === 'page' ? 'full' : PANELS[id], title: () => systemTitle(id), arg }, this.o.book.maker(id));
