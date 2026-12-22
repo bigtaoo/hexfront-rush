@@ -12,8 +12,8 @@ from prim import ball, block
 
 W, H = 0.75, 1.0
 CARD = {'use': 'card', 'elev': 0, 'frame': (W, 0, 0)}
-RIM = 0.038             # with its metal edge and the shadow: 14 px of 192
-MID = 0.020             # the middle of the visible rim, for what sits on it
+RIM = 0.024             # with its metal edge and the shadow: 9 px of 192
+MID = 0.013             # the middle of the visible rim, for what sits on it
 
 
 def corners(mat, a=0.15, t=0.024, y=-0.016, rivet=None):
@@ -21,10 +21,10 @@ def corners(mat, a=0.15, t=0.024, y=-0.016, rivet=None):
     for sx in (-1, 1):
         for sz in (-1, 1):
             with at((sx * (W / 2 + 0.01), y, sz * (H / 2 + 0.01)), s=(1, 1, 1)):
-                w = RIM + 0.018
+                w = RIM + 0.022
                 P = [(0, 0), (-sx * a, 0), (-sx * (a - 0.02), -sz * w), (-sx * (w + 0.03), -sz * w), (-sx * w, -sz * (w + 0.03)), (-sx * w, -sz * (a - 0.02)), (0, -sz * a)]
                 cut(P, t, mat, bevel=0.007)
-                ball(0.0125, rivet or mat, (-sx * 0.036, -t / 2, -sz * 0.036))
+                ball(0.0125, rivet or mat, (-sx * 0.027, -t / 2, -sz * 0.027))
 
 
 @icon('card_common', **CARD)
@@ -32,7 +32,7 @@ def card_common():
     card_frame(W, H, RIM, 'oak', edge='walnut', depth=0.03)
     for sx in (-1, 1):
         for sz in (-1, 1):
-            ball(0.0135, 'iron', (sx * (W / 2 - MID), -0.016, sz * (H / 2 - MID)))
+            ball(0.0105, 'iron', (sx * (W / 2 - MID), -0.016, sz * (H / 2 - MID)))
 
 
 @icon('card_rare', **CARD)
@@ -47,7 +47,7 @@ def card_epic():
     corners('silver', a=0.18, rivet='white')
     for sz in (-1, 1):
         with at((0, -0.024, sz * (H / 2 - MID)), (0, 45, 0)):
-            cut(rrect(0.030, 0.030, 0.004), 0.03, 'silver', bevel=0.006)
+            cut(rrect(0.022, 0.022, 0.003), 0.03, 'silver', bevel=0.006)
 
 
 @icon('card_legendary', **CARD)
@@ -57,9 +57,9 @@ def card_legendary():
     for sx in (-1, 1):
         for sz in (-1, 1):
             jewel(0.021, 0.021, 'rubyg', (sx * (W / 2 - 0.030), -0.056, sz * (H / 2 - 0.030)), h=0.014, w=0.006, rim='golddark')
-        jewel(0.013, 0.028, 'rubyg', (sx * (W / 2 - MID), -0.018, 0), h=0.014, w=0.006, rim='golddark')
+        jewel(0.010, 0.028, 'rubyg', (sx * (W / 2 - MID), -0.018, 0), h=0.014, w=0.006, rim='golddark')
     for sz in (-1, 1):
-        jewel(0.028, 0.013, 'rubyg', (0, -0.018, sz * (H / 2 - MID)), h=0.014, w=0.006, rim='golddark')
+        jewel(0.028, 0.010, 'rubyg', (0, -0.018, sz * (H / 2 - MID)), h=0.014, w=0.006, rim='golddark')
 
 
 def back_face(gold='gold', field='plank'):
