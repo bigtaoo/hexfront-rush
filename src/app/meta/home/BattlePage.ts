@@ -56,12 +56,26 @@ export class BattlePage implements MetaPanel {
     };
     draw();
     ctx.body.append(el('div', 'm-home-battle', box, rail.el));
+    const stop = this.window(ctx.body, box);
     const timer = setInterval(draw, LOOK_MS);
-    this.off = [bus.on('open', draw), bus.on('grant', draw), bus.on('spend', draw), () => clearInterval(timer)];
+    this.off = [bus.on('open', draw), bus.on('grant', draw), bus.on('spend', draw), () => clearInterval(timer), stop];
   }
 
   drop(): void {
     for (const stop of this.off.splice(0)) stop();
+  }
+
+  /** Keeps the camera told of the part between the top bar and the plaque: the screen turned, a word
+   *  that wraps, another centre. */
+  private window(body: HTMLElement, box: HTMLElement): () => void {
+    if (typeof ResizeObserver === 'undefined') return () => {};
+    const seen = new ResizeObserver(() => {
+      const all = body.getBoundingClientRect(), under = box.getBoundingClientRect();
+      if (under.top > all.top) this.door.hold({ x: all.left, y: all.top, w: all.width, h: under.top - all.top });
+    });
+    seen.observe(body);
+    seen.observe(box);
+    return () => seen.disconnect();
   }
 
   private entries(): RailItem[] {
