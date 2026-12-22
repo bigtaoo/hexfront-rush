@@ -168,6 +168,27 @@ export function hardStage(st: Stage): Stage {
 export const hardOpen = (normal: readonly number[], hard: readonly number[], id: number): boolean =>
   ((normal[id] ?? 0) & GOAL_WIN) !== 0 && (id === 0 || ((hard[id - 1] ?? 0) & GOAL_WIN) !== 0);
 
+// ---------------- the elite campaign ----------------
+
+/** What the elite campaign sets per stage, by id: the power of the loadout its rival brings, and the
+ *  par time. Measured, not reckoned (`npm run campaigntune -- elite`, docs/meta/elite.md): with this
+ *  loadout the stand-in wins half its matches at the stage's recommended power, whatever map and
+ *  conditions the stage has. */
+export const ELITE: readonly { loadout: number; par: number }[] = CHAPTERS.flatMap((c) => c.stages.map((st) => ({ loadout: 1000, par: st.par })));
+
+/** The elite campaign: the same 42 stages and maps, and a rival who brings a loadout as the player
+ *  does. A stage keeps its idea (the style, the gold, the barracks, the towers, a stronger castle,
+ *  the siege, what the player is given); the rival's skill, its income and a weak castle were how
+ *  the first two difficulties are tuned, and here the loadout is, so those are the standard's. */
+export function eliteStage(id: number): Stage {
+  const st = stageAt(id);
+  const { income: _income, castle, ...rest } = st.rival;
+  return { ...st, par: ELITE[id]!.par, rival: { ...rest, ...(castle !== undefined && castle > 100 ? { castle } : {}), skill: 3 } };
+}
+
+/** Elite stage id is open: won on Hard (which is won in order). */
+export const eliteOpen = (hard: readonly number[], id: number): boolean => ((hard[id] ?? 0) & GOAL_WIN) !== 0;
+
 /** "3-5": chapter and stage, from 1. */
 export const stageLabel = (id: number): string => `${Math.floor(id / STAGES_PER_CHAPTER) + 1}-${(id % STAGES_PER_CHAPTER) + 1}`;
 
