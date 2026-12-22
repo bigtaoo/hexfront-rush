@@ -5,6 +5,7 @@ import { UNIT_KEYS } from '../../../sim/rules';
 import { UNITS_ECONOMY } from '../core/economy/units';
 import type { MetaDeps } from '../core/metaDeps';
 import { el } from '../ui/el';
+import { RelicEntry } from '../relics/RelicEntry';
 import type { Cell } from '../ui/GridCell';
 import { IconGrid } from '../ui/IconGrid';
 import { M } from '../ui/MetaLang';
@@ -19,10 +20,14 @@ export class UnitsPage implements MetaPanel {
 
   build(ctx: PanelCtx): void {
     const grid = new IconGrid(this.cells(), (key) => ctx.open('units.page', Number(key)));
-    ctx.body.append(el('div', 'm-sec', grid.el, el('p', 'm-hint m-units-hint', M('units.hint', { hp: UNITS_ECONOMY.hp, atk: UNITS_ECONOMY.atk }))));
+    const relics = new RelicEntry(this.deps.hub, () => ctx.open('relics'));
+    ctx.body.append(relics.el, el('div', 'm-sec', grid.el, el('p', 'm-hint m-units-hint', M('units.hint', { hp: UNITS_ECONOMY.hp, atk: UNITS_ECONOMY.atk }))));
     // the page stays under a troop's panel and is not told when that closes: it follows the save itself
-    const { bus } = this.deps.hub, again = (): void => grid.set(this.cells());
-    this.off = [bus.on('open', again), bus.on('grant', again), bus.on('spend', again)];
+    const { bus } = this.deps.hub, again = (): void => {
+      relics.draw();
+      grid.set(this.cells());
+    };
+    this.off = [bus.on('open', again), bus.on('grant', again), bus.on('spend', again), bus.on('relicWorn', again)];
   }
 
   drop(): void {

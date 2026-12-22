@@ -16,6 +16,12 @@
   --row: 3; --card: clamp(80px, min(27vw, (100vh - 232px) / 5.07), 124px);
   gap: 6px; max-width: calc(var(--row) * var(--card) + (var(--row) - 1) * 6px);
 }
+/* With two pools the row that switches them takes its height from ten cards; on a low screen they go four
+   to a row then, which leaves them wide enough for the longest word. */
+.m-recruit.two .ten .m-deal.many { --card: clamp(80px, min(27vw, (100vh - 290px) / 5.07), 124px); }
+@media (max-height: 696px) {
+  .m-recruit.two .ten .m-deal.many { --row: 4; --card: clamp(72px, min((100vw - 42px) / 4, (100vh - 290px) / 3.8), 124px); }
+}
 /* a little squatter than elsewhere: four rows, and still wide enough for the longest word */
 .m-recruit-table .many .m-side { aspect-ratio: 4 / 5; }
 /* while the ten turn, a tap anywhere on them is for the table: it lays them open */
@@ -41,7 +47,7 @@
   .m-recruit-slot .mbtn { width: 100%; }
   .m-recruit-table { grid-area: 1 / 2 / 3 / 3; }
   .m-recruit-table .many .m-side { aspect-ratio: 3 / 4; }
-  .m-recruit-table .m-deal.many { --row: 5; --card: clamp(72px, min((100vw - 212px) / 5, (100vh - 146px) / 2.67), 124px); }
+  .m-recruit-table .m-deal.many, .m-recruit.two .ten .m-deal.many { --row: 5; --card: clamp(72px, min((100vw - 212px) / 5, (100vh - 146px) / 2.67), 124px); }
 }
 .calm .m-recruit-table .m-flip.up.q3 { animation: none; }
 @media (prefers-reduced-motion: reduce) {

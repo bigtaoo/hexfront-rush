@@ -101,7 +101,7 @@ export class RecruitPanel implements MetaPanel {
     draw();
     ctx.head.append(tickets.el, gems.el);
     ctx.body.append(el(
-      'div', 'm-recruit',
+      'div', tabs ? 'm-recruit two' : 'm-recruit',
       tabs?.el,
       el('div', 'm-recruit-top', el('div', 'm-recruit-sure', words, far.el), slot, odds.el),
       table.el,

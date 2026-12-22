@@ -202,7 +202,7 @@ describe('the ad, the pools, the odds', () => {
   });
 
   it('has no switcher with one pool, and one with two', async () => {
-    expect(rig().open().body.querySelectorAll('.m-tabs').length).toBe(0);
+    expect(rig({ pools: [pool] }).open().body.querySelectorAll('.m-tabs').length).toBe(0);
     const r = rig({ pools: [pool, SECOND], gems: E.one }), p = r.open('recruit', 'relics');
     expect(p.body.querySelectorAll('.tab').length).toBe(2);
     p.one.click();
