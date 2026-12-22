@@ -126,6 +126,7 @@ The hosted replay collector, if it is ever turned on:
 | [docs/meta/home.md](docs/meta/home.md) | The new home: its pages, where each way back leads, the guides and how one is added, what stands still behind it. | current |
 | [docs/meta/art-1.md](docs/meta/art-1.md) | The icons of phases 1–3: the list, their size, how to render one again, what `art-2` still draws. | current |
 | [docs/meta/pay.md](docs/meta/pay.md) | Payments on Playgama: the order of a purchase, what is still to be tried by hand on the platform, the draft of the console's product table; the arena's monthly leaderboard. | current |
+| [docs/meta/shop.md](docs/meta/shop.md) | The shop: its page, the products and what each gives, the limited offers and what brings them, the month card, gems for goods. | current |
 | [docs/meta/pass.md](docs/meta/pass.md) | The season pass, the two funds and the season's page: levels, tracks, what each purchase opens, the turn of the season. | current |
 | [docs/meta/econ.md](docs/meta/econ.md) | The meta game's economy: the simulator (`npm run econ`), suggested tables for all five phases, the caps the tests hold. | current |
 | [COUNTERPLAY.md](COUNTERPLAY.md) | The fairness and counterplay proposal (v3.2–v4.2, 2026-11-12 to 11-14). | **archived**: numbers from engine 14 |

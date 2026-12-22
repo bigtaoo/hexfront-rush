@@ -14,7 +14,6 @@ import { CareerPanel } from './CareerPanel';
 import { HomeBars } from './HomeBars';
 import { HomeDoor } from './HomeDoor';
 import { HomeGuide } from './HomeGuide';
-import { StorePage } from './StorePage';
 import './home.css';
 
 /** How often the red dots are asked for again while the pages are up (ms): some come with the time
@@ -46,15 +45,13 @@ export class HomeScreen {
     return home;
   }
 
-  /** The panels that are the home's own. The shop's page is one until the shop itself
-   *  comes with its own. */
+  /** The panels that are the home's own. */
   static pages(book: PanelBook, hub: MetaHub, door: HomeDoor): void {
     book.add({
       home: () => new BattlePage(hub, door, book),
       'home.adventure': () => new AdventurePage(hub, door, book),
       'home.career': () => new CareerPanel(hub, door),
     });
-    if (!book.has('shop')) book.add({ shop: () => new StorePage(hub) });
   }
 
   private constructor(readonly shell: MetaShell, private readonly book: PanelBook, private readonly hub: MetaHub, private readonly host: HTMLElement, private readonly touch: () => void) {

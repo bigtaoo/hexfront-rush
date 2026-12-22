@@ -264,7 +264,7 @@ describe('a panel that comes up by itself', () => {
   });
 
   it('is left out while there is no such panel yet', async () => {
-    const r = await homeRig(greeting('shop.offer'));
+    const r = await homeRig(greeting('no.such' as PanelId));
     r.home.show();
     await r.wait(SETTLE);
     expect(r.shell.stack.depth).toBe(0);

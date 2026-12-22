@@ -13,6 +13,8 @@ export class FakePayments implements Payments {
   /** Whether purchases carry an id of their own (some hosts give none). */
   tokens = true;
   readonly open: Purchase[] = [];
+  /** Unlike any other page load's: the save remembers the tokens it has paid out for. */
+  private readonly run = Date.now().toString(36);
   private n = 0;
 
   /** Without `items` everything asked for is on sale, at a made-up price. */
@@ -24,7 +26,7 @@ export class FakePayments implements Payments {
 
   async buy(id: string): Promise<Purchase | null> {
     if (!this.supported || this.refuse || (this.items && !this.items.some((i) => i.id === id))) return null;
-    const p: Purchase = this.tokens ? { id, token: `fake-${++this.n}` } : { id };
+    const p: Purchase = this.tokens ? { id, token: `fake-${this.run}-${++this.n}` } : { id };
     this.open.push(p);
     return p;
   }

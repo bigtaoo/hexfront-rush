@@ -183,9 +183,9 @@ const rows = await platform.monthScores('arena');    // { rank, name, score }[] 
 | `fund_growth` | non_consumable | 4.99 | 平台留着购买记录；**领到哪一档只在存档里** |
 | `fund_tier` | non_consumable | 4.99 | 平台留着购买记录；**领到哪一档只在存档里** |
 | `offer_week` | consumable | 4.99 | 存档 |
-| `offer_tier` | consumable | 4.99（`shop` 正在改成 2.99） | 存档 |
-| `offer_supply` | consumable | 4.99（`shop` 正在改成 0.99） | 存档 |
-| `offer_cards` | consumable | 4.99（`shop` 正在改成 2.99） | 存档 |
+| `offer_tier` | consumable | 2.99 | 存档 |
+| `offer_supply` | consumable | 0.99 | 存档 |
+| `offer_cards` | consumable | 2.99 | 存档 |
 
 月卡和战令发货后就消耗，平台不再有记录，存档丢了平台恢复不了。所以它们和基金的说明里都写了“保存在你的存档里”。
 

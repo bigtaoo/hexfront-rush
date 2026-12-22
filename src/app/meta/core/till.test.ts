@@ -25,7 +25,7 @@ describe('the till', () => {
       return consume(p);
     };
     expect(await r.till.buy('gems_s')).toEqual([{ k: 'gems', n: 160 }]);
-    expect(JSON.parse(atConsume).meta).toMatchObject({ gems: 160, pay: { n: 1, cents: 99, done: ['fake-1'] } });
+    expect(JSON.parse(atConsume).meta).toMatchObject({ gems: 160, pay: { n: 1, cents: 99, done: [expect.stringMatching(/^fake-/)] } });
     expect(r.pay.open).toEqual([]);
     expect(await r.till.buy('gems_s')).toEqual([{ k: 'gems', n: 80 }]);
     expect(said.map((e) => e.first)).toEqual([true, false]);

@@ -29,7 +29,6 @@
 .m-root .m-home-level { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 52px; padding: 5px 4px; border-radius: var(--r-s); border: 2px solid var(--wood-rim); background: var(--paper); color: var(--ink); --ico: 16px; }
 .m-root .m-home-level.on { border-color: var(--gold-rim); background: linear-gradient(var(--gold-hi), var(--gold)); }
 .m-home-level small { display: inline-flex; align-items: center; gap: 3px; }
-.m-home-pity { text-align: center; text-wrap: balance; }
 
 .m-home-doors { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
 .m-root .m-home-door { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; min-height: 84px; padding: 8px 4px; border-radius: var(--r-s); border: 2px solid var(--wood-rim); background: var(--paper); color: var(--ink); font-size: var(--fs-s); line-height: 1.1; text-align: center; }

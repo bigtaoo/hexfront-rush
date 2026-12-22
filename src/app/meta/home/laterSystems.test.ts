@@ -1,6 +1,6 @@
 // What the home keeps a place for: the entries at the left of the battle page, the expedition and the
-// arena among the ways to play, the shop's own page. Each is there once its system is open to the
-// player and its panel is in the book, and not before.
+// arena among the ways to play. Each is there once its system is open to the player and its panel is
+// in the book, and not before.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakePayments } from '../../../platform/fakePayments';
@@ -18,7 +18,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 const SETTLE = ENTER_MS + EXIT_MS;
-/** All of them but the shop's own page. */
 const LATER: readonly PanelId[] = ['shop.first', 'shop.offer', 'pass', 'tasks.checkin', 'tasks', 'arena', 'exped'];
 
 /** A grown player in phase 3 with every panel in and a host that sells; `o` takes away from that. */
@@ -173,17 +172,5 @@ describe('the expedition and the arena among the ways to play', () => {
     expect(cards[1]!.isConnected).toBe(true);
     expect(cards[1]!.querySelector('.m-dot')).not.toBeNull();
     expect(cards[2]!.querySelector('.m-dot')).toBeNull();
-  });
-});
-
-describe('the shop\'s page', () => {
-  it('is the shop\'s own as soon as it has one, the recruiting page until then', async () => {
-    for (const panels of [[], ['shop']] as const) {
-      const r = await up({ panels });
-      r.press(r.tab('shop'));
-      await r.wait(SETTLE);
-      expect(r.shell.current).toBe('shop');
-      expect(r.q('.m-page-in, .m-body').textContent.includes(M('home.freePull'))).toBe(!panels.length);
-    }
   });
 });
