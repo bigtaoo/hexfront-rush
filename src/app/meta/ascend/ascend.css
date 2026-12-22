@@ -1,0 +1,39 @@
+/* The breakthrough on a troop's panel (AscendBlock.ts), the classes on the troops' page (ClassStrip.ts)
+   and the panel that shows one made (AscendPanel.ts). */
+.m-ascend[hidden], .m-ascend [hidden], .m-foot > .mbtn[hidden] { display: none; }
+.m-ascend-says { text-align: center; text-wrap: balance; }
+.m-ascend-says:empty { display: none; }
+
+.m-ascend-tiers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.m-ascend-tier { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 56px; box-sizing: border-box; padding: 6px 4px; border-radius: var(--r-s); border: 2px solid transparent; background: var(--paper-lo); color: var(--ink-2); }
+.m-ascend-tier.on { color: var(--ink); }
+.m-ascend-tier.next { border-color: var(--gold-rim); background: var(--q3-lo); color: var(--ink); }
+.m-ascend-tier > b:empty { display: none; }
+.m-ascend-tier > .m-mark { position: absolute; right: -2px; top: -4px; }
+.m-ascend-tier > .m-mark.off { visibility: hidden; }
+
+.m-ascend-cards { display: flex; align-items: center; gap: 8px; }
+.m-ascend-cards > .m-prog { flex: 1 1 0; min-width: 0; }
+.m-ascend-power { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.m-ascend-power > b { color: var(--win); }
+
+.m-ascend-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.m-root .m-ascend-chip { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 6px; min-height: 60px; box-sizing: border-box; padding: 6px 8px; border-radius: var(--r-s); background: var(--paper-lo); text-align: left; font-size: var(--fs-s); --ico: 30px; }
+.m-ascend-chip > .m-prog { grid-column: 1 / -1; }
+.m-ascend-class { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 6px; min-width: 0; }
+.m-ascend-className { min-width: 0; overflow-wrap: anywhere; }
+.m-ascend-pct { white-space: nowrap; }
+@media (max-height: 560px) and (min-aspect-ratio: 5/4) {
+  .m-ascend-chips { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* one made: the toy hops, then its newest star is stamped on */
+.m-ascend-made .m-stand > .m-ico { animation: m-ascend-hop .5s ease-out; }
+.m-ascend-made .m-stars i { width: 30px; height: 30px; }
+.m-ascend-made.n1 .m-stars i:nth-child(1), .m-ascend-made.n2 .m-stars i:nth-child(2), .m-ascend-made.n3 .m-stars i:nth-child(3) { animation: m-ascend-stamp .45s .3s cubic-bezier(.3, 1.5, .6, 1) backwards; }
+@keyframes m-ascend-hop { 35% { transform: translateY(-9%) scale(1.14); } 70% { transform: scale(.96, 1.03); } }
+@keyframes m-ascend-stamp { from { transform: scale(2.8) rotate(-24deg); opacity: 0; } }
+.calm .m-ascend-made .m-stand > .m-ico, .calm .m-ascend-made .m-stars i { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .m-ascend-made .m-stand > .m-ico, .m-ascend-made .m-stars i { animation: none; }
+}

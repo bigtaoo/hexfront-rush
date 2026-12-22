@@ -2,13 +2,14 @@
 // the rest of its numbers. Everything is written over in place when the save changes, so the button
 // under the player's thumb stays the same button from level to level.
 //
-// Room is left for the breakthrough (phase 4, `ascend`): its stars go into the head (HeroHead has a
-// place for them), its line under the compared numbers, its button beside this one.
+// The breakthrough is a part of its own (ascend/AscendBlock.ts): its stars in the head, its block under
+// the compared numbers, its button beside this one. Until it is open none of them is there.
 
 import { UNIT_KEYS, UNITS, type UnitKey } from '../../../sim/rules';
 import { codexCount, codexEntries, type CodexStat } from '../../codex';
 import { T } from '../../i18n';
 import { tierOf } from '../../mastery';
+import { AscendBlock } from '../ascend/AscendBlock';
 import type { MetaDeps } from '../core/metaDeps';
 import { CompareBlock, type CompareRow } from '../ui/CompareBlock';
 import { CurrencyPill } from '../ui/CurrencyPill';
@@ -53,12 +54,13 @@ export class UnitPanel implements MetaPanel {
     const spare = el('p', 'm-hint m-units-hint');
     const mastery = new MasteryBar(key, 0);
     const up = new MetaButton({ label: '', onTap: () => this.raise(ctx, u, stage) });
+    const ascend = new AscendBlock(hub, ctx, u);
 
     const draw = (): void => {
       const units = hub.registry.get('units'), step = units.next(u), crowns = hub.wallet.count('crowns'), held = hub.wallet.count('card', u);
       const fielded = codexCount(hub.save.codex, 'units', key), full = tierOf(fielded, 'units', key) >= 2;
       pill.set(crowns);
-      hero.set({ lv: hub.save.meta.unitLv[u] });
+      hero.set({ lv: hub.save.meta.unitLv[u], stars: ascend.stars() });
       if (step) cards.set(held, step.cards);
       else cards.set(1, 1, M('ui.max'));
       text(spare, step ? '' : M('units.spare', { n: units.spare(u) }));
@@ -72,16 +74,17 @@ export class UnitPanel implements MetaPanel {
         off: !step || !hub.gate.open('units'),
         dot: units.ready(u),
       });
+      ascend.draw();
     };
     draw();
     ctx.head.append(pill.el);
     ctx.body.append(el(
       'div', 'm-units-split',
       stage,
-      el('div', 'm-sec m-units-nums', el('div', 'm-units-cards', cards.el, more.el), spare, compared.el),
+      el('div', 'm-sec m-units-nums', el('div', 'm-units-cards', cards.el, more.el), spare, compared.el, ascend.el),
       el('div', 'm-sec m-units-rest', mastery.el, rest.el, hint),
     ));
-    ctx.foot.append(up.el);
+    ctx.foot.append(up.el, ascend.button.el);
     this.off = [hub.bus.on('open', draw), hub.bus.on('grant', draw), hub.bus.on('spend', draw)];
   }
 
