@@ -38,6 +38,33 @@
 
 教程里和前 3 局不出现。自己弹出来每次打开游戏最多两次，每天也最多两次，同一种当天只弹一次。
 
+### 后台商品表：18 个商品
+
+照 `src/app/meta/core/products.ts` 的编号和表里的美元价列的，没有增减。最后五个由 `pass` 登记，商店页只放两只基金的入口（`ctx.open` 打开 `pass` 的面板）。名称和说明的 13 种语言在 `docs/meta/pay.md`。
+
+| 编号 | 类型 | 美元 | 给什么 |
+|---|---|---|---|
+| `first_pack` | non_consumable | 0.99 | 一张传说兵种卡、300 宝石、6 号头像框 |
+| `gems_1` | consumable | 0.99 | 100 宝石，第一次 200 |
+| `gems_2` | consumable | 2.99 | 320 宝石，第一次 640 |
+| `gems_3` | consumable | 4.99 | 550 宝石，第一次 1100 |
+| `gems_4` | consumable | 9.99 | 1200 宝石，第一次 2400 |
+| `gems_5` | consumable | 19.99 | 2600 宝石，第一次 5200 |
+| `gems_6` | consumable | 49.99 | 7000 宝石，第一次 14000 |
+| `month_card` | consumable | 4.99 | 立刻 300 宝石，30 天每天 100 |
+| `no_ads` | non_consumable | 2.99 | 去掉两局之间的插屏 |
+| `offer_week` | consumable | 4.99 | 见上表 |
+| `offer_tier` | consumable | 2.99 | 见上表 |
+| `offer_supply` | consumable | 0.99 | 见上表 |
+| `offer_cards` | consumable | 2.99 | 见上表 |
+| `pass_gold` | consumable | 4.99 | 进阶战令 |
+| `pass_king` | consumable | 9.99 | 至尊战令 |
+| `pass_up` | consumable | 5.00 | 进阶升至尊 |
+| `fund_growth` | non_consumable | 4.99 | 成长基金，共 5500 宝石 |
+| `fund_tier` | non_consumable | 4.99 | 段位基金，共 5500 宝石 |
+
+平台没给价格的商品不在 `till.prices()` 里，商店页就不画它。
+
 ### 给别的系统的
 
 - 发：总线 `offer {id, act: 'show' | 'close'}`；`till` 发的 `purchase`。收：`open`、`day`、`match`、`promoted`、`purchase`。
@@ -136,6 +163,7 @@
 **自动检查**
 
 - 全套测试分三片跑（基于 `14805eb`）：2372 条通过，1 条不过，就是第 2 节第 1 条说的那条 `HomeScreen` 测试。随后 rebase 到 `26819a3`，`src/app` 的测试重跑：1454 条通过，还是只有这一条不过。临时打上补丁，那个测试文件 23 条全过。
+- 另有一条测试把商店的每样商品各买一次，逐项核对存档里多出来的和表里写的一样，头像框也在内。去掉框的编号，它就失败。它是上面几次之后加的，加完重跑了商店的 42 条，全过。
 - 类型检查、文件长度、一个文件一个类、`npm run econ -- tables` 都通过。
 - 版面：商店页和四个弹窗，13 种语言、360×640 和 640×360，共 130 个视图，0 个问题。中、德、俄、西、葡看过截图。
 

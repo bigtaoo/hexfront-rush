@@ -6,7 +6,7 @@ import { SAVE_KEY, loadSave } from '../../save';
 import { FRAME } from '../core/frames';
 import { SHOP_ECONOMY as E } from '../core/economy/shop';
 import type { MatchDone } from '../core/metaBus';
-import { PRODUCTS } from '../core/products';
+import { PRODUCTS, type ProductId } from '../core/products';
 import { UnitsSystem } from '../units/units';
 import { gemsWorth, timesWorth } from './goodsValue';
 import { offerId, OFFERS } from './offerBook';
@@ -65,6 +65,28 @@ describe('the shop\'s goods', () => {
     expect(r.meta().pay.first).toBe(true);
     expect(await r.shop.buy('first_pack')).toBeNull();
     expect(r.meta().gems).toBe(300);
+  });
+
+  it('puts everything a product shows into the save, for each of them', async () => {
+    const { first, gems, card, offer: o } = E;
+    const shows: Partial<Record<ProductId, readonly { k: string; n: number }[]>> = {
+      first_pack: first.gift, month_card: [{ k: 'gems', n: card.now }],
+      ...Object.fromEntries(gems.map((p, i) => [`gems_${i + 1}`, [{ k: 'gems', n: 2 * p.gems }]])),
+      offer_week: o.gift, offer_tier: o.tier.gift, offer_supply: o.supply.gift, offer_cards: [...o.cards.gift, { k: 'card', n: o.cards.cards[0]! }],
+    };
+    expect([...Object.keys(shows), 'no_ads'].sort()).toEqual(Object.keys(PRODUCTS).filter((id) => !/^(pass|fund)_/.test(id)).sort());
+    for (const id of Object.keys(shows) as ProductId[]) {
+      const r = await rig(), sum = (row: readonly number[]): number => row.reduce((a, n) => a + n, 0);
+      r.shop.offers.pick(UNIT_KEYS.findIndex((u) => UNITS[u].rarity === 0));
+      const has = (): Record<string, number> => {
+        const m = r.meta();
+        return { gems: m.gems, crowns: m.crowns, ticket: m.tickets, plans: m.plans, card: sum(m.cards), frame: m.frames.length };
+      };
+      const was = has(), want = { ...was };
+      for (const { k, n } of shows[id]!) want[k] = want[k]! + n;
+      await r.shop.buy(id);
+      expect(has(), id).toEqual(want);
+    }
   });
 
   it('puts the first pack\'s frame on, and leaves another one that is worn', async () => {
