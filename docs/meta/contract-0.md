@@ -16,7 +16,7 @@
 
 | 会话 | 可以改 |
 |---|---|
-| `engine-1` | `src/sim/**`、`src/net/**`、`server/**`；读 `SideSetup` 的 `src/view/**`；`src/app/` 里的 `recorder.ts`、`replay*.ts`、`online.ts` 及其测试；`scripts/**` 里因类型变化必须改的地方 |
+| `engine-1` | `src/sim/**`、`src/net/**`、`server/**`；读 `SideSetup` 的 `src/view/**`；`src/app/` 里的 `recorder.ts`、`replay*.ts`、`online.ts`、`watchMode.ts`、`recordList.ts`（后两个只改版本判断）及其测试；`scripts/**` 里因类型变化必须改的地方 |
 | `core` | `src/app/meta/core/**`；`save.ts`、`metaSave.ts`、`matchLaunch.ts`、`game.ts`、`campaignUi.ts`、`headStart.ts`、`telemetry.ts`、`ads.ts`、`adTelemetry.ts`、`dev.ts`；`src/platform/**`；`vite.playgama.config.js`；因 `MatchKind` 加新种类而编译不过的其他 `src/app/*.ts`（只补分支，不改行为） |
 | `kit` | `src/app/meta/ui/**`；`i18n.ts`；`index.html`；`boot.ts`、`main.ts`、`main.playgama.ts`；相关测试 |
 
