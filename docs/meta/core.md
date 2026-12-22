@@ -281,6 +281,14 @@ const unit = rng.int(10);
 hub.wallet.grant({ k: 'card', id: unit, n: 2 }, 'pull', () => meta.pull.n++);  // 次数进位，下一次才不同
 ```
 
+**表里的奖励写成 `Gift`**（`src/app/meta/core/gift.ts`）：和 `Reward` 一样，多一个 `rar`，意思是“某个这种稀有度的兵种的卡”。发之前用 `GiftDraw`（`giftDraw.ts`）抽出是哪个兵种，得到钱包认得的 `Reward[]`：
+
+```ts
+const rewards = new GiftDraw(seedOf(meta.salt, 'road', lv), weights).out(gifts);  // weights 只管没写稀有度的卡，不给就十个兵种一样多
+```
+
+同一个种子抽出同一个兵种，所以面板能先把要发的东西画出来。一件 `Gift` 里的卡全是同一个兵种；要逐张抽就自己循环 `troop()`。按整数权重抽一格用 `pick()`。
+
 不要用 `Math.random()`。
 
 ### 产量加成
