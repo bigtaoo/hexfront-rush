@@ -14,12 +14,14 @@ import { HomeScreen } from '../HomeScreen';
 /** The old lobby's buttons the home presses (HomeDoor.ts). */
 const OLD = ['codexBtn', 'achBtn', 'menuBoardBtn', 'setBtn', 'howBtn', 'onlineBtn'];
 
-/** A save with the tutorial played and the first `won` stages won. */
+/** A save with the tutorial played and the first `won` stages won; what those pay once has been paid. */
 export function played(won = 1): Save {
   const s = freshSave();
   s.tutorialDone = true;
   for (let i = 0; i < won; i++) s.stages[i] = 1;
   s.meta.salt = 7;
+  s.meta.welcomed = true;
+  s.meta.paid.normal = [...s.stages];
   return s;
 }
 
@@ -62,6 +64,8 @@ export type HomeRig = Awaited<ReturnType<typeof homeRig>>;
 /** The home, made and not shown yet. */
 export async function homeRig(o: RigOptions = {}) {
   const r = metaRig({ level: 1, save: played(), ...o, makers: { units: (h) => new UnitsSystem(h), ...o.makers } });
+  // as in the game: the systems hear of everything before the home does
+  r.hub.start();
   const page = homePage();
   const touch = vi.fn();
   const game = {
@@ -70,6 +74,7 @@ export async function homeRig(o: RigOptions = {}) {
     tele: { menu: vi.fn() },
     screens: { brief: vi.fn(), campaign: vi.fn() },
     launch: { start: vi.fn() },
+    ads: { offer: vi.fn(() => null), watch: vi.fn() },
     startMatch: vi.fn(), persist: vi.fn(),
     renderer: { cam: { demoHold: null } },
     meta: { home: { board: { touch } } },

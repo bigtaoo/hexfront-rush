@@ -54,11 +54,12 @@ export class HomeScreen {
     if (!book.has('shop')) book.add({ shop: () => new StorePage(hub) });
   }
 
-  private constructor(readonly shell: MetaShell, hub: MetaHub, private readonly host: HTMLElement, private readonly touch: () => void) {
+  private constructor(readonly shell: MetaShell, private readonly hub: MetaHub, private readonly host: HTMLElement, private readonly touch: () => void) {
     this.bars = new HomeBars(shell, hub);
     this.guide = new HomeGuide(host, shell, hub);
     const { bus } = hub, again = (): void => this.look();
     for (const e of ['open', 'day', 'grant', 'spend', 'level', 'unitUp', 'buildUp'] as const) bus.on(e, again);
+    bus.on('open', () => this.greet());
     metaLang.watch(again);
   }
 
@@ -70,6 +71,7 @@ export class HomeScreen {
     const { again } = this;
     this.again = null;
     if (again) this.shell.stack.open(again);
+    this.greet();
     this.guide.arrive();
     this.timer ??= setInterval(() => this.look(), DOTS_MS);
   }
@@ -86,6 +88,13 @@ export class HomeScreen {
     this.guide.leave();
     if (this.timer !== null) clearInterval(this.timer);
     this.timer = null;
+  }
+
+  /** A player from before the meta game is told once what their stars brought: as soon as the home is
+   *  up, or when the host's save comes in later. A guide waits until that is closed. */
+  private greet(): void {
+    const { stack } = this.shell;
+    if (this.shell.shown && !stack.top && this.hub.registry.get('commander').welcome()) stack.open('commander.welcome');
   }
 
   private look(): void {

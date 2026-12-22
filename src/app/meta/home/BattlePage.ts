@@ -3,6 +3,7 @@
 
 import type { MetaHub } from '../core/metaHub';
 import type { SystemId } from '../core/systems';
+import { cartIcon } from '../idle/cartIcon';
 import { el, fill } from '../ui/el';
 import type { IconName } from '../ui/iconList';
 import { MetaButton } from '../ui/MetaButton';
@@ -18,15 +19,15 @@ import { TierCentre } from './TierCentre';
 interface Entry {
   readonly sys: SystemId;
   readonly panel: PanelId;
-  readonly icon: IconName;
+  readonly icon: (hub: MetaHub) => IconName;
   readonly label: () => string;
 }
 
 /** The right side, top to bottom: each shows from the day its system opens. */
 const RIGHT: readonly Entry[] = [
-  { sys: 'tasks', panel: 'tasks', icon: 'in_tasks', label: () => M('ui.sys.tasks') },
-  { sys: 'idle', panel: 'idle', icon: 'in_idle', label: () => M('ui.sys.idle') },
-  { sys: 'recruit', panel: 'recruit', icon: 'in_recruit', label: () => M('ui.sys.recruit') },
+  { sys: 'tasks', panel: 'tasks', icon: () => 'in_tasks', label: () => M('ui.sys.tasks') },
+  { sys: 'idle', panel: 'idle', icon: (hub) => cartIcon(hub.registry.get('idle').load()), label: () => M('ui.sys.idle') },
+  { sys: 'recruit', panel: 'recruit', icon: () => 'in_recruit', label: () => M('ui.sys.recruit') },
 ];
 /** How often the dots and the cart are looked at again while the page is up (ms). */
 const LOOK_MS = 5000;
@@ -83,6 +84,6 @@ export class BattlePage implements MetaPanel {
 
   private entries(): RailItem[] {
     const { hub } = this;
-    return RIGHT.filter((e) => hub.gate.open(e.sys)).map((e) => ({ key: e.panel, icon: e.icon, label: e.label(), dot: hub.dots(e.sys) }));
+    return RIGHT.filter((e) => hub.gate.open(e.sys)).map((e) => ({ key: e.panel, icon: e.icon(hub), label: e.label(), dot: hub.dots(e.sys) }));
   }
 }

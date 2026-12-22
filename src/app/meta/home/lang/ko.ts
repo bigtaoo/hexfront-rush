@@ -9,7 +9,6 @@ export default {
   'home.freePull': "오늘의 무료 모집이 남아 있어요",
   'home.noFree': "내일 다시 무료",
   'home.tickets': "모집권 {n}",
-  'home.pity': "{n}회 안에 전설 병종이 반드시 나와요.",
   'home.career': "경력",
   'home.wins': "이긴 경기",
   'home.losses': "진 경기",

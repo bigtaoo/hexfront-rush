@@ -4,8 +4,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { STAGES_PER_CHAPTER } from '../../campaign';
 import { i18n, loadLang, setLang } from '../../i18n';
+import { iconUrl } from '../ui/MetaIcon';
 import { M } from '../ui/MetaLang';
 import { ENTER_MS, EXIT_MS } from '../ui/PanelStack';
+import { DAY, NOON } from '../../../test/metaRig';
 import { homeRig, played } from './test/homeRig';
 
 vi.mock('../ui/MetaFit', () => ({ MetaFit: class { start = vi.fn(); stop = vi.fn(); } }));
@@ -151,7 +153,7 @@ describe('what is open', () => {
     expect(r.all('.m-foot .btn')).toHaveLength(2);
   });
 
-  it('a panel whose system is not there yet opens all the same', async () => {
+  it('an entry opens the panel of its system', async () => {
     const r = await up();
     r.press(r.q('.m-entry[data-entry="recruit"]'));
     await r.wait(SETTLE);
@@ -164,12 +166,77 @@ describe('what is open', () => {
 
 describe('the dots', () => {
   it('are the systems\' own, on the page that leads to them', async () => {
-    const r = await up();
+    const save = played();
+    save.meta.pull.freeDay = Math.floor(NOON / DAY);
+    const r = await up({ save });
     const dotted = () => r.all('.m-page').filter((b) => b.querySelector('.m-dot')?.classList.contains('off') === false).map((b) => b.dataset.page);
     expect(dotted()).toEqual([]);
     r.feed();
     expect(r.hub.dots('units')).toBeGreaterThan(0);
     expect(dotted()).toEqual(['units']);
+  });
+});
+
+describe('what the systems have to say on the pages', () => {
+  it('the cart is drawn by its load, and looked at again while the page is up', async () => {
+    const r = await up({ save: played(3) });
+    const cart = () => r.q('.m-entry[data-entry="idle"]').querySelector('img')!.src;
+    expect(cart()).toBe(iconUrl('cart_empty'));
+    const { cap } = r.hub.registry.get('idle').load();
+    r.at += cap / 2;
+    await r.wait(5000);
+    expect(cart()).toBe(iconUrl('cart_half'));
+    r.at += cap;
+    await r.wait(5000);
+    expect([cart(), r.hub.dots('idle')]).toEqual([iconUrl('cart_full'), 1]);
+  });
+
+  it('the shop tells the free pull, the tickets and the sure legendary as recruiting does', async () => {
+    const r = await up();
+    r.press(r.tab('shop'));
+    await r.wait(SETTLE);
+    const { pull } = r.save.meta, recruit = r.hub.registry.get('recruit'), pool = recruit.pools()[0]!;
+    const words = () => r.host.textContent;
+    expect(words()).toContain(M('home.freePull'));
+    expect(words()).toContain(M('recruit.sure', { n: recruit.left(pool) }));
+    pull.freeDay = r.hub.clock.dayKey;
+    pull.pity += recruit.left(pool) - 1;
+    r.hub.wallet.grant([{ k: 'ticket', n: 3 }], 'test');
+    expect(words()).toContain(M('home.noFree'));
+    expect(words()).toContain(M('home.tickets', { n: 3 }));
+    expect(words()).toContain(M('recruit.sureNext'));
+  });
+});
+
+describe('a player from before the meta game', () => {
+  const old = () => {
+    const save = played(3);
+    save.meta.welcomed = false;
+    save.meta.paid.normal = [];
+    return save;
+  };
+
+  it('is told once what their stars brought, and shown round after that', async () => {
+    const r = await homeRig({ save: old() });
+    r.home.show();
+    await r.wait(SETTLE + 2000);
+    expect([r.shell.stack.top?.id, r.guide()]).toEqual(['commander.welcome', '']);
+    r.key('Escape');
+    await r.wait(SETTLE + 2000);
+    expect([r.shell.stack.depth, r.guide()]).toEqual([0, M('home.guideUnits')]);
+    r.home.hide(null);
+    r.home.show();
+    await r.wait(SETTLE);
+    expect(r.shell.stack.depth).toBe(0);
+  });
+
+  it('also when the host brings their save with the home up already', async () => {
+    const r = await up();
+    expect(r.shell.stack.depth).toBe(0);
+    r.save = old();
+    r.hub.reopen();
+    await r.wait(SETTLE);
+    expect(r.shell.stack.top?.id).toBe('commander.welcome');
   });
 });
 
@@ -210,11 +277,12 @@ describe('the ways out', () => {
     const r = await up();
     r.press(r.tab('adventure'));
     await r.wait(SETTLE);
-    expect(r.all('.m-home-first')).toHaveLength(4);
+    // none on the match against somebody: it pays no first win
+    expect(r.all('.m-home-first')).toHaveLength(3);
     r.save.meta.firstWin = { day: r.hub.clock.dayKey, modes: { ...r.save.meta.firstWin.modes, daily: true } };
     r.shell.refresh();
     await r.wait(SETTLE);
-    expect(r.all('.m-home-first')).toHaveLength(3);
+    expect(r.all('.m-home-first')).toHaveLength(2);
   });
 
   it('the career panel presses the old buttons that are there', async () => {

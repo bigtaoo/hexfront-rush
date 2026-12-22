@@ -9,7 +9,6 @@ export default {
   'home.freePull': "Bugünkü ücretsiz çağrı hazır",
   'home.noFree': "Yarın yine ücretsiz",
   'home.tickets': "Bilet: {n}",
-  'home.pity': "En geç {n} çağrı içinde efsanevi birlik kesin.",
   'home.career': "Kariyer",
   'home.wins': "Kazanılan maçlar",
   'home.losses': "Kaybedilen maçlar",
