@@ -14,4 +14,11 @@ export default {
   'home.wins': "获胜场数",
   'home.losses': "落败场数",
   'home.dailyWins': "每日挑战获胜",
+  'home.guideUnits': "新：你的兵种。用卡片让他们变强。",
+  'home.guideRaise': "这个兵种可以升级，点它。",
+  'home.guideRaiseNow': "在这里升级，之后每一局都更强。",
+  'home.guideCity': "新：王城。建筑会让你变强。",
+  'home.guideIdle': "新：金矿。你不在时它也在装金子。",
+  'home.guideRecruit': "新：招募，能得到兵种卡。",
+  'home.guideAdventure': "每日挑战和快速对局在这里。",
 };

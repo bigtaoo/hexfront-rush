@@ -76,6 +76,12 @@ export class HomeLink {
     return this.live && this.briefHere;
   }
 
+  /** The first troop can be raised and the player has not been shown how: from the tutorial's results
+   *  the way on is the home, not the next brief. */
+  get lesson(): boolean {
+    return this.live && !!this.screen?.lesson;
+  }
+
   /** The panels over the page, also over the results with the pages hidden; null until it is there. */
   get stack(): HomeScreen['shell']['stack'] | null {
     return this.screen?.shell.stack ?? null;

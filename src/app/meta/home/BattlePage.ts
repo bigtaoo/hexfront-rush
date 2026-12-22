@@ -52,7 +52,10 @@ export class BattlePage implements MetaPanel {
         main.classList.add('m-home-play');
         fill(ctx.foot, second && new MetaButton(second).el, main);
       } else mid.draw();
-      rail.set(this.entries());
+      const items = this.entries();
+      rail.set(items);
+      // by name, for the guides (guideSteps.ts)
+      items.forEach((it, i) => ((rail.el.children[i] as HTMLElement).dataset.entry = it.key));
     };
     draw();
     ctx.body.append(el('div', 'm-home-battle', box, rail.el));

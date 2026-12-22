@@ -14,4 +14,11 @@ export default {
   'home.wins': "Kazanılan maçlar",
   'home.losses': "Kaybedilen maçlar",
   'home.dailyWins': "Kazanılan günlük görevler",
+  'home.guideUnits': "Yeni: birliklerin. Kartlar onları güçlendirir.",
+  'home.guideRaise': "Bu birlik yükseltilebilir. Ona dokun.",
+  'home.guideRaiseNow': "Buradan yükselt. Her maçta daha güçlü olur.",
+  'home.guideCity': "Yeni: kalen. Binaları seni güçlendirir.",
+  'home.guideIdle': "Yeni: altın madeni. Sen yokken dolar.",
+  'home.guideRecruit': "Yeni: asker topla. Birlik kartları getirir.",
+  'home.guideAdventure': "Günlük görev ve hızlı maçlar burada.",
 };

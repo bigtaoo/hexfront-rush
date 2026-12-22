@@ -25,4 +25,12 @@ export default {
   'home.wins': "Matches won",
   'home.losses': "Matches lost",
   'home.dailyWins': "Daily challenges won",
+  // the one-time guides: a few words beside the thing they point at
+  'home.guideUnits': "New: your troops. Cards make them stronger.",
+  'home.guideRaise': "This troop can go up. Tap it.",
+  'home.guideRaiseNow': "Raise it here. It is stronger in every match.",
+  'home.guideCity': "New: your castle. Its buildings make you stronger.",
+  'home.guideIdle': "New: the gold mine. It fills while you are away.",
+  'home.guideRecruit': "New: recruiting. It brings troop cards.",
+  'home.guideAdventure': "Daily challenge and quick matches are here.",
 };

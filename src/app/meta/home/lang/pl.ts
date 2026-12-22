@@ -14,4 +14,11 @@ export default {
   'home.wins': "Wygrane mecze",
   'home.losses': "Przegrane mecze",
   'home.dailyWins': "Wygrane wyzwania dnia",
+  'home.guideUnits': "Nowość: twoje wojska. Karty je wzmacniają.",
+  'home.guideRaise': "Tę jednostkę można ulepszyć. Dotknij jej.",
+  'home.guideRaiseNow': "Ulepsz ją tutaj. Będzie silniejsza w każdym meczu.",
+  'home.guideCity': "Nowość: twój zamek. Jego budynki cię wzmacniają.",
+  'home.guideIdle': "Nowość: kopalnia złota. Napełnia się, gdy cię nie ma.",
+  'home.guideRecruit': "Nowość: werbunek. Daje karty jednostek.",
+  'home.guideAdventure': "Tu są wyzwanie dnia i szybki mecz.",
 };
