@@ -3,7 +3,7 @@
 import { UNIT_KEYS } from '../../../src/sim/rules';
 import { parseSide, units } from '../loadoutArg';
 import { versus, type Case } from './calibCase';
-import { acceptance, rivals, sources } from './acceptance';
+import { acceptance, rivals, sources, topQuick } from './acceptance';
 import { FORMULAS } from './formulas';
 import { HIGH, LOW, randomCase } from './drawnSides';
 
@@ -32,6 +32,7 @@ export const SUITES: Record<string, () => Case[]> = {
   final: () => acceptance(FORMULAS.final!),
   sources: () => [...sources(FORMULAS.final!, 1.4), ...sources(FORMULAS.final!, 1.9)],
   rivals: () => rivals(FORMULAS.final!),
+  topquick: () => topQuick(FORMULAS.final!),
   /** One level more on every troop, all else equal, low on the ladder and high: +6% a level and +4%. */
   level: () => [6, 4].flatMap((p) => [1, 5, 9, 14].map((l) => versus(`+${p}% a level: ${l + 1} v ${l}`, units(100 + p * l), units(100 + p * (l - 1))))),
   /** Both sides equally grown: what a match between two such is like next to the standard one. */

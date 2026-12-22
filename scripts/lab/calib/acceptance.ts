@@ -3,6 +3,7 @@
 // weight anywhere shows. `at` is the weaker side's power over the standard one.
 
 import { createHash } from 'node:crypto';
+import { SKIRMISH } from '../../../src/app/campaign';
 import { Prng } from '../../../src/sim/prng';
 import { BUILDS, sideOf, type Formula } from './builds';
 import { checked, type Side } from '../loadoutArg';
@@ -43,3 +44,11 @@ export const rivals = (f: Formula): Case[] => [0.95, 1, 1.3, 1.7, 2.1].flatMap((
   drawn(`player v style ${style} at ${at}`, `riv-${print(f)}-${style}-${at}`, (i) => ({
     a: checked(sideOf(f, BUILDS.player!, 1000 * Math.max(1, at))), b: checked(rivalOf(f, 1000 * at, style, 9000 + i)),
   }))));
+
+/** Where the quick match's last difficulty changes its rival (commander/topRival.ts): the player who
+ *  has just reached its power, against it as it stands and against the ones that take its place. */
+export const topQuick = (f: Formula): Case[] => {
+  const top = checked(SKIRMISH[SKIRMISH.length - 1]!), power = f(top), me = checked(sideOf(f, BUILDS.player!, power));
+  return [versus(`player at ${Math.round(power)} v the last difficulty`, me, top), ...LEAN.map((_, style) =>
+    drawn(`player at ${Math.round(power)} v style ${style}`, `top-${print(f)}-${style}`, (i) => ({ a: me, b: checked(rivalOf(f, power, style, 9000 + i)) })))];
+};
