@@ -4,7 +4,7 @@
 
 import type { MetaDeps } from '../core/metaDeps';
 import type { Reward } from '../core/reward';
-import { el, text } from '../ui/el';
+import { el } from '../ui/el';
 import { FlipBoard } from '../ui/FlipBoard';
 import { rewardFace } from '../ui/FlipCard';
 import { MetaButton } from '../ui/MetaButton';
@@ -31,15 +31,20 @@ export class FlipPanel implements MetaPanel {
       ctx.body.append(el('p', 'm-hint m-rewards-hint', M('ui.empty')));
       return;
     }
-    const hint = el('p', 'm-hint m-rewards-hint');
+    const hint = el('p', 'm-hint m-rewards-hint', M('rewards.flipHint'));
     const rest = new MetaButton({ label: '', kind: 'gold', onTap: () => this.takeRest(ctx, hand, board, draw) });
     const done = new MetaButton({ label: M('ui.ok'), kind: 'wood', onTap: () => ctx.close() });
     const draw = (): void => {
       const open = hand.picked < 0, offer = open || hand.all ? null : this.deps.ads.offer('flip_all');
-      text(hint, open ? M('rewards.flipHint') : '');
-      rest.set({ label: M('rewards.flipRest'), ad: offer === 'ad' });
-      rest.el.hidden = !offer;
-      done.el.hidden = open;
+      // off as well as out of sight: Enter takes the panel's main button, seen or not (MetaKeys)
+      rest.set({ label: M('rewards.flipRest'), ad: offer === 'ad', off: !offer });
+      done.set({ off: open });
+      // and once there is a choice it closes: a key does not start an ad
+      done.el.toggleAttribute('data-main', !open);
+      rest.el.classList.toggle('hidden', !offer);
+      // these keep their room: nothing moves under the thumb as a card turns
+      hint.classList.toggle('m-rewards-gone', !open);
+      done.el.classList.toggle('m-rewards-gone', open);
     };
     const lying = (i: number): ReturnType<typeof rewardFace> => rewardFace(hand.cards[i]!);
     const board: FlipBoard = new FlipBoard({

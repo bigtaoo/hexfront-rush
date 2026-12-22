@@ -42,7 +42,7 @@ function rig() {
   return Object.assign(r, { sys, ads, asked, open, win });
 }
 const settled = (): Promise<unknown> => vi.advanceTimersByTimeAsync(3000);
-const shown = (foot: FakeNode): string[] => foot.children.filter((b) => !(b as unknown as { hidden: boolean }).hidden).map((b) => b.textContent);
+const shown = (foot: FakeNode): string[] => foot.children.filter((b) => !b.classList.contains('hidden') && !b.classList.contains('m-rewards-gone')).map((b) => b.textContent);
 
 describe('the three cards', () => {
   it('are found by the shell, with the report', () => {
@@ -55,6 +55,8 @@ describe('the three cards', () => {
     r.win();
     const hand = r.sys.hand!, p = r.open('rewards.flip'), got = r.hear('grant');
     expect(shown(p.foot)).toEqual([]);
+    // nor does Enter find one: it takes a panel's main button without looking whether it shows
+    expect(p.foot.children.map((b) => (b as unknown as { disabled: boolean }).disabled)).toEqual([true, true]);
     p.cards()[1]!.click();
     expect(got.map((g) => [g.from, g.items])).toEqual([['flip', [hand.cards[1]]]]);
     expect(JSON.parse(r.disk).meta.seen['rewards.owed']).toBeUndefined();
@@ -64,6 +66,8 @@ describe('the three cards', () => {
     expect(got).toHaveLength(1);
     expect(p.cards().map((c) => c.classList.contains('dim'))).toEqual([true, false, true]);
     expect(shown(p.foot)).toHaveLength(2);
+    // a key closes, it does not start an ad
+    expect(p.foot.children.map((b) => b.hasAttribute('data-main'))).toEqual([false, true]);
   });
 
   it('give the other two for an ad watched to its end, and nothing for one that was not', async () => {

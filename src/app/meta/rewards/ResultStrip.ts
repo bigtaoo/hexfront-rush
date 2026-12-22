@@ -28,11 +28,12 @@ export interface StripOpts {
 export class ResultStrip {
   readonly el: HTMLElement = el('div', 'm-root m-rewards-bar');
   private readonly goods = el('div', 'm-rewards-goods');
+  private readonly report: HTMLElement | null;
 
   constructor(readonly haul: Haul, private readonly o: StripOpts) {
+    this.report = o.open && tap('m-rewards-report', () => o.open?.('rewards.board'), M('rewards.board'), icon('in_record'));
     this.draw();
-    const road = haul.xp ? this.road() : null, report = o.open && tap('m-rewards-report', () => o.open?.('rewards.board'), M('rewards.board'), icon('in_record'));
-    fill(this.el, this.goods, (road || report) && el('div', 'm-rewards-road', road, report));
+    fill(this.el, this.goods, haul.xp > 0 && this.road());
   }
 
   /** The words are there (the kit's and this system's, in the game's language). */
@@ -53,7 +54,7 @@ export class ResultStrip {
       `m-tile s m-rewards-cards${flip === 'pick' ? ' ready' : ''}`, () => this.o.open?.('rewards.flip'),
       flip === 'pick' ? M('rewards.flip') : M('rewards.flipRest') + (flip === 'ad' ? ` (${M('ui.ad')})` : ''), icon('card_back'), el('b', 'm-n', flip === 'pick' ? '?' : '+2'), flip === 'ad' && film(),
     );
-    fill(this.goods, ...this.haul.items.map((r) => new RewardTile(r, { size: 's' }).el), cards);
+    fill(this.goods, ...this.haul.items.map((r) => new RewardTile(r, { size: 's' }).el), cards, this.report);
   }
 
   private road(): HTMLElement {

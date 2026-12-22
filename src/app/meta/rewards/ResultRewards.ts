@@ -16,8 +16,9 @@ import type { RewardsSystem } from './rewards';
 /** The strip's place in the entrance (result.ts REVEAL), after the stats and before the buttons. */
 export const STRIP_AT = 330;
 /** The three cards come up by themselves this long after the results: the entrance is over then
- *  (revealEnd), and the board behind still holds its last frame until they are in (D195). */
-export const FLIP_AT = 900;
+ *  (revealEnd) and the win has been seen. As the board behind would move again (result.ts
+ *  BOARD_HOLD_MS), so that it is held on for them without a jerk between (D195). */
+export const FLIP_AT = 1200;
 /** And this long after, for the panel's own entrance over it. */
 export const FLIP_HOLD_MS = 500;
 
@@ -28,6 +29,9 @@ export interface ResultHost {
   readonly stats: Pick<MatchStats, 'troops'>;
   readonly ads: { readonly busy: boolean; offer(p: 'flip_all'): 'free' | 'ad' | null };
 }
+/** The card's two halves stand side by side (index.html, .card.res): the strip goes under the score
+ *  then, where there is room, and leaves the stats and the buttons theirs. */
+const SIDE_BY_SIDE = '(max-height: 560px) and (min-aspect-ratio: 5/4)';
 type StripClass = new (haul: Haul, o: StripOpts) => ResultStrip;
 
 export class ResultRewards {
@@ -60,6 +64,7 @@ export class ResultRewards {
     const turn = ++this.turn;
     this.strip?.el.remove();
     this.strip = null;
+    panel.classList.remove('m-rewards-on');
     sys.board = counted ? this.g.stats.troops.lines() : [];
     sys.onHaul = counted ? (h) => void this.haul(sys, h, panel, turn) : null;
     sys.onFlip = (items, hand) => this.flipped(items, hand);
@@ -85,7 +90,9 @@ export class ResultRewards {
       flip: () => this.flipState(h.hand),
       open: sys.desk && ((id) => sys.desk?.open(id)),
     }));
-    panel.querySelector('#resStats')!.after(strip.el);
+    if (globalThis.matchMedia?.(SIDE_BY_SIDE).matches) panel.querySelector('.resL')!.append(strip.el);
+    else panel.querySelector('#resStats')!.after(strip.el);
+    panel.classList.add('m-rewards-on');
     if (!motion.reduce()) play(strip.el, popFrames(false, 18), 280, Math.max(0, STRIP_AT - (performance.now() - since)));
   }
 

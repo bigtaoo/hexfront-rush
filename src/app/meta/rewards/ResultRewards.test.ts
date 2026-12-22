@@ -25,7 +25,9 @@ async function rig(level = 5, desk = true) {
   const panel = node(document.createElement('div')), stats = node(document.createElement('table')), tip = node(document.createElement('p'));
   stats.id = 'resStats';
   Object.assign(stats, { after: (e: FakeNode) => panel.insertBefore(e, tip) });
-  panel.append(stats, tip);
+  const left = node(document.createElement('div'));
+  left.className = 'resL';
+  panel.append(left, stats, tip);
   document.body.append(panel as unknown as Node);
   const g = { state: 'match', hub: r.hub, stats: { troops: new TroopTally() }, ads: { busy: false, offer: (): 'ad' | null => 'ad' } };
   const results = new ResultRewards(g);
@@ -50,11 +52,22 @@ describe('the strip', () => {
   it('lies under the stats with all the match brought, and one way to the cards and one to the report', async () => {
     const r = await rig();
     await r.end();
-    expect(r.panel.children.map((c) => c.className)).toEqual(['', 'm-root m-rewards-bar', '']);
+    expect(r.panel.children.map((c) => c.className)).toEqual(['resL', '', 'm-root m-rewards-bar', '']);
     const goods = r.save.meta.crowns;
     expect(r.tiles()[0]!.getAttribute('aria-label')).toContain(String(goods));
     expect(r.panel.querySelectorAll('.m-rewards-cards')).toHaveLength(1);
     expect(r.panel.querySelectorAll('.m-rewards-report')).toHaveLength(1);
+  });
+
+  it('lies under the score where the card\'s halves stand side by side', async () => {
+    const r = await rig(), under = () => r.bar()!.parentElement as unknown as FakeNode;
+    await r.end();
+    expect(under()).toBe(r.panel);
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    r.results.leave();
+    await r.end();
+    expect(under().className).toBe('resL');
+    expect(r.panel.querySelectorAll('.m-rewards-bar')).toHaveLength(1);
   });
 
   it('takes in the campaign\'s one-off rewards given while the match is told', async () => {
