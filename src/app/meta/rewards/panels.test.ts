@@ -131,13 +131,13 @@ describe('the three cards', () => {
 
 describe('the battle report', () => {
   const line = { out: 0, downs: 0, wreck: 0, razed: 0, heal: 0 };
-  const names = (body: FakeNode): string[] => body.querySelector('.m-rewards-rows')!.children.map((x) => x.children.map((c) => c.textContent).join('|'));
+  const names = (body: FakeNode): string[] => body.querySelector('.m-rewards-rows')!.children.map((x) => x.children.map((c) => (c.querySelector('b') ?? c).textContent).join('|'));
 
   it('orders the troops by the column tapped and marks the best', () => {
     const r = rig();
     r.sys.board = [{ ...line, unit: 0, out: 9, downs: 2 }, { ...line, unit: 5, out: 2, downs: 7, wreck: 340 }];
     const { body } = r.open('rewards.board');
-    expect(names(body)).toEqual(['Ogre|2|7|340', 'Militia|9|2|–']);
+    expect(names(body)).toEqual(['Ogre Brute|2|7|340', 'Militia|9|2|–']);
     expect(body.querySelectorAll('.best')).toHaveLength(1);
     body.querySelectorAll('.m-rewards-col')[0]!.click();
     expect(names(body)[0]).toBe('Militia|9|2|–');
