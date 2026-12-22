@@ -9,7 +9,6 @@ export default {
   'home.freePull': "O recrutamento grátis de hoje está pronto",
   'home.noFree': "Amanhã é grátis de novo",
   'home.tickets': "Bilhetes: {n}",
-  'home.pity': "Tropa lendária garantida em até mais {n} recrutamentos.",
   'home.career': "Carreira",
   'home.wins': "Partidas vencidas",
   'home.losses': "Partidas perdidas",

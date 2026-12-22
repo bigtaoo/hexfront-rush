@@ -9,7 +9,6 @@ export default {
   'home.freePull': "Tu recluta gratis de hoy está lista",
   'home.noFree': "Mañana vuelve a ser gratis",
   'home.tickets': "Boletos: {n}",
-  'home.pity': "Tropa legendaria asegurada en un máximo de {n} reclutas más.",
   'home.career': "Carrera",
   'home.wins': "Partidas ganadas",
   'home.losses': "Partidas perdidas",

@@ -6,7 +6,6 @@ import { chapterOfNext } from '../../campaignUi';
 import { T } from '../../i18n';
 import { REWARDS_ECONOMY } from '../core/economy/rewards';
 import type { MetaHub } from '../core/metaHub';
-import type { MetaMode } from '../core/metaMode';
 import { BannerCard } from '../ui/BannerCard';
 import { el, tap } from '../ui/el';
 import { icon } from '../ui/MetaIcon';
@@ -42,16 +41,16 @@ export class AdventurePage implements MetaPanel {
         sub: streak ? T('streak', { n: save.streak }) : T('dailyNew'), right: `★ ${daily}/3`,
       }, () => door.daily()), 'daily'),
       el('div', 'm-home-way', this.card(quick, 'quick'), levels),
-      door.has('onlineBtn') && this.card(new BannerCard({ key: 'online', icon: 'bn_online', title: T('online'), sub: M('home.onlineSub') }, () => door.press('onlineBtn')), 'online'),
+      door.has('onlineBtn') && this.card(new BannerCard({ key: 'online', icon: 'bn_online', title: T('online'), sub: M('home.onlineSub') }, () => door.press('onlineBtn'))),
     ));
   }
 
-  /** A card with its corner: what the day's first win in this mode pays, gone once it is paid. */
-  private card(b: BannerCard, mode: MetaMode): HTMLElement {
-    const { gate, clock, save } = this.hub, { firstWin } = save.meta;
-    const paid = firstWin.day === clock.dayKey && !!firstWin.modes[mode];
+  /** A card with its corner: what the day's first win in this mode pays, gone once it is paid. A match
+   *  against somebody pays none (rewards/MatchPay.ts) and has no `mode` here. */
+  private card(b: BannerCard, mode?: 'stage' | 'daily' | 'quick'): HTMLElement {
+    const { gate, registry } = this.hub;
     const crowns = REWARDS_ECONOMY.firstWin.find((g) => g.k === 'crowns')?.n;
-    const due = !paid && !!crowns && gate.open('rewards');
+    const due = !!mode && !!crowns && gate.open('rewards') && registry.get('rewards').firstWinOpen(mode);
     return el('div', 'm-home-card', b.el, due && el('span', 'm-tag m-home-first', M('home.firstWin'), icon('rw_crowns'), `+${crowns}`));
   }
 

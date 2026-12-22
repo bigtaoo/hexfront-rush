@@ -9,7 +9,6 @@ export default {
   'home.freePull': "今日の無料募集が残っています",
   'home.noFree': "明日また無料",
   'home.tickets': "チケット {n}",
-  'home.pity': "あと {n} 回以内に伝説の兵が必ず出ます。",
   'home.career': "戦歴",
   'home.wins': "勝った試合",
   'home.losses': "負けた試合",

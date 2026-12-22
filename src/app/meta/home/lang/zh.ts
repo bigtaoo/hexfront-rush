@@ -9,7 +9,6 @@ export default {
   'home.freePull': "今天的免费招募还没领",
   'home.noFree': "明天又有一次免费",
   'home.tickets': "招募券 {n}",
-  'home.pity': "再招募 {n} 次之内必得传说兵种。",
   'home.career': "生涯",
   'home.wins': "获胜场数",
   'home.losses': "落败场数",

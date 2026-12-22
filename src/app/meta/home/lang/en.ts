@@ -19,7 +19,6 @@ export default {
   'home.noFree': "Free again tomorrow",
   'home.tickets': "Tickets: {n}",
   // under it
-  'home.pity': "A legendary troop is certain within {n} more recruits.",
   // the panel with the player's record, the codex, the settings
   'home.career': "Career",
   'home.wins': "Matches won",
