@@ -15,6 +15,8 @@ export default {
   'city.step.barracks': "시작 시 병영",
   // under a building's name: what one level brings
   'city.each': "레벨마다: {what} {n}",
+  // the same where a single level is too little to count: the next level that does, and what it comes to
+  'city.then': "{lv}: {what} {n}",
   // the gold mine's page: its level is in what the mine brings while the player is away (idle)
   'city.away': "자리를 비운 동안 얻는 왕관도 늘어납니다.",
   // over the milestones

@@ -4,7 +4,7 @@
 
 import type { Save } from '../../save';
 import { CITY_ECONOMY } from '../core/economy/city';
-import type { LoadoutDraft } from '../core/loadoutDraft';
+import type { LoadoutDraft, MetaSide } from '../core/loadoutDraft';
 import type { MetaHub } from '../core/metaHub';
 import { BUILD_LV_MAX, BUILDINGS, type Building } from '../core/metaState';
 import type { MetaSystem } from '../core/metaSystem';
@@ -16,6 +16,15 @@ export interface BuildStep {
   plans: number;
   crowns: number;
 }
+
+/** Where a finished side holds what every level of a building raises, in percent of the standard. The
+ *  barracks is the same to every troop, so the first of them speaks for all. */
+const HELD: Readonly<Record<Building, (s: MetaSide) => number | undefined>> = {
+  castle: (s) => s.castle,
+  mine: (s) => s.income,
+  tower: (s) => s.tower,
+  barracks: (s) => s.unitHp?.[0],
+};
 
 export class CitySystem implements MetaSystem {
   readonly id = 'city';
@@ -45,6 +54,26 @@ export class CitySystem implements MetaSystem {
   /** `save` with `b` one level up, for what that would bring; not asked at the top. */
   raised(b: Building, save: Save = this.hub.save): Save {
     return this.hub.trial((meta) => void meta.build[BUILDINGS.indexOf(b)]!++, save);
+  }
+
+  /** The percent that the levels of `b` really add to the player's matches. A match is played with
+   *  whole percents, rounded once over everything the player has: so this is the finished side less
+   *  the one without the building, and may stay as it is over a level (gains.ts has the fraction). */
+  played(b: Building, save: Save = this.hub.save): number {
+    const { hub } = this, held = (s: Save): number => HELD[b](hub.loadout.compile(s, 'quick')) ?? 100;
+    return held(save) - held(hub.trial((meta) => void (meta.build[BUILDINGS.indexOf(b)] = 1), save));
+  }
+
+  /** The next level of `b` that a match can tell from the one it has, and what is played then; null
+   *  when there is none left. */
+  nextPlayed(b: Building, save: Save = this.hub.save): { at: number; percent: number } | null {
+    const now = this.played(b, save);
+    for (let s = save; this.next(b, s);) {
+      s = this.raised(b, s);
+      const percent = this.played(b, s);
+      if (percent !== now) return { at: this.level(b, s), percent };
+    }
+    return null;
   }
 
   /** Pays for the next level of `b` and gives it, both in one write; false when it cannot. */

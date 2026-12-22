@@ -15,6 +15,8 @@ export default {
   'city.step.barracks': "Barak di awal",
   // under a building's name: what one level brings
   'city.each': "Tiap level: {what} {n}",
+  // the same where a single level is too little to count: the next level that does, and what it comes to
+  'city.then': "{lv}: {what} {n}",
   // the gold mine's page: its level is in what the mine brings while the player is away (idle)
   'city.away': "Tambang juga memberi lebih banyak mahkota selama kamu pergi.",
   // over the milestones

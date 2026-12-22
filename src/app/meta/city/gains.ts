@@ -1,12 +1,13 @@
 // What a building brings at a level, read off its table (core/economy/city.ts): so much for every
-// level after the first, and something of its own from the levels in `steps` on. The match and the
-// pages both ask here, so a page cannot promise what a match does not get.
+// level after the first, and something of its own from the levels in `steps` on. The match is
+// set up from here; what the pages say of a level is read off the finished side (city.ts, played), so
+// they cannot promise what a match does not get.
 
 import { CITY_ECONOMY as E } from '../core/economy/city';
 import type { Building } from '../core/metaState';
 
 export interface Gain {
-  /** Percent, all its levels together; may be a fraction. */
+  /** Percent, all its levels together; may be a fraction, which a match rounds (city.ts, played). */
   level: number;
   /** What the last step reached brings; `NONE` of the building before there is any. */
   step: number;

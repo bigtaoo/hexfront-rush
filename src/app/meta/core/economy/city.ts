@@ -2,9 +2,10 @@
 // logic and no save: the calibration changes what is in here and nothing else. Every percentage may be
 // a fraction, and the pages, their words and the tests read it from here.
 //
-// The prices are the ones `econ` has simulated (docs/meta/econ.md 4.2); what a level brings is a draft
-// until `calib` has measured it. The engine plays whole percents: a side's shares are added up as they
-// are and rounded once (core/loadoutDraft.ts), so +0.4 is a full percent every two to three levels.
+// The prices are the ones `econ` has simulated (docs/meta/econ.md 4.2), what a level brings is what
+// `calib` has measured. The engine plays whole percents: a side's shares are added up as they are and
+// rounded once (core/loadoutDraft.ts), so +0.4 is a full percent every two to three levels and +0.5
+// every second one, and the levels between change nothing in a match (docs/meta/city.md 2 lists them).
 
 /** `plans[i]` and `crowns[i]` are the price of the step from level i + 1 to i + 2, the same for all
  *  four: twenty-nine steps to level 30 (metaState.ts BUILD_LV_MAX). A list of three is what the
@@ -21,5 +22,5 @@ export const CITY_ECONOMY = {
   tower: { dmg: 3, towers: [0, 1, 2] },
   /** Percent of every troop's hp a level; the rarity of the barracks beside the castle from the start,
    *  -1 for none. */
-  barracks: { hp: 1, rarity: [-1, 0, 1] },
+  barracks: { hp: 0.5, rarity: [-1, 0, 1] },
 } as const;

@@ -116,13 +116,13 @@ describe('one building\'s panel', () => {
     expect([undefined, null, -1, 4, 1.5, 'x', {}, NaN].map(buildingOf)).toEqual(Array(8).fill('castle'));
   });
 
-  it.each(BUILDINGS)('%s: now and after, power included, and what every level brings', (b) => {
+  it.each(BUILDINGS)('%s: now and after, power included, as a match has them', (b) => {
     const r = rig(), last = milestones(b).at(-1)!.at;
     r.save.meta.build[at(b)] = last - 1;
     const p = r.open('city.building', b), [now, then] = [gainOf(b, last - 1), gainOf(b, last)];
     const want: Array<[string, string, string]> = [
       [M('ui.power'), String(r.hub.power()), String(r.hub.power(r.city.raised(b)))],
-      [WORDS[b].level(), percent(now.level), percent(then.level)],
+      [WORDS[b].level(), percent(Math.round(now.level)), percent(Math.round(then.level))],
       [WORDS[b].step(), stepText(b, now.step), stepText(b, then.step)],
     ];
     expect(rows(p.body)).toHaveLength(3);
@@ -131,8 +131,22 @@ describe('one building\'s panel', () => {
       expect(rows(p.body)[i]).toContain(was);
       expect(rows(p.body)[i]!.endsWith(will)).toBe(true);
     });
-    expect(p.body.querySelector('.m-city-hero')!.textContent).toContain(percent(each(b)));
     expect(r.save.meta.build[at(b)]).toBe(last - 1);
+  });
+
+  it.each(BUILDINGS)('%s: no level promises a share that no match plays', (b) => {
+    const r = rig(), p = r.open('city.building', b), line = () => p.body.querySelector('.m-city-note')!.textContent;
+    for (let lv = 1; lv <= BUILD_LV_MAX; lv++) {
+      r.save.meta.build[at(b)] = lv;
+      r.hub.wallet.grant([{ k: 'plans', n: 1 }], 'test');
+      const next = r.city.nextPlayed(b), raises = next?.at === lv + 1;
+      // nothing after a dot but the "Lv." of the line itself
+      expect(rows(p.body)[1]).not.toMatch(/\d[.,]\d/);
+      expect([lv, p.body.querySelectorAll('.m-cmpRow')[1]!.querySelector('.m-arrow') !== null]).toEqual([lv, raises]);
+      if (Number.isInteger(each(b))) expect(line()).toContain(percent(each(b)));
+      else if (next) expect(line()).toBe(M('city.then', { lv: M('ui.lv', { n: next.at }), what: WORDS[b].level(), n: percent(next.percent) }));
+      else expect(line()).toBe('');
+    }
   });
 
   it('lists the milestones: those reached ticked, the next one marked', () => {
@@ -153,7 +167,7 @@ describe('one building\'s panel', () => {
     expect(p.sound).toHaveBeenCalledWith('build');
     expect(p.foot.querySelector('button')).toBe(button);
     expect(button.querySelector('.m-dot:not(.off)')).toBeNull();
-    expect(rows(p.body)[1]).toContain(percent(gainOf('barracks', 2).level));
+    expect(rows(p.body)[1]).toContain(percent(r.city.played('barracks')));
     expect(p.body.querySelector('.m-prog')!.textContent).toContain(`0/${E.plans[1]}`);
   });
 
@@ -183,7 +197,7 @@ describe('one building\'s panel', () => {
   });
 
   it('says of the mine alone that it works while the player is away, and only when it does', () => {
-    const away = (level: number, b: Building) => rig({ level }).open('city.building', b).body.querySelector('.m-city-note')!.textContent;
+    const away = (level: number, b: Building) => rig({ level }).open('city.building', b).body.querySelectorAll('.m-city-note')[1]!.textContent;
     expect([away(1, 'mine'), away(0, 'mine'), away(1, 'castle')]).toEqual([M('city.away'), '', '']);
   });
 

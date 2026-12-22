@@ -15,6 +15,8 @@ export default {
   'city.step.barracks': "开局自带兵营",
   // under a building's name: what one level brings
   'city.each': "每升一级：{what} {n}",
+  // the same where a single level is too little to count: the next level that does, and what it comes to
+  'city.then': "{lv}：{what} {n}",
   // the gold mine's page: its level is in what the mine brings while the player is away (idle)
   'city.away': "你不在的时候，它也会产出更多王冠。",
   // over the milestones

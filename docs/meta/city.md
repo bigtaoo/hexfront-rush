@@ -15,8 +15,8 @@
 | 文件 | 内容 |
 |---|---|
 | `core/economy/city.ts` | 全部数字，调数值只改这里 |
-| `city/city.ts` | `CitySystem`：`level`、`next`、`ready`、`raised`、`upgrade`、`contribute`、`dots` |
-| `city/gains.ts` | 某一级给什么、里程碑有哪些。对局和页面都问它，所以页面写的就是对局里有的 |
+| `city/city.ts` | `CitySystem`：`level`、`next`、`ready`、`raised`、`upgrade`、`contribute`、`dots`；`played`、`nextPlayed` 是对局里真正用到的百分比 |
+| `city/gains.ts` | 某一级给什么（可以带小数）、里程碑有哪些。`contribute` 和里程碑列表都问它 |
 | `city/CityPage.ts`、`BuildingCard.ts` | 王城页 |
 | `city/BuildingPanel.ts`、`MilestoneList.ts` | 建筑页 |
 | `city/BuildingPic.ts`、`buildingText.ts`、`city.css` | 图集里的建筑图、数字的写法、样式 |
@@ -26,8 +26,20 @@
 - **`home`：** 页签放面板 `city`，红点用 `hub.dots('city')`，`ctx.open('city.building', 'mine')` 直接开某一座。`PanelBook.found` 要的依赖就是 `Game` 本身。
 - **`idle`：** 金矿等级读 `hub.save.meta.build`，顺序是 `castle mine tower barracks`（`BUILDINGS`）。金矿页有一句「你不在的时候，它也会产出更多王冠」，`idle` 系统打开后才出现，不用再接线。
 - **`rewards`、`commander`：** 图纸现在没有任何地方发。发 `{ k: 'plans', n }` 就行。「获取更多」里写的来源是翻牌、战役首通、战役星星、指挥官之路。`idle` 每 6 小时 1 张没有写进去，因为当时还没定要不要显示；要写就改 `city.source`，13 种语言。
-- **`calib`：** 只改 `core/economy/city.ts`。每级百分比可以是小数，兵营改成 0.5 不用动别的，文案、页面和测试都从表里读。里程碑某一级没有东西就写成和前一级一样的值（塔 0、兵营 -1），页面自动不列。
-  - 引擎只认整数百分比：各系统的加成按小数相加，最后只取整一次。所以金矿每级 0.4、兵营每级 0.5 时，有些级升完局内数字不变，要再升一级才跳。页面显示的是建筑自己的累计值（带小数），战力那行这时没有箭头，两处都是如实的。
+- **`calib`：** 每级百分比已按 `calib` 的结果填好：城堡 3、金矿 0.4、哨塔 3、兵营 0.5。再调只改 `core/economy/city.ts`，可以是小数，文案、页面和测试都从表里读。里程碑某一级没有东西就写成和前一级一样的值（塔 0、兵营 -1），页面自动不列。
+  - 引擎只认整数百分比：`LoadoutDraft` 把各系统的加成按小数相加，最后只四舍五入一次。所以有些级升完，对局和战力都和上一级完全一样。只有王城有加成时是这些级：
+
+    | 建筑 | 没有效果的级 | 满级时对局里的加成 |
+    |---|---|---|
+    | 城堡 | 没有 | +87% |
+    | 金矿 | 2 4 6 7 9 11 12 14 16 17 19 21 22 24 26 27 29（17 个） | +12%（算出来 11.6） |
+    | 哨塔 | 没有 | +87% |
+    | 兵营 | 3 到 29 的所有奇数级（14 个） | +15%（算出来 14.5） |
+
+    里程碑级（10、20、30）都有效果。金矿的等级还决定挂机产量，那部分不受这个取整影响。
+  - 别的系统也带小数加成时，跳的是哪几级会错开，总数差不多。
+  - 兵种生命取整到整数，血少的兵种在一些偶数级也不变。兵种 1 级时：投石手和弓手 4 8 14 18 22 28，民兵 6 16 28，治疗兵 8 24。
+  - 页面显示的是对局里的整数，不是表里的小数：「现在 → 升级后」用 `played`，这一级没有变化就不画箭头。金矿和兵营名字下面那行写下一个会变的级，例如「13 级：金币收入 +5%」，不写「每升一级 +0.4%」。
   - 城堡的守卫加成同时加守卫的生命和伤害。
 - **第 4、5 期的天赋、装备、坐骑入口：** 放在王城页四张卡下面，页面本来就能往下滚。现在没有放占位。
 
@@ -45,7 +57,9 @@
 
 ### D386 每级的数字只在一张表里，页面和对局读同一处（2026-12-22）
 
-`gains.ts` 是唯一把等级换成数值的地方，`contribute` 和两个页面都用它。每级百分比可以是小数，累加后只取整一次。里程碑按表自动列出，没有东西的那一级不列，所以哨塔和兵营的页面上只有 20、30 两级。
+`gains.ts` 是唯一把等级换成数值的地方。每级百分比可以是小数，各系统累加后只取整一次。页面上的百分比从算好的出战配置里读，所以是对局里真正用到的整数。这一级升了没有变化，页面就不画箭头，并写明下一个会变的是几级。里程碑按表自动列出，没有东西的那一级不列，所以哨塔和兵营的页面上只有 20、30 两级。
+
+**没选的。** 页面写「+0.5%」：看着每级都有用，对局里却有一半的级没有变化。
 
 ### D387 建筑的升级按钮不会因为材料不够而变灰（2026-12-22）
 
@@ -69,24 +83,24 @@
 - **`STATUS.md`** 的 Documents 表加一行：
   > | [docs/meta/city.md](docs/meta/city.md) | The city's four buildings, their page and panel: numbers, what other systems need from it. | current |
 
-**等 `META_LEVEL` 升到 1 再改 `GAMEPLAY.md`**，放在 units.md 给的「Troop levels」那条后面（数字按 `calib` 定下来的表改）：
+**等 `META_LEVEL` 升到 1 再改 `GAMEPLAY.md`**，放在 units.md 给的「Troop levels」那条后面（数字已经是 `calib` 定下来的）：
 
-> - **The city** (`src/app/meta/city`, numbers in `src/app/meta/core/economy/city.ts`; D385–D389): four buildings with a level from 1 to 30, open once stage 1-3 is won. A level costs building plans and crowns, the same for all four. Every level of the *castle* adds 3% castle health, of the *gold mine* 0.4% income, of the *watchtower* 3% tower damage, of the *barracks* 1% health of every troop. Levels 10, 20 and 30 bring more: the castle's guards +25 / 50 / 100% health and damage; the mine 15 / 30 / 50 more starting gold; the watchtower one tower beside the castle from the start at level 20 and two at 30; the barracks a common barracks from the start at level 20 and a rare one at 30. The match plays whole percents, so a small gain may show only every second or third level. The levels count in the campaign, quick matches, the arena, the expedition and elite stages; the tutorial, the daily challenge and online are played without them.
+> - **The city** (`src/app/meta/city`, numbers in `src/app/meta/core/economy/city.ts`; D385–D389): four buildings with a level from 1 to 30, open once stage 1-3 is won. A level costs building plans and crowns, the same for all four. Every level of the *castle* adds 3% castle health, of the *gold mine* 0.4% income, of the *watchtower* 3% tower damage, of the *barracks* 0.5% health of every troop. Levels 10, 20 and 30 bring more: the castle's guards +25 / 50 / 100% health and damage; the mine 15 / 30 / 50 more starting gold; the watchtower one tower beside the castle from the start at level 20 and two at 30; the barracks a common barracks from the start at level 20 and a rare one at 30. A match plays whole percents, so the mine and the barracks change something only every second or third level; their pages show the whole percent and name the next level that changes it. The levels count in the campaign, quick matches, the arena, the expedition and elite stages; the tutorial, the daily challenge and online are played without them.
 
 ## 6. 验证过的
 
-- **到引擎：** 四座建筑 1–30 级逐级和引擎里的数对过；里程碑买到后，下一局的开局盘面真的变了；四座满级打完一整局，两次结果一致。
+- **到引擎：** 四座建筑 1–30 级逐级和引擎里的数对过，页面写的百分比也逐级和引擎配置对过（单独时，以及和另一个带小数的系统叠加时）；里程碑买到后，下一局的开局盘面真的变了；四座满级打完一整局，两次结果一致。
 - **不该变的：** 每日挑战、教程的配置和开局盘面、联机的配置，升级前后完全相同；`META_LEVEL` 0 时对局配置和没升级一样。
 - **真实游戏页，老存档（`?meta=1`）：** 在建筑页点升级，扣费和存档都对，满级的金矿点了没反应，买不起后红点归零。城堡 11、金矿 30、哨塔 20、兵营 20 级开快速对局和战役：城堡生命 3000 → 3900，多一座普通兵营和一座塔，开局金币 +50。同一种子的每日挑战和 `META_LEVEL` 0 的开局，与全部 1 级时逐项相同。
 - **真实游戏页，空存档（`?meta=1`）：** 1-3 没过，系统没开，没有红点，硬点升级不扣也不升。
 - **不带 `?meta`，存档里等级很高：** 菜单照旧，页面上没有任何王城的东西，红点 0，战力 1000。
-- **布局：** `measure.mjs`，13 种语言 × 360×640 和 640×360，王城页加四座建筑共 130 个画面，0 处问题。中文和德文看过截图。
-- `npm run econ -- tables`：`city` 和 econ.md 的表没有差别。
-- `npm run check` 的四项分开跑：类型、文件长度、一文件一类通过；全套测试（`--maxWorkers=4`）1852 项里 1851 项过，剩下一项 `src/sim/v42ai.test.ts` 的 `ai 42` 在电脑忙时超过它自己的 60 秒时限，单独重跑 10 秒通过，不是这个系统的文件。
+- **布局：** `measure.mjs`，13 种语言 × 360×640 和 640×360，王城页加四座建筑共 130 个画面，0 处问题。兵营改成 0.5、说明行改写之后重新量过，中文和德文看过截图。
+- `npm run econ -- tables`：`city` 用的是游戏自己的表，形状对得上。这条命令不比数值，所以兵营 0.5 和建议表（`scripts/lab/econTables1.ts`）的 1 不同，它不会报。
+- `npm run check` 的四项分开跑：类型、文件长度、一文件一类通过；全套测试（`--maxWorkers=4`）1884 项全过。
 
 ## 7. 没做、没验证的
 
-- **胜率没有量。** 每级百分比是初稿，等 `calib`。
+- 胜率由 `calib` 量，这里没有量。
 - **没从真菜单走进来过**，要等 `home` 挂壳。上面「真实游戏页」是在控制台里用游戏自己的存档和真面板把壳打开的。
 - 满级的建筑页收起进度条以后，只用城堡重新量过，另外三座是收起之前量的（0 处问题）。
 - 联机没有真连一局，只在测试里确认不带出战配置。

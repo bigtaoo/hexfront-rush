@@ -13,7 +13,9 @@ import { DAY, metaRig } from '../../../test/metaRig';
 import { matchConfig, type MatchKind } from '../../campaignUi';
 import type { Game } from '../../game';
 import { MatchLaunch } from '../../matchLaunch';
+import type { SystemMakers } from '../core/metaRegistry';
 import { BUILD_LV_MAX, BUILDINGS, type Building } from '../core/metaState';
+import type { MetaSystem } from '../core/metaSystem';
 import { CitySystem } from './city';
 import { gainOf, milestones } from './gains';
 
@@ -21,8 +23,8 @@ const QUICK: MatchKind = { kind: 'quick' };
 const LEVELS = Array.from({ length: BUILD_LV_MAX }, (_, i) => i + 1);
 const pct = (add: number): number => Math.round(100 + add);
 
-function rig(level?: number) {
-  const r = metaRig({ level, makers: { city: (h) => new CitySystem(h) } });
+function rig(level?: number, makers: SystemMakers = {}) {
+  const r = metaRig({ level, makers: { ...makers, city: (h) => new CitySystem(h) } });
   const g = { save: r.save, hub: r.hub, match: QUICK, state: 'menu', beginMatch: () => {} };
   const launch = new MatchLaunch(g as unknown as Game);
   const set = (b: Building, lv: number) => void (r.save.meta.build[BUILDINGS.indexOf(b)] = lv);
@@ -79,6 +81,38 @@ describe('every level of every building is in the match', () => {
     const e = r.play();
     expect(e.config.red).toEqual(plain.config.red);
     expect(e.blds.filter((b) => b.team === TEAM_RED).map((b) => [b.type, b.maxhp])).toEqual(plain.blds.filter((b) => b.team === TEAM_RED).map((b) => [b.type, b.maxhp]));
+  });
+});
+
+describe('what the page says of a level', () => {
+  /** The engine's own percent of what `b` raises, once the match is set up. */
+  const inMatch = (e: Engine, b: Building): number => {
+    const { castle, income, tower, unitHp } = e.config.blue;
+    return { castle, mine: income, tower: tower ?? 100, barracks: unitHp?.[0] ?? 100 }[b];
+  };
+  // another system whose shares are fractions too, so that the two are rounded together
+  const other: SystemMakers = { talent: () => ({ id: 'talent', contribute: (_, d) => void d.all(0.3).more('income', 0.3).more('castle', 0.3).more('tower', 0.3) }) as MetaSystem };
+
+  it.each([['alone', {}], ['on top of what else the player has', other]] as const)('is what the match has, %s', (_, makers) => {
+    for (const b of BUILDINGS) {
+      const r = rig(undefined, makers), city = r.hub.registry.get('city'), without = inMatch(r.play(), b);
+      for (const lv of LEVELS) {
+        r.set(b, lv);
+        expect([b, lv, city.played(b)]).toEqual([b, lv, inMatch(r.play(), b) - without]);
+      }
+    }
+  });
+
+  it('the next level that counts is the first the match can tell from this one', () => {
+    for (const b of BUILDINGS) {
+      const r = rig(), city = r.hub.registry.get('city');
+      const has = LEVELS.map((lv) => (r.set(b, lv), inMatch(r.play(), b) - 100));
+      for (const lv of LEVELS) {
+        r.set(b, lv);
+        const i = has.findIndex((n, k) => k >= lv && n !== has[lv - 1]);
+        expect([b, lv, city.nextPlayed(b)]).toEqual([b, lv, i < 0 ? null : { at: i + 1, percent: has[i] }]);
+      }
+    }
   });
 });
 

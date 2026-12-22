@@ -15,6 +15,8 @@ export default {
   'city.step.barracks': "Cuartel al empezar",
   // under a building's name: what one level brings
   'city.each': "Cada nivel: {what} {n}",
+  // the same where a single level is too little to count: the next level that does, and what it comes to
+  'city.then': "{lv}: {what} {n}",
   // the gold mine's page: its level is in what the mine brings while the player is away (idle)
   'city.away': "También da más coronas mientras no estás.",
   // over the milestones
