@@ -50,7 +50,7 @@
 
 ## 3. 契约够不够用
 
-够用，没有要加的。只差第 5 节的三行接线，都在 `game.ts` 里。
+够用，没有要加的。
 
 ## 4. D 条目草稿
 
@@ -104,13 +104,7 @@
 
 ## 5. 要集成会话改的
 
-**`src/app/game.ts`，三处：**
-
-1. `leaveSolo()` 的末尾加 `this.hub.registry.get('arena').leave();`。现在从暂停菜单退出时，要等重新打开竞技场、开下一局或刷新才记输。不会漏扣，但玩家当时看不到。
-2. `FaultGuard` 的回调改成 `() => (this.hub.registry.get('arena').void(), this.tele.quit('fault'), this.toMenu())`。`void()` 要在 `toMenu()` 之前，否则游戏自己出错也会算玩家输。
-3. `hub` 造好以后加 `this.hub.registry.get('arena').board = new RatingBoard(this.platform, this.hub);`。不接的话排行榜不出现，其余照常。
-
-可选：竞技场的暂停菜单藏起 Restart。现在点它会算输掉这一局，再直接开下一局。判断是不是竞技场对局用 `this.mode === 'solo' && this.match.kind === 'arena'`；只看 `match` 不够，看录像时 `mode` 是 `'watch'`。
+**`src/app/game.ts`：** 已由集成会话接好（`ade5dab`）。离开对局当场算输（`leaveSolo()`），游戏自己出错不算输（`FaultGuard`），排行榜接上平台，暂停菜单不再有「重新开始」。
 
 **`DECISIONS.md`：** 第 4 节的 D420–D430。D431–D434 没用。
 
@@ -143,6 +137,7 @@ Opens after stage 7 (`META_LEVEL` 2). All numbers are in `core/economy/arena.ts`
 
 - typecheck、check:filelength、check:classes 通过。
 - 全套测试 238 个文件、2445 条，2444 条通过，1 条失败：`home/HomeScreen.test.ts` 的 “is left out while there is no such panel yet”。它拿 `shop.offer` 当还没有的面板，shop 合并后这个面板有了。在不含竞技场的 `1ba5388` 上单跑同样失败，与竞技场无关；后来的 `meta` 已改用 `no.such`。
+- 在后来的 `meta`（`4d8f8eb`，含 exped 和接线）上只重跑了 typecheck，以及竞技场、`meta/core` 和 `matchLaunch` 的测试（20 个文件、176 条），全部通过；没有再跑全套。
 
 在浏览器里（`?meta=2`，自动对战）：
 
@@ -156,6 +151,9 @@ Opens after stage 7 (`META_LEVEL` 2). All numbers are in `core/economy/arena.ts`
 | 从主界面的竞技场卡片进去赢一局 | 白银 II 0 → 15 |
 | 对局中刷新 | 只多一败 |
 | 中途离开再回来 | 补记一败，不重复扣 |
+| 暂停菜单 → Menu（接线后） | 白银 II 15 → 9，连胜清零，负场只加 1；回到竞技场看到「你中途离开了一局：-6 分」；菜单里没有「重新开始」 |
+| 游戏出错中断（接线后，人为触发） | 回到主菜单，分数和胜负都不变 |
+| 打开排行榜（假榜） | 列出本月的榜 |
 | 换季（`?meta=3`） | 黄金 II 降到白银 II，弹窗显示上季奖励，领取后数额对，不再弹 |
 | 段位之路全部领取 | 数额对，再点不给第二次 |
 | 录像回放 | 场地和对局时一样，不改存档 |
@@ -168,7 +166,5 @@ Opens after stage 7 (`META_LEVEL` 2). All numbers are in `core/economy/arena.ts`
 ## 7. 没做、没验证的
 
 - 真平台上的排行榜没试过，只用了本地假榜。假榜的分数不带赛季号，所以「You」总在最前，这只影响开发。
-- 第 5 节的三处接线没有合着试过。从暂停菜单退出、游戏出错中断，只有测试覆盖。
-- 刷新后「你中途离开了一局」那句提示没有亲眼看到。
 - 没在真手机上试过。中文和德文以外的文案没有母语者看过。
 - 胜率没有量过。对手强弱取决于 `tierTable.ts`，由 `calib` 定。
