@@ -1,0 +1,73 @@
+/* The talent tree (TalentPanel.ts): three lines side by side and the chosen node under them; on a
+   phone lying down the chosen node stands right of them. A tile is as large as its place allows. */
+.m-talent { display: flex; flex-direction: column; gap: 10px; flex: 1 0 auto; --node: 48px; }
+.m-talent-lines { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; flex: 1 0 auto; }
+.m-talent-line { display: flex; flex-direction: column; align-items: center; justify-content: space-between; box-sizing: border-box; padding: 4px 0 7px; border-radius: var(--r-m); border: 2px solid var(--rim); background: var(--paper); }
+.m-talent-line.attack { --rim: #a5402a; --field: #f0b39c; }
+.m-talent-line.defence { --rim: #3f7f20; --field: #bfe094; }
+.m-talent-line.economy { --rim: #a8660a; --field: #ffd978; }
+
+.m-talent-head { display: flex; align-items: center; justify-content: center; gap: 4px; box-sizing: border-box; width: 100%; min-height: 30px; padding: 0 4px; font-size: var(--fs-s); font-weight: inherit; line-height: 1.05; --ico: 24px; }
+.m-talent-title { min-width: 0; overflow-wrap: anywhere; }
+.m-talent-sum, .m-talent-name, .m-talent-gate b { font-weight: inherit; }
+.m-talent-sum { flex: none; color: var(--rim); font-variant-numeric: tabular-nums; }
+
+/* what a line still needs before the tier below opens; once it has it, a stem */
+.m-talent-gate { display: flex; align-items: center; justify-content: center; height: 14px; width: 100%; color: var(--ink-2); font-size: 12px; line-height: 1; }
+.m-talent-gate > span { display: inline-flex; align-items: center; gap: 2px; width: 4px; height: 100%; background: var(--rim); }
+.m-talent-gate.shut > span { width: auto; background: none; }
+.m-talent-lock { display: none; width: 11px; height: 11px; }
+.m-talent-lock svg { display: block; width: 100%; height: 100%; }
+.m-talent-gate.shut .m-talent-lock { display: block; }
+
+.m-talent-tier { display: flex; justify-content: center; gap: 6px; }
+/* (a button of the kit is bare by a rule as strong as `.m-root .m-talent-node`: hence the second class) */
+.m-root .m-tapOn.m-talent-node { position: relative; flex: none; width: var(--node); height: var(--node); min-height: 0; border: 2px solid transparent; border-radius: var(--r-s); background: var(--paper-lo); }
+.m-root .m-tapOn.m-talent-node.ready { border-color: var(--rim); background: var(--cream); }
+.m-root .m-tapOn.m-talent-node.has { border-color: var(--rim); background: var(--field); }
+.m-root .m-tapOn.m-talent-node.max { border-color: var(--gold-rim); background: linear-gradient(var(--gold-hi), var(--gold)); }
+.m-root .m-talent-node.on { outline: 3px solid var(--ink); outline-offset: 1px; }
+.m-talent-face { position: absolute; inset: 0 0 11px; display: flex; align-items: center; justify-content: center; --ico: calc(var(--node) - 18px); }
+.m-talent-face.two { --ico: calc(var(--node) * .5); }
+.m-talent-face.two > :first-child { margin-right: -4px; }
+.m-talent-node.shut > .m-talent-face, .m-talent-node.shut > .m-talent-sign { opacity: .42; }
+.m-talent-n { position: absolute; left: 0; right: 0; bottom: 1px; text-align: center; font-size: 12px; line-height: 1; font-variant-numeric: tabular-nums; }
+.m-talent-sign { position: absolute; top: -5px; right: -4px; --ico: 16px; line-height: 0; }
+
+.m-talent-info { position: sticky; bottom: -14px; z-index: 1; display: flex; flex-direction: column; gap: 6px; box-sizing: border-box; padding: 8px 8px 10px; border-radius: var(--r-m); border: 2px solid var(--wood-lo); background: var(--paper); }
+.m-talent-what { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 8px; line-height: 1.15; text-align: center; }
+.m-talent-name { font-size: var(--fs-l); }
+.m-talent-whose { color: var(--ink-2); font-size: var(--fs-s); }
+.m-talent-whose:empty, .m-talent-hint:empty { display: none; }
+.m-talent-hint { text-align: center; text-wrap: balance; font-size: var(--fs-s); }
+.m-talent-do { display: flex; align-items: center; gap: 8px; }
+.m-root .m-talent-do > .mbtn { min-height: 44px; }
+.m-root .m-talent-do > .mbtn.go, .m-root .m-talent-do > .mbtn:last-child { flex: 1 1 0; }
+.m-root .m-talent-do > .mbtn.gone { display: none; }
+
+/* a point went in */
+.m-talent-node.up > .m-talent-face { animation: m-talent-hop .36s ease-out; }
+@keyframes m-talent-hop { 35% { transform: translateY(-9%) scale(1.18); } 70% { transform: scale(.95, 1.03); } }
+
+/* on a narrow phone the line's name has the column to itself */
+@media (max-width: 459px), (max-width: 700px) and (max-height: 560px) { .m-talent-head > :first-child { display: none; } }
+
+/* a tall phone, a tablet: the tiles take the room there is */
+@media (min-height: 700px) and (min-width: 370px) { .m-talent { --node: 52px; } }
+@media (min-height: 760px) and (min-width: 560px) { .m-talent { --node: 68px; } .m-talent-gate { height: 20px; } }
+
+@media (max-height: 560px) and (min-aspect-ratio: 5/4) {
+  .m-talent { display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, 38%); align-items: stretch; gap: 10px; --node: 41px; }
+  .m-talent-gate { height: 11px; font-size: 11px; }
+  .m-talent-line { padding: 1px 0 4px; }
+  .m-talent-head { min-height: 26px; }
+  .m-talent-tier { gap: 10px; }
+  .m-talent-info { position: static; justify-content: center; }
+  .m-talent-do { flex-wrap: wrap; }
+  .m-root .m-talent-do > .mbtn { flex: 1 1 auto; }
+  .m-root .m-talent-do > .mbtn:last-child { flex: 1 0 100%; }
+}
+.calm .m-talent-node.up > .m-talent-face { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .m-talent-node.up > .m-talent-face { animation: none; }
+}
