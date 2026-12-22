@@ -3,6 +3,8 @@
 import { UNIT_KEYS } from '../../../src/sim/rules';
 import { parseSide, units } from '../loadoutArg';
 import { versus, type Case } from './calibCase';
+import { acceptance, rivals, sources } from './acceptance';
+import { FORMULAS } from './formulas';
 import { HIGH, LOW, randomCase } from './drawnSides';
 
 /** Everything at the last level the plan has: troops 15, buildings 30 (META-PLAN.md 5.1, 5.2). */
@@ -22,6 +24,11 @@ export const SUITES: Record<string, () => Case[]> = {
   troops: () => UNIT_KEYS.map((k) => versus(k + '=160', parseSide(k + '=160'))),
   /** What the weights are fitted from (fit.ts). */
   random: () => [randomCase('low', LOW, 11), randomCase('high', HIGH, 23)],
+  /** The acceptance lines by the game's own formula and by the one to take its place. */
+  draft: () => acceptance(FORMULAS.draft!),
+  final: () => acceptance(FORMULAS.final!),
+  sources: () => [...sources(FORMULAS.final!, 1.4), ...sources(FORMULAS.final!, 1.9)],
+  rivals: () => rivals(FORMULAS.final!),
   /** Both sides equally grown: what a match between two such is like next to the standard one. */
   both: () => [
     ...[100, 125, 150, 200, 300].map((p) => versus(`both units ${p}`, units(p), units(p))),

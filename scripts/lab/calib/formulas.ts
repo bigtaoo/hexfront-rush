@@ -1,7 +1,7 @@
 // Power formulas to put to the test (accept.ts), kept here so that a trial never touches the game's
 // own (src/app/meta/core/power.ts). `draft` is the game's; the others are what the fits suggest.
 
-import { UNIT_KEYS } from '../../../src/sim/rules';
+import { UNIT_KEYS, UNITS } from '../../../src/sim/rules';
 import { Power } from '../../../src/app/meta/core/power';
 import type { Formula } from './builds';
 
@@ -32,7 +32,7 @@ export const formula = (w: Weights, mult: boolean): Formula => (s) => {
 };
 
 /** The draft's say of a troop is its rarity's; the fit's is each troop's own. */
-const RARITY = [4, 4, 4, 3, 3, 3, 2, 2, 1.5, 1.5];
+const RARITY = UNIT_KEYS.map((k) => [4, 3, 2, 1.5][UNITS[k].rarity]!);
 const FITTED = [1, 3, 1, 2, 2, 1, 1, 1.5, 0.5, 0.5];
 const REST = { castle: 0.02, tower: 0.12, guard: 0.02, raze: 0.05, gold10: 0.001, towers: 0.008, barracks: [0.004, 0.006, 0.01, 0.015] };
 
