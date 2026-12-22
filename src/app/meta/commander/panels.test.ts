@@ -8,6 +8,7 @@ import { showBrief, showChapter } from '../../campaignUi';
 import { freshSave, type Save } from '../../save';
 import { COMMANDER_MAX, xpAt } from '../core/economy/commander';
 import type { MetaDeps } from '../core/metaDeps';
+import { Power } from '../core/power';
 import { metaLang } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { PanelBook } from '../ui/PanelBook';
@@ -92,7 +93,7 @@ describe('the commander\'s panel', () => {
     r.save.meta.frame = 2;
     const { body } = r.open('commander'), parts = r.hub.registry.get('commander').powerParts();
     expect(parts.length).toBeGreaterThan(0);
-    expect(1000 + parts.reduce((a, p) => a + p.n, 0)).toBe(r.hub.power());
+    expect(Power.STANDARD + parts.reduce((a, p) => a + p.n, 0)).toBe(r.hub.power());
     for (const p of parts) expect(body.textContent).toContain(`+${p.n}`);
     expect(body.querySelector('.m-commander-framed')).not.toBeNull();
   });
@@ -139,11 +140,11 @@ describe('the recommended power on the campaign\'s screens', () => {
 
   it('stands under every stage, dimmed where the player is there, and once over them', () => {
     screens();
-    showChapter(freshSave(), 5, false, vi.fn(), 1000);
-    showChapter(freshSave(), 5, false, vi.fn(), 1000);
+    showChapter(freshSave(), 5, false, vi.fn(), Power.STANDARD);
+    showChapter(freshSave(), 5, false, vi.fn(), Power.STANDARD);
     const want = Array.from({ length: STAGES_PER_CHAPTER }, (_, s) => stagePower(5 * STAGES_PER_CHAPTER + s, false));
     expect(marks().map((n) => n.textContent)).toEqual(want.map(String));
-    expect(marks().map((n) => n.classList.contains('met'))).toEqual(want.map((n) => n <= 1000));
+    expect(marks().map((n) => n.classList.contains('met'))).toEqual(want.map((n) => n <= Power.STANDARD));
     expect(names().every((n, s) => n.includes(String(want[s])))).toBe(true);
     expect(lines()).toHaveLength(1);
   });
@@ -164,7 +165,7 @@ describe('the recommended power on the campaign\'s screens', () => {
     expect(mine).toBe(0);
     showChapter(freshSave(), 0, false, vi.fn());
     const was = names();
-    showChapter(freshSave(), 0, false, vi.fn(), 1000);
+    showChapter(freshSave(), 0, false, vi.fn(), Power.STANDARD);
     expect(names()).not.toEqual(was);
     showChapter(freshSave(), 0, false, vi.fn(), mine);
     showBrief(freshSave(), { kind: 'stage', id: 3 }, mine);

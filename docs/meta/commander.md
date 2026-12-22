@@ -21,7 +21,14 @@
 
 **推荐战力的口径。** 从 `npm run campaign` 的目标胜率反推：替身玩家（标准 1000）在这关的胜率换算成“和它五五开的战力”，取整到十。1-1 是 590，1-7 是 780，普通前四章都不超过 1000（有测试），6-7 是 1140，困难 6-7 约 1370。它只是路标，不锁任何东西，所以哪里都不写“打不过”，也不用红色：章节地图上够了的数字变淡，不够的正常显示；简报只并排写两个数。
 
-**最高档从哪里开始换。** `topPower()` 直接对这一档的配置算 `Power.of`，现在是 1060，会随权重变。实打：战力 1060 的五种风格对这一档，各 80 局，32/35/37/39/39 胜，合计 182/400（45.5%），所以换对手的那一刻没有明显跳变。
+**最高档从哪里开始换。** `topPower()` 直接对这一档的配置算 `Power.of`，会随权重变。换对手那一刻有没有跳变，两套权重都实打过（这个战力的五种风格对这一档，各 80 局）：
+
+| 权重 | `topPower()` | 胜场 | 合计 |
+|---|---|---|---|
+| `meta` 上的草案 | 1060 | 32/35/37/39/39 | 182/400（45.5%） |
+| `calib` 草稿 | 1255 | 45/37/39/53/32 | 206/400（51.5%） |
+
+整体没有跳变。`calib` 草稿下各风格差得比较开：龟缩型 66%，赌徒型 40%。权重定稿后要再量一次。
 
 ## 2. D 条目草稿
 
@@ -80,7 +87,7 @@
 
 3. **`home`**（骨架已在 `meta` 里，头像按钮已经能打开 `commander`，红点也接好了）：
    - 还差一处：回到主城时，`hub.registry.get('commander').welcome()` 不为空就打开 `commander.welcome`。不接，老玩家收到补发但看不到说明。
-4. **`scripts/lab/econFacts.ts`**：`stagePower` 可以改用 `STAGE_POWER`（现在是两份相同的数）；`QUICK_POWER` 最后一个 1200 应改成 `topPower()` 的口径（现在 1060）。改完要重跑 `npm run econ`，本会话没有跑过改后的结果。
+4. **`scripts/lab/econFacts.ts`**：`stagePower` 可以改用 `STAGE_POWER`（现在是两份相同的数）；`QUICK_POWER` 最后一个 1200 应改成直接调用 `topPower()`，不要换成另一个常数：旧权重下是 1060，`calib` 的草稿下是 1255。改完要重跑 `npm run econ`，本会话没有跑过改后的结果。
 
 `calib` 量完权重后，`STAGE_POWER.steep` 要跟着改，见第 5 节。
 
@@ -88,7 +95,7 @@
 
 放在 “Campaign, quick match, daily” 一节末尾：
 
-> **With the meta game on** (`META_LEVEL` ≥ 1; none of this exists at 0). The first clear, the events' star and the par star of every stage each pay once, on Normal and on Hard apart (`REWARDS_ECONOMY.campaign`, noted in `meta.paid`); the tutorial's reward comes with the first Normal clear of 1-1. A save from before the meta game is paid for the goals it holds once, from the same table, plus 6 experience a star. The commander's level pays a reward from 2 to 60, taken in order (`COMMANDER_ECONOMY.road`). The chapter map and the brief show a recommended power, read back from the stand-in's target win rate; it locks nothing. The last quick match difficulty keeps its own setup up to its own power (`topPower()`, 1060 now); above that the rival is a side of the player's power (`RivalLoadout.forPower`), with the same AI. The other difficulties never change.
+> **With the meta game on** (`META_LEVEL` ≥ 1; none of this exists at 0). The first clear, the events' star and the par star of every stage each pay once, on Normal and on Hard apart (`REWARDS_ECONOMY.campaign`, noted in `meta.paid`); the tutorial's reward comes with the first Normal clear of 1-1. A save from before the meta game is paid for the goals it holds once, from the same table, plus 6 experience a star. The commander's level pays a reward from 2 to 60, taken in order (`COMMANDER_ECONOMY.road`). The chapter map and the brief show a recommended power, read back from the stand-in's target win rate; it locks nothing. The last quick match difficulty keeps its own setup up to its own power (`topPower()`, counted from that setup); above that the rival is a side of the player's power (`RivalLoadout.forPower`), with the same AI. The other difficulties never change.
 
 ## 5. 量到的问题：战力换胜率太陡
 
@@ -120,7 +127,7 @@
 
 - 主城自动弹补发：等第 3 节第 3 条接上。`commander.welcome` 是用代码打开验证的。
 - 最高档换对手后的难度手感没有人试玩过，只有模拟胜率。
-- `calib` 的新权重没有并进来试过。
+- `calib` 的权重还没定稿。用 2026-12-22 的草稿临时试过：代码不用改；加上第 3 节第 0 条，全套测试里原先失败的 6 项通过，其余本来就通过。定稿后要重看 `STAGE_POWER.steep`。
 - 和 `rewards` 的结算奖励带没有联调：只确认了奖励在 `match` 监听里同步发、来源名是 `campaign`。
 - 头像框只显示当前的，没有选择界面，也还没有获得途径。
 - 只在桌面 Chrome 里看过，没有上真机。

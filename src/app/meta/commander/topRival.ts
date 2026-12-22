@@ -7,8 +7,8 @@ import { RIVAL_STYLES, RivalLoadout } from '../core/rivalLoadout';
 const LAST = SKIRMISH.length - 1;
 
 /** The strength of the last difficulty as it stands, by the same count as the player's power: read
- *  off its setup, so it moves with the weights. Measured too: sides of this power won 182 of
- *  400 matches against it (docs/meta/commander.md), so the change of rival is no jump. */
+ *  off its setup, so it moves with the weights. Whether a side of this power is an even match for it,
+ *  and the change of rival no jump, is measured in docs/meta/commander.md. */
 export const topPower = (): number => Power.of(SKIRMISH[LAST]!);
 
 /** The rival of the quick match's last difficulty for a player whose side is `mine`: one of the same

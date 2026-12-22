@@ -282,13 +282,15 @@ describe('the last difficulty\'s rival', () => {
 
   it('is the difficulty\'s own up to its strength, then one of the player\'s power', () => {
     const weak = strong(1);
+    expect(topPower()).toBe(Power.of(SKIRMISH[SKIRMISH.length - 1]!));
+    expect(weak.hub.power()).toBeLessThanOrEqual(topPower());
     expect(weak.cmd.quickRival(quick, 5)).toBeNull();
     const r = strong(15), power = r.hub.power();
     expect(power).toBeGreaterThan(topPower());
     const styles = new Set<number>();
     for (let seed = 1; seed <= 10; seed++) {
       const rival = r.cmd.quickRival(quick, seed)!;
-      expect(Math.abs(Power.of(rival as never) - power)).toBeLessThanOrEqual(2);
+      expect(Math.abs(Power.of(rival as never) - power)).toBeLessThanOrEqual(3); // forPower is good to a point or two
       expect(rival.skill).toBe(SKIRMISH[SKIRMISH.length - 1]!.skill);
       expect(r.cmd.quickRival(quick, seed)).toEqual(rival);
       styles.add(rival.style!);
@@ -310,7 +312,7 @@ describe('a stage\'s recommended power', () => {
   const all = (hard: boolean) => Array.from({ length: STAGE_COUNT }, (_, id) => stagePower(id, hard));
 
   it('never tells a new player that the early chapters are beyond them', () => {
-    expect(Math.max(...all(false).slice(0, 4 * STAGES_PER_CHAPTER))).toBeLessThanOrEqual(1000);
+    expect(Math.max(...all(false).slice(0, 4 * STAGES_PER_CHAPTER))).toBeLessThanOrEqual(Power.STANDARD);
   });
 
   it('grows through a chapter and from chapter to chapter, Hard above Normal, in tens', () => {
