@@ -24,7 +24,7 @@
 
 ## 2. 每件给什么，为什么是这些数
 
-除战旗外，数都是两边同样的 AI 对打量出来的（引擎 43，对局和 `npm run balance` 一样，同一张图两边各打一次；误差是 95% 区间，单项每行约 150–230 局）。
+数都是两边同样的 AI 对打量出来的（战旗用引擎 44，每行 800 局，其余用引擎 43，对局和 `npm run balance` 一样，同一张图两边各打一次；误差是 95% 区间，单项每行约 150–230 局）。
 
 **先量单项，看哪些值得给：**
 
@@ -42,13 +42,13 @@
 
 | 神器 | 1 级 | 10 级 | 10 级胜率 | 打起来的差别 |
 |---|---|---|---|---|
-| 战旗 | 全体伤害 +1%，小队等引擎 44 | 全体伤害 +3%，小队等引擎 44 | 没量 | 城堡边多一小队兵 |
+| 战旗 | 每满一分钟来 3 名兵，全体伤害 +1% | 每分钟 6 名、生命 +45%，全体伤害 +7% | 60.6±3.1 | 越拖人越多，城堡倒了就不再来 |
 | 金杯 | 开局金币 +40，收入 +2% | +180，+5% | 62.5±6.0 | 占地快：60 秒时占两家地盘的 60%（其余三件 46%–51%） |
 | 守护石 | 守卫 +30%，哨塔伤害 +6% | +100%，+35% | 61.8±4.6 | 拖得住：中位 4:52，49% 的局超过 5 分钟；哨塔打得更疼 |
 | 攻城锤 | 对建筑伤害 +15%，全体伤害 +2% | +50%，+5% | 65.7±4.8 | 推得稳：60 秒时的地盘优势最后被翻过来的只有 16%，金杯和号角是 27%–28% |
 | 号角 | 全体血量 +4%，开局兵营加一档 | +13%，加一档 | 60.0±6.0 | 开局地盘略少（46%），后面靠兵耐打赢回来 |
 
-四件各量 300 局，互相的差距都在误差里。
+战旗量了 800 局，其余四件各 300 局，互相的差距都在误差里。
 
 **两两对打**（都是 10 级，每对 120 局，数字是左边那件的胜率）：
 
@@ -63,7 +63,15 @@
 - **1 级没有用对局量**：预计只有 2 个百分点左右，要几千局才分得出来。数是按 `calib.md` 的斜率算的。
 - **战力**：10 级时每件约 +5.5% 到 +7.7%，和量到的胜率对得上。
 - **号角**：在王城给的兵营上加一档，王城没有时是普通兵营。`contribute` 直接读王城的兵营等级再报总数，所以两个系统谁先谁后结果一样，有测试守着。
-- **战旗**：现在只有全体伤害 +1% 到 +3% 生效，小队要等引擎 44。它的胜率由 `engine-2` 量。小队的人数和血量我在 `effects.ts` 里抄了一份，和 `engine-2` 分支上的数一致。**`engine-2` 合并后打共享目录的 `relics-engine44.patch`**：改成读 `src/sim/traits.ts`，并加一条对局测试（满级战旗开局真有 6 个兵，生命 +45%）。临时并上 `engine-2`（`abcd188`）验过：类型和养成部分的测试全过。战旗的 `atk` 等胜率出来再定：超过 60% 就去掉，低于 55% 就加大。
+- **战旗**：小队由引擎 44 出（`engine-2`），每满一分钟从城堡来一队；合并前只有全体伤害生效。伤害原来定的是 +1% 到 +3%，10 级连小队一共只有 54.9±3.2，比另外四件差 5 点以上，所以加到 +1% 到 +7%：
+
+  | | 1 级 | 5 级 | 10 级 |
+  |---|---|---|---|
+  | 只有小队（`engine-2` 量的） | 49.3±3.5 | – | 55.2±3.5 |
+  | 小队加伤害 | 52.4±2.9（+1%） | 56.4±3.1（+4%） | 60.6±3.1（+7%） |
+
+  10 级战力 +7.0%，另外四件是 +5.1% 到 +8.5%（用 `engine-2` 分支的战力公式）。战旗和另外四件没有两两对打过。
+- **`engine-2` 合并后打共享目录的 `relics-engine44.patch`**：小队的人数和生命改成从 `src/sim/traits.ts` 读，并加一条对局测试（满级战旗到 1:00 真来 6 个兵，生命 +45%，之前一个也没有）。临时并上 `engine-2`（`3af323e`）验过。
 
 **经济**（`npm run econ`，`META_LEVEL` 5，90 天，40 个种子，普通免费玩家）：
 
@@ -124,7 +132,7 @@
 
 ## 6. `GAMEPLAY.md` 要加的
 
-> - **Relics** (`src/app/meta/relics`, D490–D494): from commander level 10. Five of them, levels 1 to 10, one goes into every match with the player: the banner (a squad beside the castle), the cup (gold at the start, income), the stone (guards, watchtowers), the ram (damage, above all to buildings), the horn (troops' health, a barracks one rarity better). They come from their own pool in the recruit panel: 150 gems a pull, 6%, the twentieth at the latest. The rest of the pulls give shards; a relic already owned turns into 10. Shards and crowns buy levels. Never in daily challenges, the tutorial or online matches.
+> - **Relics** (`src/app/meta/relics`, D490–D494): from commander level 10. Five of them, levels 1 to 10, one goes into every match with the player: the banner (a squad from the castle every minute, all troops' damage), the cup (gold at the start, income), the stone (guards, watchtowers), the ram (damage, above all to buildings), the horn (troops' health, a barracks one rarity better). They come from their own pool in the recruit panel: 150 gems a pull, 6%, the twentieth at the latest. The rest of the pulls give shards; a relic already owned turns into 10. Shards and crowns buy levels. Never in daily challenges, the tutorial or online matches.
 
 ## 7. 验证过的
 
@@ -135,10 +143,11 @@
   - 都没有控制台报错。
 - **尺寸**：13 种语言，360×640 和 640×360，共 286 个画面，0 个问题：神器页（有、没有神器）、五件详情、招募面板、兵种页入口（带着、没带）。中文、德文、俄文的截图逐张看过。
 - **测试**：`npm run check` 的各部分都跑了（rebase 到 `a138430` 之后）：类型、文件行数、类名检查全过；2637 个测试只红第 3 节第 4 条说的那一个，打上补丁它就过。之后又 rebase 到 `7442789`，重跑了类型、两项检查和 `src/app/meta` 的全部测试，结果一样。神器自己的测试 49 个，用 `metaRig` 跑真的存档和对局配置。
+- **战旗改文案之后**：列表页、战旗 3 级和 10 级的详情页，13 种语言、两个尺寸重新量过，0 处问题；3 级详情页在 360×640 的中、德、俄、土、日、波截图看过。
 
 ## 8. 没做、没验证的
 
-- **战旗的小队没有在对局里看过**，引擎 44 合并后才有。
+- **战旗的小队没有在画面里看过**，引擎 44 合并后才有；对局测试数过人数和生命。
 - 1 级效果的胜率没有量，见第 2 节。
 - 对手都是 AI，没有真人对打的数据；没在真手机上看过。除中文、德文外，文案没有母语者看过。
 - 神器和天赋、精英叠在一起的强度没有量，那两个系统还没合并。
