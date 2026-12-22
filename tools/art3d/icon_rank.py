@@ -3,10 +3,9 @@
 A tier is read from its silhouette first (bare shield, small wings, laurel, crossed swords, large
 wings, great crown) and its metal second; the step inside a tier is the number of studs on the shield.
 """
-import math
 
-from iconkit import MATS, _faceted, at, crown, cut, disc, hollow, icon, jewel, laurel, leaf, line, rrect, star, stroke, torus
-from iconparts import heater, seal, sparkle, sword, wing
+from iconkit import _faceted, at, crown, cut, hollow, icon, jewel, laurel, leaf, line, rrect, star, torus
+from iconparts import heater, seal, sword, wing
 from prim import ball, block
 
 # ---------------------------------------------------------------- the badges

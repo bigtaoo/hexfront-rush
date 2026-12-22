@@ -3,7 +3,7 @@ one red part, each is seen from a little above."""
 import math
 
 from form import _mesh, sweep
-from iconkit import at, cut, disc, icon, line, star, stroke, torus
+from iconkit import at, cut, disc, icon, line, torus
 from iconparts import club, helmet, round_shield, small_castle, sword
 from prim import _finish, ball, block, lathe, rod
 

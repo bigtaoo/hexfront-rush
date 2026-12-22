@@ -6,7 +6,7 @@ width) and a quiet parchment field.
 """
 import math
 
-from iconkit import at, crown, cut, disc, hollow, icon, jewel, line, rrect, star, stroke, torus
+from iconkit import at, crown, cut, disc, hollow, icon, jewel, line, rrect, stroke, torus
 from iconparts import card_frame
 from prim import ball, block
 

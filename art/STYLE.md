@@ -409,6 +409,35 @@ the in-match HUD read as one set:
   which index.html holds in English and `data-ta="<key>"` replaces from the player's language
   (dom.ts applyTexts). A new icon button needs both, and its key in every lang/ table.
 
+## Icons of the interface (tools/art3d/icon*.py; since 2026-12-22)
+The pages round the battle (shop, units, city, adventure, their panels) take their pictures from
+`src/app/meta/ui/icons/<name>.webp`; names, kinds and sizes are in `iconList.ts`. They are rendered
+in Blender like the board's models, but not with the board's camera or light, and they are not in the atlas.
+
+- **Route.** `blender -b -P tools/art3d/icons.py -- [--draft] <name|prefix*> …` renders to
+  `art/ui/render/` (not in git), `python tools/art3d/iconpost.py <name|prefix*> …` grades, outlines, crops
+  and saves the webp, `python tools/art3d/iconsheet.py out.png <name> …` lays them out large and at
+  40 px on cream and on dark wood. Look at that sheet every time. `icons.py` picks up every `icon_*.py`.
+- **Files.** `iconkit.py` paints, light, camera, basic shapes; `iconparts.py` things (sword, shield,
+  helmet, chest wheel, calendar); `iconplaces.py` buildings, trees, tiles; `iconfolk.py` people with a face
+  that reads at 40 px; `iconstage.py` the toy theatre of the banners and cards. `icon_*.py` hold the pictures.
+- **Light and tone.** One warm key from the upper left front, a warm room, a faint rim. Gold is deep
+  ochre in its shadows, wood warm brown, steel grey, enamel red; green is the neutral cloth. No blue
+  anywhere, the sky included (cream and gold planks by day, plum to orange at dusk): blue is the player's side.
+- **Outline.** Dark walnut, 2–2.5 % of the picture's width, round the whole silhouette. Banners and
+  cards fill their frame and have none.
+- **What survives 40 px.** One silhouette per picture and two values per mass. Parts nearer than about
+  a tenth of the picture fuse. No beads, no thin chains; a heap of gold is a few overlapping nuggets.
+  A material must stay lighter than the outline or the shape closes up.
+- **Families.** Same kind, same camera and same frame (`like=` takes another picture's crop). A rank shows
+  first in the silhouette (more wings, a crown, a taller heap), then in the metal, then in the studs.
+- **Troops** (`rw_card_*`) are the board's own models with neutral green cloth. Never render them with
+  `sprite.py`: it rewrites the side-coloured sets.
+- **Banners** (720×280): the subject stands in the middle half of the height, since landscape phones
+  show only that; the lower corners lie under text. **Cards** (192×256): the lower two fifths lie under text.
+- **Two traps.** Discs of one colour laid over each other in one plane render black where they overlap:
+  step them in depth. Glossy red under this light turns pink: large red surfaces (roofs) take the matt `tile` paints.
+
 ## Store covers (art/covers/)
 - Three covers for the Playgama form, uploaded 2026-11-10: `cover_landscape.jpg` 1920×1080,
   `cover_square.jpg` 800×800, `cover_portrait.jpg` 1080×1920 (JPEG q92).

@@ -5,8 +5,7 @@ icon_*.py files. Everything stands about the origin, front to -y, unless a note 
 import math
 
 from form import _mesh, sweep
-from iconkit import (at, cut, hollow, jewel, line, ngon, pennon, rrect, star, stroke,
-                     torus)
+from iconkit import at, cut, hollow, line, pennon, rrect, star, stroke, torus
 from prim import _finish, ball, block, lathe, rod
 
 

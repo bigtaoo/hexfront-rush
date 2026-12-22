@@ -1,9 +1,9 @@
 """Icons: what is paid and won (the currencies, the ticket, the plans), and the minecart."""
 import math
 
-from iconkit import at, coin, crown, cut, disc, gem, icon, line, star, stroke, torus
+from iconkit import at, crown, cut, gem, icon, line, star, torus
 from iconparts import helm_stamp, minecart, scroll_sheet, seal, slip, sparkle
-from prim import ball, lathe
+from prim import lathe
 from form import sweep
 
 
