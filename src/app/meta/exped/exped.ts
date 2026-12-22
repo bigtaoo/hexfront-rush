@@ -141,6 +141,13 @@ export class ExpedSystem implements MetaSystem {
     if (this.hub.save.meta.seen[IN_FIGHT]) this.lose();
   }
 
+  /** The fight ended by a fault of the game's, not of the player's: it can be fought again. */
+  void(): void {
+    this.live = null;
+    const { hub } = this;
+    if (hub.save.meta.seen[IN_FIGHT]) hub.wallet.grant([], 'exped', () => void delete hub.save.meta.seen[IN_FIGHT]);
+  }
+
   private todo(run: ExpedRun): boolean {
     return !run.over && run.step < STEPS;
   }

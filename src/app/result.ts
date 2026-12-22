@@ -8,7 +8,7 @@ import { TICK_RATE } from '../sim/fixed';
 import { TEAM_BLUE, TEAM_NONE, TEAM_RED, enemyOf } from '../sim/rules';
 import type { MatchResult } from '../sim/types';
 import { achievementsMet, newOnes } from './achievements';
-import { allStars, bestOf, fmtTime, recordGoals, showStars } from './campaignUi';
+import { allStars, bestOf, fmtTime, playedOnce, recordGoals, showStars } from './campaignUi';
 import { motion } from '../view/motion';
 import { play, popFrames } from './anim';
 import { Confetti } from './confetti';
@@ -101,7 +101,7 @@ export class ResultPanel {
     const why = lost && solo ? lossReason(st.side(g.eng, me), st.side(g.eng, foe)) : null;
     if (why) $('resTip').textContent = T(why.key, why.vars);
     g.ads.showRetry(lost && solo, true);
-    $('againBtn').textContent = T(got && !won ? 'retry' : 'playAgain');
+    $('againBtn').textContent = T(playedOnce(m) && g.mode !== 'online' ? 'resume' : got && !won ? 'retry' : 'playAgain');
     const title = $('resultTitle');
     title.textContent = !res ? T('replayOver') : won ? T('victory') : lost ? T('defeat') : T('draw');
     title.className = won ? 'win' : lost ? 'lose' : 'draw';

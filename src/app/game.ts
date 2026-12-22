@@ -33,12 +33,13 @@ import { Renderer } from '../view/renderer';
 import { LAND_CUE, Sound } from './audio';
 import type { Board } from '../platform/types';
 import { dayNumber } from './campaign';
-import { allStars, chapterOfNext, goalTrack, stageOf, type MatchKind } from './campaignUi';
+import { allStars, chapterOfNext, goalTrack, leavingLoses, stageOf, type MatchKind } from './campaignUi';
 import { Controls } from './controls';
 import type { DevSwitches } from './dev';
-import { show, updateMuteIcon, type Panel } from './dom';
+import { $, show, updateMuteIcon, type Panel } from './dom';
 import { IntroFlag } from './introFlag';
 import { Meta } from './meta';
+import { RatingBoard } from './meta/arena/RatingBoard';
 import { MetaDev } from './meta/core/metaDev';
 import { MetaHub } from './meta/core/metaHub';
 import { MenuBoard } from './menuBoard';
@@ -158,6 +159,7 @@ export class Game {
       level: dev.meta, payments: platform.payments ?? null, settled: () => platform.saveSettled?.() ?? true,
       adsPlay: () => platform.rewardedReady(),
     });
+    this.hub.registry.get('arena').board = new RatingBoard(platform, this.hub);
     this.renderer = new Renderer(app);
     this.sound = new Sound({
       sfxOff: () => this.save.muted || this.hostMuted,
@@ -178,7 +180,13 @@ export class Game {
     this.meta.wire();
     this.introFlag = new IntroFlag(hudIntro, this.save, () => this.persist());
     this.introFlag.wire();
-    this.fault = new FaultGuard(() => (this.tele.quit('fault'), this.toMenu()));
+    this.fault = new FaultGuard(() => {
+      // the game's own fault costs the player no match that counts
+      this.hub.registry.get('arena').void();
+      this.hub.registry.get('exped').void();
+      this.tele.quit('fault');
+      this.toMenu();
+    });
     this.hub.start();
     if (dev.meta) new MetaDev(this.hub).attach();
   }
@@ -191,6 +199,7 @@ export class Game {
     // the board's way back to the menu holds only while the board is up: any other screen ends it
     if (panel !== 'board') this.boardFromMenu = false;
     if (panel !== 'result') this.result.leave();
+    if (panel === 'pause') $('pRestart').classList.toggle('hidden', leavingLoses(this.match));
     show(panel, this.mode === 'online' || this.mode === 'watch', this.mode === 'watch', this.mode === 'solo' && this.state === 'match' && this.eng?.phase !== PHASE_END);
     this.meta.home.shown(panel);
   }
@@ -261,6 +270,9 @@ export class Game {
     // without luck, so today this only matters if a hold ever comes to a match that has it)
     const secs = Math.floor(this.eng.playedTicks() / TICK_RATE);
     if (LuckModel.quit(this.save, this.eng.fortune.luckOf(TEAM_BLUE), secs, dayNumber(Date.now()))) this.persist();
+    // a match that counts is lost now, not when somebody next asks
+    this.hub.registry.get('arena').leave();
+    this.hub.registry.get('exped').abandon();
   }
 
   toMenu(): void {

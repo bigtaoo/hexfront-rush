@@ -6,7 +6,7 @@
 import type { Platform } from '../platform/types';
 import { enterFrames, play } from './anim';
 import { CHAPTERS, dayNumber, SKIRMISH, STAGES_PER_CHAPTER } from './campaign';
-import { updateMenu } from './campaignUi';
+import { playedOnce, updateMenu } from './campaignUi';
 import { $, applyTexts, fitTools, openPanel, refit, scrollsUnder, updateMuteIcon, updateShare } from './dom';
 import type { Game } from './game';
 import { WATCH_SPEEDS } from './watchMode';
@@ -180,7 +180,13 @@ export class PageWiring {
     });
     $('againBtn').addEventListener('click', () => {
       tap();
-      g.ads.afterAd(() => g.again());
+      g.ads.afterAd(() => {
+        const m = g.match;
+        // after its replay too: the match before it is still the one that was played once
+        if (!playedOnce(m) || g.mode === 'online') return g.again();
+        g.toMenu();
+        void g.meta.home.open(m.kind);
+      });
     });
     // the loss screen's "watch an ad, retry with the head start" (no interstitial on top of it)
     $('retryBoost').addEventListener('click', () => g.ads.watchForRetry());

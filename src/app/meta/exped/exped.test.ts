@@ -150,6 +150,17 @@ describe('a fight that was left', () => {
     expect(b.hub.save.meta.exped).toMatchObject({ step: 0, over: true });
   });
 
+  it('by a fault of the game\'s: it never was, and can be fought again', () => {
+    const a = rig();
+    a.go();
+    a.exped.void();
+    expect(a.exped.run()).toMatchObject({ step: 0, over: false });
+    expect(a.hub.save.meta.seen[IN_FIGHT]).toBeUndefined();
+    a.exped.abandon();
+    expect(a.exped.run().over).toBe(false);
+    expect(a.go()).toBe(true);
+  });
+
   it('a save arriving late does not end the fight this page is in', () => {
     const r = rig();
     r.go();

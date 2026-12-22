@@ -126,6 +126,9 @@ The hosted replay collector, if it is ever turned on:
 | [docs/meta/home.md](docs/meta/home.md) | The new home: its pages, where each way back leads, the guides and how one is added, what stands still behind it. | current |
 | [docs/meta/art-1.md](docs/meta/art-1.md) | The icons of phases 1–3: the list, their size, how to render one again, what `art-2` still draws. | current |
 | [docs/meta/pay.md](docs/meta/pay.md) | Payments on Playgama: the order of a purchase, what is still to be tried by hand on the platform, the draft of the console's product table; the arena's monthly leaderboard. | current |
+| [docs/meta/arena.md](docs/meta/arena.md) | The arena: points, promotion matches, rivals, the tier road, seasons, the leaderboard, the six grounds. | current |
+| [docs/meta/exped.md](docs/meta/exped.md) | The daily expedition: the five fights, the buff cards, the medals' shop, what else hears of it. | current |
+| [docs/meta/tasks.md](docs/meta/tasks.md) | The day's tasks, the week's bar, the check-in and the achievements: the rules, the pool, what the other systems have to say on the bus. | current |
 | [docs/meta/shop.md](docs/meta/shop.md) | The shop: its page, the products and what each gives, the limited offers and what brings them, the month card, gems for goods. | current |
 | [docs/meta/pass.md](docs/meta/pass.md) | The season pass, the two funds and the season's page: levels, tracks, what each purchase opens, the turn of the season. | current |
 | [docs/meta/econ.md](docs/meta/econ.md) | The meta game's economy: the simulator (`npm run econ`), suggested tables for all five phases, the caps the tests hold. | current |

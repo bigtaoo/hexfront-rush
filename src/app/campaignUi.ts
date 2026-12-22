@@ -28,6 +28,11 @@ export type MatchKind =
 export type BriefKind = Extract<MatchKind, { kind: 'stage' | 'daily' }>;
 export const hasBrief = (m: MatchKind): m is BriefKind => m.kind === 'stage' || m.kind === 'daily';
 
+/** The matches played once each, whose result stands: no restart, no second go from the results. */
+export const playedOnce = (m: MatchKind): m is Extract<MatchKind, { kind: 'exped' }> => m.kind === 'exped';
+/** The matches lost by leaving them: the pause menu offers no restart. */
+export const leavingLoses = (m: MatchKind): boolean => playedOnce(m) || m.kind === 'arena';
+
 /** The campaign's goals (stars) per stage, and the best times: the normal or the hard one's. */
 export const goalsOf = (save: Save, hard: boolean | undefined): number[] => (hard ? save.hard : save.stages);
 export const bestOf = (save: Save, hard: boolean | undefined): number[] => (hard ? save.hardBest : save.best);

@@ -18,6 +18,8 @@ export interface MatchDone {
   /** As the player is told it: an even split is a win (outcome.ts). */
   won: boolean;
   secs: number;
+  /** Percent of its hp the player's own castle ended with; 0 once it has fallen, won or not. */
+  castle?: number;
   /** The goals met this time (campaign.ts GOAL_* bits), 0 for a loss. */
   goals: number;
   /** Cards the player flipped on the board. */

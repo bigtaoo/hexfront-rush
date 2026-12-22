@@ -5,8 +5,8 @@ import { metaRig } from '../../../test/metaRig';
 import type { MatchView } from './matchTally';
 
 type Ev = { type: string; team: number; [k: string]: unknown };
-function view(o: Partial<Record<keyof MatchView, unknown>> = {}) {
-  const eng = { events: [] as Ev[], elapsed: () => 75 * TICK_RATE };
+function view(o: Partial<Record<keyof MatchView, unknown>> = {}, castle: { hp: number; maxhp: number } | null = { hp: 301, maxhp: 1000 }) {
+  const eng = { events: [] as Ev[], elapsed: () => 75 * TICK_RATE, remnants: { castleOf: () => castle } };
   const g = { eng: eng as unknown as Engine, mode: 'solo', match: { kind: 'quick' }, localTeam: 0, tut: null, stats: { taken: () => 4, eventsTotal: 6 }, ...o } as MatchView;
   return { g, tick: (...evs: Ev[]) => (((g.eng as unknown as typeof eng).events = evs), g) };
 }
@@ -22,7 +22,14 @@ describe('a match as the meta game hears of it', () => {
     tally.over(v.g, WIN);
     tally.over(v.g, WIN);
     expect(said).toHaveLength(1);
-    expect(said[0]).toMatchObject({ mode: 'quick', won: true, secs: 75, goals: 0, flips: 2 });
+    expect(said[0]).toMatchObject({ mode: 'quick', won: true, secs: 75, castle: 31, goals: 0, flips: 2 });
+  });
+
+  it('a castle that fell is none left, won or not', () => {
+    const r = metaRig(), said = r.hear('match'), v = view({}, null);
+    r.hub.tally.step(v.tick(built));
+    r.hub.tally.over(v.g, WIN);
+    expect(said[0]).toMatchObject({ won: true, castle: 0 });
   });
 
   it('a new match starts from nothing', () => {

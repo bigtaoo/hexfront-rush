@@ -59,9 +59,9 @@ export class MatchTally {
     this.said = true;
     const won = wonMatch(res.winner, g.localTeam);
     const secs = Math.floor(g.eng.elapsed() / TICK_RATE);
-    const st = g.mode === 'solo' ? stageOf(g.match) : null;
+    const st = g.mode === 'solo' ? stageOf(g.match) : null, base = g.eng.remnants.castleOf(g.localTeam);
     this.bus.emit('match', {
-      kind: g.match, mode: this.mode, won, secs,
+      kind: g.match, mode: this.mode, won, secs, castle: base ? Math.ceil((100 * base.hp) / base.maxhp) : 0,
       goals: st ? goalsMet(won, g.stats.taken(g.localTeam), g.stats.eventsTotal, secs, st.par) : 0,
       flips: this.flips, units: this.codex.units, builds: this.codex.builds, events: this.codex.events,
     });
