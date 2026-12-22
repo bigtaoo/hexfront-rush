@@ -315,3 +315,15 @@ describe('what it must not do', () => {
     }
   });
 });
+
+describe('with the season pass', () => {
+  it('gives it the day\'s activity once, and the first of a new season to the new one', () => {
+    const r = rig({ level: 3 }), { pass } = r.save.meta;
+    r.hub.bus.emit('match', match());
+    expect([r.save.meta.tasks.act, pass.xp]).toEqual([30, 30]);
+    const season = pass.season;
+    r.at += 30 * DAY; // the chest nobody opened comes by itself, and is no activity
+    r.hub.look();
+    expect(r.save.meta.pass).toMatchObject({ season: season + 1, xp: 10 });
+  });
+});
