@@ -1,0 +1,18 @@
+/* The expedition: its panel (ExpedPanel.ts), the three cards (BuffPanel.ts), the shop (ShopPanel.ts). */
+.m-exped-state { text-align: center; font-size: var(--fs-l); text-wrap: balance; }
+.m-exped-hint { text-align: center; font-size: var(--fs-s); text-wrap: balance; }
+.m-exped .m-clock, .m-sec > .m-clock { text-align: center; font-size: var(--fs-s); color: var(--ink-2); white-space: normal; }
+.m-exped-castle { display: flex; align-items: center; gap: 10px; }
+.m-exped-hp { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.m-exped-word { font-size: var(--fs-s); color: var(--ink-2); }
+
+.m-exped-cards { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+.m-exped-gone { visibility: hidden; }
+
+/* the shop: two rows beside each other where there is the width */
+.m-exped-shop { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 8px; align-items: stretch; }
+.m-exped-line.cards { flex-wrap: wrap; align-content: space-between; }
+.m-exped-line.cards .m-grid { flex: 0 0 100%; --cell: 66px; }
+.m-exped-pic { display: inline-flex; flex: none; }
+.m-exped-pic.hidden { display: none; }
+.m-exped-power { display: inline-flex; align-items: center; gap: 3px; --ico: 20px; font-variant-numeric: tabular-nums; }
