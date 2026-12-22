@@ -200,7 +200,8 @@ export interface IconSeries {
 const TROOPS = ['militia', 'slinger', 'shield', 'bowman', 'healer', 'ogre', 'adept', 'breaker', 'colossus', 'drake'] as const;
 
 /** Reward icons by number: `rw_card_3` is the bowman's card. A relic is counted from 1, as the match's
- *  own setting has 0 for "none" (core/loadoutSide.ts); everything else from 0. A series may grow at its
+ *  own setting has 0 for "none" (core/loadoutSide.ts), and so is an avatar frame, whose 0 is the plain
+ *  one (core/frames.ts); everything else from 0. A series may grow at its
  *  end; a number that is taken keeps its meaning, since saves hold it. */
 export const ICON_SERIES = {
   rw_card: { use: 'tile', from: 0, names: TROOPS },
@@ -218,7 +219,7 @@ export const ICON_SERIES = {
       'stable: horseshoe', 'stable: bridle', 'stable: bucket', 'chapel: bell', 'chapel: candle', 'chapel: window'],
   },
   rw_frame: {
-    use: 'badge', from: 0,
+    use: 'badge', from: 1,
     names: ['silver tier', 'gold tier', 'platinum tier', 'diamond tier', 'king', 'first purchase', 'season pass', 'commander 30'],
   },
   mount: { use: 'badge', from: 0, names: ['goat', 'boar', 'ram', 'stag', 'bear', 'lizard', 'griffin', 'dragon turtle'] },

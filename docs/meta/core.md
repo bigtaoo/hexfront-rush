@@ -321,7 +321,7 @@ units.hub.gate.level;
 | `salt` | hub | 本存档的随机数，首次打开时抽一次 |
 | `crowns gems xp tickets plans medals shards forge eggs` | 钱包 ✓ | 王冠、宝石、指挥官经验（累计）、招募券、图纸、勋章、神器碎片、锻造石、蛋 |
 | `cards[10]` `breakcards[10]` | 钱包 ✓ | 手里的兵种卡、突破卡，`UNIT_KEYS` 顺序 |
-| `frames` `frame` | 钱包 ✓ / commander | 拥有的头像框；戴着的（0 是默认框，人人都有） |
+| `frames` `frame` | 钱包 ✓ / commander | 拥有的头像框；戴着的（0 是默认框，人人都有；其余编号在 `core/frames.ts`，也是图标 `rw_frame_<n>` 的编号） |
 | **第 1 期** | | |
 | `unitLv[10]` | units | 1–15 |
 | `build[4]` | city | 1–30，顺序 `castle mine tower barracks`（`BUILDINGS`） |

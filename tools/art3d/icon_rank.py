@@ -127,7 +127,7 @@ def corner(mat, a=0.27, t=0.05, y=-0.065, w=0.105):
             cut(P, t, mat, (0, y, 0), bevel=0.014)
 
 
-@icon('rw_frame_0', **VIEW)
+@icon('rw_frame_1', **VIEW)
 def frame_silver():
     border('silver', 'steel', edge='edge')
     corner('silver')
@@ -143,14 +143,14 @@ def studs_top(mat, rim, z=0.0):
         ball(0.056, mat, (0, -0.075, sz * 0.49 + z), scale=(1, 0.6, 1))
 
 
-@icon('rw_frame_1', **VIEW)
+@icon('rw_frame_2', **VIEW)
 def frame_gold():
     border('gold', 'golddark', edge='goldlite')
     laurel(0.595, 14, 150, 9, 0.150, 0.095, ('leaf', 'greenp'), y=-0.085, stem='leafdark')
     jewel(0.085, 0.085, 'rubyg', (0, -0.115, -0.53), h=0.05, w=0.020, rim='goldlite')
 
 
-@icon('rw_frame_2', **VIEW)
+@icon('rw_frame_3', **VIEW)
 def frame_platinum():
     border('platinum', 'platinumdark', edge='white')
     corner('platinum', a=0.26)
@@ -165,7 +165,7 @@ def frame_platinum():
                     cut(rrect(q, q, 0.01), 0.06, 'goldlite', bevel=0.018)
 
 
-@icon('rw_frame_3', **VIEW)
+@icon('rw_frame_4', **VIEW)
 def frame_diamond():
     for s in (1, -1):
         with at((s * 0.47, 0.05, 0.22), s=(s, 1, 1)):
@@ -179,7 +179,7 @@ def frame_diamond():
             jewel(0.085, 0.085, 'amethyst', (sx * 0.475, -0.075, sz * 0.475), h=0.06, w=0.018, rim='goldlite')
 
 
-@icon('rw_frame_4', **VIEW)
+@icon('rw_frame_5', **VIEW)
 def frame_king():
     border('red', 'gold', edge='goldlite')
     line(rrect(2 * O - 0.02, 2 * O - 0.02, 0.16), 0.026, 'gold', y=-0.02, closed=True, seg=12, steps=1)
@@ -192,7 +192,7 @@ def frame_king():
         crown(0.165, 0.205)
 
 
-@icon('rw_frame_5', **VIEW)
+@icon('rw_frame_6', **VIEW)
 def frame_first():
     # the first purchase: a present's wrapping - red, a gold ribbon round each side, the bow on top
     from iconparts import bow
@@ -206,7 +206,7 @@ def frame_first():
     bow(0.60, (0, -0.10, 0.475), 'gold')
 
 
-@icon('rw_frame_6', **VIEW)
+@icon('rw_frame_7', **VIEW)
 def frame_pass():
     # the season pass: green enamel, ticket bites at the sides, a gold castle top over it
     border('greenp', edge='goldlite')
@@ -221,7 +221,7 @@ def frame_pass():
     seal(0.150, (0, -0.10, -0.50))
 
 
-@icon('rw_frame_7', **VIEW)
+@icon('rw_frame_8', **VIEW)
 def frame_commander():
     # commander thirty: a carved oak frame with iron corners, green oak leaves and a gold star
     border('oak', 'walnut', edge='gold')

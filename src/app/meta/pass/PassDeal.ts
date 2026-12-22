@@ -5,13 +5,14 @@
 
 import { PASS_ECONOMY as P } from '../core/economy/pass';
 import { SHOP_ECONOMY } from '../core/economy/shop';
+import { FRAME } from '../core/frames';
 import type { MetaHub } from '../core/metaHub';
 import type { ProductId } from '../core/products';
 import type { Reward } from '../core/reward';
 import { FREE, GOLD, KING } from './PassBook';
 
-/** The supreme pass's avatar frame (ui/iconList.ts rw_frame). */
-export const PASS_FRAME = 6;
+/** The supreme pass's avatar frame. */
+export const PASS_FRAME = FRAME.pass;
 export type PassProduct = Extract<ProductId, 'pass_gold' | 'pass_king' | 'pass_up'>;
 
 export const PASS_CENTS: Record<PassProduct, number> = { pass_gold: P.advanced, pass_king: P.supreme, pass_up: P.supreme - P.advanced };
