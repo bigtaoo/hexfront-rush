@@ -1,4 +1,4 @@
-import type { BridgeGlobal, BridgeShape } from './bridge';
+import type { BridgeGlobal, BridgeShape, PaymentsShape } from './bridge';
 
 // A stand-in for Playgama's Bridge script in the tests: it records what the game sends and lets a
 // test fire the platform's events and answer ads by hand.
@@ -19,10 +19,18 @@ export interface FakeBridge {
   placements: (string | undefined)[];
   /** The scores set, as [leaderboard, score]. */
   scores: [string, number][];
+  /** The leaderboard lists asked for, as [leaderboard, period]. */
+  lists: [string, string | undefined][];
   emit(event: string, value: unknown): void;
 }
 
-export function fakeBridge(opts: { id?: string; stored?: Record<string, unknown>; adblock?: boolean; audio?: boolean; interstitial?: boolean; rewarded?: boolean; refuse?: boolean; language?: string; board?: string; entries?: unknown } = {}): FakeBridge {
+export function fakeBridge(opts: { id?: string; stored?: Record<string, unknown>; adblock?: boolean; audio?: boolean; interstitial?: boolean; rewarded?: boolean; refuse?: boolean; language?: string; board?: string; entries?: unknown;
+  /** The month's list; without it Bridge knows no months and rejects. */
+  month?: unknown;
+  /** Answers a storage.set in place of the plain yes. */
+  store?: () => Promise<void>;
+  /** A shop's page (testShop.ts). */
+  payments?: PaymentsShape } = {}): FakeBridge {
   const listeners = new Map<string, ((v: unknown) => void)[]>();
   const on = (event: string, cb: (v: unknown) => void) => void listeners.set(event, [...(listeners.get(event) ?? []), cb]);
   const fake: FakeBridge = {
@@ -35,6 +43,7 @@ export function fakeBridge(opts: { id?: string; stored?: Record<string, unknown>
     rewards: 0,
     placements: [],
     scores: [],
+    lists: [],
     emit: (event, value) => listeners.get(event)?.forEach((cb) => cb(value)),
   };
   const bridge: BridgeShape = {
@@ -48,7 +57,10 @@ export function fakeBridge(opts: { id?: string; stored?: Record<string, unknown>
     analytics: { send: (name, data) => void fake.events.push([name, data]) },
     storage: {
       get: async (keys) => keys.map((k) => opts.stored?.[k] ?? null),
-      set: async (keys, values) => void fake.saved.push([keys, values]),
+      set: (keys, values) => {
+        fake.saved.push([keys, values]);
+        return opts.store?.() ?? Promise.resolve();
+      },
     },
     advertisement: {
       isInterstitialSupported: opts.interstitial ?? true,
@@ -68,8 +80,14 @@ export function fakeBridge(opts: { id?: string; stored?: Record<string, unknown>
     leaderboards: {
       type: opts.board ?? 'not_available',
       setScore: async (id, score) => void fake.scores.push([id, score]),
-      getEntries: async () => opts.entries ?? [],
+      getEntries: async (id, o) => {
+        fake.lists.push([id, o?.period]);
+        if (!o?.period) return opts.entries ?? [];
+        if (o.period !== 'monthly' || opts.month === undefined) throw new Error('no such period');
+        return opts.month;
+      },
     },
+    payments: opts.payments,
   };
   fake.global.bridge = bridge;
   return fake;

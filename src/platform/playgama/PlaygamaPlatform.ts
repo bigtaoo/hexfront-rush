@@ -8,6 +8,7 @@ import type { Board, LevelMessage, LevelTag, Platform, ScoreRow, TrackData } fro
 import { SafeStore } from '../types';
 import { WebPlatform } from '../web';
 import { LEADERBOARDS, PlaygamaBridge } from './bridge';
+import { BridgePayments } from './bridgePayments';
 import { BridgeStore } from './bridgeStore';
 
 /** Bridge's stand-ins for a page that is no portal: a developer's own preview and the QA tool. */
@@ -21,6 +22,8 @@ export class PlaygamaPlatform extends WebPlatform implements Platform {
   private startWaiting = false;
   private playingNow = false;
   private hostPaused = false;
+  /** The host's purchase window is up: silent and paused, as under its pause. */
+  private paying = false;
   private soundOff = false;
   private muteListener: ((muted: boolean) => void) | null = null;
   private pauseListener: ((paused: boolean) => void) | null = null;
@@ -39,13 +42,7 @@ export class PlaygamaPlatform extends WebPlatform implements Platform {
     // goes to Bridge at once: a page on its way out may get no next tick
     bridge.onPause((paused) => {
       this.hostPaused = paused;
-      this.mute();
-      if (paused) saves?.flush();
-      try {
-        this.pauseListener?.(paused);
-      } catch {
-        /* the game's problem, never Bridge's */
-      }
+      this.pause();
     });
     bridge.onMute((off) => {
       this.soundOff = off;
@@ -54,6 +51,20 @@ export class PlaygamaPlatform extends WebPlatform implements Platform {
     const flush = () => saves?.flush();
     doc.addEventListener('visibilitychange', () => doc.visibilityState === 'hidden' && flush());
     win.addEventListener('pagehide', flush);
+    // `?pay=fake` on a local host stays the pretend one (web.ts)
+    if (saves && !this.payments) {
+      const paid = new BridgePayments({
+        api: () => bridge.payments(),
+        wait: bridge.wait,
+        saved: () => saves.confirm(),
+        window: (open) => {
+          this.paying = open;
+          this.pause();
+        },
+      });
+      this.payments = paid;
+      win.addEventListener('online', () => void paid.recheck());
+    }
   }
 
   /** Bridge up, then the save read; `inited` runs between the two (the game's code may come in while
@@ -143,12 +154,16 @@ export class PlaygamaPlatform extends WebPlatform implements Platform {
     return this.bridge.entries(LEADERBOARDS[board]);
   }
 
+  override monthScores(board: Board): Promise<ScoreRow[] | null> {
+    return this.bridge.monthEntries(LEADERBOARDS[board]);
+  }
+
   /** An adblocker stops the ads the platform would play. */
   adBlocked(): boolean {
     return this.bridge.isReady() && this.bridge.hasAdblock();
   }
 
-  /** The platform's sound switch and its pause both silence the game. */
+  /** The platform's sound switch, its pause and its purchase window all silence the game. */
   override onHostMute(listener: (muted: boolean) => void): void {
     this.muteListener = listener;
     this.mute();
@@ -159,8 +174,8 @@ export class PlaygamaPlatform extends WebPlatform implements Platform {
   }
 
   override dropHostPause(): void {
-    if (!this.hostPaused) return;
-    this.hostPaused = false;
+    if (!this.hostPaused && !this.paying) return;
+    this.hostPaused = this.paying = false;
     this.mute();
   }
 
@@ -176,9 +191,21 @@ export class PlaygamaPlatform extends WebPlatform implements Platform {
     return this.saves?.adoptLate() ?? false;
   }
 
+  /** The platform's pause or its purchase window came or went. */
+  private pause(): void {
+    const paused = this.hostPaused || this.paying;
+    this.mute();
+    if (paused) this.saves?.flush();
+    try {
+      this.pauseListener?.(paused);
+    } catch {
+      /* the game's problem, never Bridge's */
+    }
+  }
+
   private mute(): void {
     try {
-      this.muteListener?.(this.soundOff || this.hostPaused);
+      this.muteListener?.(this.soundOff || this.hostPaused || this.paying);
     } catch {
       /* the game's problem, never Bridge's */
     }
