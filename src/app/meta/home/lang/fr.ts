@@ -14,4 +14,11 @@ export default {
   'home.wins': "Parties gagnées",
   'home.losses': "Parties perdues",
   'home.dailyWins': "Défis du jour gagnés",
+  'home.guideUnits': "Nouveau : vos troupes. Les cartes les renforcent.",
+  'home.guideRaise': "Cette troupe peut monter de niveau. Touchez-la.",
+  'home.guideRaiseNow': "Améliorez-la ici. Elle sera plus forte à chaque partie.",
+  'home.guideCity': "Nouveau : votre château. Ses bâtiments vous renforcent.",
+  'home.guideIdle': "Nouveau : la mine d’or. Elle se remplit en votre absence.",
+  'home.guideRecruit': "Nouveau : le recrutement. Il apporte des cartes de troupe.",
+  'home.guideAdventure': "Le défi du jour et les parties rapides sont ici.",
 };

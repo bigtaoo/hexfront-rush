@@ -14,4 +14,11 @@ export default {
   'home.wins': "Gewonnene Matches",
   'home.losses': "Verlorene Matches",
   'home.dailyWins': "Gewonnene Tagesaufgaben",
+  'home.guideUnits': "Neu: deine Truppen. Karten machen sie stärker.",
+  'home.guideRaise': "Diese Truppe kann aufsteigen. Tippe sie an.",
+  'home.guideRaiseNow': "Hier verbesserst du sie. Sie ist dann in jedem Match stärker.",
+  'home.guideCity': "Neu: deine Burg. Ihre Gebäude machen dich stärker.",
+  'home.guideIdle': "Neu: die Goldmine. Sie füllt sich, auch wenn du weg bist.",
+  'home.guideRecruit': "Neu: Anwerben. Das bringt Truppenkarten.",
+  'home.guideAdventure': "Hier findest du die Tagesaufgabe und das Schnellspiel.",
 };

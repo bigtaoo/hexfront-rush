@@ -17,6 +17,7 @@ export class HomeDoor {
   /** The main button: the tutorial until it is played, then the brief of the stage to be won next. */
   play(): void {
     const { g } = this;
+    this.count('campaign');
     if (!g.save.tutorialDone) return g.startMatch();
     const id = nextStage(g.save.stages);
     this.g.sound.unlock();
@@ -29,10 +30,12 @@ export class HomeDoor {
   /** The chapter map, at the chapter being played. */
   map(): void {
     this.tap();
+    this.count('campaign');
     this.g.screens.campaign(chapterOfNext(this.g.save));
   }
 
   daily(): void {
+    this.count('daily');
     this.g.sound.unlock();
     this.g.screens.brief({ kind: 'daily', day: this.today });
   }
@@ -41,6 +44,7 @@ export class HomeDoor {
   quick(level: number): void {
     const { g } = this;
     this.tap();
+    this.count('quick');
     g.save.skirmish = Math.min(SKIRMISH.length - 1, Math.max(0, level));
     g.persist();
     g.launch.start({ kind: 'quick' });
@@ -65,6 +69,11 @@ export class HomeDoor {
   hold(part: Rect): void {
     this.g.renderer.cam.demoHold = part;
     this.g.meta.home.board.touch();
+  }
+
+  /** The old menu's own names for the same ways in (funnel.ts MENU_TARGETS), so the two compare. */
+  private count(target: string): void {
+    this.g.tele.menu(target, 'menu', this.g.save.sessions);
   }
 
   private tap(): void {

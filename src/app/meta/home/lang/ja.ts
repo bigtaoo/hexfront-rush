@@ -14,4 +14,11 @@ export default {
   'home.wins': "勝った試合",
   'home.losses': "負けた試合",
   'home.dailyWins': "デイリー挑戦の勝利",
+  'home.guideUnits': "新登場：兵種。カードで強くなります。",
+  'home.guideRaise': "この兵種は強化できます。タップしてください。",
+  'home.guideRaiseNow': "ここで強化します。どの対戦でも強くなります。",
+  'home.guideCity': "新登場：王城。建物があなたを強くします。",
+  'home.guideIdle': "新登場：金鉱。離れている間もたまります。",
+  'home.guideRecruit': "新登場：募兵。兵種カードが手に入ります。",
+  'home.guideAdventure': "デイリー挑戦とクイック対戦はここです。",
 };

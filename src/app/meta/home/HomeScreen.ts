@@ -13,6 +13,7 @@ import { BattlePage } from './BattlePage';
 import { CareerPanel } from './CareerPanel';
 import { HomeBars } from './HomeBars';
 import { HomeDoor } from './HomeDoor';
+import { HomeGuide } from './HomeGuide';
 import { StorePage } from './StorePage';
 import './home.css';
 
@@ -26,6 +27,7 @@ const FROM_CAREER: ReadonlySet<Panel | null> = new Set<Panel | null>(['settings'
 
 export class HomeScreen {
   private readonly bars: HomeBars;
+  private readonly guide: HomeGuide;
   private timer: ReturnType<typeof setInterval> | null = null;
   /** Opened again when the pages are next up. */
   private again: PanelId | null = null;
@@ -54,6 +56,7 @@ export class HomeScreen {
 
   private constructor(readonly shell: MetaShell, hub: MetaHub, private readonly host: HTMLElement, private readonly touch: () => void) {
     this.bars = new HomeBars(shell, hub);
+    this.guide = new HomeGuide(host, shell, hub);
     const { bus } = hub, again = (): void => this.look();
     for (const e of ['open', 'day', 'grant', 'spend', 'level', 'unitUp', 'buildUp'] as const) bus.on(e, again);
     metaLang.watch(again);
@@ -67,22 +70,32 @@ export class HomeScreen {
     const { again } = this;
     this.again = null;
     if (again) this.shell.stack.open(again);
+    this.guide.arrive();
     this.timer ??= setInterval(() => this.look(), DOTS_MS);
+  }
+
+  /** The way on from the tutorial is by the home: there is a troop to raise. */
+  get lesson(): boolean {
+    return this.guide.lesson;
   }
 
   /** Off the screen: `to` is what comes instead. */
   hide(to: Panel | null): void {
     if (this.shell.shown) this.again = FROM_CAREER.has(to) && this.shell.stack.top?.id === 'home.career' ? 'home.career' : null;
     this.shell.hide();
+    this.guide.leave();
     if (this.timer !== null) clearInterval(this.timer);
     this.timer = null;
   }
 
   private look(): void {
-    if (this.shell.shown) this.bars.draw();
+    if (!this.shell.shown) return;
+    this.bars.draw();
+    this.guide.look();
   }
 
   private turned(page: PageId): void {
+    this.guide.turned();
     this.host.classList.toggle(WINDOW, page === 'battle');
     this.touch();
   }

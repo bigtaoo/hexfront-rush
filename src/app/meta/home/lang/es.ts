@@ -14,4 +14,11 @@ export default {
   'home.wins': "Partidas ganadas",
   'home.losses': "Partidas perdidas",
   'home.dailyWins': "Desafíos diarios ganados",
+  'home.guideUnits': "Nuevo: tus tropas. Las cartas las hacen más fuertes.",
+  'home.guideRaise': "Esta tropa puede subir de nivel. Tócala.",
+  'home.guideRaiseNow': "Mejórala aquí. Será más fuerte en cada partida.",
+  'home.guideCity': "Nuevo: tu castillo. Sus edificios te hacen más fuerte.",
+  'home.guideIdle': "Nuevo: la mina de oro. Se llena mientras no estás.",
+  'home.guideRecruit': "Nuevo: reclutar. Te da cartas de tropas.",
+  'home.guideAdventure': "Aquí están el desafío diario y las partidas rápidas.",
 };
