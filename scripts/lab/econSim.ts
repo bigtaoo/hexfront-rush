@@ -6,7 +6,7 @@ import { META_ADS } from '../../src/app/meta/core/economy/ads';
 import { KING, nextBig, rivalPower, tierOf } from '../../src/app/meta/core/tierTable';
 import { Prng } from '../../src/sim/prng';
 import { seedOf } from '../../src/app/meta/core/seed';
-import { QUICK_POWER, STAR_CHASED, STAR_EVENTS, STAR_PAR, stagePower, winChance } from './econFacts';
+import { QUICK_POWER, quickPower, STAR_CHASED, STAR_EVENTS, STAR_PAR, stagePower, winChance } from './econFacts';
 import { g } from './econGift';
 import type { Ledger } from './econLedger';
 import { Player, mean } from './econPlayer';
@@ -341,12 +341,12 @@ export class EconSim {
 
   /** The hardest difficulty the player still wins about half of. */
   private quick(): void {
-    const me = this.p.power * this.opt.skill;
+    const own = this.p.power;
     let d = 0;
-    QUICK_POWER.forEach((x, i) => {
-      if (winChance(me, x) >= 0.5) d = i;
+    QUICK_POWER.forEach((_, i) => {
+      if (winChance(own * this.opt.skill, quickPower(i, own)) >= 0.5) d = i;
     });
-    this.fight('quick', QUICK_POWER[d]!, T.rewards.quickPct[d]!);
+    this.fight('quick', quickPower(d, own), T.rewards.quickPct[d]!);
   }
 
   private arena(): void {

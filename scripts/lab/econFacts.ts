@@ -29,3 +29,5 @@ export function stagePower(id: number, hard: boolean, standard = 1000): number {
 /** The quick match's four difficulties as power (income 85 / standard / +10% / +25% and a common
  *  barracks), from the levers' table: about 80%, 50%, 40% and 25% for a standard side. */
 export const QUICK_POWER: readonly number[] = [800, 1000, 1070, 1200];
+/** The rival at difficulty `d`: the last one keeps up with a player stronger than it (META-PLAN 6.5). */
+export const quickPower = (d: number, mine: number): number => (d === QUICK_POWER.length - 1 ? Math.max(QUICK_POWER[d]!, mine) : QUICK_POWER[d]!);

@@ -119,6 +119,9 @@ export class Purse {
     };
     cards(3, s.legendary);
     for (let i = 0; i < s.plans.daily; i++) if (p.pay('medalShop', { medals: s.plans.price })) p.gain('medalShop', [g('plans', s.plans.n)]);
+    // crowns for plans, only while a building waits for plans alone
+    const c = s.plansForCrowns;
+    for (let i = 0; i < c.daily; i++) if (p.waitsFor('plans') && p.pay('medalShop', { crowns: c.price })) p.gain('medalShop', [g('plans', c.n)]);
     cards(2, s.epic);
     cards(1, s.rare);
     cards(0, s.common);

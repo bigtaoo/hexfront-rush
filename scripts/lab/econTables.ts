@@ -72,6 +72,10 @@ const all = Object.fromEntries(TABLE_IDS.map((id) => [id, merged(PROPOSED[id], R
 
 export const T = Object.fromEntries(TABLE_IDS.map((id) => [id, all[id].table])) as Tables;
 
-/** Per system, which fields are the game's own, which the proposal's, and which the game has in a
- *  shape this does not know (they need a line in REAL). */
-export const SOURCES = TABLE_IDS.map((id) => ({ id, filled: Object.keys(REAL[id]).length > 0, real: all[id].real, proposed: all[id].proposed, odd: all[id].odd }));
+/** Per system, which fields are the game's own, which the proposal's, which the game has in a shape
+ *  this does not know (they need a line in REAL), and the game's fields the proposal has not. */
+export const SOURCES = TABLE_IDS.map((id) => ({
+  id, filled: Object.keys(REAL[id]).length > 0, real: all[id].real, proposed: all[id].proposed, odd: all[id].odd,
+  extra: Object.entries(REAL[id]).filter(([k]) => !(k in PROPOSED[id])),
+}));
+export type Source = (typeof SOURCES)[number];

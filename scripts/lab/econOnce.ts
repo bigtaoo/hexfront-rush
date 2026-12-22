@@ -7,7 +7,7 @@ import { COMMANDER_MAX } from '../../src/app/meta/core/economy/commander';
 import { SYSTEM_LEVEL, type SystemId } from '../../src/app/meta/core/systems';
 import { KING } from '../../src/app/meta/core/tierTable';
 import type { Gift } from './econGift';
-import { T } from './econTables';
+import { SOURCES, T, type Source, type TableId } from './econTables';
 
 export interface Pot { key: string; name: string; system: SystemId; gifts: Gift[] }
 
@@ -19,7 +19,7 @@ const stages = (t: { clear(c: number, boss: boolean): Gift[]; events(c: number):
 const upTo = (from: number, to: number, f: (n: number) => Gift[]): Gift[] => Array.from({ length: to - from + 1 }, (_, i) => f(from + i)).flat();
 
 /** Every one-time source. The old player's welcome pays the campaign's goals they hold (the same
- *  pot, not another one) and experience; paid funds and packs are bought, so not in here. */
+ *  pot, not another one) and experience. What is bought once is in BOUGHT, under a cap of its own. */
 export const POTS: readonly Pot[] = [
   { key: 'tutorial', name: '教学局', system: 'rewards', gifts: [...T.rewards.tutorial] },
   { key: 'normal', name: '战役普通（首通和两颗星）', system: 'rewards', gifts: stages(T.rewards.campaign.normal) },
@@ -29,6 +29,47 @@ export const POTS: readonly Pot[] = [
   { key: 'achieve', name: '成就', system: 'tasks', gifts: T.tasks.achievements.flatMap((a) => Array.from({ length: a.n }, () => a.gift).flat()) },
   { key: 'elite', name: '战役精英', system: 'elite', gifts: stages(T.elite) },
 ];
+
+/** What can be bought once, all of it: the first pack, the two funds, each pack's doubled first. */
+export const BOUGHT: readonly Pot[] = [
+  { key: 'first', name: '首充', system: 'shop', gifts: [...T.shop.first.gift] },
+  { key: 'growth', name: '成长基金', system: 'shop', gifts: T.shop.growth.gems.map((n) => ({ k: 'gems', n })) },
+  { key: 'tier', name: '段位基金', system: 'shop', gifts: T.shop.tier.gems.map((n) => ({ k: 'gems', n })) },
+  { key: 'double', name: '宝石包首购翻倍', system: 'shop', gifts: T.shop.gems.map((x) => ({ k: 'gems', n: x.gems })) },
+];
+
+/** The fields the pots above are read from. */
+const ONCE: Partial<Record<TableId, readonly string[]>> = {
+  rewards: ['tutorial', 'campaign'], commander: ['road'], arena: ['road'], tasks: ['achievements'], elite: ['clear', 'events', 'par'],
+  shop: ['first', 'gems', 'growth', 'tier'],
+};
+/** Fields the game has and the simulation does not, holding rewards that come again and again (or
+ *  are bought): looked at and found to be no part of the one-time pool. Written 'id.field'. */
+const AGAIN: readonly string[] = [];
+
+/** A reward somewhere in a table's field; a function is asked what it gives at 1. */
+export function holdsGift(x: unknown): boolean {
+  if (typeof x === 'function') {
+    try {
+      return holdsGift((x as (n: number, b: boolean) => unknown)(1, true));
+    } catch {
+      return false;
+    }
+  }
+  if (typeof x !== 'object' || x === null) return false;
+  const o = x as Record<string, unknown>;
+  return (typeof o.k === 'string' && typeof o.n === 'number') || Object.values(o).some(holdsGift);
+}
+
+/** What in the game's own tables would slip past the cap: a line each, empty when all is counted. */
+export function uncounted(sources: readonly Source[] = SOURCES): string[] {
+  return sources.filter((s) => s.filled).flatMap((s) => [
+    ...s.odd.map((k) => `${s.id}.${k}: another shape than the simulation reads; map it in REAL (scripts/lab/econTables.ts)`),
+    ...(ONCE[s.id] ?? []).filter((k) => s.proposed.includes(k)).map((k) => `${s.id}.${k}: the table is filled but this one-time reward is not in it; map its name in REAL (scripts/lab/econTables.ts)`),
+    ...s.extra.filter(([k, v]) => holdsGift(v) && !AGAIN.includes(`${s.id}.${k}`))
+      .map(([k]) => `${s.id}.${k}: rewards the simulation does not know; given once: add them to POTS, else to AGAIN (scripts/lab/econOnce.ts)`),
+  ]);
+}
 
 /** What a list of gifts adds up to, by kind (cards by rarity: card0 to card3, cardAny). */
 export function sumUp(gifts: readonly Gift[]): Record<string, number> {
