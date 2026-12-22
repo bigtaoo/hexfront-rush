@@ -2,7 +2,7 @@
 // (playgama/PlaygamaPlatform.ts). After Potion Siege's platform/types.ts, cut to what a
 // one-screen match game uses: storage, the language, the lifecycle messages, the gameplay
 // brackets, an interstitial at the natural breaks the game picks (how often is the host's call),
-// an opt-in rewarded ad, two leaderboards, and the host's pause and sound switches.
+// an opt-in rewarded ad, the leaderboards, and the host's pause and sound switches.
 
 import type { Payments } from './payments';
 
@@ -19,8 +19,9 @@ export interface ScoreRow {
   score: number;
 }
 
-/** The game's leaderboards: total campaign stars, and daily challenges won (one a day at most). */
-export type Board = 'stars' | 'daily';
+/** The game's leaderboards: total campaign stars, daily challenges won (one a day at most), and
+ *  the arena's rating (read by the month: monthScores). */
+export type Board = 'stars' | 'daily' | 'arena';
 
 /** Bridge's level messages (the game reports each match's start and end). */
 export type LevelMessage = 'level_started' | 'level_completed' | 'level_failed';
@@ -71,6 +72,10 @@ export interface Platform {
   submitScore(board: Board, score: number): void;
   /** A board's rows, best first; empty when it cannot be read. */
   topScores(board: Board): Promise<ScoreRow[]>;
+  /** A board's rows of this calendar month (UTC), best first. Null when this host cannot say (it
+   *  keeps no months, or did not answer); empty when it can and nobody is on it yet. A player is
+   *  on a month's list only once they sent a score in it: send it again in each new month. */
+  monthScores(board: Board): Promise<ScoreRow[] | null>;
   /** Called with the host's mute state now and whenever it changes. */
   onHostMute(listener: (muted: boolean) => void): void;
   /** Called whenever the host pauses (true) or resumes (false) the game. */

@@ -33,4 +33,8 @@ export interface Payments {
   pending(): Promise<Purchase[]>;
   /** The goods are given and saved: takes it off the list. False when the host did not confirm. */
   consume(p: Purchase): Promise<boolean>;
+  /** Called when something paid for turned up after the call it belonged to had ended (a purchase
+   *  window that answered past its wait, a list that came late, the line back): pending() has it
+   *  now. Called at once when that has happened already. Hosts that never do leave it out. */
+  onLate?(listener: () => void): void;
 }

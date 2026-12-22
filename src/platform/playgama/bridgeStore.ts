@@ -1,6 +1,11 @@
 import type { KeyValueStore } from '../types';
 import type { PlaygamaBridge } from './bridge';
 
+/** What the store needs of Bridge; `save` answers whether the host took the batch. */
+export interface StoreHost extends Pick<PlaygamaBridge, 'load'> {
+  save(entries: Map<string, string>): Promise<boolean> | void;
+}
+
 // Bridge storage is asynchronous while the game's KeyValueStore is synchronous, so every key the
 // game keeps is read once at boot into a cache; writes land in the cache at once and go to Bridge
 // together on the next tick, one call per batch, as Playgama asks. A hidden page may get no next
@@ -34,9 +39,12 @@ export class BridgeStore implements KeyValueStore {
   /** A save that answered after the game had looked, until the game takes it. */
   private late: Map<string, string> | null = null;
   private lateListener: (() => void) | null = null;
+  /** The writes the host has not answered yet, and the keys whose last one it refused (confirm). */
+  private readonly writing = new Set<Promise<void>>();
+  private readonly refused = new Set<string>();
 
   private constructor(
-    private readonly bridge: Pick<PlaygamaBridge, 'save' | 'load'>,
+    private readonly bridge: StoreHost,
     private readonly keys: string[],
     private readonly cache: Map<string, string>,
     private readonly later: (fn: () => void) => void,
@@ -49,7 +57,7 @@ export class BridgeStore implements KeyValueStore {
   }
 
   static async create(
-    bridge: Pick<PlaygamaBridge, 'save' | 'load'>,
+    bridge: StoreHost,
     keys: string[],
     later: (fn: () => void) => void = (fn) => void setTimeout(fn, 0),
     hidden: () => boolean = () => typeof document !== 'undefined' && document.visibilityState === 'hidden',
@@ -102,6 +110,7 @@ export class BridgeStore implements KeyValueStore {
     this.cache.clear();
     for (const [k, v] of got) this.cache.set(k, v);
     this.pending.clear();
+    this.refused.clear();
     this.held = false;
     return true;
   }
@@ -141,6 +150,30 @@ export class BridgeStore implements KeyValueStore {
     if (this.held || this.pending.size === 0) return;
     const batch = this.pending;
     this.pending = new Map();
-    this.bridge.save(batch);
+    const sent = this.bridge.save(batch);
+    if (!sent) return;
+    const answered = sent.then((ok) => {
+      this.writing.delete(answered);
+      for (const key of batch.keys()) {
+        if (ok) this.refused.delete(key);
+        else this.refused.add(key);
+      }
+    });
+    this.writing.add(answered);
+  }
+
+  /** Sends what waits, and once more what the host refused, and answers whether all of it is
+   *  saved: what a purchase is consumed after (bridgePayments.ts). False at once while the writes
+   *  are held back. A host that never answers a write leaves this open: the caller bounds it. */
+  async confirm(): Promise<boolean> {
+    if (this.held) return false;
+    for (const key of this.refused) {
+      const value = this.cache.get(key);
+      if (value !== undefined && !this.pending.has(key)) this.pending.set(key, value);
+    }
+    this.refused.clear();
+    this.flush();
+    await Promise.all(this.writing);
+    return !this.held && this.refused.size === 0;
   }
 }

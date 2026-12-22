@@ -84,6 +84,8 @@ export class MetaHub {
   start(): void {
     if (!this.gate.on) return;
     this.registry.start();
+    // paid for after the purchase had been given up on: given now, not at the next start
+    this.d.payments?.onLate?.(() => void this.till.restore());
     this.reopen();
   }
 
