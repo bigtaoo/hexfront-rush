@@ -65,7 +65,7 @@ export class HomeDoor {
   }
 
   /** The part of the screen the battle page leaves to the board (screen px): the backdrop's camera
-   *  frames the castles in it (camera.ts holdFrame). */
+   *  frames the castles in it (holdFrame.ts). */
   hold(part: Rect): void {
     this.g.renderer.cam.demoHold = part;
     this.g.meta.home.board.touch();
