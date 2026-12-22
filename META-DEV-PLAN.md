@@ -120,7 +120,7 @@ docs/meta/<分支名>.md                      每个会话的交付说明和决�
 | `recruit` | 1 | 招募逻辑（概率、保底、种子）、翻牌桌、概率公示页；**池子做成注册表**，神器池留空位 | — | D390–394 |
 | `idle` | 1 | 挂机产量、封顶、快速收取、矿车面板 | — | D395–399 |
 | `rewards` | 1 | 每局奖励（本局出过的兵种掉卡）、结算奖励带、三选一翻牌和广告全翻、贡献榜 | `result.ts`、`matchStats.ts` | D400–404 |
-| `commander` | 1 | 指挥官经验和等级之路、战役首通和星星奖励、推荐战力、老玩家补发和"欢迎回来"清单 | `campaign.ts`、`campaignUi.ts` | D405–409 |
+| `commander` | 1 | 指挥官经验和等级之路、战役首通和星星奖励、推荐战力、快速对局最高一档跟随玩家战力（META-PLAN 6.5）、老玩家补发和"欢迎回来"清单 | `campaign.ts`、`campaignUi.ts` | D405–409 |
 | `home` | 1 | 主界面重做：把壳接进现有启动流程，段位 / 章节两种中心、左右两条、冒险页横幅卡、生涯面板、逐步露出和首次指引、去掉菜单背后的演示对局 | `index.html`、`meta.ts`、`menuBoard.ts`、`pageWiring.ts`、`tutorial.ts` | D410–419 |
 | `calib` | 1 | lab 工具加 `LOADOUT=`；量 META-PLAN 7.3 的验收线，定每级百分比、战力公式的权重、段位基准表 | `scripts/lab/**`、`campaignTune.ts`、`luckTune.ts` | D375–379 |
 | `econ` | 1 | 经济模拟器：按"免费 / 月卡 / 重氪"三种玩家模拟 90 天，输出每天的等级、战力、段位，对照 META-PLAN 7.2 的节奏表；一次性奖励总池的守卫测试 | `scripts/lab/econ.ts` | D530–534 |
