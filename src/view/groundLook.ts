@@ -13,13 +13,14 @@ import { TEAM_BLUE, TEAM_RED, TEAMS } from '../sim/rules';
 import { mix, sat, val, vAdd, vSat, vUp } from './color';
 import { hexPts, Pen } from './pen';
 import { LOOK_B } from './lookB';
-import { SKINS, skinFor, type MapSkin } from './skins';
+import { groundSkin } from './arenaGround';
+import { SKINS, type MapSkin } from './skins';
 
 /** Hexes from a castle: the home country, then the open field; past that is the contested middle. */
 const HOME_BAND = 4, FIELD_BAND = 8;
 
 /** The backdrop around the map, for the renderer's clear colour. */
-export const groundBg = (theme: ThemeKey, seed: number): string => skinFor(theme, seed).bg;
+export const groundBg = (theme: ThemeKey, seed: number): string => groundSkin(theme, seed).bg;
 
 /** A team's ground, and the line along its front. BOTH ARE DERIVED FROM THE GROUND THEY SIT ON,
  *  and that is the one thing a hand-written pair of colours cannot do. The reference (D:/new/ref)
@@ -314,7 +315,7 @@ export class GroundLook {
   /** New match (or the board turned): the skin, and every tile's zone, pond and patch. */
   build(eng: Engine, flat = false): void {
     this.flat = flat;
-    this.skin = skinFor(eng.themeKey, eng.config.seed);
+    this.skin = groundSkin(eng.themeKey, eng.config.seed);
     const homes = TEAMS.map((tm) => eng.tiles[baseTile(tm)]!);
     this.zone = new Int8Array(eng.tiles.length);
     this.water = new Uint8Array(eng.tiles.length);

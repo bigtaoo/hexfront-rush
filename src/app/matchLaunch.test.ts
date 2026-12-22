@@ -1,9 +1,11 @@
 // What a match is played with: exactly what it always was with the meta game off and in the
 // matches the build does not count in, and the build and the rival where they do.
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { generateMap } from '../sim/map';
 import { makeConfig } from '../sim/setup';
 import { DAY, grownSave, metaRig } from '../test/metaRig';
+import { arenaGround, arenaTheme } from '../view/arenaGround';
 import { matchConfig, type MatchKind } from './campaignUi';
 import type { Game } from './game';
 import { MatchLaunch } from './matchLaunch';
@@ -18,8 +20,9 @@ const RIVAL: MetaRival = { name: 'Ada', frame: 2, commander: 9, power: 1200, tie
 
 function rig(level: number, save = grownSave()) {
   const { hub } = metaRig({ level, save, makers });
-  const g = { save, hub, match: { kind: 'quick' } as MatchKind, state: 'menu', beginMatch: (m?: MatchKind) => void (g.match = m ?? g.match) };
-  return { g, save, hub, launch: new MatchLaunch(g as unknown as Game) };
+  const opened: string[] = [], home = { up: true, open: async (id: string) => (opened.push(id), home.up) };
+  const g = { save, hub, meta: { home }, match: { kind: 'quick' } as MatchKind, state: 'menu', beginMatch: (m?: MatchKind) => void (g.match = m ?? g.match) };
+  return { g, save, hub, home, opened, launch: new MatchLaunch(g as unknown as Game) };
 }
 
 describe('a match\'s config', () => {
@@ -57,7 +60,7 @@ describe('a match\'s config', () => {
 });
 
 describe('a match of the meta game\'s own', () => {
-  it('is played against the rival it brings, without luck, and again by Play again', () => {
+  it('is played against the rival it brings, without luck', () => {
     const r = rig(5), m: MatchKind = { kind: 'arena' };
     r.launch.meta(m, RIVAL);
     expect(r.g.match).toBe(m);
@@ -65,8 +68,51 @@ describe('a match of the meta game\'s own', () => {
     const c = r.launch.config(r.g.match, 5, false);
     expect(c.red).toEqual({ style: 2, castle: 130, unitHp: [120] });
     expect(c.blue).toMatchObject({ luck: -1, castle: 150, gold: 80 });
+  });
+
+  it('the expedition meets its rival again by Play again', () => {
+    const r = rig(5), m: MatchKind = { kind: 'exped', step: 3 };
+    r.launch.meta(m, RIVAL);
+    const { red } = r.launch.config(r.g.match, 5, false);
     r.launch.start();
-    expect(r.launch.config(r.g.match, 6, false).red).toEqual(c.red);
+    expect(r.launch.config(r.g.match, 6, false).red).toEqual(red);
+  });
+
+  it('the arena\'s Play again looks for another rival, and starts at once where no panel comes up', async () => {
+    const r = rig(5), m: MatchKind = { kind: 'arena' }, begun = vi.spyOn(r.g, 'beginMatch');
+    r.launch.meta(m, RIVAL);
+    r.launch.config(m, 5, false);
+    begun.mockClear();
+    r.launch.start();
+    await Promise.resolve();
+    expect(r.opened).toEqual(['arena.match']);
+    expect(begun).not.toHaveBeenCalled();
+    r.home.up = false;
+    r.launch.start();
+    await vi.waitFor(() => expect(begun).toHaveBeenCalledWith(m));
+    // begun again without the panels: not the one just met
+    r.launch.config(m, 6, false);
+    expect(r.launch.rival!.name).not.toBe(RIVAL.name);
+  });
+
+  it('an arena match is in the books from its start: the next match, of any kind, finds it lost', () => {
+    const r = rig(5), { arena } = r.save.meta;
+    r.launch.meta({ kind: 'arena' }, RIVAL);
+    r.launch.config(r.g.match, 5, false);
+    expect([arena.losses, r.save.meta.seen['arena.on']]).toEqual([0, 1]);
+    r.launch.config({ kind: 'quick' }, 5, false);
+    r.launch.config({ kind: 'quick' }, 6, false);
+    expect([arena.losses, r.save.meta.seen['arena.on']]).toEqual([1, undefined]);
+  });
+
+  it('the arena\'s map is of the theme its big tier plays on, and says so in its seed', () => {
+    for (let n = 0; n < 6; n++) {
+      const r = rig(5);
+      r.save.meta.arena.rank = n * 3;
+      r.launch.meta({ kind: 'arena' }, RIVAL);
+      const { seed } = r.launch.config(r.g.match, 5 + n, false);
+      expect([arenaGround(seed!), generateMap(seed!).themeKey]).toEqual([n, arenaTheme(n)]);
+    }
   });
 
   it('another match does not inherit the rival', () => {
