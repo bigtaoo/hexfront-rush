@@ -31,9 +31,9 @@ export class Face {
     return this.framed(frame);
   }
 
-  /** Frame ids count from 1, the pictures from 0 (iconList.ts rw_frame); 0 is the plain one. */
+  /** A frame's number is its picture's (core/frames.ts); 0 is the plain one and has none. */
   private framed(frame: number): this {
-    const art = `rw_frame_${frame - 1}` as IconName, drawn = frame > 0 && iconUrl(art) !== '';
+    const art = `rw_frame_${frame}` as IconName, drawn = frame > 0 && iconUrl(art) !== '';
     this.el.className = `m-arena-face f${frame}${drawn ? ' drawn' : ''}`;
     fill(this.rim, drawn && icon(art));
     return this;
