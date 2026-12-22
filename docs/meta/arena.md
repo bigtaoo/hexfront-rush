@@ -139,7 +139,10 @@ Opens after stage 7 (`META_LEVEL` 2). All numbers are in `core/economy/arena.ts`
 
 ## 6. 验证过的
 
-检查（在 `meta` 的 `14805eb` 上）：@@CHECKS@@
+检查（32cc637，在 `meta` 的 `1ba5388` 上，含 shop、不含 exped）：
+
+- typecheck、check:filelength、check:classes 通过。
+- 全套测试 238 个文件、2445 条，2444 条通过，1 条失败：`home/HomeScreen.test.ts` 的 “is left out while there is no such panel yet”。它拿 `shop.offer` 当还没有的面板，shop 合并后这个面板有了。在不含竞技场的 `1ba5388` 上单跑同样失败，与竞技场无关；后来的 `meta` 已改用 `no.such`。
 
 在浏览器里（`?meta=2`，自动对战）：
 
