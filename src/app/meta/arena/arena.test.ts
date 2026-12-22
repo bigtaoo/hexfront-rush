@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { loadSave } from '../../save';
 import { DAY, grownSave, metaRig } from '../../../test/metaRig';
 import { ARENA_ECONOMY as T } from '../core/economy/arena';
+import { FRAME } from '../core/frames';
 import type { MatchDone } from '../core/metaBus';
 import { KING, tierOf } from '../core/tierTable';
 import { ON } from './arena';
@@ -163,6 +164,14 @@ describe('the tier road', () => {
     // falling back and climbing again does not pay again
     Object.assign(a(), { rank: 1 });
     expect(arena.takeRoad()).toEqual([]);
+  });
+
+  it('puts all five frames in the player\'s hands, the plain one among none of them', () => {
+    const { r, a, arena } = rig();
+    Object.assign(a(), { rank: KING, best: KING, peak: KING });
+    arena.takeRoad();
+    expect([...r.save.meta.frames].sort()).toEqual([FRAME.silver, FRAME.gold, FRAME.platinum, FRAME.diamond, FRAME.king]);
+    expect(r.save.meta.frames).not.toContain(0);
   });
 
   it('gives a frame at each big tier and at no other', () => {

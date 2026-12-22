@@ -110,7 +110,7 @@
 2. `FaultGuard` 的回调改成 `() => (this.hub.registry.get('arena').void(), this.tele.quit('fault'), this.toMenu())`。`void()` 要在 `toMenu()` 之前，否则游戏自己出错也会算玩家输。
 3. `hub` 造好以后加 `this.hub.registry.get('arena').board = new RatingBoard(this.platform, this.hub);`。不接的话排行榜不出现，其余照常。
 
-可选：竞技场的暂停菜单藏起 Restart。现在点它会算输掉这一局。
+可选：竞技场的暂停菜单藏起 Restart。现在点它会算输掉这一局，再直接开下一局。判断是不是竞技场对局用 `this.mode === 'solo' && this.match.kind === 'arena'`；只看 `match` 不够，看录像时 `mode` 是 `'watch'`。
 
 **`DECISIONS.md`：** 第 4 节的 D420–D430。D431–D434 没用。
 
