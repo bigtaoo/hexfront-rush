@@ -1,0 +1,134 @@
+/* The small pieces of the meta screens: pictures, tiles, buttons, bars, pills, marks. The wood, the gold and
+   the sizes of words are the page's own (index.html :root). Every shadow here is a solid step, never a
+   blur: a blurred one is painted again for each element on every frame a phone scrolls. Nothing is blue:
+   blue is the player's colour on the board. */
+.m-root {
+  /* the four rarities, as rim / field: wood, leaf, plum, gold */
+  --q0: #8a6a4a; --q0-lo: #e4cfa6; --q1: #3f7f20; --q1-lo: #cbe5a4; --q2: #7d3a94; --q2-lo: #e6c9ec; --q3: #a8660a; --q3-lo: #ffdf8a;
+  --q: var(--q0); --q-lo: var(--q0-lo);
+  color: var(--ink); font-size: var(--fs-m); line-height: 1.2;
+}
+.m-root button { font-family: inherit; }
+.m-root :is(h2, h3, p, ul, ol, dl, dd) { margin: 0; padding: 0; }
+.m-root :is(ul, ol) { list-style: none; }
+.m-root small { font-size: var(--fs-xs); }
+.m-root .q0 { --q: var(--q0); --q-lo: var(--q0-lo); }
+.m-root .q1 { --q: var(--q1); --q-lo: var(--q1-lo); }
+.m-root .q2 { --q: var(--q2); --q-lo: var(--q2-lo); }
+.m-root .q3 { --q: var(--q3); --q-lo: var(--q3-lo); }
+/* a bare button: the pieces that are pictures you tap */
+.m-root :is(.m-tile, .m-flip, .m-cell, .m-banner, .m-entry, .m-stop, .m-pill, .m-page, .m-who, .m-x, .m-tapOn) {
+  font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; text-align: inherit; box-sizing: border-box;
+}
+.m-root button:is(.m-tile, .m-flip, .m-cell, .m-banner, .m-entry, .m-stop, .m-pill, .m-page, .m-who, .m-x, .m-tapOn) { cursor: pointer; transition: transform .08s; }
+.m-root button:is(.m-tile, .m-cell, .m-banner, .m-entry, .m-pill, .m-page, .m-who, .m-x):active { transform: translateY(2px); }
+.m-root :focus-visible { outline: 3px solid var(--focus-in); outline-offset: 1px; box-shadow: 0 0 0 6px var(--ink); }
+
+/* prose reads in the system's own face: the toy one is for names and numbers */
+.m-prose { font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; font-weight: 500; font-size: var(--fs-m); line-height: 1.4; text-align: center; text-wrap: pretty; color: var(--ink); }
+
+/* one line, stepped down by MetaFit when it is too long; the dots are for what still is not enough */
+.fit1, .m-title, .m-heroName, .m-lbl1 { display: block; max-width: 100%; min-width: 0; white-space: nowrap; overflow: hidden; }
+/* set by MetaFit only: a browser draws the dots for half a pixel too */
+.m-cut { text-overflow: ellipsis; }
+/* the marks laid over a button are no part of its words: out of the way while MetaFit measures */
+.m-fitting .m-dot { display: none; }
+
+/* a picture */
+.m-ico { display: inline-flex; flex: none; align-items: center; justify-content: center; width: var(--ico, 1.5em); height: var(--ico, 1.5em); vertical-align: middle; }
+.m-ico > :is(img, svg) { width: 100%; height: 100%; object-fit: contain; display: block; }
+.m-ico-s { --ico: 24px; }
+.m-ico-m { --ico: 44px; }
+.m-ico-l { --ico: 72px; }
+.m-ico-xl { --ico: 128px; }
+/* as large as the card it lies in, under the card's words (wholeCard); one that fails to load is a block again */
+.m-ico-whole:not(.hole) { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; border-radius: inherit; }
+.m-ico-whole > img { object-fit: cover; }
+.m-ico-whole:not(.hole) ~ :not(.m-n, .m-dot) { position: relative; }
+/* one that is not drawn yet: a wooden blank with its letter */
+.m-ico.hole { box-sizing: border-box; border: 2px dashed var(--wood-lo); border-radius: 24%; background: var(--paper-lo); color: var(--ink-2); font-size: calc(var(--ico, 1.5em) * .46); line-height: 1; overflow: hidden; }
+
+/* red dot, with or without a number */
+.m-dot { position: absolute; top: -5px; right: -5px; z-index: 2; box-sizing: border-box; width: 14px; height: 14px; border-radius: 999px; border: 2px solid var(--cream); background: var(--brick-hi); }
+.m-dot.num { width: auto; min-width: 20px; height: 20px; padding: 0 4px; color: #fff; background: var(--brick); font-size: 12px; line-height: 16px; text-align: center; }
+.m-dot.off { display: none; }
+
+/* tick and lock */
+.m-mark { display: inline-flex; flex: none; width: 26px; height: 26px; align-items: center; justify-content: center; border-radius: 999px; color: #fff; background: var(--lacquer); border: 2px solid var(--cream); box-sizing: border-box; }
+.m-mark.locked { background: var(--ink-2); }
+.m-mark svg { width: 16px; height: 16px; }
+
+/* level, stars, clock, rarity */
+.m-lv { display: inline-block; padding: 1px 7px; border-radius: 999px; background: var(--ink); color: var(--gold-hi); font-size: var(--fs-xs); line-height: 1.35; white-space: nowrap; }
+.m-stars { display: inline-flex; gap: 1px; }
+.m-stars i { width: 16px; height: 16px; color: var(--wood-lo); opacity: .45; }
+/* a word is not taken apart (Japanese and Chinese would be, anywhere): it gets smaller */
+.m-fitWord { word-break: keep-all; overflow-wrap: normal; }
+.m-stars i.on { color: var(--star); opacity: 1; }
+.m-stars svg { fill: currentColor; width: 100%; height: 100%; display: block; }
+.m-clock { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.m-rar { padding: 1px 8px; border-radius: 999px; background: var(--q); color: #fff; font-size: var(--fs-xs); line-height: 1.35; white-space: nowrap; }
+
+/* a reward */
+.m-root .m-tile { position: relative; display: inline-flex; flex: none; align-items: center; justify-content: center; width: var(--tile, 60px); height: var(--tile, 60px); --ico: calc(var(--tile, 60px) * .68);
+  border: 3px solid var(--q); border-radius: var(--r-s); background: var(--gloss), var(--q-lo); }
+.m-root .m-tile.s { --tile: 44px; border-width: 2px; }
+.m-root .m-tile.l { --tile: 78px; border-radius: var(--r-m); }
+.m-n { position: absolute; right: 3px; bottom: 1px; max-width: calc(100% - 4px); color: #fff; font-size: var(--fs-s); line-height: 1.1; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; white-space: nowrap; pointer-events: none; }
+.m-tile.s .m-n { font-size: var(--fs-xs); }
+.m-tile > .m-mark { position: absolute; right: -6px; top: -6px; }
+.m-tile.taken > .m-ico, .m-tile.locked > .m-ico { opacity: .5; }
+/* one to be claimed: a gold ring that breathes */
+.m-tile.ready::after { content: ''; position: absolute; inset: -6px; border: 3px solid var(--gold); border-radius: calc(var(--r-s) + 5px); animation: mReady 1.1s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes mReady { from { opacity: .35; transform: scale(.97); } to { opacity: 1; transform: scale(1); } }
+.m-rewards { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* the button: the game's own lacquer, gold or wood (index.html .btn), with room for a picture and a price */
+.m-root .mbtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; max-width: 100%; padding: 8px 18px; font-size: var(--fs-l); line-height: 1.1; -webkit-tap-highlight-color: transparent;
+  box-shadow: inset 0 -4px 0 rgba(0,0,0,.18), 0 4px 0 var(--leaf-rim); --ico: 1.4em; }
+.m-root .mbtn.wood { box-shadow: inset 0 -4px 0 rgba(110,67,32,.25), 0 4px 0 var(--wood-rim); }
+.m-root .mbtn.gold { color: var(--ink); border-color: var(--gold-rim); background: var(--gloss), linear-gradient(var(--gold-hi), var(--gold)); box-shadow: inset 0 -4px 0 rgba(0,0,0,.12), 0 4px 0 var(--gold-rim); text-shadow: 0 1px 0 rgba(255,255,255,.5); -webkit-text-stroke: 0; }
+.m-root .mbtn.s { padding: 5px 12px; font-size: var(--fs-m); }
+.m-root .mbtn:active { transform: translateY(3px); }
+.m-root .mbtn:disabled { filter: grayscale(.85); opacity: .62; cursor: default; transform: none; }
+.m-root .mbtn.busy { opacity: .75; }
+.m-price { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.m-price.lacking { color: #ffd2c4; }
+.mbtn:is(.wood, .gold) .m-price.lacking { color: var(--brick); }
+.m-ad { display: inline-flex; flex: none; width: 1.3em; height: 1.3em; }
+.m-ad svg { width: 100%; height: 100%; }
+.m-tag { padding: 1px 7px; border-radius: 999px; background: var(--brick); color: #fff; font-size: var(--fs-xs); line-height: 1.3; text-shadow: none; -webkit-text-stroke: 0; white-space: nowrap; }
+
+/* progress */
+.m-prog { position: relative; display: block; width: 100%; height: 18px; }
+.m-track { position: absolute; inset: 0; overflow: hidden; border-radius: 999px; box-sizing: border-box; border: 2px solid var(--wood-rim); background: var(--ink-2); }
+.m-fill { position: absolute; inset: 0; border-radius: 999px; background: linear-gradient(var(--leaf-hi), var(--leaf)); transition: transform .35s ease-out; }
+.m-prog:is(.gold, .full) .m-fill { background: linear-gradient(var(--gold-hi), var(--gold)); }
+.m-barText { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: var(--fs-xs); line-height: 1; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; white-space: nowrap; }
+.m-prog.bare { height: 10px; }
+.m-mile { padding: 0 26px; }
+.m-miles { position: relative; height: 62px; }
+.m-stop { position: absolute; bottom: 4px; width: 48px; margin-left: -24px !important; display: flex; flex-direction: column; align-items: center; --ico: 38px; }
+.m-stop .m-dot { top: -3px; right: 2px; }
+.m-stop.taken .m-ico { opacity: .5; }
+.m-at { font-size: var(--fs-xs); line-height: 1.3; }
+
+/* what the player holds */
+.m-root .m-pill { position: relative; display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 2px 10px 2px 4px; border-radius: 999px; border: 2px solid var(--wood-rim); background: var(--paper); font-size: var(--fs-s); --ico: 24px; white-space: nowrap; }
+.m-pill .m-n { position: static; max-width: none; color: var(--ink); font-size: inherit; -webkit-text-stroke: 0; font-variant-numeric: tabular-nums; }
+.m-root .m-pill.more { padding-right: 3px; }
+/* the finger's room round a pill is taller than the pill */
+.m-pill.more::after { content: ''; position: absolute; inset: -7px 0; }
+.m-plus { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 999px; background: var(--lacquer); color: #fff; font-style: normal; font-size: 18px; line-height: 1; }
+
+/* messages that come and go */
+.m-toasts { position: absolute; left: 0; right: 0; top: 24%; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 16px; pointer-events: none; }
+.m-toast { display: inline-flex; align-items: center; gap: 8px; max-width: min(100%, 460px); box-sizing: border-box; padding: 9px 18px; border-radius: 999px; border: 2px solid var(--leather-rim); background: var(--ink); color: var(--leather-ink); font-size: var(--fs-m); text-align: center; }
+
+.calm .m-tile.ready::after { animation: none; }
+.calm .m-fill { transition: none; }
+.calm .m-root button { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .m-tile.ready::after { animation: none !important; }
+  .m-fill, .m-root button { transition: none !important; }
+}

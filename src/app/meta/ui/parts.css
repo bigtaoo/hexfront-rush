@@ -1,0 +1,123 @@
+/* The larger pieces a panel is laid out of: the picture with its name, now -> after, the grid, the rows,
+   the cards on the home page, the reward track, the cards to turn. */
+
+/* a panel's parts, one under the other; m-split puts two side by side on a phone lying down */
+.m-sec { display: flex; flex-direction: column; gap: 8px; }
+.m-secTitle { font-size: var(--fs-l); color: var(--ink-2); text-align: center; }
+.m-split { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.m-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+
+.m-hero { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; min-width: 0; }
+.m-stand { display: flex; align-items: center; justify-content: center; width: 100%; box-sizing: border-box; padding: 10px; border-radius: var(--r-m); border: 3px solid var(--q); background: var(--gloss), var(--q-lo); --ico: clamp(96px, 30vmin, 200px); }
+.m-stand > .m-ico { --ico: inherit; } /* the frame knows how much room there is */
+.m-heroText { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 100%; min-width: 0; }
+.m-heroName { font-size: var(--fs-h); line-height: 1.15; }
+.m-facts { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
+.m-power { font-size: var(--fs-s); white-space: nowrap; }
+.m-sub { font-size: var(--fs-s); color: var(--ink-2); text-wrap: balance; }
+.m-owned { text-align: center; }
+
+.m-cmp { display: flex; flex-direction: column; gap: 4px; }
+.m-cmpRow, .m-stats > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 34px; box-sizing: border-box; padding: 4px 12px; border-radius: var(--r-s); background: var(--paper-lo); }
+.m-cmpRow dt { display: flex; align-items: center; gap: 6px; min-width: 0; --ico: 22px; }
+.m-cmpRow dd { display: flex; align-items: center; gap: 6px; flex: none; font-variant-numeric: tabular-nums; }
+.m-cmpRow dd b { color: var(--win); }
+.m-arrow { width: 0; height: 0; border: 6px solid transparent; border-left: 8px solid var(--win); border-right: 0; }
+.m-stats { display: flex; flex-direction: column; gap: 4px; }
+.m-stats dd { text-align: right; color: var(--ink-2); }
+
+/* things on a shelf */
+.m-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--cell, 78px), 1fr)); gap: 10px 8px; }
+.m-root .m-cell { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-width: 0; text-align: center; font-size: var(--fs-s); }
+.m-cellPic { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 1; box-sizing: border-box; border: 3px solid var(--q); border-radius: var(--r-s); background: var(--gloss), var(--q-lo); --ico: 72%; }
+.m-cellPic .m-ico { aspect-ratio: 1; height: auto; }
+.m-cellPic .m-ico.hole { font-size: var(--fs-xl); }
+.m-cellPic .m-lv { position: absolute; left: -2px; top: -2px; }
+.m-cellPic .m-mark { position: absolute; right: -4px; bottom: -4px; }
+.m-cell.on .m-cellPic { border-color: var(--gold); outline: 3px solid var(--gold-rim); }
+.m-cell.locked .m-cellPic { background: var(--paper-lo); border-color: var(--wood-lo); }
+.m-cell.locked .m-ico { opacity: .4; }
+.m-hint { color: var(--ink-2); line-height: 1.15; overflow-wrap: anywhere; }
+
+/* rows */
+.m-list { display: flex; flex-direction: column; gap: 8px; }
+.m-row { position: relative; display: flex; align-items: center; gap: 10px; min-height: 58px; box-sizing: border-box; padding: 7px 10px; border-radius: var(--r-m); border: 2px solid var(--wood-lo); background: var(--paper); }
+.m-row.me { border-color: var(--gold-rim); background: var(--q3-lo); }
+.m-row.taken > :not(.m-mark) { opacity: .6; }
+.m-rowText { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.m-rowTitle { font-size: var(--fs-m); line-height: 1.15; overflow-wrap: break-word; }
+.m-rowText small { color: var(--ink-2); }
+.m-row > .mbtn { flex: 0 1 auto; max-width: 44%; }
+.m-right { flex: none; max-width: 45%; text-align: right; font-size: var(--fs-s); }
+.m-rank { flex: none; display: flex; align-items: center; justify-content: center; min-width: 32px; height: 32px; box-sizing: border-box; padding: 0 5px; border-radius: 999px; background: var(--paper-lo); font-size: var(--fs-s); }
+.m-row.top1 .m-rank { background: var(--gold); }
+.m-row.top2 .m-rank { background: #d3cdc4; }
+.m-row.top3 .m-rank { background: #d99a5e; }
+.m-none { padding: 24px 12px !important; text-align: center; color: var(--ink-2); }
+
+/* a way into a system */
+.m-root .m-banner { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 72px; padding: 8px 14px; border-radius: var(--r-m); border: 3px solid var(--wood-rim); background: var(--gloss), var(--grain), linear-gradient(var(--wood-hi), var(--wood)); box-shadow: 0 4px 0 var(--wood-rim); --ico: 52px; }
+.m-bnText { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.m-bnText b { font-size: var(--fs-l); line-height: 1.1; overflow-wrap: break-word; }
+.m-banner.locked > :is(.m-ico, .m-bnText) { opacity: .7; }
+.m-root .m-banner.whole { min-height: 104px; align-items: flex-end; border-color: var(--wood-rim); }
+.m-banner.whole > .m-bnText { flex: 0 1 auto; margin-right: auto; }
+.m-banner.whole > :is(.m-bnText, .m-right) { padding: 4px 10px; border-radius: var(--r-s); background: var(--ink); color: var(--leather-ink); opacity: 1; }
+
+/* two words may take two lines (a colossus of stone in Russian); one long word uses half of the gap beside
+   its cell and is then made smaller (MetaFit). It takes what height is left, so the bars of a row are level */
+.m-cell > .m-cellName { flex: 1 0 auto; margin: 0 -4px; line-height: 1.1; }
+
+/* the small entries down the sides of the home page */
+.m-rail { display: flex; flex-direction: column; gap: 10px; width: 68px; }
+.m-root .m-entry { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; width: 100%; min-height: 60px; text-align: center; font-size: var(--fs-xs); line-height: 1.1; --ico: 44px; }
+.m-entry > span:not(.m-ico, .m-dot) { max-width: 100%; padding: 1px 4px; box-sizing: border-box; border-radius: 6px; background: var(--ink); color: var(--leather-ink); }
+.m-entry .m-dot { top: -2px; right: 4px; }
+
+/* the reward track: a level in the middle, what it gives on either side */
+.m-track2 { --cols: minmax(0, 1fr) 44px minmax(0, 1fr); }
+.m-track2.n1 { --cols: 44px minmax(0, 1fr); }
+.m-trackHead, .m-trackRows li { display: grid; grid-template-columns: var(--cols); align-items: center; gap: 8px; }
+.m-trackHead { padding-bottom: 6px; text-align: center; color: var(--ink-2); font-size: var(--fs-s); }
+.m-track2.n2 .m-trackHead > :last-child { grid-column: 3; }
+.m-track2.n1 .m-trackHead > :first-child { grid-column: 2; }
+.m-trackRows { display: flex; flex-direction: column; gap: 6px; }
+.m-trackRows li { position: relative; min-height: 66px; }
+.m-tside { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; min-height: 58px; box-sizing: border-box; padding: 6px; border-radius: var(--r-s); background: var(--paper-lo); }
+.m-track2.n1 .m-tside { grid-column: 2; grid-row: 1; justify-content: flex-start; }
+.m-track2.n1 .m-node { grid-column: 1; grid-row: 1; }
+.m-track2.n2 .m-tside.s1 { background: var(--q3-lo); }
+.m-node { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; margin: auto; box-sizing: border-box; border: 3px solid var(--wood-lo); border-radius: 999px; background: var(--paper); font-size: var(--fs-s); z-index: 1; }
+.past .m-node { border-color: var(--gold-rim); background: var(--gold); }
+.here .m-node { outline: 3px solid var(--gold-hi); }
+
+/* cards to turn */
+.m-deal { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; --card: clamp(84px, 27vmin, 132px); }
+.m-deal.many { --card: clamp(84px, 24.5vmin, 100px); gap: 4px 6px; }
+.m-root .m-flip { width: var(--card, 100px); }
+.m-side { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 100%; aspect-ratio: 3 / 4; box-sizing: border-box; padding: 6px 2px; border-radius: var(--r-m); border: 3px solid var(--wood-rim); background: var(--gloss), var(--grain), linear-gradient(var(--wood-hi), var(--wood)); --ico: calc(var(--card, 100px) * .62); }
+.m-flip.up .m-side { border-color: var(--q); background: var(--gloss), var(--q-lo); --ico: calc(var(--card, 100px) * .46); }
+.m-flip.dim .m-side { opacity: .5; }
+.m-flip.whole .m-side { justify-content: flex-end; }
+.m-flip.whole .m-face { width: auto; max-width: 100%; box-sizing: border-box; padding: 2px 5px; border-radius: 6px; background: var(--ink); color: var(--leather-ink); }
+.m-side .m-n { top: 3px; bottom: auto; }
+.m-face { display: flex; flex-direction: column; width: 100%; text-align: center; font-size: var(--fs-s); line-height: 1.1; }
+.many .m-face { font-size: var(--fs-xs); }
+/* a system's own name can be a word longer than the card at the smallest size: in two pieces it can still be read */
+.m-face .m-cut { overflow: visible; white-space: normal; overflow-wrap: anywhere; hyphens: auto; }
+/* a sentence without spaces has to break somewhere */
+.m-face small:is(:lang(ja), :lang(zh)) { word-break: normal; }
+.m-deal.open .m-flip:not(.up) .m-side { border-color: var(--gold-rim); }
+
+/* what was given */
+.m-gains { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 8px; padding: 8px 0; }
+.m-gain { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 92px; text-align: center; overflow-wrap: break-word; }
+.m-root .m-tapOn { flex: 1; min-height: 44px; text-align: center; color: var(--ink-2); }
+.m-soon { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 180px; margin: auto; padding: 16px; text-align: center; font-size: var(--fs-l); }
+
+@media (max-height: 560px) and (min-aspect-ratio: 5/4) {
+  .m-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .m-stand { --ico: clamp(84px, 32vh, 150px); }
+  .m-layer.dialog .m-hero { flex-direction: row; text-align: left; }
+  .m-layer.dialog .m-stand { width: auto; flex: none; --ico: 60px; }
+}
