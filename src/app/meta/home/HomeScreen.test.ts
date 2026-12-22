@@ -7,7 +7,8 @@ import { i18n, loadLang, setLang } from '../../i18n';
 import { iconUrl } from '../ui/MetaIcon';
 import { M } from '../ui/MetaLang';
 import { ENTER_MS, EXIT_MS } from '../ui/PanelStack';
-import { DAY, NOON } from '../../../test/metaRig';
+import { DAY, NOON, grownSave } from '../../../test/metaRig';
+import type { PanelId } from '../ui/panelList';
 import { homeRig, played } from './test/homeRig';
 
 vi.mock('../ui/MetaFit', () => ({ MetaFit: class { start = vi.fn(); stop = vi.fn(); } }));
@@ -237,6 +238,36 @@ describe('a player from before the meta game', () => {
     r.hub.reopen();
     await r.wait(SETTLE);
     expect(r.shell.stack.top?.id).toBe('commander.welcome');
+  });
+});
+
+describe('a panel that comes up by itself', () => {
+  const greeting = (panel: PanelId) => {
+    const save = grownSave();
+    save.meta.welcomed = true;
+    return { level: 2, save, makers: { tasks: () => ({ id: 'tasks' as const, greets: () => panel }) } };
+  };
+
+  it('is one each time the home comes up, whatever else is waiting', async () => {
+    const r = await homeRig(greeting('home.career'));
+    r.home.show();
+    await r.wait(SETTLE);
+    expect(r.shell.stack.top?.id).toBe('home.career');
+    r.key('Escape');
+    r.hub.reopen();
+    await r.wait(SETTLE);
+    expect(r.shell.stack.depth).toBe(0);
+    r.home.hide(null);
+    r.home.show();
+    await r.wait(SETTLE);
+    expect(r.shell.stack.top?.id).toBe('home.career');
+  });
+
+  it('is left out while there is no such panel yet', async () => {
+    const r = await homeRig(greeting('shop.offer'));
+    r.home.show();
+    await r.wait(SETTLE);
+    expect(r.shell.stack.depth).toBe(0);
   });
 });
 

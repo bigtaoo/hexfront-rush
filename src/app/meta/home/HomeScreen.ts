@@ -29,6 +29,8 @@ export class HomeScreen {
   private readonly bars: HomeBars;
   private readonly guide: HomeGuide;
   private timer: ReturnType<typeof setInterval> | null = null;
+  /** A panel has come up by itself since the home did: one each time (D536). */
+  private greeted = false;
   /** Opened again when the pages are next up. */
   private again: PanelId | null = null;
 
@@ -39,7 +41,7 @@ export class HomeScreen {
     let turned: (page: PageId) => void = () => {};
     HomeScreen.pages(book, g.hub, door);
     const shell = await MetaShell.mount(host, { book, sound: (cue, vol) => g.sound.play(cue, vol), onPage: (p) => turned(p) });
-    const home = new HomeScreen(shell, g.hub, host, touch);
+    const home = new HomeScreen(shell, book, g.hub, host, touch);
     turned = (p) => home.turned(p);
     return home;
   }
@@ -54,7 +56,7 @@ export class HomeScreen {
     if (!book.has('shop')) book.add({ shop: () => new StorePage(hub) });
   }
 
-  private constructor(readonly shell: MetaShell, private readonly hub: MetaHub, private readonly host: HTMLElement, private readonly touch: () => void) {
+  private constructor(readonly shell: MetaShell, private readonly book: PanelBook, private readonly hub: MetaHub, private readonly host: HTMLElement, private readonly touch: () => void) {
     this.bars = new HomeBars(shell, hub);
     this.guide = new HomeGuide(host, shell, hub);
     const { bus } = hub, again = (): void => this.look();
@@ -70,6 +72,7 @@ export class HomeScreen {
     this.turned(this.shell.current);
     const { again } = this;
     this.again = null;
+    this.greeted = false;
     if (again) this.shell.stack.open(again);
     this.greet();
     this.guide.arrive();
@@ -90,11 +93,15 @@ export class HomeScreen {
     this.timer = null;
   }
 
-  /** A player from before the meta game is told once what their stars brought: as soon as the home is
-   *  up, or when the host's save comes in later. A guide waits until that is closed. */
+  /** The panel a system wants the player to see first, if any does: as soon as the home is up, or
+   *  when the host's save comes in later. A guide waits until that is closed. */
   private greet(): void {
-    const { stack } = this.shell;
-    if (this.shell.shown && !stack.top && this.hub.registry.get('commander').welcome()) stack.open('commander.welcome');
+    const { shell: { shown, stack }, hub } = this;
+    if (!shown || stack.top || this.greeted) return;
+    const panel = hub.registry.greets(hub.save, hub.clock.moment());
+    if (!panel || !this.book.has(panel)) return;
+    this.greeted = true;
+    stack.open(panel);
   }
 
   private look(): void {
