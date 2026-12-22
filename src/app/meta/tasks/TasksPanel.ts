@@ -9,6 +9,7 @@ import type { RowItem } from '../ui/ListRow';
 import { MetaButton } from '../ui/MetaButton';
 import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
+import type { PanelId } from '../ui/panelList';
 import { RewardRow } from '../ui/RewardRow';
 import { RowList } from '../ui/RowList';
 import { T } from '../../i18n';
@@ -45,7 +46,7 @@ export class TasksPanel implements MetaPanel {
       const hit = e.target as Element, row = hit.closest('.m-row');
       if (!row || hit.closest('button')) return;
       const t = day.tasks()[[...row.parentElement!.children].indexOf(row)];
-      if (t && !t.done) ctx.open(t.def.go as never);
+      if (t && !t.done) this.go(ctx, t.def);
     });
     const door = (label: string, icon: 'in_checkin' | 'in_achievements', to: 'tasks.checkin' | 'tasks.achievements'): MetaButton =>
       new MetaButton({ label, icon, kind: 'wood', size: 's', onTap: () => ctx.open(to) });
@@ -96,9 +97,15 @@ export class TasksPanel implements MetaPanel {
     return {
       key: String(def.id), title: name, icon: def.icon, sub: M('tasks.worth', { n: t.worth }), right,
       bar: def.n > 1 && !t.done ? { value: t.have, max: def.n } : undefined,
-      button: { label: M('ui.go'), onTap: () => ctx.open(def.go as never) },
+      button: { label: M('ui.go'), onTap: () => this.go(ctx, def) },
       state: t.done ? 'taken' : 'plain',
     };
+  }
+
+  /** To where the task is done. The battle page is what this panel lies on: it only has to go. */
+  private go(ctx: PanelCtx, def: TaskDef): void {
+    if (def.go === 'home') ctx.close();
+    else ctx.open(def.go as PanelId);
   }
 
   private swap(ctx: PanelCtx, id: number): void {

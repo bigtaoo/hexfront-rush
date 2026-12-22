@@ -69,7 +69,7 @@ describe('the tasks', () => {
     expect(rows(p.body)).toHaveLength(6);
     expect(rows(p.body)[0]!.classList.contains('taken')).toBe(true);
     rows(p.body)[1]!.querySelector('.mbtn')!.click();
-    expect(p.ctx.open).toHaveBeenCalledWith('home');
+    expect(p.ctx.close).toHaveBeenCalledTimes(1); // it lies on the battle page already
     expect(off(p.main)).toBe(true);
   });
 
