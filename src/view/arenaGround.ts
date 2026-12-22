@@ -25,20 +25,20 @@ export const ARENA_SKINS: readonly MapSkin[] = [
   {
     // platinum: the woods in late autumn, bronze-green ground under the same dark crowns
     key: 'arena-harvest', theme: 'meadow',
-    top: [['#8b7f47', '#897d46'], ['#80753f', '#7e733e'], ['#746a37', '#726836']],
-    grid: '#6c6232', side: '#4d4522', bg: '#2a2614', water: ['#6fa38c', '#456f5d'],
+    top: [['#a89a4c', '#a6984b'], ['#9d8f45', '#9b8d44'], ['#91833d', '#8f813c']],
+    grid: '#85773a', side: '#5f5429', bg: '#322c16', water: ['#6fa38c', '#456f5d'],
   },
   {
     // diamond: snow at first light
     key: 'arena-dawn', theme: 'snow',
-    top: [['#ecd9d5', '#ead7d3'], ['#e3cfcb', '#e1cdc9'], ['#d9c4c1', '#d7c2bf']],
-    grid: '#cbb4b1', side: '#97827f', bg: '#51433f', water: ['#6aa39a', '#406b64'],
+    top: [['#f2d8cc', '#f0d6ca'], ['#e9cdc1', '#e7cbbf'], ['#dfc1b6', '#ddbfb4']],
+    grid: '#cfb0a6', side: '#9c8077', bg: '#51433f', water: ['#6aa39a', '#406b64'],
   },
   {
     // king: the desert after sunset
     key: 'arena-dusk', theme: 'desert',
-    top: [['#8f6573', '#8d6371'], ['#845b69', '#825967'], ['#78515f', '#764f5d']],
-    grid: '#6f4a57', side: '#4c303b', bg: '#291a21', water: ['#5e9a90', '#38655e'],
+    top: [['#92697f', '#90677d'], ['#875f75', '#855d73'], ['#7b556a', '#795368']],
+    grid: '#714d61', side: '#4d3341', bg: '#281a24', water: ['#5e9a90', '#38655e'],
   },
 ];
 
