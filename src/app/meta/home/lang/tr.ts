@@ -1,0 +1,17 @@
+export default {
+  'home.lockTutorial': "Önce eğitimi bitir",
+  'home.lockStage': "{s}. bölümü kazanınca açılır",
+  'home.continue': "Devam et: {s}",
+  'home.points': "{n} puan",
+  'home.firstWin': "İlk galibiyet",
+  'home.quickSub': "Tek maç, rakibi sen seç",
+  'home.onlineSub': "Arkadaşına karşı, oda koduyla",
+  'home.freePull': "Bugünkü ücretsiz çağrı hazır",
+  'home.noFree': "Yarın yine ücretsiz",
+  'home.tickets': "Bilet: {n}",
+  'home.pity': "En geç {n} çağrı içinde efsanevi birlik kesin.",
+  'home.career': "Kariyer",
+  'home.wins': "Kazanılan maçlar",
+  'home.losses': "Kaybedilen maçlar",
+  'home.dailyWins': "Kazanılan günlük görevler",
+};

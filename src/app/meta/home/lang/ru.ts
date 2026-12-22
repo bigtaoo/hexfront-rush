@@ -1,0 +1,17 @@
+export default {
+  'home.lockTutorial': "Сначала пройди обучение",
+  'home.lockStage': "Откроется после победы на уровне {s}",
+  'home.continue': "Дальше: {s}",
+  'home.points': "Очки: {n}",
+  'home.firstWin': "Первая победа",
+  'home.quickSub': "Один бой, силу соперника выбираешь ты",
+  'home.onlineSub': "Против друга, по коду комнаты",
+  'home.freePull': "Бесплатный набор на сегодня готов",
+  'home.noFree': "Завтра снова бесплатно",
+  'home.tickets': "Билеты: {n}",
+  'home.pity': "Легендарный отряд гарантирован не позже чем через {n} наборов.",
+  'home.career': "Карьера",
+  'home.wins': "Победы",
+  'home.losses': "Поражения",
+  'home.dailyWins': "Побед в испытаниях дня",
+};

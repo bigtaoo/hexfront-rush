@@ -1,0 +1,17 @@
+export default {
+  'home.lockTutorial': "Najpierw ukończ samouczek",
+  'home.lockStage': "Wygraj poziom {s}, aby otworzyć",
+  'home.continue': "Graj dalej: {s}",
+  'home.points': "Punkty: {n}",
+  'home.firstWin': "Pierwsza wygrana",
+  'home.quickSub': "Jeden mecz, rywala wybierasz sam",
+  'home.onlineSub': "Ze znajomym, przez kod pokoju",
+  'home.freePull': "Dzisiejsza darmowa rekrutacja czeka",
+  'home.noFree': "Jutro znów za darmo",
+  'home.tickets': "Bilety: {n}",
+  'home.pity': "Legendarny oddział pewny najpóźniej za {n} rekrutacji.",
+  'home.career': "Kariera",
+  'home.wins': "Wygrane mecze",
+  'home.losses': "Przegrane mecze",
+  'home.dailyWins': "Wygrane wyzwania dnia",
+};

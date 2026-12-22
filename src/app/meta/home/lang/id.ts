@@ -1,0 +1,17 @@
+export default {
+  'home.lockTutorial': "Selesaikan tutorial dulu",
+  'home.lockStage': "Menangkan level {s} untuk membuka",
+  'home.continue': "Lanjut {s}",
+  'home.points': "{n} poin",
+  'home.firstWin': "Menang pertama",
+  'home.quickSub': "Satu laga, pilih sendiri lawanmu",
+  'home.onlineSub': "Lawan teman, pakai kode ruang",
+  'home.freePull': "Rekrut gratis hari ini siap",
+  'home.noFree': "Gratis lagi besok",
+  'home.tickets': "Tiket: {n}",
+  'home.pity': "Pasukan legendaris pasti didapat dalam {n} rekrut lagi.",
+  'home.career': "Karier",
+  'home.wins': "Laga dimenangkan",
+  'home.losses': "Laga kalah",
+  'home.dailyWins': "Tantangan harian dimenangkan",
+};

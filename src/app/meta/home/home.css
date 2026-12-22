@@ -1,0 +1,34 @@
+/* The home's pages (docs/meta/home.md). On the battle page the shell is a window: the still board
+   shows through, and what stands on it stands on plates of its own. */
+.m-homeBoard .m-shell, .m-homeBoard .m-layer.page { background: none; }
+/* the bars' own shade, so the board does not run into them */
+.m-homeBoard .m-layer.page > .m-foot { background: none; }
+
+.m-home-battle { position: relative; display: flex; flex-direction: column; min-height: 100%; box-sizing: border-box; }
+.m-home-battle > .m-rail { position: absolute; top: 4px; right: 0; }
+.m-home-mid { margin-top: auto; display: flex; justify-content: center; padding: 0 0 4px; }
+.m-root .m-home-plaque { display: flex; flex-direction: column; align-items: center; gap: 6px; box-sizing: border-box; min-width: min(100%, 250px); max-width: 100%; padding: 8px 18px 10px; border-radius: var(--r-m); border: 3px solid var(--wood-rim); background: var(--gloss), var(--grain), linear-gradient(var(--wood-hi), var(--wood)); color: var(--ink); box-shadow: 0 4px 0 var(--wood-lo); }
+.m-home-chapter { font-size: var(--fs-l); line-height: 1.15; text-align: center; text-wrap: balance; overflow-wrap: break-word; }
+.m-home-stars { font-size: var(--fs-s); }
+.m-home-stars .star { font-style: normal; color: var(--gold); -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; }
+
+/* the chapter's stages: won, the one to play next, the boss at the end */
+.m-home-beads { display: inline-flex; align-items: center; gap: 7px; min-height: 20px; }
+.m-home-beads i { width: 11px; height: 11px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--ink); background: var(--paper-lo); }
+.m-home-beads i.won { background: var(--gold); }
+.m-home-beads i.now { width: 18px; height: 18px; border-width: 3px; background: var(--paper); }
+.m-home-beads i.boss { border-radius: 3px; transform: rotate(45deg); }
+
+.m-home-ways { display: flex; flex-direction: column; gap: 14px; }
+.m-home-card { position: relative; }
+/* over the card, not in it: a tap on the corner is a tap on the card */
+.m-home-first { position: absolute; top: -7px; right: 10px; display: inline-flex; align-items: center; gap: 3px; pointer-events: none; --ico: 16px; }
+.m-home-levels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 10px 4px 0; }
+.m-root .m-home-level { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 52px; padding: 5px 4px; border-radius: var(--r-s); border: 2px solid var(--wood-rim); background: var(--paper); color: var(--ink); --ico: 16px; }
+.m-root .m-home-level.on { border-color: var(--gold-rim); background: linear-gradient(var(--gold-hi), var(--gold)); }
+.m-home-level small { display: inline-flex; align-items: center; gap: 3px; }
+.m-home-pity { text-align: center; text-wrap: balance; }
+
+.m-home-doors { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
+.m-root .m-home-door { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; min-height: 84px; padding: 8px 4px; border-radius: var(--r-s); border: 2px solid var(--wood-rim); background: var(--paper); color: var(--ink); font-size: var(--fs-s); line-height: 1.1; text-align: center; }
+.m-home-title { text-align: center; font-size: var(--fs-l); padding-bottom: 6px; }

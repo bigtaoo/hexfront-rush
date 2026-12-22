@@ -1,0 +1,17 @@
+export default {
+  'home.lockTutorial': "先完成教程",
+  'home.lockStage': "打赢 {s} 关后开放",
+  'home.continue': "继续战役 {s}",
+  'home.points': "{n} 分",
+  'home.firstWin': "首胜",
+  'home.quickSub': "单场对局，对手强弱自己选",
+  'home.onlineSub': "用房间码和朋友对战",
+  'home.freePull': "今天的免费招募还没领",
+  'home.noFree': "明天又有一次免费",
+  'home.tickets': "招募券 {n}",
+  'home.pity': "再招募 {n} 次之内必得传说兵种。",
+  'home.career': "生涯",
+  'home.wins': "获胜场数",
+  'home.losses': "落败场数",
+  'home.dailyWins': "每日挑战获胜",
+};

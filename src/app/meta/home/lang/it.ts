@@ -1,0 +1,17 @@
+export default {
+  'home.lockTutorial': "Prima finisci il tutorial",
+  'home.lockStage': "Vinci il livello {s} per aprirlo",
+  'home.continue': "Continua {s}",
+  'home.points': "{n} punti",
+  'home.firstWin': "Prima vittoria",
+  'home.quickSub': "Una partita, scegli tu il rivale",
+  'home.onlineSub': "Contro un amico, con codice stanza",
+  'home.freePull': "Il reclutamento gratis di oggi è pronto",
+  'home.noFree': "Domani di nuovo gratis",
+  'home.tickets': "Biglietti: {n}",
+  'home.pity': "Truppa leggendaria sicura entro altri {n} reclutamenti.",
+  'home.career': "Carriera",
+  'home.wins': "Partite vinte",
+  'home.losses': "Partite perse",
+  'home.dailyWins': "Sfide del giorno vinte",
+};
