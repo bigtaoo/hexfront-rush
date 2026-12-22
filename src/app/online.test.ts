@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { NetClient, NetMsg } from '../net/netClient';
 import { Engine } from '../sim/engine';
 import { InputCollector } from '../sim/input';
+import { ENGINE_VERSION } from '../sim/rules';
 import { makeConfig } from '../sim/setup';
 import type { Game } from './game';
 import { HELD_MS, loadRoom, Online, resumeHere, ROOM_KEY } from './online';
@@ -303,6 +304,22 @@ describe('the end of a room', () => {
       expect(g.toMenu).toHaveBeenCalledTimes(toMenu);
       // a match the relay cut short is a quit of its own kind (D203)
       expect(g.tele.quit.mock.calls).toEqual(toMenu ? [['dropped']] : []);
+    }
+  });
+});
+
+describe('the engine version of an online match', () => {
+  // the relay seats two players together only when both send the same `ev` (server/relay.ts): this
+  // engine playing older recordings (rules.ts playable) must never loosen that
+  it('goes out with a new room and with a join, exactly this one', () => {
+    vi.stubGlobal('document', { getElementById: () => ({ value: 'ab12', textContent: '', style: {}, classList: { toggle: vi.fn(), add: vi.fn(), remove: vi.fn() } }) });
+    for (const ask of ['create', 'join'] as const) {
+      const on = new Online({ ...fakeGame(), sound: { play: vi.fn() } } as unknown as Game, 'ws://relay');
+      const { sent, client } = fakeLink();
+      on.client = client;
+      on.lobbyText = () => {};
+      on[ask]();
+      expect(sent).toEqual([{ t: ask, ev: ENGINE_VERSION, ...(ask === 'join' ? { code: 'AB12' } : {}) }]);
     }
   });
 });

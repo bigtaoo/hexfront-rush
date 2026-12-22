@@ -17,8 +17,9 @@
   标准值**不写进配置**（和 `hold` 同一个办法），所以标准对局的配置和 v42 一个字段都不差。
 - **两种入口**：`makeConfig` 夹到范围内，小数截断，列表长度不对或含非数字时整个取标准值；`parseConfig` 遇到这些一律拒绝，但缺字段合法。标着 v42 却带出战配置的回放也拒绝。
 - **生效的地方**都走一个类 `SidePower`（`src/sim/sidePower.ts`，`Engine.power`）：出兵生命、近战 / 投射 / 溅射伤害、治疗量、瞭望塔、守卫的生命和伤害、对建筑伤害、AI 估威胁。
-- **回放**：引擎 43 仍能放 v42 的录像（`rules.ts` 的 `OLDEST_PLAYED = 42`、`playable(v)`）。
+- **回放**：引擎 43 仍能放 v42 的录像（`rules.ts` 的 `OLDEST_PLAYED = 42`、`playable(v)`），更旧的照旧拒绝。所有放录像的地方用同一个判断：`replayBar.ts`、`watchMode.ts`、`recordList.ts`、`scripts/replay.ts`、`replayRun.ts`、`replayStats.ts`、`replayDesync.ts`；拒绝时的提示写明能放哪些版本。
 - **联机**：双方和服务器都用 `onlineConfig(seed)`，只由种子生成；`match_start` 和房间记录里夹带的出战配置不读。上传的联机录像也不能带出战配置。
+  建房和加入时发的 `ev` 没有放宽，仍须两边严格相同。
 - **界面**：`src/view/**` 的血条本来就按 `maxhp` 画，没有改。
 
 ## D 编号草稿（请并入 DECISIONS.md）
@@ -41,11 +42,12 @@
 
 - 改引擎之前，先由 v42 自己打完九局（AI 对战 3、脚本玩家 3、战役参数 1、开局等待 1、联机 1），逐 tick 的状态哈希轨迹存成 `src/test/fixtures/v42.json`。`v42*.test.ts` 用 v43 重打，逐 tick 相同。这个夹具只能由 v42 生成，不要重出；生成脚本是一次性的，没有进仓库。
 - `golden.json` 重出了：哈希全变，只因为版本号在状态里；玩法没变由上一条保证。
-- 新增：每个字段只对该生效的一方和对象起作用（`sidePower.test.ts`）、夹取与拒绝、带配置的录像往返、联机与服务器强制标准值、`watchMode.test.ts`。
+- 新增：每个字段只对该生效的一方和对象起作用（`sidePower.test.ts`）、夹取与拒绝、带配置的录像往返、联机与服务器强制标准值、联机发出的 `ev` 严格等于 `ENGINE_VERSION`。
+- `watchMode.test.ts`：v42 自己录的三局（单人、战役、联机）从 `Recordings.watchJson` 进，放到结尾，结果、终局哈希和每个中途核对点都与录像一致；v41 被拒绝。列表、拖放、`?replay=` 和控制台都走这个入口。
 
 ## 结果
 
-- `npm run check` 的各部分分开并行跑，全部通过：类型检查，173 个测试文件 1404 个测试，文件长度，类检查。
+- `npm run check` 的各部分分开并行跑，全部通过：类型检查，173 个测试文件 1409 个测试，文件长度，类检查。
 - **arena**：`npm run arena`（10×10，每格 18 局）在 v43 和 v42 上各跑一遍，输出逐字相同。各兵种平均胜率：
 
   | 民兵 | 投石 | 盾 | 弓 | 治疗 | 食人魔 | 法师 | 破城 | 巨像 | 飞龙 |
