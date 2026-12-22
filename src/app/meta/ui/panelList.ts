@@ -18,7 +18,7 @@ const panels = {
   'recruit.odds': 'dialog', // the odds, spelled out
   idle: 'dialog', // the gold mine
   'rewards.flip': 'dialog', // the three cards after a match
-  'rewards.board': 'dialog', // the first tasks, told once
+  'rewards.board': 'dialog', // what each troop did in the match
   commander: 'full', // the profile: level, road, career
   'commander.welcome': 'dialog', // an old player's welcome with what their stars were worth
   home: 'page',

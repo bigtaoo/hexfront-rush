@@ -72,7 +72,9 @@ const fakePass = (hub: MetaHub) => ({
 function rig(o: RigOptions = {}) {
   const made: { units?: ReturnType<typeof fakeUnits>; tasks?: ReturnType<typeof fakeTasks> } = {};
   const payments = new FakePayments();
-  const r = metaRig({ payments, makers: { units: (h) => (made.units = fakeUnits(h)), tasks: (h) => (made.tasks = fakeTasks(h)), pass: fakePass }, ...o });
+  // the crowns counted here are the stand-ins' own: no match pay among them
+  const rewards = () => ({ id: 'rewards' }) as never;
+  const r = metaRig({ payments, makers: { rewards, units: (h) => (made.units = fakeUnits(h)), tasks: (h) => (made.tasks = fakeTasks(h)), pass: fakePass }, ...o });
   r.hub.start();
   return Object.assign(r, { units: made.units!, tasks: made.tasks!, payments });
 }

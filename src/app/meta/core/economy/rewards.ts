@@ -19,6 +19,10 @@ export const REWARDS_ECONOMY = {
    *  one farmed all day must not pay like a real one). */
   arenaPct: [100, 120, 140, 160, 180, 200],
   quickPct: [50, 80, 100, 120],
+  /** A match against a friend (D400): what a lost match pays, won or lost, with no reward cards and no
+   *  first win, and nothing under this many seconds. Two devices of one player giving up in turn would
+   *  otherwise be the best paid game there is. */
+  onlineMinSecs: 60,
   /** The first win of the day, per mode. */
   firstWin: [g('crowns', 20)],
   /** The face-down cards after a win: weight and what is under it. */
