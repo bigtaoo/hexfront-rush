@@ -1,5 +1,33 @@
-// The expedition: the numbers (owner: the `exped` session, phase 2; META-PLAN.md 6.2). To come here:
-// the five rivals' strength, the buffs, the medals and their shop.
+// The expedition: the numbers (owner: the `exped` session, phase 2; META-PLAN.md 6.2), as `econ`
+// simulated them (docs/meta/econ.md 4.8): the five rivals' strength, what each fight won gives, the
+// medals' shop; and the six buffs, which the simulation leaves out.
 // Tables only, no logic and no save: the calibration changes what is in here and nothing else.
 
-export const EXPED_ECONOMY = {} as const;
+import { g } from '../gift';
+
+export const EXPED_ECONOMY = {
+  /** Each rival's power, percent of the base of the player's big arena tier (tierTable.ts). */
+  rivals: [90, 100, 110, 120, 130],
+  steps: [
+    [g('crowns', 25), g('medal', 8)],
+    [g('crowns', 30), g('medal', 10), g('plans', 1)],
+    [g('crowns', 40), g('medal', 14), g('plans', 1)],
+    [g('crowns', 50), g('medal', 18), g('plans', 2)],
+    [g('crowns', 70), g('medal', 26), g('plans', 3)],
+  ],
+  /** Medals for goods; a card row's cards are of the troop the player names. `daily`: times a day. */
+  shop: {
+    plans: { price: 10, n: 2, daily: 3 },
+    common: { price: 8, n: 4, daily: 2 },
+    rare: { price: 12, n: 3, daily: 2 },
+    epic: { price: 18, n: 2, daily: 2 },
+    legendary: { price: 30, n: 1, daily: 2 },
+    /** The only row paid in crowns. */
+    plansForCrowns: { price: 400, n: 2, daily: 2 },
+  },
+  /** The buffs' strength: gold at the start, and percent: every troop's damage, the castle's hp given
+   *  back at once, the guard's and the towers' strength, damage to buildings, income. */
+  buffs: { gold: 30, army: 10, heal: 20, guard: 25, wreck: 20, income: 10 },
+  /** The least hp, in percent, the castle goes into a fight with, however the last one ended. */
+  castleMin: 10,
+} as const;
