@@ -18,6 +18,7 @@ import { META_LEVEL, MetaGate } from './metaGate';
 import { MetaRegistry, type SystemMakers } from './metaRegistry';
 import type { Perks } from './perks';
 import { Power } from './power';
+import type { MetaState } from './metaState';
 import type { SystemId } from './systems';
 import { Till } from './till';
 import { Wallet } from './wallet';
@@ -132,6 +133,14 @@ export class MetaHub {
   /** The player's power: that of the side they bring to the arena, where nothing is added to it. */
   power(save: Save = this.save): number {
     return Power.of(this.loadout.compile(save, 'arena'));
+  }
+
+  /** `save` with `change` made to its meta game, in a copy: what a level or a piece would bring is
+   *  read from it (`power(trial)`, `loadout.compile(trial, 'quick')`) before it is paid for. */
+  trial(change: (meta: MetaState) => void, save: Save = this.save): Save {
+    const meta = JSON.parse(JSON.stringify(save.meta)) as MetaState;
+    change(meta);
+    return { ...save, meta };
   }
 
   /** What match_end says of the player's standing; nothing with the meta game off, so the events

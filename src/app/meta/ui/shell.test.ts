@@ -3,6 +3,8 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MetaShell } from './MetaShell';
+import type { Game } from '../../game';
+import type { MetaDeps } from '../core/metaDeps';
 import type { MetaPanel, PanelCtx } from './panel';
 import { PanelBook } from './PanelBook';
 import { PAGE_PANEL, PAGES, PANEL_IDS, PANELS, panelSystem } from './panelList';
@@ -44,11 +46,17 @@ describe('the panels\' list and book', () => {
     expect(PANEL_IDS.filter((id) => PANELS[id] === 'page').sort()).toEqual(Object.values(PAGE_PANEL).sort());
   });
 
+  it('the game is what the panels are given, as it stands', () => {
+    const asDeps = (g: Game): MetaDeps => g; // the typecheck is the test
+    expect(asDeps).toBeTypeOf('function');
+  });
+
   it('finds the systems\' panels and hands each what it needs', () => {
     const made = noted([], 'arena');
     const set = vi.fn(() => ({ arena: () => made }));
-    const book = PanelBook.found('deps', { '../arena/panels.ts': { default: set } });
-    expect([set.mock.calls, book.has('arena'), book.has('exped')]).toEqual([[['deps']], true, false]);
+    const deps = {} as MetaDeps;
+    const book = PanelBook.found(deps, { '../arena/panels.ts': { default: set } });
+    expect([set.mock.calls, book.has('arena'), book.has('exped')]).toEqual([[[deps]], true, false]);
     expect(book.maker('arena')()).toBe(made);
   });
 

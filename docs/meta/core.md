@@ -161,6 +161,7 @@ const { wallet } = hub;
 wallet.count('crowns');            // 有多少
 wallet.count('card', 3);           // 第 3 个兵种的卡
 wallet.has([{ k: 'plans', n: 5 }, { k: 'crowns', n: 200 }]);
+wallet.has(cost, save);            // 查别的存档；`dots(save)` 里必须这样查。count(k, id, save) 同理
 
 // 扣：多项要么全扣要么都不扣。第二个参数是去向，进遥测。第三个是"买到了什么"，和扣款在同一次写盘里
 const paid: boolean = wallet.spend({ k: 'gems', n: 60 }, 'flip_all', () => hub.save.meta.loots++);
@@ -254,6 +255,8 @@ hub.loadout.compile(hub.save, 'quick');  // 玩家此刻的配置；空档是 {}
 
 ```ts
 hub.power();                                   // 玩家战力，标准配置是 1000
+const next = hub.trial((meta) => void meta.unitLv[3]!++);  // 改在副本上，活存档不动：「现在 → 升级后」
+hub.power(next);                               // 升级后的战力；也可以 hub.loadout.compile(next, 'quick')
 Power.of(side);                                // 任意一方
 const roll = new Prng(seedOf(hub.save.meta.salt, 'arena', hub.save.meta.arena.wins + hub.save.meta.arena.losses));
 const want = rivalPower(hub.save.meta.arena.rank, roll.int(1000) / 1000);  // 段位基准 ±5%

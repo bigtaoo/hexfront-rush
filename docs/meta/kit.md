@@ -33,7 +33,7 @@ src/app/meta/<系统 id>/
 import type { PanelSet } from '../ui/panel';
 import { TasksPanel } from './TasksPanel';
 
-const panels: PanelSet<TasksDeps> = (deps) => ({
+const panels: PanelSet = (deps) => ({
   tasks: () => new TasksPanel(deps),
   // 大面板可以自己一个包，打开时才下载；下载失败会提示“打不开，再试一次”
   'tasks.checkin': () => import('./CheckinPanel').then((m) => new m.CheckinPanel(deps)),
@@ -47,10 +47,11 @@ export default panels;
 import { M } from '../ui/MetaLang';
 import { MetaButton } from '../ui/MetaButton';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
+import type { MetaDeps } from '../core/metaDeps';
 import { RowList } from '../ui/RowList';
 
 export class TasksPanel implements MetaPanel {
-  constructor(private readonly deps: TasksDeps) {}
+  constructor(private readonly deps: MetaDeps) {}
 
   build(ctx: PanelCtx): void {
     const list = new RowList(this.rows(ctx), M('ui.empty'));
@@ -58,7 +59,7 @@ export class TasksPanel implements MetaPanel {
     ctx.foot.append(new MetaButton({
       label: M('ui.claimAll'),
       onTap: async () => {
-        const got = this.deps.claimAll(); // 先写进存档
+        const got = this.claimAll();      // 先写进存档（this.deps.hub.wallet.grant）
         await ctx.gain(got);              // 再给玩家看
         if (ctx.alive) list.set(this.rows(ctx));
       },
@@ -69,6 +70,7 @@ export class TasksPanel implements MetaPanel {
 
 要点：
 
+- `deps` 的类型对所有系统都一样：`core/metaDeps.ts` 的 `MetaDeps { hub, ads: offer/watch, launch: start/meta }`。`home` 传进来的就是 `Game` 本身。测试里只造用得到的那部分。不够用时找集成会话加，不要自己另定一份。
 - **每次打开都新建一个面板对象**，不要把状态留在里面等下次用；状态在存档里。
 - `build` 会在换语言时对着干净的框再调一次。不要在构造函数里取文字或建元素。
 - 每个 `await` 之后先看 `ctx.alive`：面板可能已经关了。
@@ -325,7 +327,7 @@ it('claims once', () => {
 ```ts
 const [{ MetaShell }, { PanelBook }] = await Promise.all([import('./meta/ui/MetaShell'), import('./meta/ui/PanelBook')]);
 const shell = await MetaShell.mount(document.getElementById('meta')!, {
-  book: PanelBook.found(deps),              // deps 原样交给每个系统的 panels.ts
+  book: PanelBook.found(game),              // Game 就是 MetaDeps，交给每个系统的 panels.ts
   sound: (cue, vol) => audio.play(cue, vol),
   onPage: (page) => console.info(page),     // 翻页埋点
 });
@@ -345,6 +347,7 @@ shell.show('battle');
 
 要注意：
 
+- `home` 自己的面板（设置等）需要 `Game` 的更多东西时，不登记在 `panels.ts`，用 `book.add({ … })` 加进去。
 - **从 `Game` 那一侧引入，不要从 `main.ts` 静态引入**，否则启动包会被拆开。用上面的动态 `import()`，`META_LEVEL` 为 0 时一个字节都不下载。
 - 壳显示时，角落的喇叭和音乐按钮会藏起来（会压到底栏）。**设置里必须能开关声音。**
 - 按键由壳先接：返回键关面板，没有面板就回战斗页；左右键翻页签或翻页；Enter 按主按钮；Tab 不出当前面板。壳藏起来时完全不碰按键。
@@ -416,7 +419,7 @@ node src/app/meta/ui/showcase/measure.mjs --port 5207 --jobs 6
 
 `?kit=1` 只在 localhost 的开发服务器上有，`main.ts` 里用 `import.meta.env.DEV` 挡住，正式构建整段去掉。`measure.mjs` 走完 13 种语言、两个尺寸。钩子只放在 `main.ts`：放进 `boot.ts` 会让打包器把启动包拆开。
 
-D365–D369 没用到。
+D365 由集成会话用掉（面板 `deps` 的类型），D366–D369 没用到。
 
 ## 11. 共享文档要改的段落
 

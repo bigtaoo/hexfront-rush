@@ -3,6 +3,7 @@
 // wallet, clock) through its own constructor (docs/meta/contract-0.md).
 
 import type { Cue } from '../../audio';
+import type { MetaDeps } from '../core/metaDeps';
 import type { Reward } from '../core/reward';
 import type { ButtonOpts } from './MetaButton';
 import type { IconName } from './iconList';
@@ -70,5 +71,5 @@ export interface MetaPanel {
 /** Makes a panel each time it is opened. It may come later: a system can keep a large panel in a
  *  chunk of its own (`() => import('./BigPanel').then((m) => new m.BigPanel(save))`). */
 export type PanelMaker = () => MetaPanel | Promise<MetaPanel>;
-/** What a system's panels.ts exports: its panels by id, given what `home` hands every system. */
-export type PanelSet<D = unknown> = (deps: D) => Partial<Record<PanelId, PanelMaker>>;
+/** What a system's panels.ts exports: its panels by id, given what every system is (metaDeps.ts). */
+export type PanelSet = (deps: MetaDeps) => Partial<Record<PanelId, PanelMaker>>;

@@ -47,16 +47,17 @@ export class Wallet {
     return this.d.save().meta;
   }
 
-  /** How many of a good the player has (a card's `id`: its troop); 0 for one that does not exist. */
-  count(k: Good, id?: number): number {
-    const m = this.meta;
+  /** How many of a good the player has (a card's `id`: its troop); 0 for one that does not exist.
+   *  `save`: another save than the live one, which is what a system's `dots` is asked about. */
+  count(k: Good, id?: number, save?: Save): number {
+    const m = save?.meta ?? this.meta;
     if (k === 'card' || k === 'breakcard') return m[ROWS[k]][id ?? -1] ?? 0;
     return m[PLAIN[k]];
   }
 
-  /** Whether all of it can be paid at once. */
-  has(cost: Cost | readonly Cost[]): boolean {
-    return this.bill(cost) !== null;
+  /** Whether all of it can be paid at once (out of `save`, when it is not the live one). */
+  has(cost: Cost | readonly Cost[], save?: Save): boolean {
+    return this.bill(cost, save) !== null;
   }
 
   /** Pays all of it or nothing, and says whether it did. `mark` changes what was paid for: it runs
@@ -95,7 +96,7 @@ export class Wallet {
   }
 
   /** The costs with the same good asked for twice added up; null if one is nonsense or too much. */
-  private bill(cost: Cost | readonly Cost[]): Cost[] | null {
+  private bill(cost: Cost | readonly Cost[], save?: Save): Cost[] | null {
     const out = new Map<string, Cost>();
     for (const c of 'k' in cost ? [cost] : cost) {
       if (c.n === 0) continue; // free: a price table's first step may be
@@ -104,7 +105,7 @@ export class Wallet {
       out.set(key, { ...c, n: c.n + (out.get(key)?.n ?? 0) });
     }
     const bill = [...out.values()];
-    return bill.every((c) => this.count(c.k, c.id) >= c.n) ? bill : null;
+    return bill.every((c) => this.count(c.k, c.id, save) >= c.n) ? bill : null;
   }
 
   private put(k: Good, id: number | undefined, n: number): void {

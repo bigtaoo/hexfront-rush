@@ -48,6 +48,16 @@ describe('the wallet: paying', () => {
     }
   });
 
+  it('looks into another save when given one, and leaves both alone', () => {
+    const r = rig({ crowns: 5 }), other = structuredClone(r.save);
+    other.meta.crowns = 30;
+    other.meta.cards[3] = 4;
+    const cost: Cost[] = [{ k: 'crowns', n: 30 }, { k: 'card', id: 3, n: 4 }], before = JSON.stringify([r.save, other]);
+    expect([r.wallet.has(cost), r.wallet.has(cost, other)]).toEqual([false, true]);
+    expect([r.wallet.count('crowns'), r.wallet.count('crowns', undefined, other), r.wallet.count('card', 3, other)]).toEqual([5, 30, 4]);
+    expect(JSON.stringify([r.save, other])).toBe(before);
+  });
+
   it('the same good twice is one price, not two looks at the same purse', () => {
     const r = rig({ gems: 15 });
     expect(r.wallet.spend([{ k: 'gems', n: 10 }, { k: 'gems', n: 10 }], 'x')).toBe(false);

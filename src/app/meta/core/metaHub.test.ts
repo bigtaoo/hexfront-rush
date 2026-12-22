@@ -38,6 +38,17 @@ describe('the hub', () => {
     expect(r.save.meta.salt).toBe(7);
   });
 
+  it('tries a change on a copy: the power is that of the copy, the save is left alone', () => {
+    const r = metaRig({ makers: { units: () => ({ id: 'units', contribute: (s, d) => void d.unit(0, s.meta.unitLv[0]! * 10, 0) }) } });
+    const before = JSON.stringify(r.save), was = r.hub.power();
+    const next = r.hub.trial((m) => void (m.unitLv[0] = 9));
+    expect(next.meta.unitLv[0]).toBe(9);
+    expect(r.hub.power(next)).toBeGreaterThan(was);
+    const more = r.hub.trial((m) => void m.unitLv[0]!++, next);
+    expect([more.meta.unitLv[0], next.meta.unitLv[0]]).toEqual([10, 9]);
+    expect(JSON.stringify(r.save)).toBe(before);
+  });
+
   it('every system is there, under its own id', () => {
     const r = metaRig();
     for (const id of SYSTEM_IDS) expect(r.hub.registry.get(id).id).toBe(id);

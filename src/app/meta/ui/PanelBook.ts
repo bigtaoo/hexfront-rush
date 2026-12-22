@@ -2,6 +2,7 @@
 // with a panels.ts puts its own in (`export default ((deps) => ({ recruit: () => new ... }))`), so two
 // sessions never write to the same file to be seen.
 
+import type { MetaDeps } from '../core/metaDeps';
 import { ComingSoon } from './ComingSoon';
 import type { PanelMaker, PanelSet } from './panel';
 import type { PanelId } from './panelList';
@@ -11,8 +12,8 @@ const SETS = import.meta.glob<{ default: PanelSet }>('../*/panels.ts', { eager: 
 export class PanelBook {
   private readonly makers = new Map<PanelId, PanelMaker>();
 
-  /** Every system's panels, each given `deps` (what `home` decides the systems get). */
-  static found(deps: unknown, sets: Readonly<Record<string, { default: PanelSet }>> = SETS): PanelBook {
+  /** Every system's panels, each given `deps`: the game itself, from `home`. */
+  static found(deps: MetaDeps, sets: Readonly<Record<string, { default: PanelSet }>> = SETS): PanelBook {
     const book = new PanelBook();
     for (const path of Object.keys(sets).sort()) book.add(sets[path]!.default(deps));
     return book;
