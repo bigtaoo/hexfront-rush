@@ -24,7 +24,7 @@ export const NAMES: readonly string[] = (
   'capivara_x,onca_pintada,pao_de_queijo,ze_do_norte,guerreiro10,aslan_kral,kara_murat,cay_simit,yildirim06,kartal_1903,zubr_74,husaria,pierogi_boss,wilk_stepowy,krolik99,' +
   'lupo_grigio,nonno_gino,il_cavaliere,pizzaiolo,garuda_id,budi_santoso,si_kancil,nasi_goreng,harimau_7,bang_jago,medved_ru,kot_begemot,babushka_gg,ded_moroz,zayats22,' +
   // typed in a hurry
-  'asdf123,qwerty_x,aaaron,xXrookXx,noname404,justme_,whoami_1,test_player,idk_lol,brb5min,no_mercy,ez_win_,gg_wp,notabot,try_hard,one_more_game,last_try,lagging_,mom_said_no,afk_mostly,' +
+  'asdf123,qwerty_x,aaaron,xXrookXx,noname404,justme_,whoami_1,tealeaf_,idk_lol,brb5min,no_mercy,ez_win_,gg_wp,old_boots,try_hard,one_more_game,last_try,lagging_,mom_said_no,afk_mostly,' +
   'dad_of_3,grandma_ann,teacher_joe,bus_rider,night_shift,lunch_break,coffee_1st,tea_time,sunday_king,rainy_day,catperson,dog_dad,fishing_ed,bikerbill,gardener_g,chess_nut,' +
   // names with a number, the plainest kind
   'Alex2012,Sam_41,Chris.P,Danny_B,Kate1995,Mike_T,Laura.S,Robin77,Jamie_L,Nick2003,Becky_J,Tom_Tom,BenBen,Ellie_x,Harry_08,Lucy.W,Matt_G,Olivia_P,Peter_N,Simon_R,' +

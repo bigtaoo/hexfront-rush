@@ -189,7 +189,8 @@ export class ArenaSystem implements MetaSystem {
     const ended = { season: arena.season, peak: arena.peak };
     // one that was never taken is given now: there is room for one
     this.takeSeason();
-    arena.owed = ended.peak;
+    // who has never played here has no season behind them, and is neither paid nor told of one
+    if (arena.peak > 0 || arena.wins + arena.losses > 0) arena.owed = ended.peak;
     arena.season = now;
     Ladder.season(arena);
     hub.persist();

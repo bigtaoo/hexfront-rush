@@ -219,6 +219,18 @@ describe('the season', () => {
     expect(later.save.meta.arena).toMatchObject({ season: later.hub.clock.season, rank: 7, peak: 8, owed: -1 });
   });
 
+  it('of somebody who never played here ends without a word; one match lost is enough for it', () => {
+    const { r, a, arena, play } = rig(3);
+    nextMonth(r);
+    expect(a()).toMatchObject({ season: r.hub.clock.season, owed: -1 });
+    expect(arena.greets(r.save, r.hub.clock.moment())).toBeNull();
+    expect(arena.dots(r.save)).toBe(0);
+    play(false);
+    nextMonth(r);
+    expect(a().owed).toBe(0);
+    expect(arena.greets(r.save, r.hub.clock.moment())).toBe('arena.season');
+  });
+
   it('does not turn under a match being played: its result counts first', () => {
     const { r, a, arena } = over();
     Object.assign(a(), { rank: 5, pts: roomOf(5), promo: true, peak: 5 });
