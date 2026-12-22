@@ -12,7 +12,7 @@
 /* the shop: two rows beside each other where there is the width */
 .m-exped-shop { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 8px; align-items: stretch; }
 .m-exped-line.cards { flex-wrap: wrap; align-content: space-between; }
-.m-exped-line.cards .m-grid { flex: 0 0 100%; --cell: 66px; }
+.m-exped-line.cards .m-grid { flex: 0 0 100%; }
 .m-exped-pic { display: inline-flex; flex: none; }
 .m-exped-pic.hidden { display: none; }
 .m-exped-power { display: inline-flex; align-items: center; gap: 3px; --ico: 20px; font-variant-numeric: tabular-nums; }

@@ -41,6 +41,7 @@ export class ExpedPanel implements MetaPanel {
     const pill = new CurrencyPill('rw_medal', 0, M('ui.good.medal'), () => ctx.open('exped.shop'));
     const state = el('p', 'm-exped-state'), hp = new ProgressBar(0, FULL);
     hp.el.setAttribute('aria-label', M('exped.castle'));
+    const castle = el('div', 'm-exped-castle', new MetaIcon('st_castle', 'm').el, el('div', 'm-exped-hp', el('span', 'm-exped-word', M('exped.castle')), hp.el));
     const side = new CompareBlock([]);
     const time = new Countdown({ until: hub.clock.now() + hub.clock.left('day'), now: () => hub.clock.now(), onEnd: () => this.draw() });
     const rows = new RowList([]);
@@ -51,6 +52,7 @@ export class ExpedPanel implements MetaPanel {
       pill.set(hub.wallet.count('medal'));
       text(state, this.state(run));
       hp.set(run.castle, FULL, M('exped.share', { n: run.castle }));
+      castle.classList.toggle('hidden', !live); // what it last went in with says nothing once it is over
       side.set(this.side(run));
       rows.set(this.rows(run));
       time.set({ until: hub.clock.now() + hub.clock.left('day'), words: (t) => M(live ? 'exped.until' : 'exped.next', { t }) });
@@ -67,7 +69,7 @@ export class ExpedPanel implements MetaPanel {
       el(
         'div', 'm-sec',
         state,
-        el('div', 'm-exped-castle', new MetaIcon('st_castle', 'm').el, el('div', 'm-exped-hp', el('span', 'm-exped-word', M('exped.castle')), hp.el)),
+        castle,
         side.el,
         el('p', 'm-hint m-exped-hint', M('exped.rules')),
         time.el,

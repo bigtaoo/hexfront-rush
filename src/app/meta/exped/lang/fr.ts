@@ -39,7 +39,7 @@ export default {
   'exped.what.wreck': "+{n} % de dégâts aux bâtiments",
   'exped.what.income': "+{n} % de revenu d’or",
   // the shop
-  'exped.shop': "Boutique d’expédition",
+  'exped.shop': "Boutique",
   'exped.left': "Reste aujourd’hui : {n}",
   'exped.restock': "Nouveaux articles dans {t}",
 };

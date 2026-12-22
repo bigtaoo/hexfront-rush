@@ -33,7 +33,7 @@ export default {
   'exped.buff.income': "Steuereintreiber",
   // what each does
   'exped.what.gold': "+{n} Startgold",
-  'exped.what.army': "+{n} % Truppenschaden",
+  'exped.what.army': "Truppen: +{n} % Schaden",
   'exped.what.heal': "Die Burg erhält sofort {n} % Leben zurück",
   'exped.what.guard': "+{n} % Stärke für Wache und Wachtürme",
   'exped.what.wreck': "+{n} % Schaden an Gebäuden",
