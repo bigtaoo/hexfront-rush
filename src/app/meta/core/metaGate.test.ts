@@ -8,11 +8,16 @@ import { SYSTEM_IDS, SYSTEM_LEVEL } from './systems';
 const gate = (level?: number) => new MetaGate(freshSave, level);
 
 describe('what of the meta game is there', () => {
-  it('nothing, as released: not for anyone', () => {
-    expect(META_LEVEL).toBe(0);
-    expect(gate().on).toBe(false);
-    for (const s of [freshSave(), grownSave()]) expect(gate().opened(s)).toEqual([]);
-    for (const id of SYSTEM_IDS) expect(gate().built(id)).toBe(false);
+  it('the first phase, as released, and no system of a later one', () => {
+    expect(META_LEVEL).toBe(1);
+    expect(gate().on).toBe(true);
+    for (const id of SYSTEM_IDS) expect(gate().built(id)).toBe(SYSTEM_LEVEL[id] <= 1);
+  });
+
+  it('nothing at 0: not for anyone', () => {
+    expect(gate(0).on).toBe(false);
+    for (const s of [freshSave(), grownSave()]) expect(gate(0).opened(s)).toEqual([]);
+    for (const id of SYSTEM_IDS) expect(gate(0).built(id)).toBe(false);
   });
 
   it('phase by phase, everything of the phases before too', () => {

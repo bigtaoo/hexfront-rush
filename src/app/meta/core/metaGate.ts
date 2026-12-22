@@ -9,7 +9,7 @@ import { commanderLevel } from './economy/commander';
 import { SYSTEM_IDS, SYSTEM_LEVEL, type SystemId } from './systems';
 
 /** The release's phase: 0 none of it (the game as it was), 1 to 5 the phases up to that one. */
-export const META_LEVEL: number = 0;
+export const META_LEVEL: number = 1;
 export const META_LEVEL_MAX = 5;
 
 const trained = (s: Save): boolean => s.tutorialDone;
