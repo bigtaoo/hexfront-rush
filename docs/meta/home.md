@@ -2,13 +2,13 @@
 
 写给集成会话，以及以后要往主界面加东西的 `arena`、`tasks`、`exped`、`shop`、`pass`。
 
-系统没开时（现在 `META_LEVEL` 是 0），旧主菜单、菜单背后的演示对局、图鉴入口都和 0.7.4 一样，新主界面的代码块不下载。本地看效果用 `?meta=1`。
+0.8.0 起 `META_LEVEL` 是 1（D537），玩家看到的就是新主界面。等级为 0 时，旧主菜单、菜单背后的演示对局、图鉴入口都和 0.7.4 一样，新主界面的代码块不下载；本地用 `?meta=0` 看旧的，`?meta=3` 看后几期的。
 
 ## 1. 做了什么
 
-- **战斗页**：顶栏（头像、等级、战力、王冠、宝石）；中间是当前章节和进度；主按钮「继续战役 1-4」；右侧矿车和招募；底栏五页，横屏时变成左侧竖栏。
-- **冒险页**：战役、每日挑战、快速对局（难度在卡上选，点了直接开局）三张横幅卡，带今日奖励和「首胜」角标；联机卡只在有中继的版本出现，没有首胜角标，因为联机不发首胜。
-- **商店页**：招募入口（免费次数、券数、保底还差几次），等第 3 期 `shop` 接手。
+- **战斗页**：顶栏（头像、等级、战力、王冠、宝石）；中间是当前章节和进度；主按钮「继续战役 1-4」；右侧矿车和招募；左侧留给首充、战令、特惠、签到，条件到了才出现（第 3 节）；底栏五页，横屏时变成左侧竖栏。
+- **冒险页**：战役、每日挑战、快速对局（难度在卡上选，点了直接开局）三张横幅卡，带今日奖励和「首胜」角标；联机卡只在有中继的版本出现，没有首胜角标，因为联机不发首胜。远征和竞技场的卡片已经写好，条件到了自动出现。
+- **商店页**：招募入口（免费次数、券数、保底还差几次），`shop` 登记自己的页面后自动换过去。
 - **生涯面板** `home.career`：图鉴、成就、排行榜、战绩、怎么玩、设置。按的是游戏原来那几个按钮，设置一项不少。
 - **静态棋盘**：背后是下一关的场地，引擎不跑，画面定下来后连画都不画。
 - **一次性指引**：第 4 节。
@@ -20,10 +20,11 @@
 | `HomeScreen.ts` | 另一个代码块的入口：挂壳、登记页面、来去、红点刷新 |
 | `HomeDoor.ts` | 页面能对游戏做的事，全在这一处 |
 | `BattlePage.ts`、`HomeCentre.ts`、`ChapterCentre.ts`、`TierCentre.ts` | 战斗页和两种中心 |
+| `homeEntries.ts`、`EntryRail.ts` | 战斗页两侧有哪些入口、什么时候出现；把它们画成一列 |
 | `AdventurePage.ts`、`StorePage.ts`、`CareerPanel.ts` | 其余页面和面板 |
 | `HomeBars.ts` | 顶栏和底栏说什么，哪个系统的红点显示在哪一页 |
 | `HomeGuide.ts`、`guideSteps.ts`、`GuideMark.ts`、`markPlace.ts` | 指引：什么时候出、出什么、画成什么样、放在哪边 |
-| `lang/`、`home.css` | 13 种语言，每种 21 条；样式前缀 `m-home` |
+| `lang/`、`home.css` | 13 种语言，每种 26 条；样式前缀 `m-home` |
 
 `index.html` 只多了一条按 `body.newHome` 藏起旧菜单的规则。
 
@@ -46,11 +47,23 @@
 
 - **打开面板**：主界面里用 `ctx.open(id, 参数)`；主界面以外用 `await g.meta.home.open(id, 参数)`，返回 `false` 说明没有地方可开。
 - **自动弹面板**：系统里写 `greets`，主界面这边不用改。面板还没登记的，跳过不弹。
-- **右侧入口**：`BattlePage.ts` 的 `RIGHT` 加一行（系统、面板、图标、文字）。系统没解锁时自动不出现，红点取该系统的 `dots`。第 3 期左侧的付费入口照这样加一列；现在没有内容，也就没留空位。
+- **战斗页两侧的入口**：表在 `homeEntries.ts` 的 `LEFT` 和 `RIGHT`，加一个就是加一行。系统已解锁、面板已登记，入口才出现；缺一样就不出现，也不留空位。批 2 的几个已经写好，登记面板就行：
+
+  | 入口 | 登记这个面板 | 另外的条件 | 红点 |
+  |---|---|---|---|
+  | 左：首充 | `shop.first` | `hub.till.open`，且 `save.meta.pay.first` 为假 | 无 |
+  | 左：战令 | `pass` | 无；不能付费的平台也有，因为有免费轨 | `pass` 的 `dots` |
+  | 左：特惠 | `shop.offer` | `hub.till.open`，且 `save.meta.offers.until` 里有没到期的；文字换成最早到期那个的倒计时 | 无 |
+  | 左：签到 | `tasks.checkin` | 无 | 今天还没签（`save.meta.checkin.day`），且 `tasks` 的 `dots` 大于 0 |
+  | 右：任务 | `tasks` | 无 | `tasks` 的 `dots` |
+  | 右：矿车、招募 | `idle`、`recruit` | 无 | 各自的 `dots` |
+
+  页面每 5 秒重看一次，`open`、`grant`、`spend` 事件时立刻重看。
 - **红点归哪一页**：`HomeBars.ts` 的 `ON_PAGE`。红点只来自各系统的 `dots`，主界面不另算。
 - **`arena`**：`gate.open('arena')` 为真时，战斗页中间自动从章节换成段位（`TierCentre`），主按钮也跟着换。段位和分数读存档里的 `save.meta.arena`，点牌子和主按钮都打开面板 `arena`，所以 `arena` 登记好面板、往存档写段位就行。
-- **`shop`**：接手后删掉 `StorePage.ts`，用自己的页面登记 `shop`。
-- **`exped`、`elite`**：在 `AdventurePage.ts` 加卡片，图和角标的写法照现有三张。
+- **`shop`**：在自己的 `panels.ts` 里登记 `shop`，商店页就换成它的，主界面这边不用改，有测试钉住。`StorePage.ts` 之后没人用，合并 `shop` 时可以删；招募的入口、券数和保底要由新页面接着显示。
+- **`exped`、`arena` 的卡片**：在冒险页的战役下面，登记面板 `exped`、`arena` 并解锁后出现，点了打开面板。远征右边是今天打到第几场（`save.meta.exped` 的 `day` 和 `step`），竞技场右边是分数，红点取各自的 `dots`。
+- **`elite`**：在 `AdventurePage.ts` 的 `cards` 里加一张，用 `way()`。
 
 ## 4. 指引（Guides）
 
@@ -85,21 +98,10 @@
 
 **代码没有要改的。** 相机的改动已经在这个分支里：`src/view/camera.ts` 多一个 `demoHold`，取景的纯函数在新文件 `src/view/backdropFrame.ts`。没有主界面时 `demoHold` 是 `null`，取景和原来一样，`backdropFrame.test.ts` 用原来的相机算出的数字钉住。笔记文件夹里的 `home-shared.patch` 已作废。
 
-**和合并放在同一次提交：**
+D410–D418、`STATUS.md` 和 `GAMEPLAY.md` 已经并入。这次合并只要做两件：
 
-- **`DECISIONS.md`**：并入第 7 节。
-- **`STATUS.md`** 的 Documents 表加一行：
-  > | [docs/meta/home.md](docs/meta/home.md) | The new home: its pages, where each way back leads, the guides and how one is added, what stands still behind it. | current |
-
-**等 `META_LEVEL` 升到 1 再改 `GAMEPLAY.md`：**
-
-- 「Menu」那条换成：
-  > - **Home** (`src/app/meta/home`, D410–D418): five pages under a top bar with the commander's level, power, crowns and gems. *Battle*: the chapter being played and a main button to the next stage's brief, the mine cart and recruiting at the side. *Adventure*: the campaign, the daily challenge, quick matches with their difficulty, online where the build has a relay; a corner says while today's first win is still to be had. *Shop*: recruiting. *Troops* and *City* are the systems' own. Behind the pages stands the next stage's board; nothing is played on it. The avatar leads to the commander and from there to the career panel: codex, achievements, leaderboard, record, how to play, settings. A page not open yet says what opens it. If the home's code does not arrive within 8 s the old menu stands in until the menu is next opened.
-  > - **Guides** (D414): each new thing is pointed out once, at most one for each return to the home. A tap anywhere does what it always does and puts the guide away; so does the back key.
-- 「Keyboard on the boards」那条加：
-  > On the home Esc puts away a guide, then closes the top panel, then goes back to the battle page.
-- 「Until the tutorial is done」那段加：
-  > After the tutorial's win *Next* goes by the home while a troop can be raised, and a guide shows how (D415).
+- **`DECISIONS.md`**：并入第 7 节的 D419。
+- **`GAMEPLAY.md`**：「Home」那条现在不用改；第 2、3 期升级时再写左侧入口和两张新卡片。
 
 ## 7. D 条目草稿
 
@@ -145,6 +147,17 @@
 
 从章节地图进的，返回到章节地图。以前两种都回到地图，从主按钮进来的玩家会落到一个没去过的地方。
 
+### D419 入口跟着面板登记和解锁走（2026-12-22）
+
+主界面给后面几期的系统留了入口，但只有面板登记了、系统也解锁了才显示。这样各系统可以按任意顺序合并，玩家不会点进空面板。
+
+- 只卖东西的入口（首充、特惠）先问 `till.open`，平台不能付费时不出现，也不带红点：红点只表示有东西可领。月卡当天的宝石仍在商店页签上提示。
+- 战令不问 `till.open`，因为免费轨人人可领。
+- 签到放在左侧，和 `META-PLAN.md` 第 8 节的图（右侧）不同：右侧已有任务、矿车、招募三个。
+- 高度不到 740 时，段位徽章放到文字旁边；不到 600 时，左侧四个入口排成两行两列。否则木牌会压住入口。
+
+**没选的。** 没解锁时显示带锁的入口：第一天的主界面会摆满还不能用的东西。
+
 ## 8. 验证过的
 
 - 真浏览器里走通：
@@ -155,10 +168,11 @@
   - 挡住代码块的下载：旧菜单顶上；再从排行榜返回，新主界面出来，棋盘是下一关的场地。
   - 等级 0，空存档和老存档：旧菜单、图鉴四个页签都在，演示对局在跑，新主界面的代码块没有下载。
 - 布局：13 种语言 × 两个方向 × 23 个画面 = 598 个，用真图标和真面板，0 处问题。中文和德文看过截图。段位中心（等级 2）用假存档另量了 52 个，0 处问题。
+- 左侧入口和两张新卡片：用临时登记的假面板和 `?pay=fake`，13 种语言 × 两个方向量了 208 个画面，另在 8 种窗口大小（最矮 640×300）上抽查，入口都不压木牌，0 处问题。假面板没有提交。
 - 流畅度（这台电脑的 Chrome，手机大小的窗口）：主界面停下后每秒画 0 帧；从停画的主界面开一局，对局每秒 60 帧，相邻两帧最长隔 18–20 毫秒。
 - 恢复瞬间：逐帧录下主界面 → 简报、简报 → 开局、对局 → 主界面、翻页，没有空白帧，也没有闪一下又变回去的帧。
-- 测试：整套 2205 个全过，类型、文件长度、一文件一类通过。
-- 构建：`vite build` 通过，主界面是单独的块：`HomeScreen` 66.0 KB（gzip 22.8），样式 19.8 KB（gzip 4.5）。
+- 测试：整套 2251 个全过，类型、文件长度、一文件一类通过。
+- 构建：`vite build` 通过，主界面是单独的块：`HomeScreen` 68.0 KB（gzip 23.4），样式 20.5 KB（gzip 4.6）。
 
 ## 9. 没做、没验证的
 
@@ -167,3 +181,4 @@
 - 段位中心只用假存档看过，按钮要打开的 `arena` 面板还不存在，等第 2 期。
 - 联机没有从新主界面真连过一局；冒险页的联机卡按下去进大厅，只有单元测试。
 - 排行榜入口在本地不出现（平台没有就藏起来），没有在平台上看过。
+- 左侧入口和远征、竞技场卡片只接过假面板；真面板合并后要各点一次。
