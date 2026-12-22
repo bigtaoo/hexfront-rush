@@ -8,6 +8,11 @@ import type { Platform } from './platform/types';
 import { WebPlatform } from './platform/web';
 
 async function start(): Promise<void> {
+  // the meta screens' showcase; a build has not a byte of it (kitFlag.ts asks the address as well)
+  if (import.meta.env.DEV) {
+    const { wantsKit } = await import('./app/meta/ui/kitFlag');
+    if (wantsKit(location)) return void (await (await import('./app/meta/ui/showcase/Showcase')).Showcase.open(new URLSearchParams(location.search)));
+  }
   const platform: Platform = new WebPlatform();
   const loading = new Loading(platform);
   // the chunks sit next to this one: the same base as this module's own url

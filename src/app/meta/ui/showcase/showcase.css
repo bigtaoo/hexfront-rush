@@ -1,0 +1,7 @@
+/* The showcase only (?kit=1). */
+.k-home { display: grid; grid-template-columns: 68px minmax(0, 1fr) 68px; gap: 6px; }
+.k-mid { display: flex; flex-direction: column; align-items: center; gap: 12px; min-width: 0; }
+.k-mid .mbtn { width: 100%; max-width: 280px; }
+.k-dot { position: relative; width: 30px; height: 30px; border-radius: 8px; background: var(--wood); }
+.k-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px 4px; }
+.k-icons > span { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; overflow-wrap: anywhere; }
