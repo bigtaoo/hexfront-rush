@@ -11,7 +11,8 @@ import { TraitText } from './traitText';
 beforeAll(() => metaLang.load());
 
 const rig = () => metaRig({ save: grownSave(), makers: { ascend: (h) => new AscendSystem(h) } });
-const traits = (side: object): number[] => (side as { trait: number[] }).trait;
+/** A side without any trait does not carry the field at all. */
+const traits = (side: object): number[] => (side as { trait?: number[] }).trait ?? UNIT_KEYS.map(() => 0);
 
 describe.skipIf(ENGINE_VERSION < 44)('the traits in the loadout', () => {
   it('are the breakthroughs made, troop by troop', () => {
