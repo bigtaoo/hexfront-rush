@@ -8,6 +8,7 @@ import type { MatchKind } from '../../campaignUi';
 import type { Save } from '../../save';
 import { COMMANDER_ECONOMY, commanderLevel } from '../core/economy/commander';
 import { GiftDraw } from '../core/giftDraw';
+import type { PanelId } from '../ui/panelList';
 import type { MatchDone } from '../core/metaBus';
 import type { MetaHub } from '../core/metaHub';
 import type { MetaSystem } from '../core/metaSystem';
@@ -110,10 +111,14 @@ export class CommanderSystem implements MetaSystem {
   }
 
   /** What the welcome gave and for what, until the player has seen it; null when there is nothing to
-   *  show. Whoever opens the panels on the menu asks this and opens `commander.welcome`. */
+   *  show. */
   welcome(): GiftLine[] | null {
     const lines = this.hub.gate.open(this.id) ? new WelcomeNote(this.hub.save).read() : [];
     return lines.length ? lines : null;
+  }
+
+  greets(save: Save): PanelId | null {
+    return new WelcomeNote(save).read().length ? 'commander.welcome' : null;
   }
 
   /** The welcome was seen: it does not come again. */

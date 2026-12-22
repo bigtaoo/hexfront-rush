@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DAY, NOON, grownSave, metaRig } from '../../../test/metaRig';
 import { freshSave } from '../../save';
+import type { PanelId } from '../ui/panelList';
 import type { MetaHub } from './metaHub';
 import { MetaDev } from './metaDev';
 import { SYSTEM_IDS } from './systems';
@@ -36,6 +37,16 @@ describe('the hub', () => {
     r.hub.start();
     expect(order).toEqual(['units', 'units open']);
     expect(r.save.meta.salt).toBe(7);
+  });
+
+  it('has one panel come up at the home page: the first in the order, of the systems open', () => {
+    const sys = (id: 'tasks' | 'shop' | 'pass', panel: PanelId | null) => () => ({ id, greets: () => panel });
+    const makers = { shop: sys('shop', 'shop.offer'), tasks: sys('tasks', 'tasks.checkin'), pass: sys('pass', null) };
+    const up = (level: number, save = grownSave()) => {
+      const r = metaRig({ level, save, makers });
+      return r.hub.registry.greets(r.save, r.hub.clock.moment());
+    };
+    expect([up(0), up(1), up(2), up(3), up(3, freshSave())]).toEqual([null, null, 'tasks.checkin', 'tasks.checkin', null]);
   });
 
   it('tries a change on a copy: the power is that of the copy, the save is left alone', () => {

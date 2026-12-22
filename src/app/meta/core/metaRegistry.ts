@@ -3,6 +3,7 @@
 // to touch it. What a system that is not open says is never asked for.
 
 import type { Save } from '../../save';
+import type { PanelId } from '../ui/panelList';
 import { ArenaSystem } from '../arena/arena';
 import { AscendSystem } from '../ascend/ascend';
 import { CitySystem } from '../city/city';
@@ -53,6 +54,9 @@ const MAKE = {
   skins: (h: MetaHub) => new SkinsSystem(h),
 } satisfies Record<SystemId, (h: MetaHub) => MetaSystem>;
 
+/** Whose panel comes up first on the home page: what the player is owed before what is for sale. */
+const GREET_ORDER: readonly SystemId[] = ['commander', 'arena', 'pass', 'tasks', 'shop'];
+
 export type Systems = { [K in SystemId]: ReturnType<(typeof MAKE)[K]> };
 /** Stand-ins for some of the systems (the tests' fakes). */
 export type SystemMakers = Partial<Record<SystemId, (h: MetaHub) => MetaSystem>>;
@@ -90,6 +94,15 @@ export class MetaRegistry {
   /** The red dots of one system: how many things wait there; 0 while it is not open. */
   dots(id: SystemId, save: Save, now: Moment): number {
     return this.hub.gate.open(id, save) ? (this.all[id].dots?.(save, now) ?? 0) : 0;
+  }
+
+  /** The one panel to open now that the home page is up; null: none. */
+  greets(save: Save, now: Moment): PanelId | null {
+    for (const id of GREET_ORDER) {
+      const panel = this.hub.gate.open(id, save) ? this.all[id].greets?.(save, now) : null;
+      if (panel) return panel;
+    }
+    return null;
   }
 
   /** What a reward comes as, once every open system has had its say (wallet.ts). */

@@ -233,9 +233,11 @@ describe('the welcome', () => {
     next.hub.start();
     next.hub.bus.emit('match', stage(1, GOAL_ALL));
     expect(next.cmd.welcome()).toEqual(lines);
+    expect(next.hub.registry.greets(next.save, next.hub.clock.moment())).toBe('commander.welcome');
     expect(given.map((e) => e.from)).toEqual(['campaign']);
     next.cmd.welcomeSeen();
     expect(next.cmd.welcome()).toBeNull();
+    expect(next.hub.registry.greets(next.save, next.hub.clock.moment())).toBeNull();
     expect(Object.keys((JSON.parse(next.disk) as Save).meta.seen)).toEqual([]);
   });
 
