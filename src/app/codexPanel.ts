@@ -4,17 +4,20 @@
 // Since D301–D303 each entry has three mastery tiers (mastery.ts): tier 1 shows its first two
 // numbers, tier 2 all of them, tier 3 a gold rim; the title counts the tiers, and the rewards tab
 // has the mastery's own ladder (titles, banner colours) and the troop that stands by the logo.
+// Once the meta game's troops are open (D383) their page is where the troops are, mastery included:
+// the troops' tab goes, and the castle guard, no troop of the player's, stands with the buildings.
 
 import { RARITY } from '../sim/rules';
 import { THEME_KEYS } from '../sim/map';
 import { figureSvg, fillFigures } from './atlasFigure';
 import { bannerSvg } from './bannerArt';
 import { allStars, updateMenu } from './campaignUi';
-import { codexCount, codexEntries, type CodexEntry, type CodexPage, type CodexStat } from './codex';
+import { codexCount, codexEntries, type CodexEntry, type CodexPage } from './codex';
 import { $ } from './dom';
 import type { Game } from './game';
 import { T } from './i18n';
 import { TIERS, masteryTotal, nextAt, tierOf, topUnit } from './mastery';
+import { statText } from './meta/units/statText';
 import { PAINTS, TITLE_COUNT, masteryProgress, nextMasteryReward, paintAt, paintOpen, shownPaint, shownTitle, titleAt, titleOpen } from './masteryRewards';
 import { BANNERS, THEME_FIG, bannerAt, bannerOpen, nextUnlock, pickedTheme, shownBanner, themeAt, themeOpen, unlockProgress } from './unlocks';
 
@@ -24,14 +27,6 @@ const RARITY_KEYS = RARITY.map((r) => `r_${r}`);
 const FIRST_STATS = 2;
 
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
-
-/** A stat line's value as it reads: a bare number, or a number in its unit's words. */
-function statText(s: CodexStat): string {
-  if (!s.unit) return String(s.value);
-  const vars: Record<string, string | number> = { n: s.value, ...s.vars };
-  if (typeof vars.r === 'string') vars.r = T(vars.r);
-  return T(s.unit, vars);
-}
 
 function entryCard(e: CodexEntry, n: number): string {
   if (!n) {
@@ -47,6 +42,12 @@ function entryCard(e: CodexEntry, n: number): string {
   const count = esc(T(e.counted, { n })) + (next ? ` <small>/ ${next}</small>` : '');
   return `<div class="cx t${tier}">${figureSvg(e.frame)}<b>${esc(T(e.name))}</b>${rar}<span>${esc(T(e.role))}</span>` +
     `<dl>${stats}</dl>${more}<i class="cnt"><span class="pips" role="img" aria-label="${esc(T('cx_mastery', { n: tier, m: TIERS }))}">${pips}</span>${count}</i></div>`;
+}
+
+/** A tab's entries; with the troops on a page of their own, the guard is the first of the buildings. */
+function entriesOf(page: CodexPage, moved: boolean): CodexEntry[] {
+  const guard = moved && page === 'builds' ? codexEntries('units').filter((e) => e.key === 'guard') : [];
+  return [...guard, ...codexEntries(page)];
 }
 
 export class CodexPanel {
@@ -100,20 +101,22 @@ export class CodexPanel {
 
   /** The panel drawn afresh for the tab picked. */
   show(): void {
-    const save = this.g.save, stars = allStars(save);
+    const save = this.g.save, stars = allStars(save), moved = this.g.hub.gate.open('units');
+    if (moved && this.tab === 'units') this.tab = 'builds';
     const m = masteryTotal(save.codex);
     $('codexSub').textContent = T('cx_mastery', { n: m.tiers, m: m.max });
     $('codexBanner').innerHTML = bannerSvg(shownBanner(save.banner, stars), '', shownPaint(save.paint, m.tiers));
     for (const b of $('codexTabs').querySelectorAll<HTMLButtonElement>('button')) {
       const on = b.dataset.tab === this.tab;
       b.classList.toggle('on', on);
+      b.classList.toggle('hidden', moved && b.dataset.tab === 'units');
       b.setAttribute('aria-selected', String(on));
     }
     const grid = $('codexGrid');
     grid.classList.toggle('rw', this.tab === 'rewards');
     grid.innerHTML = this.tab === 'rewards'
       ? this.rewards(stars) + this.mastery(m.tiers)
-      : codexEntries(this.tab).map((e) => entryCard(e, codexCount(save.codex, e.page, e.key))).join('');
+      : entriesOf(this.tab, moved).map((e) => entryCard(e, codexCount(save.codex, e.page, e.key))).join('');
     fillFigures(grid);
     grid.scrollTop = 0;
   }

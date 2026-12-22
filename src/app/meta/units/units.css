@@ -1,0 +1,26 @@
+/* One troop's page (UnitPanel.ts): the picture, what the next level brings, then the mastery and the
+   rest. On a phone lying down the picture and the mastery stand left of the numbers. */
+.m-units-split { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.m-units-hint { text-align: center; text-wrap: balance; }
+.m-units-hint:empty { display: none; }
+.m-units-cards { display: flex; align-items: center; gap: 8px; }
+.m-units-cards > .m-prog { flex: 1 1 0; min-width: 0; }
+
+.m-units-mx { display: flex; flex-direction: column; gap: 5px; }
+.m-units-mxName { font-size: var(--fs-s); color: var(--ink-2); }
+.m-units-pips { display: inline-flex; gap: 6px; padding: 0 3px; }
+.m-units-pips i { width: 9px; height: 9px; transform: rotate(45deg); background: var(--paper-lo); border: 1px solid var(--gold-rim); }
+.m-units-pips i.on { background: var(--gold); }
+
+/* a level gained: the toy hops */
+.m-units-hero.up .m-stand > .m-ico { animation: m-units-hop .42s ease-out; }
+@keyframes m-units-hop { 35% { transform: translateY(-9%) scale(1.12); } 70% { transform: scale(.96, 1.03); } }
+
+@media (max-height: 560px) and (min-aspect-ratio: 5/4) {
+  .m-units-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .m-units-nums { grid-column: 2; grid-row: 1 / span 2; }
+}
+.calm .m-units-hero.up .m-stand > .m-ico { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .m-units-hero.up .m-stand > .m-ico { animation: none; }
+}
