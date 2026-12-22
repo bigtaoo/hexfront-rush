@@ -420,7 +420,7 @@ units.hub.gate.level;
 
 `match_end` 在外围打开时多四项：`commander, power, tier, payer`。core 只写死了 `reward_grant`、`spend`、`purchase` 和这四项；其余几行的字段是建议。
 
-`from`、`to` 用短的蛇形名字，一个来源一个，例如 `match`、`chest`、`road`、`unit_up`。
+`from`、`to` 用短的蛇形名字，一个来源一个，例如 `match`、`chest`、`road`、`unit_up`。精英战役用两个：`elite`（首通和目标奖励）、`elite_daily`（每日重打）。对局后要在结算条上显示的来源，还要写进 `src/app/meta/rewards/rewards.ts` 的 `SHOWN`。
 
 ## 7. 广告位
 

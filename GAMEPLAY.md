@@ -305,5 +305,5 @@ Run all of these from this folder.
 - **All checks:** `npm run check` (typecheck, vitest, file length). Tests cover determinism, golden hashes, replay, loopback netcode and the determinism lint.
 - **Balance:** `npm run balance` plays 120 seeded AI-vs-AI matches (`N=300 npm run balance` for more; `npm run balance -- 5 12 99` prints a line per seed) and reports match length, sides, comebacks, flips, rarities, how much of the card layout each side found, and how often each kind of luck won.
 - **Replays:** `npm run replays` plays the relay's kept matches again and reports how they went.
-- **Campaign:** `npm run campaign -- [maps] [chapter] [stage]`, `npm run campaigntune -- <chapter> [maps]` (above).
+- **Campaign:** `npm run campaign -- [maps] [chapter] [stage]`, `npm run campaigntune -- <chapter> [maps]` (above). The elite campaign: `npm run campaigntune -- elite tune|check|refit [n]` (docs/meta/elite.md).
 - **Package:** `npm run build:playgama` writes `../dist/hexfront-playgama.zip`.

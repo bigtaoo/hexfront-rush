@@ -24,6 +24,7 @@ export class HomeDoor {
     // the way back from the brief's stage, and what "next" goes on from
     g.chapter = Math.floor(id / STAGES_PER_CHAPTER);
     g.hardMode = false;
+    g.hub.registry.get('elite').screens.on = false;
     g.screens.brief({ kind: 'stage', id });
   }
 
@@ -31,7 +32,17 @@ export class HomeDoor {
   map(): void {
     this.tap();
     this.count('campaign');
+    this.g.hub.registry.get('elite').screens.on = false;
     this.g.screens.campaign(chapterOfNext(this.g.save));
+  }
+
+  /** The chapter map of the elite stages, at the chapter of the next one. */
+  elite(): void {
+    const elite = this.g.hub.registry.get('elite');
+    this.tap();
+    this.count('campaign');
+    elite.screens.on = true;
+    this.g.screens.campaign(elite.chapter());
   }
 
   daily(): void {

@@ -5,7 +5,7 @@
 
 import { makeConfig, STD_LIMIT, STD_SIEGE, sideSetup, type ConfigInput, type SideSetup } from '../sim/setup';
 import {
-  CHAPTERS, EVENTS_ON_MAP, GOAL_EVENTS, GOAL_PAR, GOAL_WIN, SKIRMISH, STAGE_COUNT, STAGES_PER_CHAPTER, chapterStars, dailyStage, dayNumber, goalsMet,
+  CHAPTERS, EVENTS_ON_MAP, GOAL_EVENTS, GOAL_PAR, GOAL_WIN, SKIRMISH, STAGE_COUNT, STAGES_PER_CHAPTER, chapterStars, dailyStage, dayNumber, eliteOpen, eliteStage, goalsMet,
   hardOpen, hardStage, nextStage, stageAt, stageConfig, stageLabel, stageOpen, starCount, totalStars, type Stage,
 } from './campaign';
 import { ACHIEVEMENTS, achCount } from './achievements';
@@ -24,9 +24,9 @@ import type { Status } from '../view/hud';
 export type MatchKind =
   | { kind: 'stage'; id: number; hard?: boolean } | { kind: 'quick' } | { kind: 'daily'; day: number }
   | { kind: 'arena' } | { kind: 'exped'; step: number } | { kind: 'elite'; id: number };
-/** The matches with a brief, three goals and a head start: a stage and the daily challenge. */
-export type BriefKind = Extract<MatchKind, { kind: 'stage' | 'daily' }>;
-export const hasBrief = (m: MatchKind): m is BriefKind => m.kind === 'stage' || m.kind === 'daily';
+/** The matches with a brief, three goals and a head start: a stage, the daily challenge, an elite stage. */
+export type BriefKind = Extract<MatchKind, { kind: 'stage' | 'daily' | 'elite' }>;
+export const hasBrief = (m: MatchKind): m is BriefKind => m.kind === 'stage' || m.kind === 'daily' || m.kind === 'elite';
 
 /** The matches played once each, whose result stands: no restart, no second go from the results. */
 export const playedOnce = (m: MatchKind): m is Extract<MatchKind, { kind: 'exped' }> => m.kind === 'exped';
@@ -36,6 +36,8 @@ export const leavingLoses = (m: MatchKind): boolean => playedOnce(m) || m.kind =
 /** The campaign's goals (stars) per stage, and the best times: the normal or the hard one's. */
 export const goalsOf = (save: Save, hard: boolean | undefined): number[] => (hard ? save.hard : save.stages);
 export const bestOf = (save: Save, hard: boolean | undefined): number[] => (hard ? save.hardBest : save.best);
+/** The best times a match's own is kept among, by stage; null: it keeps none. */
+export const timesOf = (save: Save, m: MatchKind): number[] | null => (m.kind === 'stage' ? bestOf(save, m.hard) : m.kind === 'elite' ? save.meta.elite.best : null);
 /** Every campaign star, Normal and Hard (the stars leaderboard). */
 export const allStars = (save: Save): number => totalStars(save.stages) + totalStars(save.hard);
 
@@ -44,6 +46,7 @@ export const fmtTime = (s: number): string => `${Math.floor(s / 60)}:${String(s 
 /** The stage a match is played on: a campaign stage, the day's challenge, or none (quick). */
 export function stageOf(m: MatchKind): Stage | null {
   if (m.kind === 'stage') return m.hard ? hardStage(stageAt(m.id)) : stageAt(m.id);
+  if (m.kind === 'elite') return eliteStage(m.id);
   return m.kind === 'daily' ? dailyStage(m.day) : null;
 }
 
@@ -97,9 +100,9 @@ export function recordGoals(m: MatchKind, save: Save, won: boolean, taken: numbe
   const st = stageOf(m);
   if (!st || !hasBrief(m)) return null;
   const now = goalsMet(won, taken, total, secs, st.par);
-  if (m.kind === 'stage') {
-    if (!m.hard) noteRun(save, m.id, won);
-    const goals = goalsOf(save, m.hard);
+  if (m.kind === 'stage' && !m.hard) noteRun(save, m.id, won);
+  if (m.kind !== 'daily') {
+    const goals = m.kind === 'elite' ? save.meta.elite.goals : goalsOf(save, m.hard);
     while (goals.length < m.id) goals.push(0);
     const before = goals[m.id] ?? 0;
     goals[m.id] = before | now;
@@ -243,15 +246,31 @@ export function tabOn(id: string, on: boolean): void {
   el.setAttribute('aria-selected', String(on));
 }
 
+/** What the elite stages say in the campaign's screens (EliteScreens, which draws the rest). */
+export interface EliteLook {
+  /** The third tab's word; empty: there is no such tab. */
+  tab: string;
+  /** The map shows the elite stages. */
+  shown: boolean;
+  /** What is different there, first in the brief's list. */
+  twist: string;
+}
+
 /** The chapter map: chapter ch's seven stages, open or locked, with their stars, on Normal or
  *  Hard (its tabs show once the first stage is won). `mine`: the player's power, to stand beside each
- *  stage's recommended one; 0 shows neither. */
-export function showChapter(save: Save, ch: number, hard: boolean, pick: (id: number) => void, mine = 0): void {
+ *  stage's recommended one; 0 shows neither. `elite`: the third tab and, with it chosen, its map. */
+export function showChapter(save: Save, ch: number, hard: boolean, pick: (id: number) => void, mine = 0, elite: EliteLook | null = null): void {
   const c = CHAPTERS[ch]!;
-  const goals = goalsOf(save, hard);
+  const el = !!elite?.shown;
+  const goals = el ? save.meta.elite.goals : goalsOf(save, hard);
   $('modeTabs').classList.toggle('hidden', !((save.stages[0] ?? 0) & GOAL_WIN));
-  tabOn('modeNormal', !hard);
-  tabOn('modeHard', hard);
+  tabOn('modeNormal', !hard && !el);
+  tabOn('modeHard', hard && !el);
+  if (elite) {
+    tabOn('modeElite', el);
+    $('modeElite').textContent = elite.tab;
+    $('modeElite').classList.toggle('hidden', !elite.tab);
+  }
   $('chName').textContent = T('chapterN', { n: ch + 1, name: T(`ch_${c.key}`) });
   // the star gold, the count in the card's brown ink
   $('chStars').innerHTML = `${starHtml()} ${chapterStars(goals, ch)}/${STAGES_PER_CHAPTER * 3}`;
@@ -260,26 +279,29 @@ export function showChapter(save: Save, ch: number, hard: boolean, pick: (id: nu
   $<HTMLButtonElement>('chNext').disabled = ch === CHAPTERS.length - 1;
   const grid = $('stageGrid');
   grid.textContent = '';
-  grid.classList.toggle('hard', hard);
-  let last: HTMLButtonElement | null = null;
+  grid.classList.toggle('hard', hard && !el);
+  grid.classList.toggle('elite', el);
+  let last: HTMLButtonElement | null = null, held = false;
   for (let s = 0; s < STAGES_PER_CHAPTER; s++) {
     const id = ch * STAGES_PER_CHAPTER + s;
     const b = document.createElement('button');
     b.className = 'stage' + (s === STAGES_PER_CHAPTER - 1 ? ' boss' : '');
-    const open = hard ? hardOpen(save.stages, save.hard, id) : stageOpen(save.stages, id);
+    const open = el ? eliteOpen(save.hard, id) : hard ? hardOpen(save.stages, save.hard, id) : stageOpen(save.stages, id);
     b.disabled = !open;
     // a locked stage keeps its number beside the padlock, so the chapter still reads 1 to 7
     b.innerHTML = `<span class="n">${open ? '' : LOCK}${stageLabel(id)}</span><span class="st">${starsHtml(goals[id] ?? 0)}</span>`;
     // a screen reader hears the stage and its stars ("Stage 1-3, 2 of 3 stars"), not three ★
     b.setAttribute('aria-label', T('aStage', { n: stageLabel(id), s: starCount(goals[id] ?? 0) }));
-    markStage(b, id, hard, mine);
+    if (!el) markStage(b, id, hard, mine);
     if (open) {
       b.addEventListener('click', () => pick(id));
-      last = b;
+      if (!held) last = b;
+      held ||= el && !((goals[id] ?? 0) & GOAL_WIN);
     }
     grid.appendChild(b);
   }
-  // the newest open stage: Enter plays it, and a key that opens the chapter focuses it
+  // the newest open stage (on elite, where several open at once, the first not won yet): Enter plays
+  // it, and a key that opens the chapter focuses it
   if (last) last.id = 'stageLast';
 }
 
@@ -333,17 +355,19 @@ export const chapterOfNext = (save: Save): number => Math.floor(nextStage(save.s
 
 /** Whether a stage after `m` can be played next from the results: it exists and is open. */
 export function nextOpen(m: MatchKind, save: Save): boolean {
+  if (m.kind === 'elite') return m.id + 1 < STAGE_COUNT && eliteOpen(save.hard, m.id + 1);
   if (m.kind !== 'stage' || m.id + 1 >= STAGE_COUNT) return false;
   return m.hard ? hardOpen(save.stages, save.hard, m.id + 1) : stageOpen(save.stages, m.id + 1);
 }
 
-/** The brief before a stage or the daily challenge (mine: as for showChapter). */
-export function showBrief(save: Save, m: BriefKind, mine = 0): void {
-  const st = stageOf(m)!;
-  const had = m.kind === 'stage' ? (goalsOf(save, m.hard)[m.id] ?? 0) : save.dailyDay === m.day ? save.dailyGoals : 0;
-  const boss = m.kind === 'stage' && m.id % STAGES_PER_CHAPTER === STAGES_PER_CHAPTER - 1;
-  if (m.kind === 'stage') {
-    $('briefTitle').textContent = T('stageN', { s: stageLabel(m.id) }) + (m.hard ? ` · ${T('diff2')}` : '') + (boss ? ` · ${T('boss')}` : '');
+/** The brief before a stage or the daily challenge (mine, elite: as for showChapter). */
+export function showBrief(save: Save, m: BriefKind, mine = 0, elite: EliteLook | null = null): void {
+  const st = stageOf(m)!, staged = m.kind !== 'daily';
+  const had = m.kind === 'elite' ? (save.meta.elite.goals[m.id] ?? 0) : m.kind === 'stage' ? (goalsOf(save, m.hard)[m.id] ?? 0) : save.dailyDay === m.day ? save.dailyGoals : 0;
+  const boss = staged && m.id % STAGES_PER_CHAPTER === STAGES_PER_CHAPTER - 1;
+  if (staged) {
+    const mode = m.kind === 'elite' ? elite?.tab : m.hard ? T('diff2') : '';
+    $('briefTitle').textContent = T('stageN', { s: stageLabel(m.id) }) + (mode ? ` · ${mode}` : '') + (boss ? ` · ${T('boss')}` : '');
     $('briefSub').textContent = T(`ch_${CHAPTERS[Math.floor(m.id / STAGES_PER_CHAPTER)]!.key}`);
   } else {
     $('briefTitle').textContent = T('daily');
@@ -358,10 +382,10 @@ export function showBrief(save: Save, m: BriefKind, mine = 0): void {
   // (its income line then gives the eased number, the one the match will run on)
   const steps = reliefSteps(save, m);
   const relief = steps ? [T('hint_relief')] : [];
-  $('briefTwists').innerHTML = [...relief, ...twists(easedStage(st, steps))].map((t) => `<li>${t}</li>`).join('');
+  $('briefTwists').innerHTML = [...relief, ...(m.kind === 'elite' && elite ? [elite.twist] : []), ...twists(easedStage(st, steps))].map((t) => `<li>${t}</li>`).join('');
   $('briefGoals').innerHTML = GOALS.map((b) => `<li class="${had & b ? '' : 'off'}">${goalText(b, st)}</li>`).join('');
-  $('briefTip').textContent = m.kind === 'stage' ? T(`chtip_${CHAPTERS[Math.floor(m.id / STAGES_PER_CHAPTER)]!.key}`) : '';
-  const best = m.kind === 'stage' ? (bestOf(save, m.hard)[m.id] ?? 0) : 0;
+  $('briefTip').textContent = staged ? T(`chtip_${CHAPTERS[Math.floor(m.id / STAGES_PER_CHAPTER)]!.key}`) : '';
+  const best = staged ? (timesOf(save, m)![m.id] ?? 0) : 0;
   $('briefBest').textContent = best ? T('bestTime', { t: fmtTime(best) }) : '';
   $('briefBest').classList.toggle('hidden', !best);
 }

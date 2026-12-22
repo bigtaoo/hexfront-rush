@@ -8,6 +8,7 @@ import { T } from '../../i18n';
 import { REWARDS_ECONOMY } from '../core/economy/rewards';
 import type { MetaHub } from '../core/metaHub';
 import type { MetaMode } from '../core/metaMode';
+import { elitePower } from '../elite/eliteRival';
 import { BannerCard, type BannerOpts } from '../ui/BannerCard';
 import { el, fill, tap } from '../ui/el';
 import { icon } from '../ui/MetaIcon';
@@ -61,6 +62,7 @@ export class AdventurePage implements MetaPanel {
         key: 'campaign', icon: 'bn_campaign', title: T('campaign'),
         sub: T('chapterN', { n: ch + 1, name: T(`ch_${CHAPTERS[ch]!.key}`) }), right: stageLabel(nextStage(save.stages)),
       }, () => door.map()), 'stage'),
+      this.elite(),
       this.way(ctx, 'exped', () => ({
         sub: M('home.expedSub', { n: EXPED_STEPS }), right: `${exped().day === clock.dayKey ? exped().step : 0}/${EXPED_STEPS}`,
       })),
@@ -81,6 +83,16 @@ export class AdventurePage implements MetaPanel {
     const b = new BannerCard(now(), () => ctx.open(id));
     this.tell.push(() => b.set(now()));
     return this.card(b, id);
+  }
+
+  /** The elite stages, once they are open: the next one and what it asks. */
+  private elite(): HTMLElement | false {
+    const { gate, registry } = this.hub;
+    if (!gate.open('elite')) return false;
+    const elite = registry.get('elite'), id = elite.next();
+    return this.card(new BannerCard({
+      key: 'elite', icon: 'bn_elite', title: M('ui.sys.elite'), sub: M('commander.rec', { n: elitePower(id) }), right: stageLabel(id), dot: this.hub.dots('elite') > 0,
+    }, () => this.door.elite()));
   }
 
   /** A card with its corner: what the day's first win in this mode pays, gone once it is paid. A match

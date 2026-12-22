@@ -5,9 +5,17 @@
 // into src/app/campaign.ts and check with `npm run campaign`. `npm run campaigntune -- 3 40 6` tunes
 // stage 3-6 only. LOADOUT= and LOADOUT_VS= (lab/loadoutArg.ts) are what the stand-in and the rival
 // bring, under what the stage itself sets.
+//
+// `npm run campaigntune -- elite [tune|check] [n]` is the elite campaign's (lab/elite/eliteTune.ts):
+// there the rival's loadout is searched, for a player of the stage's recommended power.
 
 import { STAGES_PER_CHAPTER, stageAt, stageLabel } from '../src/app/campaign';
 import { envSides, sayLoadouts } from './lab/loadoutArg';
+
+if (process.argv[2] === 'elite') {
+  await import('./lab/elite/eliteTune');
+  process.exit(0);
+}
 
 const grown = envSides();
 // campaign.ts takes the stand-in's setup from PROXY when it loads, so it is loaded after this

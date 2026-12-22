@@ -200,6 +200,15 @@ describe('the haul on the results', () => {
     expect(h.hand).toBe(r.sys.hand);
   });
 
+  it('shows what an elite stage paid, its goals and the day\'s repeat', async () => {
+    const r = rig();
+    r.play();
+    r.hub.wallet.grant({ k: 'plans', n: 7 }, 'elite');
+    r.hub.wallet.grant({ k: 'plans', n: 2 }, 'elite_daily');
+    await later();
+    expect(r.hauls[0]!.items.filter((x) => x.k === 'plans').reduce((a, x) => a + x.n, 0)).toBe(9);
+  });
+
   it('knows the levels gone up', async () => {
     const r = rig();
     r.save.meta.xp = xpAt(5) - 1;

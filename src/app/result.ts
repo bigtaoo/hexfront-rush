@@ -8,7 +8,7 @@ import { TICK_RATE } from '../sim/fixed';
 import { TEAM_BLUE, TEAM_NONE, TEAM_RED, enemyOf } from '../sim/rules';
 import type { MatchResult } from '../sim/types';
 import { achievementsMet, newOnes } from './achievements';
-import { allStars, bestOf, fmtTime, playedOnce, recordGoals, showStars } from './campaignUi';
+import { allStars, timesOf, fmtTime, playedOnce, recordGoals, showStars } from './campaignUi';
 import { motion } from '../view/motion';
 import { play, popFrames } from './anim';
 import { Confetti } from './confetti';
@@ -75,8 +75,8 @@ export class ResultPanel {
       if (solo) got = recordGoals(m, save, won, st.taken(me), st.eventsTotal, secs);
       // a match played without luck (the daily, the tutorial) does not feed it
       if (solo && g.eng.fortune.luckOf(me) >= 0) LuckModel.note(save, won ? 'won' : lost ? 'lost' : 'draw', lost && res.reason === 'razed' && secs < g.eng.config.limit * FAST_SHARE, dayNumber(Date.now()));
-      if (solo && m.kind === 'stage') {
-        const times = bestOf(save, m.hard);
+      const times = solo ? timesOf(save, m) : null;
+      if (times && 'id' in m) {
         while (times.length <= m.id) times.push(0);
         const had = times[m.id]!;
         if (won && (!had || secs < had)) times[m.id] = secs;
@@ -100,6 +100,7 @@ export class ResultPanel {
     // a loss says what lost it, from this match's numbers; the general tip stays where none stands out
     const why = lost && solo ? lossReason(st.side(g.eng, me), st.side(g.eng, foe)) : null;
     if (why) $('resTip').textContent = T(why.key, why.vars);
+    if (m.kind === 'elite' && lost && solo) g.screens.elite.lost($('resTip'), m.id, g.hub.power());
     g.ads.showRetry(lost && solo, true);
     $('againBtn').textContent = T(playedOnce(m) && g.mode !== 'online' ? 'resume' : got && !won ? 'retry' : 'playAgain');
     const title = $('resultTitle');
