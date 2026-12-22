@@ -84,6 +84,20 @@ describe('the shop\'s page', () => {
     p.panel.drop!();
   });
 
+  it('says how far the sure legend is, and leaves no word without a text', async () => {
+    const r = await rig(), recruit = r.hub.registry.get('recruit'), pool = recruit.pools()[0]!;
+    const p = await r.open('shop');
+    expect(p.body.textContent).toContain(M(pool.words.sure, { n: recruit.left(pool) }));
+    p.panel.drop!();
+    vi.spyOn(recruit, 'left').mockReturnValue(1);
+    for (const id of ['shop', 'shop.first', 'shop.month', 'shop.offer', 'shop.noads'] as const) {
+      const q = await r.open(id);
+      expect(q.body.textContent + q.foot.textContent).not.toMatch(/\b(home|shop|ui|recruit)\.[a-z]/i);
+      if (id === 'shop') expect(q.body.textContent).toContain(M(pool.words.next));
+      q.panel.drop?.();
+    }
+  });
+
   it('buys a pack once for two taps, then no longer says double', async () => {
     const r = await rig(), p = await r.open('shop'), tile = tiles(p.body)[2]!;
     expect(tile.textContent).toContain('×2');

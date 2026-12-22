@@ -63,7 +63,8 @@ export class ShopPage implements MetaPanel {
     const { hub } = this.deps, line = el('p', 'm-hint m-shop-pity');
     const say = (): BannerOpts => {
       const sys = hub.registry.get('recruit'), pool = sys.pools()[0];
-      text(line, pool ? M('home.pity', { n: sys.left(pool) }) : '');
+      const n = pool ? sys.left(pool) : 0;
+      text(line, !pool ? '' : n === 1 ? M(pool.words.next) : M(pool.words.sure, { n }));
       return {
         key: 'recruit', icon: 'in_recruit', title: M('ui.sys.recruit'),
         sub: pool && !sys.free(pool) ? M('home.noFree') : M('home.freePull'),
