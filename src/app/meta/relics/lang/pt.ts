@@ -8,7 +8,7 @@ export default {
   'relics.name.4': "Aríete",
   'relics.name.5': "Trompa de guerra",
   // what each is good for, a sentence under its name
-  'relics.what.1': "Um pelotão fica ao lado do seu castelo desde o início.",
+  'relics.what.1': "A cada minuto, um pelotão sai do seu castelo.",
   'relics.what.2': "Mais ouro no início e em cada pagamento.",
   'relics.what.3': "Guardas mais fortes e torres de vigia que batem mais.",
   'relics.what.4': "Suas tropas batem mais forte, principalmente em construções.",
@@ -18,7 +18,7 @@ export default {
   // every troop's damage
   'relics.atk': "Dano de todas as tropas",
   // the banner's: how many troops stand beside the castle at the start
-  'relics.squad': "Pelotão no início",
+  'relics.squad': "Tropas por minuto",
   // and how much more health those have
   'relics.squadHp': "Vida do pelotão",
   // the page while no relic is taken along: a title

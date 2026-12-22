@@ -8,7 +8,7 @@ export default {
   'relics.name.4': "Taran",
   'relics.name.5': "Róg wojenny",
   // what each is good for, a sentence under its name
-  'relics.what.1': "Od początku przy twoim zamku stoi oddział.",
+  'relics.what.1': "Co minutę z twojego zamku wyrusza oddział.",
   'relics.what.2': "Więcej złota na start i z każdej wypłaty.",
   'relics.what.3': "Twardsi strażnicy i mocniej bijące wieże strażnicze.",
   'relics.what.4': "Twoje wojska biją mocniej, zwłaszcza w budynki.",
@@ -18,7 +18,7 @@ export default {
   // every troop's damage
   'relics.atk': "Obrażenia wszystkich wojsk",
   // the banner's: how many troops stand beside the castle at the start
-  'relics.squad': "Oddział na start",
+  'relics.squad': "Wojska co minutę",
   // and how much more health those have
   'relics.squadHp': "Zdrowie oddziału",
   // the page while no relic is taken along: a title

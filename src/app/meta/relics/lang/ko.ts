@@ -8,7 +8,7 @@ export default {
   'relics.name.4': "공성추",
   'relics.name.5': "전투 나팔",
   // what each is good for, a sentence under its name
-  'relics.what.1': "시작부터 성 옆에 소대가 서 있습니다.",
+  'relics.what.1': "1분마다 성에서 소대가 출격합니다.",
   'relics.what.2': "시작 골드와 매번 들어오는 골드가 늘어납니다.",
   'relics.what.3': "경비병이 강해지고 망루가 더 세게 때립니다.",
   'relics.what.4': "병사들의 공격이 강해지며, 건물에는 더욱 강합니다.",
@@ -18,7 +18,7 @@ export default {
   // every troop's damage
   'relics.atk': "모든 병종 피해",
   // the banner's: how many troops stand beside the castle at the start
-  'relics.squad': "시작 시 소대",
+  'relics.squad': "1분마다 병사",
   // and how much more health those have
   'relics.squadHp': "소대 체력",
   // the page while no relic is taken along: a title

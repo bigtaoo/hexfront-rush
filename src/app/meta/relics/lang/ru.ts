@@ -8,7 +8,7 @@ export default {
   'relics.name.4': "Таран",
   'relics.name.5': "Боевой рог",
   // what each is good for, a sentence under its name
-  'relics.what.1': "С самого начала у замка стоит отряд.",
+  'relics.what.1': "Каждую минуту из замка выходит отряд.",
   'relics.what.2': "Больше золота на старте и с каждой выплаты.",
   'relics.what.3': "Стражи крепче, а дозорные башни бьют сильнее.",
   'relics.what.4': "Ваши войска бьют сильнее, особенно по зданиям.",
@@ -18,7 +18,7 @@ export default {
   // every troop's damage
   'relics.atk': "Урон всех войск",
   // the banner's: how many troops stand beside the castle at the start
-  'relics.squad': "Отряд на старте",
+  'relics.squad': "Войска каждую минуту",
   // and how much more health those have
   'relics.squadHp': "Здоровье отряда",
   // the page while no relic is taken along: a title
