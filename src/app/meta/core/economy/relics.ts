@@ -21,8 +21,9 @@ export type RelicStat =
 export type RelicGives = Partial<Record<RelicStat, readonly number[]>>;
 
 const GIVES: Readonly<Record<number, RelicGives>> = {
-  /** The banner. Its squad is the engine's (sim/traits.ts, from engine 44). */
-  1: { atk: [1, 1, 1, 2, 2, 2, 2, 3, 3, 3] },
+  /** The banner. Its squad is the engine's (sim/traits.ts, from engine 44) and is worth about 5 points at the
+   *  top by itself; the damage brings it level with the others. */
+  1: { atk: [1, 2, 2, 3, 4, 4, 5, 6, 6, 7] },
   /** The golden cup. */
   2: { gold: [40, 55, 70, 85, 100, 115, 130, 145, 160, 180], income: [2, 2, 2, 3, 3, 3, 4, 4, 5, 5] },
   /** The guardian stone. */
