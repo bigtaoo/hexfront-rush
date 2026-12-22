@@ -17,7 +17,7 @@ export default {
   'home.guideRaise': "Esta tropa puede subir de nivel. Tócala.",
   'home.guideRaiseNow': "Mejórala aquí. Será más fuerte en cada partida.",
   'home.guideCity': "Nuevo: tu castillo. Sus edificios te hacen más fuerte.",
-  'home.guideIdle': "Nuevo: la mina de oro. Se llena mientras no estás.",
+  'home.guideIdle': "Nuevo: la vagoneta. Se llena mientras no estás.",
   'home.guideRecruit': "Nuevo: reclutar. Te da cartas de tropas.",
   'home.guideAdventure': "Aquí están el desafío diario y las partidas rápidas.",
 };

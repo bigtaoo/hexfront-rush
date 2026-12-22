@@ -17,7 +17,7 @@ export default {
   'home.guideRaise': "Diese Truppe kann aufsteigen. Tippe sie an.",
   'home.guideRaiseNow': "Hier verbesserst du sie. Sie ist dann in jedem Match stärker.",
   'home.guideCity': "Neu: deine Burg. Ihre Gebäude machen dich stärker.",
-  'home.guideIdle': "Neu: die Goldmine. Sie füllt sich, auch wenn du weg bist.",
+  'home.guideIdle': "Neu: die Minenlore. Sie füllt sich, auch wenn du weg bist.",
   'home.guideRecruit': "Neu: Anwerben. Das bringt Truppenkarten.",
   'home.guideAdventure': "Hier findest du die Tagesaufgabe und das Schnellspiel.",
 };
