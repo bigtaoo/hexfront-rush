@@ -74,7 +74,7 @@ export const META_STATE = shape({
   /** The commander's road: levels whose reward was taken, 0 none (they are taken in order). */
   road: count(),
   /** Per campaign stage, the goals (campaign.ts GOAL_* bits) whose one-time reward was paid. */
-  paid: shape({ normal: perStage(int(0, 7)), hard: perStage(int(0, 7)), elite: perStage(int(0, 7)) }),
+  paid: shape({ normal: perStage(bits(3)), hard: perStage(bits(3)), elite: perStage(bits(3)) }),
   /** The old player's welcome-back rewards were worked out and given (or there was nothing due). */
   welcomed: flag(),
   /** Matches that paid a reward, ever (the seed of the next one's drops and flips). */
@@ -168,8 +168,8 @@ export const META_STATE = shape({
   /** The points as they stood when `day` began (what a reset must not get round). */
   talentDay: shape({ day: dayStamp(), at: row(TALENT_NODES, int(0, 5)) }),
   /** Per troop, breakthroughs opened: bit 0 at level 5, bit 1 at 10, bit 2 at 15. */
-  ascend: row(UNITS_N, int(0, 7)),
-  elite: shape({ goals: perStage(int(0, 7)), best: perStage(count()),
+  ascend: row(UNITS_N, bits(3)),
+  elite: shape({ goals: perStage(bits(3)), best: perStage(count()),
     /** The day the daily replay was last paid. */
     day: dayStamp() }),
 

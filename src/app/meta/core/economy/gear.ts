@@ -5,7 +5,8 @@
 // Every percentage is whole, because the setup of a match is: +0.2% on every troop would be a level
 // that does nothing. What is small is therefore given to a few troops and not to all of them.
 
-/** The forging stones a piece comes as when the bag is full (metaState.ts GEAR_MAX). */
+/** Not what a full bag gives any more: a piece it has no room for comes as its `salvage` below, by
+ *  grade (wallet.ts). Only GearPanel.ts still reads this; it goes once that does not. */
 export const GEAR_FULL_FORGE = 5;
 
 export const GEAR_ECONOMY = {
@@ -45,7 +46,8 @@ export const GEAR_ECONOMY = {
   reroll: [0, 10, 15, 25],
   hold: 20,
 
-  /** Stones a piece is taken apart for, by grade; what was forged into it comes back whole on top. */
+  /** Stones a piece is taken apart for, by grade; what was forged into it comes back whole on top.
+   *  Also what a piece comes as when the bag is full (metaState.ts GEAR_MAX). */
   salvage: [2, 5, 14, 50],
 
   /** The same in percent on every troop, hp and damage alike, for the long simulation, which knows no

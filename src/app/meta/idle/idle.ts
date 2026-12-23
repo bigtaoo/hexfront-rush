@@ -19,6 +19,7 @@ import { BUILDINGS } from '../core/metaState';
 import type { MetaSystem } from '../core/metaSystem';
 import type { Reward } from '../core/reward';
 import { seedOf } from '../core/seed';
+import { SMALL_TIERS } from '../core/tierTable';
 import { haul, HOUR_MS, pack } from './haul';
 
 /** How far the cart is loaded. */
@@ -46,7 +47,6 @@ export interface CartRate {
 }
 
 const MINE = BUILDINGS.indexOf('mine');
-const SMALL_TIERS = 3;
 
 export class IdleSystem implements MetaSystem {
   readonly id = 'idle';
