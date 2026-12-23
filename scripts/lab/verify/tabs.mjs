@@ -150,13 +150,16 @@ try {
     const went = await stored(b), was = await has(a);
     await chrome.call('Target.closeTarget', { targetId: b.chrome.targetId });
     // the hidden tab's clock alone is put three seconds before the next UTC day
-    await a.eval('(() => { const real = Date.now.bind(Date), day = 86400000, by = (Math.floor(real() / day) + 1) * day - 3000 - real(); Date.now = () => real() + by; })()');
+    await a.eval('(() => { const real = Date.now.bind(Date), day = 86400000, by = (Math.floor(real() / day) + 1) * day - 3000 - real(); window.__now = Date.now; Date.now = () => real() + by; })()');
     // a page hidden for long has its timers run once a minute only
     const over = Date.now() + 80000;
     while (Date.now() < over && (await has(a)).rev === was.rev) await sleep(1000);
     await sleep(1500);
     const end = await a.save(), top = await a.eval(`${STACK}.top?.id ?? null`);
     a.note(`hidden over midnight, ${panel ?? 'no panel'} open`, { top, was, went: brief(went), now: await has(a), end: brief(end), lost: played(end) < played(went) });
+    // its own time again before it is come back to: it would write the next day into the save, and the
+    // case after this one would have no new day to begin
+    await a.eval('Date.now = window.__now, 0');
     b = next;
     await b.load('?lang=zh');
   }
