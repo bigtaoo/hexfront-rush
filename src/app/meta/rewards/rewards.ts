@@ -90,10 +90,12 @@ export class RewardsSystem implements MetaSystem {
     const haul = this.gather();
     haul.over = true;
     if (!pay.pays(e)) return;
-    const n = hub.save.meta.loots, full = pay.full(e);
-    hub.wallet.grant(pay.items(e, n), 'match', () => {
+    const n = hub.save.meta.loots, full = pay.full(e), less = (haul.less = pay.less(e));
+    const online = e.mode === 'online' && !less && { day: hub.clock.dayKey, n: pay.onlinePaid() + 1 };
+    hub.wallet.grant(pay.items(e, n, less), 'match', () => {
       const { meta } = hub.save;
       meta.loots = n + 1;
+      if (online) meta.online = online;
       if (full) meta.seen[OWED] = n + 1;
     });
     if (!full) return;

@@ -30,7 +30,7 @@ async function rig(level = 5, desk = true) {
   panel.append(left, stats, tip);
   document.body.append(panel as unknown as Node);
   const open = vi.fn(), table = { open, depth: 0 };
-  const g = { state: 'match', meta: { home: { stack: desk ? table : null } }, hub: r.hub, stats: { troops: new TroopTally() }, ads: { busy: false, offer: (): 'ad' | null => 'ad' } };
+  const g = { state: 'match', meta: { home: { stack: desk ? table : null } }, hub: r.hub, stats: { troops: new TroopTally() }, ads: { busy: false, offer: vi.fn((): 'ad' | null => 'ad') } };
   const results = new ResultRewards(g);
   const el = panel as unknown as HTMLElement;
   results.leave(); // the match begins
@@ -92,6 +92,43 @@ describe('the strip', () => {
     expect(r.open).toHaveBeenCalledExactlyOnceWith('rewards.flip');
     r.hub.registry.get('rewards').takeRest(r.hub.registry.get('rewards').hand!, false);
     expect(cards()).toBeNull();
+  });
+
+  it('keeps the way to the other two till the results are left, though no ad was there when the card was turned', async () => {
+    const r = await rig(), sys = r.hub.registry.get('rewards');
+    await r.end();
+    const cards = () => r.panel.querySelector('.m-rewards-cards');
+    r.g.ads.offer.mockReturnValue(null);
+    sys.pick(0);
+    expect(cards()).toBeNull();
+    // the panel is closed, and an ad is to be had now
+    r.g.ads.offer.mockReturnValue('ad');
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(cards()).not.toBeNull();
+    const el = cards();
+    await vi.advanceTimersByTimeAsync(60_000);
+    // the same button: a focus or a tap on its way is not lost
+    expect(cards()).toBe(el);
+    cards()!.click();
+    expect(r.open).toHaveBeenLastCalledWith('rewards.flip');
+    r.g.state = 'menu';
+    r.results.leave();
+    const asked = r.g.ads.offer.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(r.g.ads.offer.mock.calls).toHaveLength(asked);
+  });
+
+  it('says in a line why a repeat of an easy stage paid less, and nothing when it did not', async () => {
+    const r = await rig();
+    vi.spyOn(r.hub, 'power').mockReturnValue(1000);
+    await r.end();
+    const why = r.panel.querySelectorAll('.m-rewards-why');
+    expect(why).toHaveLength(1);
+    for (const n of ['560', '1000', '40%', '2']) expect(why[0]!.textContent).toContain(n);
+    r.results.leave();
+    vi.spyOn(r.hub, 'power').mockReturnValue(600);
+    await r.end();
+    expect(r.panel.querySelectorAll('.m-rewards-why')).toHaveLength(0);
   });
 
   it('has no buttons without a shell, and the card is given all the same', async () => {

@@ -11,6 +11,11 @@ export default {
   'rewards.levelUp': "Commander level {n}!",
   // in the experience bar on the results: what the match brought
   'rewards.xp': "+{n} XP",
+  // on the results, one line: a campaign stage won before and far below one's power was played again and
+  // paid less. need: the stage's recommended power, mine: the player's, pct: percent of the usual crowns
+  'rewards.lessStage': "Easy stage again (power {need}, yours {mine}): {pct}% crowns, {cards} cards",
+  // on the results, one line: the day's online matches that pay in full (n) are used up
+  'rewards.lessOnline': "{n} online matches a day pay in full. The rest bring XP only.",
   // the panel with what each of the player's troops did: its title
   'rewards.board': "Battle report",
   // the report's columns: how many of a troop went out

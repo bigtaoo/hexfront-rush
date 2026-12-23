@@ -11,6 +11,11 @@ export default {
   'rewards.levelUp': "Уровень командира: {n}!",
   // in the experience bar on the results: what the match brought
   'rewards.xp': "+{n} опыта",
+  // on the results, one line: a campaign stage won before and far below one's power was played again and
+  // paid less. need: the stage's recommended power, mine: the player's, pct: percent of the usual crowns
+  'rewards.lessStage': "Повтор лёгкого этапа (сила {need}, ваша {mine}): короны {pct}%, карты: {cards}",
+  // on the results, one line: the day's online matches that pay in full (n) are used up
+  'rewards.lessOnline': "Полная награда за онлайн-бои: {n} в день. Дальше только опыт.",
   // the panel with what each of the player's troops did: its title
   'rewards.board': "Отчёт о бое",
   // the report's columns: how many of a troop went out
