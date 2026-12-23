@@ -9,6 +9,7 @@ export default {
   'tasks.at': "Con {n} attività:",
   'tasks.swap': "Cambia questa missione",
   'tasks.swapHint': "Puoi cambiare una missione al giorno.",
+  'tasks.swapNone': "Oggi non c’è un’altra missione con cui cambiare.",
   'tasks.swapped': "Nuova missione: {name}",
   'tasks.late': "I forzieri pieni che non avevi aperto sono stati aperti per te:",
   'tasks.do.login': "Apri il gioco",
@@ -54,7 +55,4 @@ export default {
   'tasks.ach.commander_d': "Raggiungi il livello comandante {n}",
   'tasks.ach.checkins': "Affezionato",
   'tasks.ach.checkins_d': "Ritira il regalo del giorno per {n} giorni",
-  'tasks.tier.3': "Argento",
-  'tasks.tier.6': "Oro",
-  'tasks.tier.15': "Re",
 };

@@ -9,6 +9,7 @@ export default {
   'tasks.at': "Pada {n} aktivitas:",
   'tasks.swap': "Tukar misi ini",
   'tasks.swapHint': "Kamu bisa menukar satu misi per hari.",
+  'tasks.swapNone': "Hari ini tidak ada misi lain untuk ditukar.",
   'tasks.swapped': "Misi baru: {name}",
   'tasks.late': "Peti penuh yang belum kamu buka sudah dibukakan:",
   'tasks.do.login': "Buka game",
@@ -54,7 +55,4 @@ export default {
   'tasks.ach.commander_d': "Capai level komandan {n}",
   'tasks.ach.checkins': "Pelanggan Setia",
   'tasks.ach.checkins_d': "Ambil hadiah harian selama {n} hari",
-  'tasks.tier.3': "Perak",
-  'tasks.tier.6': "Emas",
-  'tasks.tier.15': "Raja",
 };

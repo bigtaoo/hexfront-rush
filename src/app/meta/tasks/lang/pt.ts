@@ -9,6 +9,7 @@ export default {
   'tasks.at': "Com {n} de atividade:",
   'tasks.swap': "Trocar esta missão",
   'tasks.swapHint': "Você pode trocar uma missão por dia.",
+  'tasks.swapNone': "Hoje não há outra missão para a troca.",
   'tasks.swapped': "Nova missão: {name}",
   'tasks.late': "Os baús cheios que você não abriu foram abertos para você:",
   'tasks.do.login': "Abrir o jogo",
@@ -54,7 +55,4 @@ export default {
   'tasks.ach.commander_d': "Alcance o nível {n} de comandante",
   'tasks.ach.checkins': "Presença certa",
   'tasks.ach.checkins_d': "Pegue o presente diário em {n} dias",
-  'tasks.tier.3': "Prata",
-  'tasks.tier.6': "Ouro",
-  'tasks.tier.15': "Rei",
 };

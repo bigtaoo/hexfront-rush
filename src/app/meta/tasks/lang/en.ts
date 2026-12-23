@@ -13,6 +13,7 @@ export default {
   // the arrows beside a task (read out), the line under the list, and the word once it is done
   'tasks.swap': "Swap this task for another",
   'tasks.swapHint': "You can swap one task a day.",
+  'tasks.swapNone': "There is no other task to swap for today.",
   'tasks.swapped': "New task: {name}",
   // above everything, with what was in them: chests that were full when their day or week ended
   'tasks.late': "Full chests you had not opened were opened for you:",
@@ -52,6 +53,7 @@ export default {
   'tasks.ach.arenaWins': "Gladiator",
   'tasks.ach.arenaWins_d': "Arena matches won: {n}",
   'tasks.ach.tier': "Climber",
+  // {name}: the arena's own word for the tier (arena/tierFace.ts bigName)
   'tasks.ach.tier_d': "Reach the {name} tier in the arena",
   'tasks.ach.streak': "Unbeaten",
   'tasks.ach.streak_d': "Win {n} arena matches in a row",
@@ -63,8 +65,4 @@ export default {
   'tasks.ach.commander_d': "Reach commander level {n}",
   'tasks.ach.checkins': "Regular",
   'tasks.ach.checkins_d': "Check in on {n} days",
-  // {name} above: the arena's tiers by their first rank (core/tierTable.ts)
-  'tasks.tier.3': "Silver",
-  'tasks.tier.6': "Gold",
-  'tasks.tier.15': "King",
 };

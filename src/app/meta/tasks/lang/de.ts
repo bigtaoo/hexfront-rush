@@ -9,6 +9,7 @@ export default {
   'tasks.at': "Bei {n} Aktivität:",
   'tasks.swap': "Diese Aufgabe tauschen",
   'tasks.swapHint': "Du kannst eine Aufgabe pro Tag tauschen.",
+  'tasks.swapNone': "Heute gibt es keine andere Aufgabe zum Tauschen.",
   'tasks.swapped': "Neue Aufgabe: {name}",
   'tasks.late': "Volle Truhen, die du nicht geöffnet hattest, wurden für dich geöffnet:",
   'tasks.do.login': "Spiel öffnen",
@@ -54,7 +55,4 @@ export default {
   'tasks.ach.commander_d': "Erreiche Feldherrnstufe {n}",
   'tasks.ach.checkins': "Stammgast",
   'tasks.ach.checkins_d': "Melde dich an {n} Tagen an",
-  'tasks.tier.3': "Silber",
-  'tasks.tier.6': "Gold",
-  'tasks.tier.15': "König",
 };
