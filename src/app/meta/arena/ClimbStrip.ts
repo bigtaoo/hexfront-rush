@@ -12,8 +12,7 @@ import { ProgressBar } from '../ui/ProgressBar';
 import { GroundTile } from './GroundTile';
 import { bigOf, roomOf, streakMore, type Climb } from './Ladder';
 import { groundName, signed, tierIcon, tierName } from './tierFace';
-import '../ui/kit.css';
-import '../ui/parts.css';
+import '../ui/looks';
 import './arena.css';
 
 /** The bar's own time for one stretch (kit.css, .m-fill's transition), ms, with a breath after. */

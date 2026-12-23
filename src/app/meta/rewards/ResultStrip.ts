@@ -16,8 +16,7 @@ import { RewardTile } from '../ui/RewardTile';
 import { dotted } from '../ui/words';
 import type { Haul } from './Haul';
 import type { Less } from './MatchPay';
-import '../ui/kit.css';
-import '../ui/parts.css';
+import '../ui/looks';
 import './rewards.css';
 
 /** What the button to the cards is for now: a card to turn, the other two for an ad or for nothing. */

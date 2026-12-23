@@ -7,10 +7,10 @@ import { SAVE_KEY, freshSave, loadSave, persist } from './save';
 function rig(async = false) {
   const store = new SafeStore(null);
   const tab = () => {
-    const t = { save: loadSave(store), free: true, take: vi.fn(() => void Object.assign(t.save, loadSave(store))) };
+    const t = { save: loadSave(store), free: true, hidden: false, done: vi.fn(), take: vi.fn(() => void Object.assign(t.save, loadSave(store))) };
     const stored = (): string | null | Promise<string | null> => (async ? Promise.resolve(store.getItem(SAVE_KEY)) : store.getItem(SAVE_KEY));
-    const other = new OtherTab({ rev: () => t.save.rev, stored, free: () => t.free, take: (text) => (store.setItem(SAVE_KEY, text), t.take()) });
-    return Object.assign(t, { look: () => other.look(), write: (wins: number) => ((t.save.wins = wins), persist(store, t.save)) });
+    const other = new OtherTab({ rev: () => t.save.rev, stored, free: () => t.free, hidden: () => t.hidden, done: () => t.done(), take: (text) => (store.setItem(SAVE_KEY, text), t.take()) });
+    return Object.assign(t, { other, look: () => other.look(), write: (wins: number) => ((t.save.wins = wins), other.behind || persist(store, t.save)) });
   };
   persist(store, freshSave());
   return { store, a: tab(), b: tab() };
@@ -51,6 +51,30 @@ describe('a second tab of the same player', () => {
       b.look();
     }
     expect(b.take).not.toHaveBeenCalled();
+  });
+
+  it('out of sight writes nothing over what another has gone on to (D595)', () => {
+    const { store, a, b } = rig();
+    b.hidden = true;
+    b.write(1); // nobody else has written: as ever
+    expect(loadSave(store).wins).toBe(1);
+    a.look();
+    a.write(2);
+    b.write(9); // a clock of a panel left open
+    expect([loadSave(store).wins, b.other.behind, b.other.waiting]).toEqual([2, true, true]);
+    b.hidden = false;
+    b.look();
+    expect([b.save.wins, b.other.behind, b.other.waiting, b.done.mock.calls.length]).toEqual([2, false, false, 1]);
+  });
+
+  it('keeps a new day waiting until a slow host has answered', async () => {
+    const { a, b } = rig(true);
+    a.write(1);
+    b.look();
+    b.look();
+    expect([b.other.waiting, b.done.mock.calls.length]).toEqual([true, 0]);
+    await vi.waitFor(() => expect(b.done).toHaveBeenCalledTimes(1));
+    expect([b.other.waiting, b.save.wins]).toEqual([false, 1]);
   });
 
   it('asks again whether it may once a slow host has answered', async () => {

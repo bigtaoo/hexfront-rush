@@ -65,7 +65,8 @@ async function stage(w) {
 }
 async function home(w) {
   await w.eval(`${STACK}.closeAll()`);
-  await w.tap('#menuBtn');
+  // come back to with another tab further on, the results have given way to the home (D595)
+  if ((await w.eval('Hexfront.game.state')) !== 'menu') await w.tap('#menuBtn');
   await w.until('Hexfront.game.state === "menu"');
   await sleep(600);
 }

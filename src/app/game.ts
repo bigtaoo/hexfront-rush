@@ -158,7 +158,7 @@ export class Game {
     this.hub = new MetaHub({
       save: () => this.save, persist: () => this.persist(), track: (name, data) => this.tele.metaEvent(name, data),
       level: dev.meta, payments: platform.payments ?? null, settled: () => platform.saveSettled?.() ?? true,
-      adsPlay: () => platform.rewardedReady(),
+      adsPlay: () => platform.rewardedReady(), waiting: () => this.otherTab.waiting,
     });
     this.hub.registry.get('arena').board = new RatingBoard(platform, this.hub);
     this.renderer = new Renderer(app);
@@ -193,6 +193,7 @@ export class Game {
   }
 
   persist(): void {
+    if (this.otherTab.behind) return;
     persist(this.platform.storage, this.save);
   }
 
@@ -255,9 +256,12 @@ export class Game {
     this.lateSave = false;
     if (this.platform.adoptLateSave?.()) this.readSave();
   }
-  /** What another tab of the player went on with takes the place of this one's, on the menu alone. */
+  /** What another tab of the player went on with takes the place of this one's, on any screen but a
+   *  match and the way to one online: the map and the results hold nothing that is not written. */
   readonly otherTab = new OtherTab({
-    rev: () => this.save.rev, stored: () => this.platform.stored(SAVE_KEY), free: () => this.state === 'menu',
+    rev: () => this.save.rev, stored: () => this.platform.stored(SAVE_KEY), hidden: () => document.hidden,
+    free: () => this.state !== 'match' && this.state !== 'online' && this.state !== 'boot',
+    done: () => void (this.state === 'menu' && this.hub.look()),
     take: (text) => {
       this.platform.storage.setItem(SAVE_KEY, text);
       this.readSave();

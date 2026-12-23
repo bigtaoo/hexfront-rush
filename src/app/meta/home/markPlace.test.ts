@@ -32,6 +32,15 @@ describe('a guide\'s words beside its thing', () => {
     expect(bad).toEqual([]);
   });
 
+  it('stand over the main button, not on it, with the arrow still at the thing (D596)', () => {
+    const say = { w: 200, h: 60 }, thing = { x: 80, y: 580, w: 60, h: 60 }, main = { x: 60, y: 500, w: 240, h: 64 };
+    const near = markPlace(thing, say, 360, 640), p = markPlace(thing, say, 360, 640, main);
+    expect([p.y + say.h, p.x, p.tip, p.far]).toEqual([main.y - EDGE, near.x, near.tip, near.y - p.y]);
+    // out of their way already, or no room above it: as without one
+    expect(markPlace(thing, say, 360, 640, { ...main, x: 320, w: 40 })).toEqual(near);
+    expect(markPlace(thing, say, 360, 640, { ...main, y: 40, h: 520 })).toEqual(near);
+  });
+
   it('stay on the screen even where no side has the room', () => {
     const p = markPlace({ x: 20, y: 20, w: 320, h: 600 }, { w: 240, h: 84 }, 360, 640);
     expect(p.x).toBeGreaterThanOrEqual(EDGE);

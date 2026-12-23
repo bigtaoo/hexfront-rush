@@ -35,6 +35,9 @@ export interface HubDeps {
   settled?: () => boolean;
   /** Whether a rewarded ad can be played here now (Platform.rewardedReady). */
   adsPlay?: () => boolean;
+  /** Whether nothing may begin by itself now: the page is out of sight, or its save may be about to be
+   *  replaced (app/otherTab.ts). A new day is said once that is over. */
+  waiting?: () => boolean;
   /** The time in ms (tests). */
   source?: () => number;
   /** Stand-ins for systems (tests). */
@@ -113,6 +116,7 @@ export class MetaHub {
     if (day === this.told) return;
     const away = this.told < 0 ? 0 : Math.max(0, day - this.told);
     const fresh = day > this.told;
+    if (fresh && this.d.waiting?.()) return; // asked again as soon as the player is back
     this.told = day;
     if (!fresh) return; // the clock went back
     this.persist();
