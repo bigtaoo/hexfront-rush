@@ -5,6 +5,9 @@
 // core's `match` settles it, and so does leaving. A page closed in the middle finds the note at its
 // next start and counts the match as lost then. The note is taken off in the same write that counts,
 // so nothing is lost twice, and a match lost by reloading costs what any other costs.
+//
+// A match belongs to the season it began in (D550): it is counted there first, then the season turns,
+// and only then is the leaderboard told, so that a new month's board never gets the old one's rating.
 
 import type { Save } from '../../save';
 import { ARENA_ECONOMY } from '../core/economy/arena';
@@ -53,7 +56,7 @@ export class ArenaSystem implements MetaSystem {
       if (e.mode !== 'arena') return;
       this.last = this.settle(e.won);
       this.onClimb?.(this.last);
-      this.turn();
+      this.after();
     });
     bus.on('open', () => {
       if (!this.live) this.leave();
@@ -62,11 +65,21 @@ export class ArenaSystem implements MetaSystem {
     bus.on('day', () => this.turn());
   }
 
-  /** Whom the next match is played against: the same one until a match was counted. */
+  /** Whom the next match is played against: the same one until a match was counted. All of it but the
+   *  name comes out of the save's number again; the name can be one read off a board, which a reload
+   *  has not read yet, so the save keeps it as it was shown (D551). */
   rival(): MetaRival {
     const { salt, arena: a } = this.hub.save.meta, key = [salt, a.wins + a.losses, a.rank, a.promo].join();
-    if (this.made?.key !== key) this.made = { key, rival: this.makes.next(salt, a) };
-    return this.made.rival;
+    if (this.made?.key !== key) {
+      const rival = this.makes.next(salt, a), [of, name] = a.foe;
+      this.made = { key, rival: of === key && name && this.names.keeps(name) ? { ...rival, name } : rival };
+    }
+    const { rival } = this.made;
+    if (a.foe[0] !== key || a.foe[1] !== rival.name) {
+      a.foe = [key, rival.name];
+      this.hub.persist();
+    }
+    return rival;
   }
 
   /** A match against `r` starts now, and is lost from here on unless it is won. */
@@ -83,8 +96,12 @@ export class ArenaSystem implements MetaSystem {
   /** The player is out of the match (the menu, a restart, a page closed): a match begun and not
    *  counted is a loss. Says nothing when there is none, so it can be asked at any time. */
   leave(): void {
-    if (!this.hub.save.meta.seen[ON]) this.live = false;
-    else this.left = this.settle(false);
+    if (!this.hub.save.meta.seen[ON]) {
+      this.live = false;
+      return;
+    }
+    this.left = this.settle(false);
+    this.after();
   }
 
   /** The match ended by a fault of the game's, not of the player's: it never was. */
@@ -94,6 +111,7 @@ export class ArenaSystem implements MetaSystem {
     if (!seen[ON]) return;
     delete seen[ON];
     this.hub.persist();
+    this.turn();
   }
 
   // ---- the tier road ----
@@ -136,9 +154,22 @@ export class ArenaSystem implements MetaSystem {
     return owed < 0 ? [] : this.seasonPay(owed);
   }
 
-  takeSeason(): Reward[] {
-    const items = this.owed();
-    return items.length ? this.hub.wallet.grant(items, 'season', () => void (this.hub.save.meta.arena.owed = -1)) : [];
+  /** Pays it. `unasked`: the player is not there to see it, so the same write notes it for them. */
+  takeSeason(unasked = false): Reward[] {
+    const items = this.owed(), { arena } = this.hub.save.meta;
+    if (!items.length) return [];
+    return this.hub.wallet.grant(items, 'season', () => {
+      if (unasked) arena.told = arena.owed;
+      arena.owed = -1;
+    });
+  }
+
+  /** The player has been shown what was given unasked. */
+  toldSeen(): void {
+    const { arena } = this.hub.save.meta;
+    if (arena.told < 0) return;
+    arena.told = -1;
+    this.hub.persist();
   }
 
   /** The season's end has been shown: it does not come up by itself again. */
@@ -163,7 +194,9 @@ export class ArenaSystem implements MetaSystem {
     return ratingOf(this.hub.save.meta.arena);
   }
 
-  private seasonPay(rank: number): Reward[] {
+  /** What a season pays whose highest tier was `rank`. Nothing in it is drawn by lot (economy/arena.ts),
+   *  so it can be listed again after it was given. */
+  seasonPay(rank: number): Reward[] {
     return this.there(new GiftDraw(seedOf(this.hub.save.meta.salt, 'arena_season', this.hub.save.meta.arena.season)).out(ARENA_ECONOMY.season[bigOf(rank)]!));
   }
 
@@ -181,6 +214,14 @@ export class ArenaSystem implements MetaSystem {
     return c;
   }
 
+  /** After a match is in the books: the season turns if it ended meanwhile, and the leaderboard is told
+   *  the rating of the one that is on. After a loss too: a player is on a month's list from their first
+   *  match of it. */
+  private after(): void {
+    this.turn();
+    this.board?.submit();
+  }
+
   /** The month went by: the season that ended is written down as owed and the new one begun, once
    *  however many months the player was away. */
   private turn(): void {
@@ -193,8 +234,8 @@ export class ArenaSystem implements MetaSystem {
       return hub.persist();
     }
     const ended = { season: arena.season, peak: arena.peak };
-    // one that was never taken is given now: there is room for one
-    this.takeSeason();
+    // one that was never taken is given now: there is room for one. The arena's page tells of it (D552)
+    this.takeSeason(true);
     // who has never played here has no season behind them, and is neither paid nor told of one
     if (arena.peak > 0 || arena.wins + arena.losses > 0) arena.owed = ended.peak;
     arena.season = now;

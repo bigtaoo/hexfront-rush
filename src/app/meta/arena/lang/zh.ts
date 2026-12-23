@@ -67,6 +67,8 @@ export default {
   'arena.seasonBest': "最高段位：{s}",
   // where the new season begins
   'arena.seasonNow': "新赛季起点：{s}。",
+  // instead of it, where the reward was given while the player was away
+  'arena.seasonPaid': "奖励已自动发放到账。",
   // the leaderboard: a title
   'arena.board': "排行榜",
   // under it, on the button to it

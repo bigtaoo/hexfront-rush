@@ -67,6 +67,8 @@ export default {
   'arena.seasonBest': "Best: {s}",
   // where the new season begins
   'arena.seasonNow': "You start the new season in {s}.",
+  // instead of it, where the reward was given while the player was away
+  'arena.seasonPaid': "Your reward was added automatically.",
   // the leaderboard: a title
   'arena.board': "Leaderboard",
   // under it, on the button to it

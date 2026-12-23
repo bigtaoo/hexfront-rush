@@ -17,14 +17,17 @@ import type { ArenaSystem } from './arena';
 import { GroundTile } from './GroundTile';
 import { bigOf, roomOf, streakMore } from './Ladder';
 import { groundName, signed, tierIcon, tierName } from './tierFace';
+import type { SeasonArg } from './SeasonPanel';
 import './arena.css';
 
 export class ArenaPage implements MetaPanel {
   private off: Array<() => void> = [];
+  private ctx: PanelCtx | null = null;
 
   constructor(private readonly deps: Pick<MetaDeps, 'hub'>) {}
 
   build(ctx: PanelCtx): void {
+    this.ctx = ctx;
     const { hub } = this.deps, arena = hub.registry.get('arena'), a = hub.save.meta.arena;
     // a match left in a way nobody told the arena of is counted here at the latest
     arena.leave();
@@ -62,6 +65,11 @@ export class ArenaPage implements MetaPanel {
       arena.left = null;
       ctx.toast(n ? M('arena.leftLost', { n: signed(n) }) : M('arena.leaveLoses'), 'in_arena');
     }
+  }
+
+  /** A season's reward given while the player was away is told of here, once (D552). */
+  shown(): void {
+    if (this.deps.hub.save.meta.arena.told >= 0) this.ctx?.open('arena.season', { told: true } satisfies SeasonArg);
   }
 
   drop(): void {

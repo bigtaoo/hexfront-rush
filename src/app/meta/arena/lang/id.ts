@@ -37,6 +37,7 @@ export default {
   'arena.seasonEnd': "Musim berakhir",
   'arena.seasonBest': "Peringkat terbaik: {s}",
   'arena.seasonNow': "Kamu memulai musim baru di {s}.",
+  'arena.seasonPaid': "Hadiahmu sudah ditambahkan otomatis.",
   'arena.board': "Papan peringkat",
   'arena.boardSub': "Terbaik bulan ini",
   'arena.boardEmpty': "Belum ada siapa pun.",

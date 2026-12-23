@@ -50,14 +50,19 @@ export class ClimbStrip {
     if (motion.reduce()) return this.at(to);
     const step = (ms: number, f: () => void): void => void this.timers.push(setTimeout(f, ms));
     if (from.rank === to.rank) return step(after, () => this.at(to));
-    // over the edge of a small tier: to the end of this one, then the other from its other end
-    const up = to.rank > from.rank, room = roomOf(up ? from.rank : to.rank);
-    step(after, () => this.at({ rank: from.rank, pts: up ? room : 0 }));
-    step(after + FILL, () => {
-      this.at({ rank: to.rank, pts: up ? 0 : room });
-      this.badge.el.classList.add(up ? 'up' : 'down');
-    });
-    step(after + FILL * 2, () => this.at(to));
+    // over the edge of a small tier: to the end of this one, then the next from its other end, until
+    // the one the points come to rest in
+    const up = to.rank > from.rank, by = up ? 1 : -1;
+    let at = after;
+    for (let rank = from.rank; rank !== to.rank; rank += by) {
+      step(at, () => this.at({ rank, pts: up ? roomOf(rank) : 0 }));
+      step(at + FILL, () => {
+        this.at({ rank: rank + by, pts: up ? 0 : roomOf(rank + by) });
+        this.badge.el.classList.add(up ? 'up' : 'down');
+      });
+      at += FILL * 2;
+    }
+    step(at, () => this.at(to));
   }
 
   drop(): void {
@@ -72,13 +77,14 @@ export class ClimbStrip {
   }
 
   private banners(): HTMLElement[] {
-    const { promo, won, from, to, streak, due } = this.c, out: HTMLElement[] = [];
+    const { promo, won, from, to, streak, due, more } = this.c, out: HTMLElement[] = [];
     const say = (cls: string, words: string): void => void out.push(el('p', `m-arena-banner ${cls}`, words));
     if (to.rank > from.rank) say('gold', M('arena.promoted', { s: tierName(to.rank) }));
     if (promo && !won) say('', M('arena.promoLost', { n: ARENA_ECONOMY.promoKeep }));
     if (due) say('gold', M('arena.due', { s: tierName(nextBig(to.rank).rank) }));
-    const more = this.c.more || (promo ? 0 : streakMore(streak));
-    if (streak >= 3) say('', M('arena.streak', { n: streak }) + (more ? ` · ${M('arena.streakMore', { n: signed(more) })}` : ''));
+    // the streak's points are named only where all of them went in: the number above has them in it
+    const told = more > 0 && more === streakMore(streak);
+    if (streak >= 3) say('', M('arena.streak', { n: streak }) + (told ? ` · ${M('arena.streakMore', { n: signed(more) })}` : ''));
     return out;
   }
 }
