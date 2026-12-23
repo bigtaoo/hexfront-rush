@@ -36,6 +36,8 @@ const whole = (n: unknown): n is number => Number.isSafeInteger(n) && (n as numb
 const named = (id: number | undefined): id is number => whole(id);
 /** One of `n` things numbered from 0. */
 const among = (id: number | undefined, n: number): id is number => Number.isInteger(id) && id! >= 0 && id! < n;
+/** A piece of gear, and not a number that stands for none (a save may hold anything). */
+const isPiece = (it: { id: number }): boolean => among(it.id, GEAR_N);
 const isGood = (k: string): k is Good => (GOODS as readonly string[]).includes(k);
 const add = (a: number, n: number): number => Math.min(COUNT_MAX, a + n);
 
@@ -59,6 +61,11 @@ export class Wallet {
     const m = save?.meta ?? this.meta;
     if (k === 'card' || k === 'breakcard') return m[ROWS[k]][id ?? -1] ?? 0;
     return m[PLAIN[k]];
+  }
+
+  /** How many more pieces of gear the bag takes; at 0 the next one comes as forging stones. */
+  gearRoom(): number {
+    return Math.max(0, GEAR_MAX - this.meta.gear.items.filter(isPiece).length);
   }
 
   /** Whether all of it can be paid at once (out of `save`, when it is not the live one). */
@@ -171,10 +178,12 @@ export class Wallet {
    *  come as forging stones (all of them, so the row shows one thing). */
   private gear(id: number, n: number): Reward {
     const m = this.meta;
-    if (m.gear.items.length + n > GEAR_MAX) {
+    if (n > this.gearRoom()) {
       m.forge = add(m.forge, n * GEAR_FULL_FORGE);
       return { k: 'forge', n: n * GEAR_FULL_FORGE };
     }
+    // the save keeps no more than GEAR_MAX entries: what is no piece makes way, or a new one were cut off
+    if (m.gear.items.length + n > GEAR_MAX) m.gear.items = m.gear.items.filter(isPiece);
     for (let i = 0; i < n; i++) {
       const uid = ++m.gear.next;
       m.gear.items.push({ uid, id, lv: 0, seed: seedOf(m.salt, 'gear', uid), rolls: 0, aff: [], lock: false });
