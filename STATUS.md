@@ -19,6 +19,18 @@ The page to read first: what is current, the rules every change keeps, how a ver
 - **Win by razing every building (D343, engine 42).** A side loses when its last building (castle, mine, tower or barracks) falls; the castle is one building among them. When the castle falls the match goes on: its guard is gone for good, both sides see a banner, and troops march on the nearest building left. The 8:00 clock and its tile count are unchanged. AI against AI (200 matches): median 3:55 (was 3:26), 12.5% run to the clock (was 11.5%); a castle falls in 87% of matches and its side holds on a median 0:19 more and wins 1%. The AI ladder and the campaign chapters stay within noise of D332/D333; the par of 1-7 and 4-6 went up 15 s.
 - **More price stickers, barracks level on the helmet (D342, view only).** Every affordable card within 2.5 tiles of the camera's centre shows its price; beyond that each card kind keeps two numbers (was two per price, so mines and level-2 barracks shared theirs). The folded coin is larger. A barracks helmet has no spike at level 1, one at level 2 and a crown of three at level 3.
 
+### What 0.12.2 brings
+
+Repairs to the meta game, from the check of 0.12.1 (`META-FIX-PLAN.md`; what each part changed and measured is in `docs/meta/fix/`). The engine is still 44 and nothing new is switched on.
+
+- **Saves.** Two tabs no longer write over each other: a tab come back to takes the newer save on every screen but a match, and one out of sight does not write over it (D567, D573, D595). A match left for another tab and finished later still wins over what that tab did.
+- **Purchases.** What was bought is given once and never lost where the host confirms late, a price not read is not taken for free, and entries to paid goods show only where the host has a price (`docs/meta/fix/pay.md`). No real payment has been made yet.
+- **Replaying a stage** below the player's power pays less, down to 40%; the first win and the stars pay in full.
+- **The expedition's rivals** follow the player's own power as well as the rank (D555, D558), and wounds always count (D554).
+- **Strength.** The power weights of towers, guards and razing were measured again, and the elite stages' rivals with them (`docs/meta/fix/calib-2.md`).
+- **Look and words.** The built page now lays out the meta screens as the development server does (D594); every panel was measured upright and sideways; the terms are the same in all 13 languages.
+- Not checked yet: real payments and ads, a real phone, sound, the texts by native speakers. Mounts, breakthroughs and the elite campaign were not reached from an empty save, only from grown ones.
+
 ### What 0.12.1 brings
 
 - A panel to pick the avatar frame, behind the portrait on the commander's page, and a frame at commander level 30 (D547). The top bar shows the frame worn.
