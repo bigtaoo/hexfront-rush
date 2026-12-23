@@ -209,11 +209,22 @@ describe('the bag', () => {
     for (let i = 0; i < GEAR_MAX - 21; i++) r.add(ARMOR, 0);
     expect(r.gear.bag.near).toBe(false);
     r.add(ARMOR, 0);
-    expect([r.gear.bag.near, r.gear.bag.full]).toEqual([true, false]);
-    for (let i = 0; i < 20; i++) r.add(ARMOR, 0);
+    expect([r.gear.bag.near, r.gear.bag.low, r.gear.bag.full]).toEqual([true, false, false]);
+    for (let i = 0; i < 10; i++) r.add(ARMOR, 0);
+    expect([r.gear.bag.room, r.gear.bag.low]).toEqual([10, false]);
+    r.add(ARMOR, 0);
+    expect([r.gear.bag.room, r.gear.bag.low]).toEqual([9, true]);
+    for (let i = 0; i < 9; i++) r.add(ARMOR, 0);
     expect(r.gear.bag.full).toBe(true);
     expect(r.hub.wallet.grant([{ k: 'gear', n: 1, id: gearId(ARMOR, 3) }], 'test')[0]!.k).toBe('forge');
     expect(r.gear.bag.used).toBe(GEAR_MAX);
+  });
+
+  it('counts its places as the wallet does: what is no piece takes none', () => {
+    const r = rig();
+    for (let i = 0; i < 3; i++) r.add(ARMOR, 0);
+    r.save.meta.gear.items.push({ ...r.add(ARMOR, 0), uid: 900, id: 99 }); // the fourth, and no piece
+    expect([r.gear.bag.used, r.gear.bag.room, r.hub.wallet.gearRoom()]).toEqual([4, GEAR_MAX - 4, GEAR_MAX - 4]);
   });
 });
 

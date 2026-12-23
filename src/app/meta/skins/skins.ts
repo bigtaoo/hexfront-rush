@@ -105,12 +105,15 @@ export class SkinsSystem implements MetaSystem {
     return spareOf(save, id) ? { by: 'spare' } : { by: 'gems', gems: again };
   }
 
-  /** The first copy of a skin that gems buy. */
+  /** The first copy of a skin that gems buy: paid and there in one write of the save. */
   buy(id: number): boolean {
     const { hub } = this, next = SKIN_IDS.includes(id) && !starsOf(hub.save, id) ? this.next(id) : null;
     if (next?.by !== 'gems' || !hub.gate.open(this.id)) return false;
-    if (!hub.wallet.spend({ k: 'gems', n: next.gems }, 'skin_trade')) return false;
-    hub.wallet.grant({ k: 'skin', id, n: 1 }, 'skin_trade');
+    const come = (): void => void (hub.save.meta.skins.stars[id] = 1);
+    if (!hub.wallet.spend({ k: 'gems', n: next.gems }, 'skin_trade', come)) return false;
+    // what the wallet says of anything it gives
+    hub.track('reward_grant', { from: 'skin_trade', skin: 1 });
+    hub.bus.emit('grant', { items: [{ k: 'skin', id, n: 1 }], from: 'skin_trade' });
     return true;
   }
 
@@ -125,9 +128,15 @@ export class SkinsSystem implements MetaSystem {
       if (next.by === 'spare') skins.spare[id] = spareOf(hub.save, id) - 1;
     };
     if (!hub.wallet.spend(next.by === 'gems' ? { k: 'gems', n: next.gems } : [], 'skin_up', up)) return false;
+    if (next.by === 'spare') this.paid('skin_up', { skin: 1 });
     hub.bus.emit('skinUp', { id, stars });
     hub.track('skin_up', { id, stars, by: next.by });
     return true;
+  }
+
+  /** Copies and pieces are no goods of the wallet's: what is taken of them is told of here, in its words. */
+  private paid(to: string, what: { skin: number } | { piece: number }): void {
+    this.hub.track('spend', { to, ...what });
   }
 
   // ---- the pieces ----
@@ -147,6 +156,7 @@ export class SkinsSystem implements MetaSystem {
   trade(id: number): boolean {
     if (!this.canTrade(id) || !this.hub.gate.open(this.id)) return false;
     this.hub.wallet.grant({ k: 'piece', id, n: 1 }, 'skin_trade', () => this.takeSpares(E.sparesPerPiece));
+    this.paid('skin_trade', { piece: E.sparesPerPiece });
     return true;
   }
 
@@ -156,9 +166,10 @@ export class SkinsSystem implements MetaSystem {
   }
 
   sellSpares(): boolean {
-    const n = this.spareCrowns();
+    const n = this.spareCrowns(), piece = sparePieces(this.hub.save);
     if (!n || !this.hub.gate.open(this.id)) return false;
-    this.hub.wallet.grant({ k: 'crowns', n }, 'skin_trade', () => this.takeSpares(sparePieces(this.hub.save)));
+    this.hub.wallet.grant({ k: 'crowns', n }, 'skin_trade', () => this.takeSpares(piece));
+    this.paid('skin_trade', { piece });
     return true;
   }
 
