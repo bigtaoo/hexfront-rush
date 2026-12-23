@@ -35,10 +35,4 @@ export default {
   'pass.over': "Сезон окончен: {name}",
   'pass.paidOut': "Вы не забрали эти награды. Они уже ваши:",
   'pass.allTaken': "Вы забрали все достигнутые награды.",
-  'pass.tier.bronze': "Бронза",
-  'pass.tier.silver': "Серебро",
-  'pass.tier.gold': "Золото",
-  'pass.tier.platinum': "Платина",
-  'pass.tier.diamond': "Алмаз",
-  'pass.tier.king': "Король",
 };

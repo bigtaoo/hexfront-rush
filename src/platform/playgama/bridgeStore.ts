@@ -135,6 +135,12 @@ export class BridgeStore implements KeyValueStore {
     return this.cache.get(key) ?? null;
   }
 
+  /** What the platform holds under `key` now, past the cache: another tab may have written since.
+   *  Null when it holds nothing or does not answer. The cache stays as it is. */
+  async fresh(key: string): Promise<string | null> {
+    return (await this.bridge.load([key]))?.get(key) ?? null;
+  }
+
   setItem(key: string, value: string): void {
     this.cache.set(key, value);
     if (this.held) return;

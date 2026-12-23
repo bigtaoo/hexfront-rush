@@ -57,6 +57,7 @@ export class PlaygamaPlatform extends WebPlatform implements Platform {
         api: () => bridge.payments(),
         wait: bridge.wait,
         saved: () => saves.confirm(),
+        stored: (key) => saves.fresh(key),
         window: (open) => {
           this.paying = open;
           this.pause();

@@ -35,10 +35,4 @@ export default {
   'pass.over': "시즌 종료: {name}",
   'pass.paidOut': "받지 않은 보상입니다. 이미 지급되었습니다:",
   'pass.allTaken': "도달한 보상을 모두 받았습니다.",
-  'pass.tier.bronze': "브론즈",
-  'pass.tier.silver': "실버",
-  'pass.tier.gold': "골드",
-  'pass.tier.platinum': "플래티넘",
-  'pass.tier.diamond': "다이아",
-  'pass.tier.king': "킹",
 };

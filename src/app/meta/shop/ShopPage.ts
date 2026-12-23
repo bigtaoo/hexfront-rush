@@ -47,11 +47,8 @@ export class ShopPage implements MetaPanel {
     this.off = [
       ...(['open', 'day', 'match'] as const).map((e) => bus.on(e, () => void load())),
       ...(['grant', 'spend', 'ad', 'offer'] as const).map((e) => bus.on(e, draw)),
-      // the buyer's own goods are taken out of the late ones first (ShopSystem.buy)
-      bus.on('purchase', () => {
-        draw();
-        void Promise.resolve().then(() => (ctx.alive ? desk.late() : undefined));
-      }),
+      bus.on('purchase', draw),
+      bus.on('late', () => void desk.late()),
       ...parts.map((p) => () => p.drop?.()),
     ];
     void load();

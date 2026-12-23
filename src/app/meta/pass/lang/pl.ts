@@ -35,10 +35,4 @@ export default {
   'pass.over': "Koniec sezonu: {name}",
   'pass.paidOut': "Te nagrody nie były odebrane. Już są twoje:",
   'pass.allTaken': "Wszystkie osiągnięte nagrody były już odebrane.",
-  'pass.tier.bronze': "Brąz",
-  'pass.tier.silver': "Srebro",
-  'pass.tier.gold': "Złoto",
-  'pass.tier.platinum': "Platyna",
-  'pass.tier.diamond': "Diament",
-  'pass.tier.king': "Król",
 };

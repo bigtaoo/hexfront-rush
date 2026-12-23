@@ -117,7 +117,21 @@ describe('the shop on Playgama', () => {
     t.fire('online');
     await t.clock.pass();
     expect(told).toBe(1);
-    expect(await t.pay.pending()).toEqual([{ id: 'gems_2', token: 'o1' }]);
+    expect((await t.pay.pending()).list).toEqual([{ id: 'gems_2', token: 'o1' }]);
+  });
+});
+
+describe('the save as the host holds it', () => {
+  it('is read afresh, past this page\'s own copy; null when it is not there or cannot be read', async () => {
+    const stored: Record<string, unknown> = { save: 'mine' };
+    const t = await shopPage({ stored });
+    t.pg.storage.setItem('save', 'mine, later');
+    stored.save = 'the other tab\'s';
+    expect(await t.pay.stored!('save')).toBe('the other tab\'s');
+    expect(t.pg.storage.getItem('save')).toBe('mine, later');
+    expect(await t.pay.stored!('nothing')).toBeNull();
+    t.f.global.bridge!.storage!.get = () => Promise.reject(new Error('down'));
+    expect(await t.pay.stored!('save')).toBeNull();
   });
 });
 

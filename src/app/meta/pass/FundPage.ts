@@ -2,6 +2,7 @@
 // player has reached already (before buying too: they can be taken right after), and one button, to
 // buy it or to take all that waits.
 
+import { tierIcon, tierName } from '../arena/tierFace';
 import type { MetaDeps } from '../core/metaDeps';
 import { el, fill } from '../ui/el';
 import { HeroHead } from '../ui/HeroHead';
@@ -13,7 +14,6 @@ import { RowList } from '../ui/RowList';
 import { short } from '../ui/words';
 import { FUND_PRODUCT, type FundId } from './Funds';
 import { PassBuy } from './PassBuy';
-import { tierIcon, tierName } from './passWords';
 import './pass.css';
 
 const DRAWN = ['open', 'grant', 'purchase', 'day'] as const;

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { UNIT_KEYS, UNITS } from '../../../sim/rules';
 import { FakePayments } from '../../../platform/fakePayments';
 import { DAY, grownSave, metaRig, type RigOptions } from '../../../test/metaRig';
-import { SAVE_KEY, loadSave } from '../../save';
+import { SAVE_KEY, loadSave, type Save } from '../../save';
 import { FRAME } from '../core/frames';
 import { SHOP_ECONOMY as E } from '../core/economy/shop';
 import type { MatchDone } from '../core/metaBus';
@@ -78,6 +78,8 @@ describe('the shop\'s goods', () => {
     for (const id of Object.keys(shows) as ProductId[]) {
       const r = await rig(), sum = (row: readonly number[]): number => row.reduce((a, n) => a + n, 0);
       r.shop.offers.pick(UNIT_KEYS.findIndex((u) => UNITS[u].rarity === 0));
+      // an offer is sold in its days only
+      if (id.startsWith('offer_')) [r.meta().loots, r.meta().offers.until[id]] = [E.offer.matches, r.now().ms + HOUR];
       const has = (): Record<string, number> => {
         const m = r.meta();
         return { gems: m.gems, crowns: m.crowns, ticket: m.tickets, plans: m.plans, card: sum(m.cards), frame: m.frames.length };
@@ -146,11 +148,15 @@ describe('the shop\'s goods', () => {
 
   it('keeps what arrived late until it is shown, and shows it once', async () => {
     const r = await rig();
-    r.pay.open.push({ id: 'gems_2', token: 'late-1' }, { id: 'no_ads', token: 'late-2' });
+    // a fund is the pass system's, and shown like the rest
+    r.hub.till.sell({ id: 'fund_growth', cents: 499, give: () => [], owned: () => false });
+    r.pay.open.push({ id: 'gems_2', token: 'late-1' }, { id: 'no_ads', token: 'late-2' }, { id: 'fund_growth', token: 'late-3' });
     await r.hub.till.restore();
     await settle();
     expect(r.meta().gems).toBe(640);
-    expect(r.shop.late.take()).toEqual([{ id: 'gems_2', items: [{ k: 'gems', n: 640 }] }, { id: 'no_ads', items: [] }]);
+    // what was bought at a button is not among them
+    await r.shop.buy('gems_1');
+    expect(r.shop.late.take()).toEqual([{ id: 'gems_2', items: [{ k: 'gems', n: 640 }] }, { id: 'no_ads', items: [] }, { id: 'fund_growth', items: [] }]);
     expect(r.shop.late.waits).toBe(false);
   });
 });
@@ -191,6 +197,35 @@ describe('the month card', () => {
     expect(r.shop.card.left(r.now().day)).toBe(0);
     await r.shop.buy('month_card');
     expect(r.shop.card.left(r.now().day)).toBe(30);
+  });
+
+  it('is not sold while two cards\' days are held, also not past the button', async () => {
+    const r = await rig(), windows = vi.spyOn(r.pay, 'buy');
+    await r.shop.buy('month_card');
+    await r.shop.buy('month_card');
+    expect(await r.shop.buy('month_card')).toBeNull();
+    expect([r.shop.card.left(r.now().day), windows.mock.calls.length]).toEqual([60, 2]);
+  });
+
+  it('pays the days past sixty in gems when cards come late, each once', async () => {
+    const r = await rig(), { days, now, daily } = E.card;
+    r.meta().pay.card = r.now().day + 34;
+    r.pay.stuck = true;
+    r.pay.open.push({ id: 'month_card', token: 'late-1' }, { id: 'month_card', token: 'late-2' });
+    await r.hub.till.restore();
+    const over = 35 + 2 * days - 60;
+    expect(over).toBe(35);
+    expect([r.shop.card.left(r.now().day), r.meta().gems]).toEqual([60, 2 * now + over * daily]);
+    expect(r.shop.late.take().map((x) => x.items)).toEqual([
+      [{ k: 'gems', n: now }, { k: 'gems', n: 5 * daily }],
+      [{ k: 'gems', n: now }, { k: 'gems', n: 30 * daily }],
+    ]);
+    // the next page, over the save as it was written: nothing comes twice
+    const again = await rig({ save: JSON.parse(r.disk) as Save, payments: r.pay });
+    r.pay.stuck = false;
+    await again.hub.till.restore();
+    await again.hub.till.restore();
+    expect([again.shop.card.left(again.now().day), again.meta().gems, r.pay.open]).toEqual([60, 2 * now + over * daily, []]);
   });
 
   it('lets the mine cart hold more on its days only', async () => {
@@ -356,6 +391,35 @@ describe('the limited offers', () => {
     expect(offers.standing(r.now().ms)).not.toContain('cards');
     await r.next(1);
     expect(offers.standing(r.now().ms)).toContain('cards');
+  });
+
+  it('keep the promotion\'s until the host has named its prices, also over a reload', async () => {
+    const pay = new FakePayments(PRODUCTS_AT);
+    const list = vi.spyOn(pay, 'catalog').mockResolvedValue([]);
+    const r = await rig({ ready: true, payments: pay });
+    r.hub.bus.emit('promoted', { rank: 6, big: true });
+    r.hub.bus.emit('promoted', { rank: 6, big: true });
+    expect(r.shop.offers.until('tier')).toBe(0);
+    const again = await rig({ save: JSON.parse(r.disk) as Save, payments: pay, at: r.at + HOUR });
+    expect(again.shop.offers.until('tier')).toBe(0);
+    list.mockRestore();
+    await again.fight(true);
+    expect(again.shop.offers.until('tier')).toBe(again.now().ms + 24 * HOUR);
+    // once: it neither begins anew nor comes back after its day
+    await again.next(2);
+    expect(again.shop.offers.standing(again.now().ms)).not.toContain('tier');
+    again.hub.bus.emit('promoted', { rank: 6, big: true });
+    expect(again.shop.offers.standing(again.now().ms)).not.toContain('tier');
+  });
+
+  it('are not sold outside their period, also not past the button', async () => {
+    const r = await rig({ ready: true }), windows = vi.spyOn(r.pay, 'buy');
+    expect(await r.shop.buy('offer_tier')).toBeNull();
+    expect(windows).not.toHaveBeenCalled();
+    r.hub.bus.emit('promoted', { rank: 3, big: true });
+    expect(await r.shop.buy('offer_tier')).toEqual(E.offer.tier.gift);
+    expect(await r.shop.buy('offer_tier')).toBeNull();
+    expect(windows).toHaveBeenCalledTimes(1);
   });
 
   it('are gone once bought, and what was paid for late still comes', async () => {

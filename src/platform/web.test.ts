@@ -28,6 +28,11 @@ describe('the pretend shop', () => {
     const { payments } = new WebPlatform('?pay=fake', 'localhost');
     expect(payments?.supported).toBe(true);
     expect((await payments!.catalog(['a', 'b'])).map((i) => i.id)).toEqual(['a', 'b']);
+    // one and the same shop, however often it is asked
+    const p = (await payments!.buy('a'))!;
+    expect(await payments!.pending()).toEqual({ list: [p], whole: true });
+    expect(await payments!.consume(p)).toBe(true);
+    expect((await payments!.pending()).list).toEqual([]);
   });
 });
 

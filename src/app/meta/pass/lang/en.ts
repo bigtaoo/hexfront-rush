@@ -50,11 +50,4 @@ export default {
   'pass.over': "Season over: {name}",
   'pass.paidOut': "You had not taken these rewards. They are already yours:",
   'pass.allTaken': "You had taken every reward you reached.",
-  // the arena's big tiers; the step (III, II, I) is written after them
-  'pass.tier.bronze': "Bronze",
-  'pass.tier.silver': "Silver",
-  'pass.tier.gold': "Gold",
-  'pass.tier.platinum': "Platinum",
-  'pass.tier.diamond': "Diamond",
-  'pass.tier.king': "King",
 };

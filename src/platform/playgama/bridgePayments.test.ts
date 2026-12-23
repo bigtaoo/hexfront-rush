@@ -31,6 +31,7 @@ class Player {
         return true;
       },
       window: (open) => void windows.push(open),
+      stored: async () => this.stored,
     });
     const r = metaRig({ payments: pay, settled, save: JSON.parse(this.stored) });
     const { till } = r.hub;
@@ -239,8 +240,63 @@ describe('Bridge payments behind the till', () => {
     expect([a.gems, p.shop.paid.length]).toEqual([100, 0]);
     p.shop.list = 'fail';
     p.shop.calls.length = 0;
-    expect(await p.after(a.pay.pending())).toEqual([]);
+    expect(await p.after(a.pay.pending())).toEqual({ list: [], whole: false });
     expect(p.shop.calls).toEqual(['list', 'list']);
+  });
+
+  it('a list that could not be read is not taken for an empty one', async () => {
+    const p = new Player();
+    p.shop.pay('gems_1');
+    p.shop.list = 'fail';
+    const a = p.page();
+    await p.after(a.till.restore());
+    expect([a.gems, a.till.restored]).toEqual([0, false]);
+    p.shop.list = 'ok';
+    await p.after(a.till.restore());
+    expect([a.gems, a.till.restored]).toEqual([100, true]);
+  });
+
+  it('a list that cannot be read does not hold back what a slow window answered', async () => {
+    const p = new Player(), a = p.page();
+    p.shop.window = 'open';
+    const buy = a.till.buy('gems_1');
+    await p.clock.pass(WINDOW_MS);
+    expect(await buy).toBeNull();
+    p.shop.list = 'fail';
+    p.shop.answer(true);
+    await p.clock.pass();
+    expect([a.gems, p.shop.paid.length, a.till.restored]).toEqual([100, 0, false]);
+  });
+
+  it('two tabs at once: the second gets the first one\'s purchase from the list, and gives nothing', async () => {
+    const p = new Player(), a = p.page(), b = p.page();
+    p.shop.consumption = 'fail';
+    expect(await p.after(a.till.buy('gems_1'))).toHaveLength(1);
+    p.shop.window = 'close'; // the host sells no second while the first is open
+    expect(await p.after(b.till.buy('gems_1'))).toBeNull();
+    await p.after(b.till.restore());
+    expect([a.gems, b.gems, p.shop.paid.length, JSON.parse(p.stored).meta.gems]).toEqual([100, 0, 1, 100]);
+    // the first tab lets go of it, and the second can buy one of its own
+    p.shop.consumption = 'ok';
+    p.shop.window = 'pay';
+    await p.after(a.till.restore());
+    expect([a.gems, p.shop.paid.length]).toEqual([100, 0]);
+    await p.after(b.till.restore());
+    expect(b.till.restored).toBe(true);
+    expect(await p.after(b.till.buy('gems_1'))).toHaveLength(1);
+    expect([b.gems, p.shop.paid.length]).toEqual([100, 0]);
+  });
+
+  it('two tabs at once: goods the other tab\'s save lost again come to this one', async () => {
+    const p = new Player(), a = p.page(), b = p.page(), none = p.stored;
+    p.shop.consumption = 'fail';
+    await p.after(a.till.buy('gems_1'));
+    await p.after(b.till.restore());
+    expect([b.gems, b.till.restored]).toEqual([0, false]);
+    p.stored = none; // the second tab wrote its own save over it
+    p.shop.consumption = 'ok';
+    await p.after(b.till.restore());
+    expect([b.gems, p.shop.paid.length, b.till.restored]).toEqual([100, 0, true]);
   });
 
   it('the line back: what was paid for meanwhile is given; nothing is read before the game asked', async () => {
@@ -291,9 +347,9 @@ describe('BridgePayments', () => {
   it('settles everything on a host with nothing behind it', async () => {
     const wait = () => Promise.resolve();
     for (const api of [undefined, {}, { isSupported: true }, { isSupported: true, purchase: () => { throw new Error('no'); }, getPurchases: () => 'x' }]) {
-      const pay = new BridgePayments({ api: () => api, wait, saved: async () => true, window: () => { throw new Error('the game'); } });
+      const pay = new BridgePayments({ api: () => api, wait, saved: async () => true, window: () => { throw new Error('the game'); }, stored: async () => null });
       expect(pay.supported).toBe(api?.isSupported === true);
-      expect([await pay.catalog(['gems_1']), await pay.buy('gems_1'), await pay.pending(), await pay.consume({ id: 'gems_1' })]).toEqual([[], null, [], false]);
+      expect([await pay.catalog(['gems_1']), await pay.buy('gems_1'), await pay.pending(), await pay.consume({ id: 'gems_1' })]).toEqual([[], null, { list: [], whole: !api?.isSupported }, false]);
     }
   });
 
@@ -301,7 +357,7 @@ describe('BridgePayments', () => {
     const p = new Player(), a = p.page();
     p.shop.pay('gems_1');
     p.shop.pay('gems_1');
-    expect((await p.after(a.pay.pending())).map((x) => x.token)).toEqual(['o1', 'o2']);
+    expect((await p.after(a.pay.pending())).list.map((x) => x.token)).toEqual(['o1', 'o2']);
     expect(await p.after(a.pay.consume({ id: 'gems_1', token: 'o2' }))).toBe(false);
     expect(p.shop.paid).toHaveLength(2);
     // in the list's order both go
@@ -311,7 +367,7 @@ describe('BridgePayments', () => {
 
   it('news from before the game listened is told once it does', async () => {
     const shop = new TestShop(), clock = new HandClock(), api = shop.page();
-    const pay = new BridgePayments({ api: () => api, wait: clock.wait, saved: async () => true, window: () => {} });
+    const pay = new BridgePayments({ api: () => api, wait: clock.wait, saved: async () => true, window: () => {}, stored: async () => null });
     shop.window = 'open';
     const buy = pay.buy('gems_1');
     await clock.pass(WINDOW_MS);

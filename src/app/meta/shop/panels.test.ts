@@ -150,6 +150,12 @@ describe('the shop\'s page', () => {
     await r.hub.till.restore();
     await settle();
     expect(p.gain).toHaveBeenCalledTimes(2);
+    // what holds nothing to show is said in words
+    expect(p.toast).not.toHaveBeenCalled();
+    r.pay.open.push({ id: 'no_ads', token: 'c' }, { id: 'fund_growth', token: 'd' });
+    await r.hub.till.restore();
+    await settle();
+    expect(p.toast.mock.calls).toEqual([[M('shop.noadsOn'), 'in_noads'], [M('shop.late')]]);
     p.panel.drop!();
   });
 
