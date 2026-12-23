@@ -1,6 +1,6 @@
 {
   "name": "hexfront-rush",
-  "version": "0.7.4",
+  "version": "0.12.1",
   "description": "Hexfront Rush: a hex-territory real-time strategy game with a deterministic lockstep engine and 1v1 online play",
   "private": true,
   "type": "module",
@@ -29,7 +29,9 @@
     "check:classes": "node scripts/checkClasses.mjs",
     "check": "npm run typecheck && npm test && npm run check:filelength && npm run check:classes",
     "campaign": "node --import ./scripts/tsResolve.mjs scripts/campaign.ts",
+    "econ": "node --import ./scripts/tsResolve.mjs scripts/lab/econ.ts",
     "campaigntune": "node --import ./scripts/tsResolve.mjs scripts/campaignTune.ts",
+    "calib": "node --import ./scripts/tsResolve.mjs scripts/lab/calib/calib.ts",
     "axes": "node --import ./scripts/tsResolve.mjs scripts/lab/axes.ts"
   },
   "dependencies": {

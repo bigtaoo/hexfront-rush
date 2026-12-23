@@ -1,0 +1,35 @@
+/* The commander's panel (CommanderPage.ts): the head stays, the road under it scrolls. */
+.m-body.m-commander-body { overflow: hidden; }
+.m-body > .m-commander-head { display: flex; flex-direction: column; gap: 6px; }
+.m-commander-head .m-hero { flex-direction: row; justify-content: center; gap: 12px; text-align: left; }
+.m-commander-head .m-stand { flex: none; width: auto; padding: 0; border: 0; background: none; }
+.m-commander-head .m-heroText { width: auto; align-items: flex-start; }
+.m-commander-head .m-sub:empty { display: none; }
+.m-commander-head > .m-hint { text-align: center; font-size: var(--fs-s); text-wrap: balance; }
+.m-body > .m-commander-road { flex: 1 1 0; min-height: 0; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--wood-lo) transparent; }
+/* the portrait: a tap on it leads to the frames */
+.m-commander-face { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 96px; }
+.m-commander-face > small { color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px; }
+.m-commander-look { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-bottom: 10px; text-align: center; }
+.m-commander-look > .m-portrait { --face: 112px; }
+.m-commander-look > .m-hint { min-height: 1.3em; }
+
+@media (max-height: 560px) and (min-aspect-ratio: 5/4) {
+  .m-body.m-commander-body { flex-direction: row; }
+  .m-body > .m-commander-head { flex: 0 1 42%; min-width: 0; justify-content: center; }
+  .m-commander-head .m-hero { flex-direction: column; text-align: center; gap: 4px; }
+  .m-commander-head .m-heroText { align-items: center; }
+}
+
+/* the campaign's own screens (powerMarks.ts): a stage's recommended power and the player's */
+.m-commander-pw { display: block; font-size: 13px; line-height: 1.2; }
+.m-commander-pw.met { opacity: .62; }
+.m-commander-line { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 12px; color: var(--ink-2); font-size: var(--fs-s); text-align: center; }
+/* lying down the brief is a grid of two columns (index.html), its left card shorter than the goals
+   beside it: the line takes a row of its own under the card, and what follows moves down one */
+@media (max-height: 560px) and (min-aspect-ratio: 5/4) {
+  #brief .briefScroll > .m-commander-line { grid-column: 1; grid-row: 2; margin: 2px 0; line-height: 18px; }
+  #brief .briefScroll > .m-commander-line ~ .goals { grid-row: 1 / span 2; }
+  #brief .briefScroll > .m-commander-line ~ .twists { grid-row: 3 / span 2; }
+  #brief .briefScroll > .m-commander-line ~ .tip { grid-row: 3; }
+}

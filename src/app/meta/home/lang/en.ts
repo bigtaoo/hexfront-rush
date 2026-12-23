@@ -1,0 +1,43 @@
+// The home's own words: the page bar's locks, the battle, adventure and shop pages, the career.
+
+export default {
+  // why a page is locked before the tutorial is played
+  'home.lockTutorial': "Finish the tutorial first",
+  // why the city is locked: a stage, like 1-3
+  'home.lockStage': "Win stage {s} to open",
+  // the main button: goes on with the campaign at this stage, like 1-4
+  'home.continue': "Continue {s}",
+  // under the badge of the arena tier
+  'home.points': "{n} points",
+  // on a card's corner, before a crown and a number: what the first win of the day pays
+  'home.firstWin': "First win",
+  // the cards of the adventure page
+  'home.quickSub': "One match, your choice of rival",
+  'home.onlineSub': "Against a friend, with a room code",
+  // the way to recruiting, on the shop page
+  'home.freePull': "Today's free recruit is ready",
+  'home.noFree': "Free again tomorrow",
+  'home.tickets': "Tickets: {n}",
+  // under it
+  // the panel with the player's record, the codex, the settings
+  'home.career': "Career",
+  'home.wins': "Matches won",
+  'home.losses': "Matches lost",
+  'home.dailyWins': "Daily challenges won",
+  // the one-time guides: a few words beside the thing they point at
+  'home.guideUnits': "New: your troops. Cards make them stronger.",
+  'home.guideRaise': "This troop can go up. Tap it.",
+  'home.guideRaiseNow': "Raise it here. It is stronger in every match.",
+  'home.guideCity': "New: your castle. Its buildings make you stronger.",
+  'home.guideIdle': "New: the mine cart. It fills while you are away.",
+  'home.guideRecruit': "New: recruiting. It brings troop cards.",
+  'home.guideAdventure': "Daily challenge and quick matches are here.",
+  // the entries at the sides of the battle page, a word or two under a small picture: the pack only
+  // the first purchase buys, the limited offers (read aloud only: a countdown shows), the day's check-in
+  'home.first': "First pack",
+  'home.offer': "Offer",
+  'home.checkin': "Check-in",
+  // two more cards of the adventure page: the expedition's fights, the arena
+  'home.expedSub': "Once a day: {n} fights in a row",
+  'home.arenaSub': "Win to climb the tiers",
+};

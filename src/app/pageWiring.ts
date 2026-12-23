@@ -6,7 +6,7 @@
 import type { Platform } from '../platform/types';
 import { enterFrames, play } from './anim';
 import { CHAPTERS, dayNumber, SKIRMISH, STAGES_PER_CHAPTER } from './campaign';
-import { updateMenu } from './campaignUi';
+import { playedOnce, updateMenu } from './campaignUi';
 import { $, applyTexts, fitTools, openPanel, refit, scrollsUnder, updateMuteIcon, updateShare } from './dom';
 import type { Game } from './game';
 import { WATCH_SPEEDS } from './watchMode';
@@ -110,10 +110,11 @@ export class PageWiring {
       g.screens.campaign(Math.min(CHAPTERS.length - 1, g.chapter + 1));
     });
     $('campBack').addEventListener('click', toMenuPanel);
-    for (const [id, hard] of [['modeNormal', false], ['modeHard', true]] as const) {
+    for (const [id, hard] of [['modeNormal', false], ['modeHard', true], ['modeElite', null]] as const) {
       $(id).addEventListener('click', () => {
         tap();
-        g.hardMode = hard;
+        g.screens.elite.on = hard === null;
+        if (hard !== null) g.hardMode = hard;
         g.screens.campaign(g.chapter);
       });
     }
@@ -129,22 +130,26 @@ export class PageWiring {
     $('briefGo').addEventListener('click', () => {
       tap();
       // a rewarded ad may still be on its way: the match starts when it is over, with its gold
-      g.ads.whenFree(() => g.launch.start());
+      // an elite stage brings its rival
+      g.ads.whenFree(() => (g.match.kind === 'elite' ? g.launch.meta(g.match, g.hub.registry.get('elite').rival(g.match.id)) : g.launch.start()));
     });
     $('briefBack').addEventListener('click', () => {
-      if (g.match.kind !== 'stage') return toMenuPanel();
+      // a stage goes back to the map of its chapter, one started from the new home back to the home
+      if ((g.match.kind !== 'stage' && g.match.kind !== 'elite') || g.meta.home.briefed) return toMenuPanel();
       tap();
       g.screens.campaign(g.chapter);
     });
     $('nextBtn').addEventListener('click', () => {
       tap();
       const m = g.match;
-      if (m.kind !== 'stage') return;
+      if (m.kind !== 'stage' && m.kind !== 'elite') return;
       const id = m.id + 1;
       g.ads.afterAd(() => {
         g.toMenu();
+        // after the tutorial the new home shows how a troop is raised; its button goes on from there
+        if (m.kind === 'stage' && m.id === 0 && g.meta.home.lesson) return;
         g.chapter = Math.floor(id / STAGES_PER_CHAPTER);
-        g.screens.brief(m.hard ? { kind: 'stage', id, hard: true } : { kind: 'stage', id });
+        g.screens.brief(m.kind === 'elite' ? { kind: 'elite', id } : m.hard ? { kind: 'stage', id, hard: true } : { kind: 'stage', id });
       });
     });
     $('howBtn').addEventListener('click', () => {
@@ -177,7 +182,13 @@ export class PageWiring {
     });
     $('againBtn').addEventListener('click', () => {
       tap();
-      g.ads.afterAd(() => g.again());
+      g.ads.afterAd(() => {
+        const m = g.match;
+        // after its replay too: the match before it is still the one that was played once
+        if (!playedOnce(m) || g.mode === 'online') return g.again();
+        g.toMenu();
+        void g.meta.home.open(m.kind);
+      });
     });
     // the loss screen's "watch an ad, retry with the head start" (no interstitial on top of it)
     $('retryBoost').addEventListener('click', () => g.ads.watchForRetry());

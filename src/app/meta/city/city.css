@@ -1,0 +1,54 @@
+/* The city's page (CityPage.ts) and a building's (BuildingPanel.ts). */
+
+/* a building out of the atlas: as large as its box, its own shape kept (index.html gives .fig a height) */
+.m-city-pic > svg.fig { flex: none; width: auto; height: 100%; }
+.m-city-pic > svg.fig.wide { width: 100%; height: auto; }
+
+.m-city-four { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
+.m-city-more { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.m-root .m-city-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; margin: 0; padding: 0 0 8px; box-sizing: border-box; border: 3px solid var(--wood-rim); border-radius: var(--r-m); background: var(--gloss), var(--paper); box-shadow: 0 4px 0 var(--wood-rim); color: inherit; font: inherit; line-height: 1.15; text-align: center; cursor: pointer; transition: transform .08s; }
+.m-root .m-city-card:active { transform: translateY(2px); }
+.m-city-stand { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; box-sizing: border-box; padding: 8px 6px 4px; border-radius: calc(var(--r-m) - 3px) calc(var(--r-m) - 3px) 0 0; background: var(--gloss), var(--q-lo); --ico: clamp(84px, 17vh, 150px); }
+.m-city-stand > .m-lv { position: absolute; left: 6px; top: 6px; }
+.m-city-name { display: block; box-sizing: border-box; width: 100%; padding: 0 6px; font-size: var(--fs-l); }
+.m-city-price { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 10px; padding: 0 4px; font-size: var(--fs-s); --ico: 22px; }
+.m-city-price.hidden { display: none; }
+.m-city-cost { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.m-city-cost .lacking { color: var(--brick); }
+.m-city-top { font-size: var(--fs-s); color: var(--win); }
+/* what waits at the next milestone, at the foot of the card so that the four are level */
+.m-city-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 5px; margin-top: auto; padding: 0 6px; font-size: var(--fs-s); color: var(--ink-2); }
+.m-city-at { padding: 0 6px; border-radius: 999px; background: var(--paper-lo); white-space: nowrap; }
+.m-city-step { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.m-city-step > span { min-width: 0; overflow-wrap: break-word; }
+.m-city-step > b { color: var(--ink); white-space: nowrap; }
+:is(.m-city-top, .m-city-note):empty, .m-city-next.hidden { display: none; }
+
+.m-city-split { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.m-city-plans { display: flex; align-items: center; gap: 8px; --ico: 26px; }
+.m-city-plans.hidden { display: none; }
+.m-city-plans > .m-prog { flex: 1 1 0; min-width: 0; }
+.m-city-list { display: flex; flex-direction: column; gap: 4px; }
+.m-city-mile { display: flex; align-items: center; gap: 8px; min-height: 38px; box-sizing: border-box; padding: 4px 10px; border-radius: var(--r-s); border: 2px solid transparent; background: var(--paper-lo); --ico: 24px; }
+.m-city-mile.next { border-color: var(--gold-rim); background: var(--q3-lo); }
+.m-city-what { flex: 1 1 0; min-width: 0; overflow-wrap: break-word; }
+.m-city-mile > b { flex: none; max-width: 40%; }
+/* its place is kept while it is not there, so the amounts stand in one column */
+.m-city-mile > .m-mark.off { visibility: hidden; }
+
+/* a level gained: the building hops */
+.m-city-hero.up .m-stand > .m-ico { animation: m-city-hop .42s ease-out; }
+@keyframes m-city-hop { 35% { transform: translateY(-9%) scale(1.1); } 70% { transform: scale(1.03, .95); } }
+
+@media (max-height: 560px) and (min-aspect-ratio: 5/4) {
+  .m-city-four { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .m-city-stand { --ico: clamp(72px, 27vh, 130px); }
+  .m-city-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .m-city-hero { grid-row: 1 / span 2; }
+}
+.calm .m-city-card { transition: none; }
+.calm .m-city-hero.up .m-stand > .m-ico { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .m-root .m-city-card { transition: none; }
+  .m-city-hero.up .m-stand > .m-ico { animation: none; }
+}

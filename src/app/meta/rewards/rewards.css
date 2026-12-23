@@ -1,0 +1,65 @@
+/* The rewards on the results: the strip in the game's own card (ResultStrip.ts), the three cards
+   (FlipPanel.ts) and the battle report (BoardPanel.ts). */
+
+/* the strip has the kit's colours but not the shell's place over the whole screen (shell.css) */
+.m-rewards-bar.m-root { position: relative; inset: auto; z-index: auto; overflow: visible; display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(100%, 420px); }
+.m-rewards-goods { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
+.m-rewards-goods:empty { display: none; }
+.m-root button.m-rewards-cards { cursor: pointer; }
+.m-rewards-cards > .m-ad { position: absolute; left: -5px; top: -5px; width: 20px; height: 20px; padding: 1px; box-sizing: border-box; border-radius: 6px; color: #fff; background: var(--ink); }
+.m-rewards-xp { display: flex; align-items: center; gap: 6px; width: 100%; }
+.m-rewards-xp > .m-prog { flex: 1 1 0; min-width: 0; }
+.m-root .m-rewards-report { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; box-sizing: border-box; border: 2px solid var(--wood-rim); border-radius: var(--r-s); background: var(--cream); cursor: pointer; --ico: 28px; }
+.m-root .m-rewards-report:active { transform: translateY(2px); }
+/* a level gained: the badge hops once the bar is in */
+.m-rewards-xp.up > .m-lv { animation: m-rewards-hop .45s ease-out .7s; }
+@keyframes m-rewards-hop { 40% { transform: scale(1.35); } 70% { transform: scale(.94); } }
+
+.m-rewards-hint { text-align: center; text-wrap: balance; }
+.m-rewards-gone { visibility: hidden; }
+.m-rewards-flip { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+/* three in one row, on a phone too: none of them is the odd one out */
+.m-rewards-flip > .m-deal { flex-wrap: nowrap; --card: clamp(80px, 25vmin, 132px); }
+/* a low screen: "play again" and "next stage" stay in view under the strip */
+@media (max-height: 820px) {
+  .m-rewards-bar .m-rewards-goods { gap: 4px; }
+  .m-rewards-goods > .m-tile:not(.m-rewards-cards) { --tile: 36px; }
+}
+@media (max-height: 700px) {
+  .m-rewards-on .crest { display: none; }
+}
+/* the two halves side by side: one taller than the card begins at its top, where centred it lost its
+   first lines above the scroll */
+@media (max-height: 560px) and (min-aspect-ratio: 5/4) {
+  .m-rewards-on .card.res { align-items: flex-start; }
+  .m-rewards-on .card.res > div { margin-top: auto; margin-bottom: auto; }
+  /* clear of the card's gilded corner */
+  .resL .m-rewards-xp { width: calc(100% - 48px); }
+}
+
+/* the battle report: a name, then a number a column */
+.m-rewards-board { width: 100%; }
+.m-rewards-head, .m-rewards-rows > li { display: grid; grid-template-columns: minmax(0, 1fr) repeat(var(--n, 5), minmax(40px, .42fr)); align-items: center; }
+.m-root .m-rewards-col { display: flex; align-items: center; justify-content: center; height: 40px; padding: 0; background: none; border: 0; border-bottom: 3px solid transparent; cursor: pointer; --ico: 26px; }
+.m-root .m-rewards-col[aria-pressed=true] { border-bottom-color: var(--gold); background: var(--paper-lo); border-radius: var(--r-s) var(--r-s) 0 0; }
+.m-rewards-rows > li { min-height: 40px; border-top: 1px solid var(--paper-lo); }
+.m-rewards-rows > li > span { text-align: center; color: var(--ink-2); font-size: var(--fs-s); }
+.m-rewards-rows > li > .on { color: var(--ink); }
+.m-rewards-rows > .best { background: var(--q3-lo); border-radius: var(--r-s); }
+.m-rewards-rows > li > .m-rewards-who { display: flex; align-items: center; gap: 6px; min-width: 0; text-align: left; color: var(--ink); --ico: 34px; }
+.m-rewards-who > b { font-weight: inherit; min-width: 0; }
+/* a phone held upright: the name on a line of its own over the numbers, the picture beside both */
+@media (max-width: 480px) {
+  .m-rewards-head, .m-rewards-rows > li { grid-template-columns: 38px repeat(var(--n, 5), minmax(0, 1fr)); }
+  .m-rewards-rows > li { position: relative; min-height: 48px; padding: 3px 0; box-sizing: border-box; }
+  .m-rewards-rows > li > .m-rewards-who { grid-column: 1 / -1; padding-left: 44px; }
+  .m-rewards-who > .m-ico { position: absolute; left: 4px; top: calc(50% - 17px); }
+  .m-rewards-rows > li > .m-rewards-who + span { grid-column: 2; }
+}
+.m-rewards-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin-top: 10px; color: var(--ink-2); font-size: var(--fs-xs); --ico: 20px; }
+.m-rewards-legend > span { display: inline-flex; align-items: center; gap: 4px; }
+
+.calm .m-rewards-xp.up > .m-lv { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .m-rewards-xp.up > .m-lv { animation: none; }
+}

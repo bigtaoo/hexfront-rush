@@ -5,7 +5,7 @@
 // exists only there, so this part, which every player's "watch replay" needs, cannot live in it.
 
 import { ReplayInput, type Replay } from '../sim/replay';
-import { ENGINE_VERSION, TEAM_BLUE, TEAM_RED } from '../sim/rules';
+import { ENGINE_VERSION, playable, TEAM_BLUE, TEAM_RED } from '../sim/rules';
 import { $ } from './dom';
 import type { Game } from './game';
 
@@ -20,10 +20,10 @@ export class WatchMode {
 
   constructor(private readonly g: Game) {}
 
-  /** Shows `rep` from its start; false when this engine cannot play it (another ENGINE_VERSION).
+  /** Shows `rep` from its start; false when this engine does not play its version (rules.ts playable).
    *  The player's side is the one the AI did not play (blue when both or neither did). */
   start(rep: Replay): boolean {
-    if (rep.v !== ENGINE_VERSION) {
+    if (!playable(rep.v)) {
       console.warn(`[hexfront] that replay is from engine v${rep.v}, this is v${ENGINE_VERSION}`);
       return false;
     }

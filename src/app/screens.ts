@@ -6,9 +6,10 @@
 // Words that change while a panel is up (a leaderboard's rows coming in) are fitted again then.
 
 import type { Board } from '../platform/types';
-import { showBoard, showBrief, showChapter, updateMenu, type MatchKind } from './campaignUi';
+import { showBoard, updateMenu, type BriefKind } from './campaignUi';
 import { $, openPanel, refit, updateRecord } from './dom';
 import type { Game } from './game';
+import type { EliteScreens } from './meta/elite/EliteScreens';
 import { levelTag } from './telemetry';
 
 /** The screens over the menu, kept by the game (`game.screens`). */
@@ -30,11 +31,20 @@ export class Screens {
     this.g.show('howto');
   }
 
+  /** The map and the brief, with what the elite stages add to them and to the results; the way on
+   *  from a match too strong is the troops' page. */
+  get elite(): EliteScreens {
+    const { screens } = this.g.hub.registry.get('elite');
+    screens.onGrow ??= () => void this.g.meta.home.open('units');
+    return screens;
+  }
+
   campaign(ch: number): void {
     const g = this.g;
     g.state = 'campaign';
     g.chapter = ch;
-    showChapter(g.save, ch, g.hardMode, (id) => this.brief(g.hardMode ? { kind: 'stage', id, hard: true } : { kind: 'stage', id }));
+    const { elite } = this;
+    elite.chapter(ch, g.hardMode, (id) => this.brief(elite.shown ? { kind: 'elite', id } : g.hardMode ? { kind: 'stage', id, hard: true } : { kind: 'stage', id }), g.hub.registry.get('commander').shownPower());
     $('boardBtn').classList.toggle('hidden', !g.platform.leaderboardReady());
     g.show('campaign');
   }
@@ -54,12 +64,12 @@ export class Screens {
   }
 
   /** The brief before a stage or the daily challenge; its button starts the match. */
-  brief(m: Exclude<MatchKind, { kind: 'quick' }>): void {
+  brief(m: BriefKind): void {
     const g = this.g;
     g.sound.play('tap');
     g.state = 'brief';
     g.match = m;
-    showBrief(g.save, m);
+    this.elite.brief(m, g.hub.registry.get('commander').shownPower());
     g.tele.briefOpen(levelTag(m));
     g.ads.showBrief(true);
     g.show('brief');

@@ -1,0 +1,78 @@
+/* The arena: its page, the search, the two sides of a match, and the strip on the results. */
+
+/* a big tier's ground: a few tiles in its colours, and beside them what it is called */
+.m-arena-land { flex: none; display: block; width: 116px; }
+.m-arena-land > svg { display: block; width: 100%; height: auto; overflow: visible; }
+.m-arena-ground { display: flex; align-items: center; justify-content: center; gap: 12px; min-width: 0; }
+.m-arena-ground > div { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.m-arena-ground b { font-size: var(--fs-m); line-height: 1.15; overflow-wrap: anywhere; }
+.m-arena-ground small { font-size: var(--fs-s); line-height: 1.2; color: var(--ink-2); overflow-wrap: anywhere; }
+.m-arena-land.rise g { animation: m-arena-rise .42s cubic-bezier(.2, 1.3, .4, 1) both; animation-delay: calc(700ms + var(--i) * 60ms); }
+@keyframes m-arena-rise { from { transform: translateY(16px); opacity: 0; } }
+
+.m-arena-streak { text-align: center; font-size: var(--fs-s); color: var(--win); }
+.m-arena-streak:empty, .m-arena-promo:empty { display: none; }
+.m-arena-promo { padding: 8px 12px; border-radius: var(--r-m); border: 2px solid var(--gold-rim); background: var(--q3-lo); text-align: center; line-height: 1.2; }
+.m-arena-promo p { font-size: var(--fs-s); color: var(--ink-2); }
+.m-arena-pay { display: flex; justify-content: center; }
+
+/* the search */
+.m-arena-seek { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 14px 0; }
+.m-arena-ring { position: absolute; top: 2px; left: 50%; width: 140px; height: 140px; margin-left: -70px; box-sizing: border-box; border-radius: 50%; border: 5px dashed var(--gold-rim); opacity: .55; animation: m-arena-turn 6s linear infinite; }
+@keyframes m-arena-turn { to { transform: rotate(1turn); } }
+.m-arena-reel { display: flex; flex-direction: column; align-items: center; gap: 34px; padding-top: 14px; max-width: 100%; }
+.m-arena-reel.found > .m-portrait { animation: m-arena-hop .4s ease-out; }
+@keyframes m-arena-hop { 40% { transform: scale(1.14); } }
+.m-arena-name { max-width: 100%; font-size: var(--fs-m); line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
+.m-arena-reel > .m-arena-name { font-size: var(--fs-l); min-height: 1.15em; }
+.m-arena-says { color: var(--ink-2); text-align: center; }
+
+/* the two sides */
+.m-arena-vs { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6px; margin-bottom: 12px; }
+.m-arena-side { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
+.m-arena-side small { font-size: var(--fs-s); color: var(--ink-2); }
+.m-arena-side.me { animation: m-arena-left .34s ease-out; }
+.m-arena-side.foe { animation: m-arena-right .34s ease-out; }
+@keyframes m-arena-left { from { transform: translateX(-40px); opacity: 0; } }
+@keyframes m-arena-right { from { transform: translateX(40px); opacity: 0; } }
+.m-arena-v { font-size: var(--fs-h); color: var(--brick); }
+.m-arena-tier, .m-arena-might { display: flex; align-items: center; justify-content: center; gap: 4px; max-width: 100%; font-size: var(--fs-s); line-height: 1.15; text-align: center; }
+.m-arena-might { font-size: var(--fs-m); }
+
+/* on the results (ClimbStrip.ts): the kit's root, but in the card's flow */
+.m-arena-bar.m-root { position: relative; inset: auto; z-index: auto; overflow: visible; display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(100%, 420px); }
+.m-arena-climb { display: flex; align-items: center; gap: 10px; width: 100%; }
+.m-arena-climb > .m-ico { --ico: 56px; flex: none; }
+.m-arena-climb > .m-ico.up { animation: m-arena-hop .42s ease-out; }
+.m-arena-far { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.m-arena-far > .m-arena-name { text-align: left; }
+.m-arena-pts { flex: none; font-size: var(--fs-h); line-height: 1; font-variant-numeric: tabular-nums; }
+.m-arena-pts.up { color: var(--win); }
+.m-arena-pts.down { color: var(--brick); }
+.m-arena-banner { box-sizing: border-box; width: 100%; padding: 4px 10px; border-radius: var(--r-s); background: var(--paper-lo); font-size: var(--fs-s); line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+.m-arena-banner.gold { background: var(--q3-lo); border: 2px solid var(--gold-rim); }
+.m-arena-bar .m-arena-land { width: 84px; }
+/* the crest makes room, as it does for the rewards (rewards.css) */
+@media (max-height: 700px) {
+  .m-arena-on .crest { display: none; }
+}
+@media (max-height: 560px) and (min-aspect-ratio: 5/4) {
+  .m-arena-seek { padding: 0; gap: 6px; }
+  .m-arena-reel { gap: 30px; }
+  :is(.m-arena-side, .m-arena-reel) > .m-portrait { --face: 78px; }
+  .m-arena-ring { width: 118px; height: 118px; margin-left: -59px; }
+  .m-arena-vs { margin-bottom: 8px; }
+  /* face beside words: the ground stays in sight under them */
+  .m-arena-side { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; row-gap: 2px; align-content: center; }
+  .m-arena-side > * { justify-content: flex-start; text-align: left; }
+  .m-arena-side > .m-portrait { grid-row: 1 / span 4; }
+  .m-arena-side.foe { grid-template-columns: minmax(0, 1fr) auto; }
+  .m-arena-side.foe > * { grid-column: 1; justify-content: flex-end; text-align: right; }
+  .m-arena-side.foe > .m-portrait { grid-column: 2; }
+  .m-arena-climb > .m-ico { --ico: 44px; }
+}
+
+.calm :is(.m-arena-land.rise g, .m-arena-ring, .m-arena-side, .m-arena-reel.found > .m-portrait, .m-arena-climb > .m-ico.up) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.m-arena-land.rise g, .m-arena-ring, .m-arena-side, .m-arena-reel.found > .m-portrait, .m-arena-climb > .m-ico.up) { animation: none; }
+}

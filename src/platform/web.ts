@@ -1,3 +1,5 @@
+import { FakePayments } from './fakePayments';
+import type { Payments } from './payments';
 import { SafeStore, type Board, type KeyValueStore, type LevelMessage, type LevelTag, type Platform, type ScoreRow, type TrackData } from './types';
 
 export function browserStorage(): KeyValueStore | null {
@@ -8,17 +10,26 @@ export function browserStorage(): KeyValueStore | null {
   }
 }
 
+/** The pretend leaderboards' other players (`?lb=fake`). */
+const MADE: Record<Board, readonly number[]> = {
+  stars: [117, 96, 80, 61, 44, 30, 18, 9, 4],
+  daily: [41, 33, 20, 12, 7, 5, 3, 2, 1],
+  arena: [1894, 1760, 1655, 1542, 1430, 1318, 1205, 1104, 1010],
+};
+
 /** Plain web: local storage and no portal. With `?ads=fake` on a local host a pretend ad that
  *  lasts a second plays at every break the game asks for one, to try the pause and mute, and
  *  the rewarded offer shows, its pretend ad always watched through; with `?lb=fake` a pretend
- *  leaderboard shows, the player's own best among made-up rows. */
+ *  leaderboard shows, the player's own best among made-up rows; with `?pay=fake` everything can
+ *  be bought and costs nothing. */
 export class WebPlatform implements Platform {
   readonly name: string = 'web';
   storage: KeyValueStore = new SafeStore(browserStorage());
   private readonly fakeAds: boolean;
   private readonly fakeBoard: boolean;
-  private readonly mine: Record<Board, number> = { stars: 0, daily: 0 };
+  private readonly mine: Record<Board, number> = { stars: 0, daily: 0, arena: 0 };
   private playing = false;
+  payments?: Payments;
 
   constructor(search = typeof location === 'undefined' ? '' : location.search, host = typeof location === 'undefined' ? '' : location.hostname) {
     const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(host);
@@ -26,6 +37,7 @@ export class WebPlatform implements Platform {
     this.fakeAds = local && q.get('ads') === 'fake';
     this.fakeBoard = local && q.get('lb') === 'fake';
     this.lang = q.get('lang');
+    if (local && q.get('pay') === 'fake') this.payments = new FakePayments();
   }
 
   /** `?lang=zh` picks the language over the browser's (to check a translation). */
@@ -70,7 +82,7 @@ export class WebPlatform implements Platform {
     return this.fakeAds;
   }
 
-  async rewarded(onStart: () => void): Promise<boolean> {
+  async rewarded(onStart: () => void, _placement?: string): Promise<boolean> {
     if (!this.fakeAds) return false;
     onStart();
     await new Promise((r) => setTimeout(r, 1000));
@@ -87,9 +99,14 @@ export class WebPlatform implements Platform {
 
   async topScores(board: Board): Promise<ScoreRow[]> {
     if (!this.fakeBoard) return [];
-    const made = (board === 'stars' ? [117, 96, 80, 61, 44, 30, 18, 9, 4] : [41, 33, 20, 12, 7, 5, 3, 2, 1]).map((score, i) => ({ name: `Player ${i + 1}`, score }));
+    const made = MADE[board].map((score, i) => ({ name: `Player ${i + 1}`, score }));
     const all = [...made, { name: 'You', score: this.mine[board] }].sort((a, b) => b.score - a.score);
     return all.map((r, i) => ({ rank: i + 1, ...r }));
+  }
+
+  /** The plain web keeps no months; the pretend board's month is its whole list. */
+  async monthScores(board: Board): Promise<ScoreRow[] | null> {
+    return this.fakeBoard ? this.topScores(board) : null;
   }
 
   onHostMute(_listener: (muted: boolean) => void): void {}

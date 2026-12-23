@@ -59,12 +59,12 @@ export class Medic {
 
   /** The friend (not the healer itself) missing the most hp within `r` of u, or null: the front's
    *  big troops before the chaff, which is what keeps a line standing. With `edge` the reach is to
-   *  the friend's edge, as for a cast; ties go to the first in the troop list. */
-  private mostHurt(u: Unit, r: number, edge: boolean): Unit | null {
+   *  the friend's edge, as for a cast; `but` leaves these out; ties go to the first in the troop list. */
+  private mostHurt(u: Unit, r: number, edge: boolean, but: readonly Unit[] = []): Unit | null {
     const e = this.e;
     let best: Unit | null = null, lack = 0;
     for (const f of e.units) {
-      if (!f.alive || f.team !== u.team || f === u || f.hp >= f.maxhp) continue;
+      if (!f.alive || f.team !== u.team || f === u || f.hp >= f.maxhp || but.includes(f)) continue;
       const rr = edge ? r + Math.trunc(UNITS[f.type].size / 2) : r;
       if (dist2(f.x - u.x, f.y - u.y) >= rr * rr) continue;
       const l = f.maxhp - f.hp;
@@ -76,16 +76,29 @@ export class Medic {
     return best;
   }
 
-  /** One cast: f gets `heal` hp back, never above its full. */
+  /** One cast at f, and with the trait (traitWork.ts) at the next most hurt in reach as well. */
   private mend(u: Unit, f: Unit, def: UnitDef): void {
     const e = this.e;
-    const amount = Math.min(def.heal, f.maxhp - f.hp);
     u.casts--;
-    f.hp += amount;
+    this.give(u, f);
+    const had = [f];
+    for (let n = e.traits.shared(u); n > 0; n--) {
+      const g = this.mostHurt(u, def.range, true, had);
+      if (!g) break;
+      this.give(u, g);
+      had.push(g);
+    }
     u.cd = def.rate;
     u.lungeT = e.tick;
     u.mate = f.id;
     if (Math.abs(f.x - u.x) > 50) u.face = f.x > u.x ? 1 : -1;
+  }
+
+  /** f gets the healer's `heal` (its side's: SidePower) hp back, never above its full. */
+  private give(u: Unit, f: Unit): void {
+    const e = this.e;
+    const amount = Math.min(e.power.unitHeal(u), f.maxhp - f.hp);
+    f.hp += amount;
     e.emit('heal', { team: u.team, id: f.id, x: f.x, y: f.y, amount, sx: u.x, sy: u.y });
   }
 }

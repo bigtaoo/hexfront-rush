@@ -1,0 +1,45 @@
+/* The shop's page (ShopPage.ts), its tiles (GoodsTile.ts) and its pop-ups (GoodsPanel.ts). */
+.m-shop-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.m-shop-pity { text-align: center; text-wrap: balance; }
+/* twice: a piece's own display is as strong as one class */
+.m-shop-pity:empty, .m-root .m-shop-none.m-shop-none, .m-shop-side > .m-list:empty { display: none; }
+.m-shop-side .m-right { font-size: var(--fs-m); }
+
+/* the shelf: three beside each other on the narrowest phone, two for the trade */
+.m-shop-shelf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; }
+.m-shop-shelf.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.m-root .m-shop-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; box-sizing: border-box; margin: 0; padding: 8px 6px; font: inherit; color: var(--ink); text-align: center; cursor: pointer; transition: transform .08s;
+  border: 3px solid var(--wood-rim); border-radius: var(--r-m); background: var(--gloss), var(--grain), linear-gradient(var(--wood-hi), var(--wood)); box-shadow: 0 4px 0 var(--wood-rim); --ico: clamp(52px, 15vmin, 76px); }
+.m-root .m-shop-tile:active { transform: translateY(2px); }
+.m-shop-n { font-size: var(--fs-l); line-height: 1.05; }
+.m-shop-tile small { line-height: 1.1; color: var(--ink-2); text-wrap: balance; }
+.m-shop-price { display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 28px; margin-top: auto; padding: 2px 4px; box-sizing: border-box; border: 2px solid var(--gold-rim); border-radius: var(--r-s); background: linear-gradient(var(--gold-hi), var(--gold)); font-size: var(--fs-m); line-height: 1.1; overflow-wrap: anywhere; --ico: 20px; }
+.m-shop-price.lacking { color: var(--brick); }
+.m-shop-tag { position: absolute; top: -8px; right: -6px; padding: 2px 8px; border-radius: 999px; border: 2px solid var(--cream); background: var(--brick); color: #fff; font-size: var(--fs-s); line-height: 1.2; }
+.m-root .m-shop-tile.off { cursor: default; transform: none; }
+.m-shop-tile.off > :not(small) { opacity: .5; }
+.m-root .m-shop-tile.busy { cursor: progress; transform: translateY(2px); }
+.m-shop-tile.busy > * { opacity: .6; }
+
+/* the pop-ups */
+/* a pack has a name of three words: two lines rather than small letters */
+.m-root .m-shop-split .m-heroName { white-space: normal; text-wrap: balance; line-height: 1.1; }
+.m-shop-goods { justify-content: center; }
+.m-root .m-shop-times { padding: 4px 12px; margin: 0 auto; border-radius: 999px; background: var(--brick); color: #fff; font-size: var(--fs-s); line-height: 1.25; text-align: center; text-wrap: balance; }
+.m-shop-ends { font-size: var(--fs-m); text-align: center; }
+.m-shop-perks { display: flex; flex-direction: column; gap: 6px; }
+.m-shop-perks > li { display: flex; align-items: center; gap: 10px; min-height: 40px; box-sizing: border-box; padding: 4px 10px; border-radius: var(--r-s); background: var(--paper-lo); line-height: 1.15; --ico: 30px; }
+.m-shop-perks span:last-child { min-width: 0; overflow-wrap: break-word; }
+.m-shop-pick { --cell: 78px; }
+
+@media (max-height: 560px) and (min-aspect-ratio: 5/4) {
+  .m-layer.dialog .m-shop-goods { --tile: 56px; }
+  .m-shop-perks > li { min-height: 34px; }
+  /* half the screen is little for a picture, a long word and a price */
+  .m-root .m-shop-side .m-banner { gap: 8px; padding: 6px 8px; --ico: 38px; }
+  .m-shop-side .m-bnText b, .m-shop-side .m-right { font-size: var(--fs-m); }
+}
+.calm .m-shop-tile { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .m-root .m-shop-tile { transition: none; }
+}

@@ -8,7 +8,7 @@ import { TICK_RATE } from '../sim/fixed';
 import { TEAM_BLUE, TEAM_NONE, TEAM_RED, enemyOf } from '../sim/rules';
 import type { MatchResult } from '../sim/types';
 import { achievementsMet, newOnes } from './achievements';
-import { allStars, bestOf, fmtTime, recordGoals, showStars } from './campaignUi';
+import { allStars, timesOf, fmtTime, playedOnce, recordGoals, showStars } from './campaignUi';
 import { motion } from '../view/motion';
 import { play, popFrames } from './anim';
 import { Confetti } from './confetti';
@@ -19,6 +19,7 @@ import { lossReason } from './lossReason';
 import { FAST_SHARE, LuckModel } from './luckModel';
 import { dayNumber } from './campaign';
 import { STAT_ROWS, type SideStats } from './matchStats';
+import { ResultRewards, STRIP_AT } from './meta/rewards/ResultRewards';
 import { wonMatch } from './outcome';
 import { settleFocus } from './panelKeys';
 
@@ -30,19 +31,24 @@ export class ResultPanel {
   private readonly confetti = new Confetti();
   /** Till when (performance.now ms) the board behind holds its last frame (holdsBoard). */
   private boardTill = 0;
+  /** What the match brought: the strip under the stats and the three cards. */
+  private readonly rewards: ResultRewards;
 
-  constructor(private readonly g: Game) {}
+  constructor(private readonly g: Game) {
+    this.rewards = new ResultRewards(g);
+  }
 
   /** The results are being left: the confetti still in the air comes down with them. */
   leave(): void {
     this.confetti.stop();
+    this.rewards.leave();
   }
 
   /** The board behind keeps its last frame while the results come in (boot.ts hands this to
    *  QualityRuntime): the reveal's pieces and the board redrawn under them, both at once, were more
    *  than a phone's GPU could draw, and the Galaxy A16 showed a second of 100-190 ms frames (D195). */
   holdsBoard(now: number): boolean {
-    return this.g.state === 'result' && now < this.boardTill;
+    return this.g.state === 'result' && (now < this.boardTill || this.rewards.holds(now));
   }
 
   /** The panel for `res` (null: a replay cut short, the page was hidden or left). */
@@ -69,8 +75,8 @@ export class ResultPanel {
       if (solo) got = recordGoals(m, save, won, st.taken(me), st.eventsTotal, secs);
       // a match played without luck (the daily, the tutorial) does not feed it
       if (solo && g.eng.fortune.luckOf(me) >= 0) LuckModel.note(save, won ? 'won' : lost ? 'lost' : 'draw', lost && res.reason === 'razed' && secs < g.eng.config.limit * FAST_SHARE, dayNumber(Date.now()));
-      if (solo && m.kind === 'stage') {
-        const times = bestOf(save, m.hard);
+      const times = solo ? timesOf(save, m) : null;
+      if (times && 'id' in m) {
         while (times.length <= m.id) times.push(0);
         const had = times[m.id]!;
         if (won && (!had || secs < had)) times[m.id] = secs;
@@ -94,8 +100,9 @@ export class ResultPanel {
     // a loss says what lost it, from this match's numbers; the general tip stays where none stands out
     const why = lost && solo ? lossReason(st.side(g.eng, me), st.side(g.eng, foe)) : null;
     if (why) $('resTip').textContent = T(why.key, why.vars);
+    if (m.kind === 'elite' && lost && solo) g.screens.elite.lost($('resTip'), m.id, g.hub.power());
     g.ads.showRetry(lost && solo, true);
-    $('againBtn').textContent = T(got && !won ? 'retry' : 'playAgain');
+    $('againBtn').textContent = T(playedOnce(m) && g.mode !== 'online' ? 'resume' : got && !won ? 'retry' : 'playAgain');
     const title = $('resultTitle');
     title.textContent = !res ? T('replayOver') : won ? T('victory') : lost ? T('defeat') : T('draw');
     title.className = won ? 'win' : lost ? 'lose' : 'draw';
@@ -130,6 +137,8 @@ export class ResultPanel {
     // "Retry" / "Play again"; two green buttons side by side left the eye nowhere to go
     $('againBtn').classList.toggle('wood', !$('nextBtn').classList.contains('hidden'));
     updateRecord(save);
+    // Game.showResult says next that the match is over, and what it pays comes in then
+    this.rewards.show($('result'), counted);
     // the buttons are held before the panel is shown: show() settles a key's focus, and with them
     // usable then it went straight to "Play again", where a held Enter pressed it natively
     const panel = $('result');
@@ -173,10 +182,11 @@ export class ResultPanel {
 
 /** The results come in a piece at a time, top to bottom: [selector, start ms]. The whole card is
  *  in sight within half a second (the buttons and the stats used to wait 0.75 to 1.05 s, the
- *  bottom half of the card an empty cream board till then). */
+ *  bottom half of the card an empty cream board till then). The rewards' strip is made a moment after
+ *  show(), when the match's pay is in: ResultRewards.ts plays its piece, at the time that stands here. */
 export const REVEAL: readonly (readonly [string, number])[] = [
   ['.card', 0], ['#resCrest', 30], ['#resultReason', 40], ['#resultTitle', 80], ['#chipMe', 130], ['#chipFoe', 190], ['#resTime', 230],
-  ['#resStars', 260], ['#resStats', 290], ['#resTip', 320], ['#retryBoost', 340], ['.row', 360], ['#watchBtn', 380], ['#resAch', 400],
+  ['#resStars', 260], ['#resStats', 290], ['#resTip', 320], ['.m-rewards-bar', STRIP_AT], ['#retryBoost', 340], ['.row', 360], ['#watchBtn', 380], ['#resAch', 400],
 ];
 /** How long the board holds still under the results coming in (holdsBoard): the last piece is in
  *  at 0.68 s, and the GPU is still drawing the new layers for half a second after. */

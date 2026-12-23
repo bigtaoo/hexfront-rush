@@ -45,8 +45,18 @@ export interface BridgeShape {
   leaderboards?: {
     type?: string;
     setScore?: (id: string, score: number) => unknown;
-    getEntries?: (id: string) => unknown;
+    getEntries?: (id: string, options?: { period?: string }) => unknown;
   };
+  payments?: PaymentsShape;
+}
+
+/** Bridge's payments (api/payments in its wiki); playgama/bridgePayments.ts makes them safe. */
+export interface PaymentsShape {
+  isSupported?: boolean;
+  getCatalog?: () => unknown;
+  purchase?: (id: string) => unknown;
+  getPurchases?: () => unknown;
+  consumePurchase?: (id: string) => unknown;
 }
 
 export interface BridgeGlobal {
@@ -64,14 +74,17 @@ export const ADBLOCK_WAIT_MS = 1500;
 /** How long boot waits for the save. A storage.get that never answered held the loading screen
  *  for good; past this the game starts without it (BridgeStore then keeps its writes back). */
 export const STORAGE_WAIT_MS = 5000;
+/** How long a leaderboard's month is waited for. */
+export const BOARD_WAIT_MS = 8000;
 
 type AdKind = 'interstitial' | 'rewarded';
-/** The placements, as playgama-bridge-config.json names them (vite.playgama.config.js). */
+/** The placements, as playgama-bridge-config.json names them (vite.playgama.config.js); the meta
+ *  game's rewarded ones are named by their caller (app/meta/core/economy/ads.ts). */
 export const PLACEMENT = { interstitial: 'match_end', rewarded: 'head_start' } as const;
-/** The leaderboards' tags, in the console and in the config: total campaign stars, and daily
- *  challenges won (the console's boards never reset, so the daily one counts the days won). */
-export const LEADERBOARDS = { stars: 'campaign_stars', daily: 'daily_wins' } as const;
-
+/** The leaderboards' tags, in the console and in the config: total campaign stars, daily
+ *  challenges won (the console's boards never reset, so the daily one counts the days won), and
+ *  the arena's rating, read by the month. */
+export const LEADERBOARDS = { stars: 'campaign_stars', daily: 'daily_wins', arena: 'arena_rating' } as const;
 
 export type Wait = (ms: number) => Promise<void>;
 export interface Timers {
@@ -100,6 +113,19 @@ function toValues(keys: string[], got: unknown): Map<string, string> | null {
   return out;
 }
 
+/** getEntries' answer as the game's rows, best first; null when it is not a list. */
+function toRows(got: unknown): ScoreRow[] | null {
+  if (!Array.isArray(got)) return null;
+  const rows: ScoreRow[] = [];
+  for (const e of got as Record<string, unknown>[]) {
+    const score = Number(e?.score);
+    if (!Number.isFinite(score)) continue;
+    const rank = Number(e?.rank);
+    rows.push({ rank: Number.isFinite(rank) && rank > 0 ? rank : rows.length + 1, name: typeof e?.name === 'string' ? e.name : '', score });
+  }
+  return rows.sort((a, b) => a.rank - b.rank);
+}
+
 function guard(fn: () => void): void {
   try {
     fn();
@@ -119,7 +145,7 @@ export class PlaygamaBridge {
 
   constructor(
     private readonly global: BridgeGlobal = globalThis as BridgeGlobal,
-    private readonly wait: Wait = (ms) => new Promise((r) => setTimeout(r, ms)),
+    readonly wait: Wait = (ms) => new Promise((r) => setTimeout(r, ms)),
     private readonly timers: Timers = {
       set: (fn, ms) => setTimeout(fn, ms),
       clear: (t) => clearTimeout(t as ReturnType<typeof setTimeout>),
@@ -226,8 +252,22 @@ export class PlaygamaBridge {
     return null;
   }
 
-  save(entries: Map<string, string>): void {
-    void settle(() => this.sdk?.storage?.set?.([...entries.keys()], [...entries.values()]));
+  /** Writes `entries` in one call. True once Bridge says they are saved ("Data successfully
+   *  saved"), false when it refused or has no storage; never bounded here. */
+  async save(entries: Map<string, string>): Promise<boolean> {
+    const storage = this.sdk?.storage;
+    if (typeof storage?.set !== 'function') return false;
+    try {
+      await storage.set([...entries.keys()], [...entries.values()]);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Bridge's payments as they are, undefined without them. */
+  payments(): PaymentsShape | undefined {
+    return this.sdk?.payments;
   }
 
   /** One interstitial; `started` runs when it is on screen. Resolves true once it was shown and
@@ -243,8 +283,8 @@ export class PlaygamaBridge {
 
   /** One rewarded ad, asked for by the player; `started` runs when it is on screen. Resolves true
    *  only when the platform said `rewarded` (watched through), never on a bare close. */
-  rewarded(started?: () => void): Promise<boolean> {
-    return this.ad('rewarded', started);
+  rewarded(started?: () => void, placement?: string): Promise<boolean> {
+    return this.ad('rewarded', started, placement);
   }
 
   /** Whether the game shows its own leaderboard: Bridge says `in_game` (on Playgama that is its
@@ -261,19 +301,18 @@ export class PlaygamaBridge {
   /** The leaderboard's rows, best first; empty when it cannot be read. */
   async entries(id: string): Promise<ScoreRow[]> {
     if (!this.leaderboardShown()) return [];
-    const got = await settle(() => this.sdk?.leaderboards?.getEntries?.(id));
-    if (!Array.isArray(got)) return [];
-    const rows: ScoreRow[] = [];
-    for (const e of got as Record<string, unknown>[]) {
-      const score = Number(e?.score);
-      if (!Number.isFinite(score)) continue;
-      const rank = Number(e?.rank);
-      rows.push({ rank: Number.isFinite(rank) && rank > 0 ? rank : rows.length + 1, name: typeof e?.name === 'string' ? e.name : '', score });
-    }
-    return rows.sort((a, b) => a.rank - b.rank);
+    return toRows(await settle(() => this.sdk?.leaderboards?.getEntries?.(id))) ?? [];
   }
 
-  private ad(kind: AdKind, started?: () => void): Promise<boolean> {
+  /** The leaderboard's rows of this calendar month (UTC), best first; null when this platform has
+   *  no such list (Bridge rejects a period it cannot count) or gave no answer in time. */
+  async monthEntries(id: string): Promise<ScoreRow[] | null> {
+    if (!this.leaderboardShown()) return null;
+    const read = settle(() => this.sdk?.leaderboards?.getEntries?.(id, { period: 'monthly' }));
+    return toRows(await Promise.race([read, this.wait(BOARD_WAIT_MS)]));
+  }
+
+  private ad(kind: AdKind, started?: () => void, placement: string = PLACEMENT[kind]): Promise<boolean> {
     const ad = this.sdk?.advertisement;
     const supported = kind === 'interstitial' ? ad?.isInterstitialSupported : ad?.isRewardedSupported;
     if (!ad || supported !== true || typeof ad.on !== 'function') return Promise.resolve(false);
@@ -320,7 +359,7 @@ export class PlaygamaBridge {
         );
       }
       try {
-        const asked: unknown = kind === 'interstitial' ? ad.showInterstitial?.(PLACEMENT.interstitial) : ad.showRewarded?.(PLACEMENT.rewarded);
+        const asked: unknown = kind === 'interstitial' ? ad.showInterstitial?.(placement) : ad.showRewarded?.(placement);
         // a show() answering with a rejected promise is the SDK saying no, as much as a throw is:
         // uncaught, that rejection went to the page, the ad sat there until AD_START_MS, and its
         // give-up then shut every later ad out for five minutes -- the head start among them

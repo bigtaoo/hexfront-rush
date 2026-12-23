@@ -3,6 +3,7 @@ import { buildDefine } from './scripts/buildId.mjs';
 import { WATCH_IGNORED } from './scripts/devWatch.mjs';
 import { codeMeta } from './scripts/codeMeta.mjs';
 import { CHUNK_WARN_KB } from './scripts/pixiPreload.mjs';
+import { PRODUCT_IDS } from './src/app/meta/core/products.ts';
 
 // The Playgama build: `npm run build:playgama` writes dist-playgama/ and zips it into
 // ../dist/hexfront-playgama.zip (scripts/pack_playgama.py), index.html at the archive's root.
@@ -35,16 +36,21 @@ const SDK_TAG = '<script src="https://bridge.playgama.com/v2/stable/playgama-bri
 const DEFAULT_ENTRY = '/src/main.ts';
 const PORTAL_ENTRY = '/src/main.playgama.ts';
 
-/** One interstitial placement, after a match, no closer than a minute to the last. */
+/** One interstitial placement, after a match, no closer than a minute to the last; the rewarded
+ *  ones are the head start's and the meta game's four (src/app/meta/core/economy/ads.ts). */
 export const BRIDGE_CONFIG = {
   advertisement: {
     interstitial: { placementFallback: 'match_end', placements: [{ id: 'match_end' }], minimumDelayBetweenInterstitial: 60 },
-    rewarded: { placementFallback: 'head_start', placements: [{ id: 'head_start' }] },
+    rewarded: { placementFallback: 'head_start', placements: [{ id: 'head_start' }, { id: 'flip_all' }, { id: 'idle_rush' }, { id: 'free_pull' }, { id: 'hatch_rush' }] },
   },
-  // the leaderboards (total campaign stars, daily challenges won) run on Bridge SaaS: the playgama
-  // platform has none of its own; the tags are the console's (bridge.ts LEADERBOARDS), the token is public
+  // what is sold for money: the ids alone, from the game's one list. Names and prices are the
+  // console's (docs/meta/pay.md), and the game shows only prices the console gave
+  payments: PRODUCT_IDS.map((id) => ({ id })),
+  // the leaderboards (total campaign stars, daily challenges won, the arena's rating) run on Bridge
+  // SaaS: the playgama platform has none of its own; the tags are the console's (bridge.ts
+  // LEADERBOARDS), the token is public
   saas: { publicToken: PLAYGAMA_APP_ID, leaderboards: { platforms: ['playgama', 'qa_tool'] } },
-  leaderboards: [{ id: 'campaign_stars', isMain: true }, { id: 'daily_wins' }],
+  leaderboards: [{ id: 'campaign_stars', isMain: true }, { id: 'daily_wins' }, { id: 'arena_rating' }],
 };
 
 export function rewritePlaygamaHtml(html) {

@@ -13,14 +13,16 @@
 //   ad_inter_shown      it came on screen, {world, level}
 //   ad_inter_skip       none was shown, {world, level, why: 'early' (the game's rule: the tutorial
 //                       and the first stages, ads.ts) | 'host' (the platform held it back or had
-//                       none: Bridge's own interval, no fill)}
+//                       none: Bridge's own interval, no fill) | 'paid' (the player bought no ads)}
 //
 // world/level are the match the break follows, as the level messages tag it (telemetry.ts levelTag).
 
 import type { LevelTag, TrackData } from '../platform/types';
+import type { MetaAd } from './meta/core/economy/ads';
 
-/** Where a rewarded offer stands: the brief before a match, or the loss screen's retry. */
-export type RewardPlacement = 'brief' | 'retry';
+/** Where a rewarded offer stands: the brief before a match, the loss screen's retry, or one of the
+ *  meta game's (meta/core/economy/ads.ts). */
+export type RewardPlacement = 'brief' | 'retry' | MetaAd;
 
 export class AdTelemetry {
   constructor(private readonly send: (name: string, data: TrackData) => void) {}
@@ -48,7 +50,7 @@ export class AdTelemetry {
     this.emit('ad_inter_shown', { world: tag.world, level: tag.level });
   }
 
-  interSkip(tag: LevelTag, why: 'early' | 'host'): void {
+  interSkip(tag: LevelTag, why: 'early' | 'host' | 'paid'): void {
     this.emit('ad_inter_skip', { world: tag.world, level: tag.level, why });
   }
 

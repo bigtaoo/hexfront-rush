@@ -45,8 +45,8 @@ export const portrait = (style: number, figure = true): string => {
 export const rivalStyle = (st: Stage): number => st.rival.style ?? 0;
 export const rivalName = (style: number): string => T(`rv_n${style}`);
 
-/** A boss stage: the last of a chapter (on Normal or Hard). */
-export const isBoss = (m: MatchKind): boolean => m.kind === 'stage' && m.id % STAGES_PER_CHAPTER === STAGES_PER_CHAPTER - 1;
+/** A boss stage: the last of a chapter (on Normal, Hard or elite). */
+export const isBoss = (m: MatchKind): boolean => (m.kind === 'stage' || m.kind === 'elite') && m.id % STAGES_PER_CHAPTER === STAGES_PER_CHAPTER - 1;
 
 /** The brief's rival card: the portrait (crowned on a boss), the name, the style and the line.
  *  The name and the texts are set as text, not markup. The figure waits for its atlas page (the

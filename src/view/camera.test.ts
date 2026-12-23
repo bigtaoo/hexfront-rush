@@ -10,7 +10,8 @@ import { FP } from '../sim/fixed';
 import { NTILES } from '../sim/hex';
 import { baseTile } from '../sim/map';
 import { PHASE_PLAY, TEAM_BLUE, TEAM_RED } from '../sim/rules';
-import { besideSide, Camera, castleBox, castleFrame, MAX_CELL_PX, railHeights, type Rect } from './camera';
+import { besideSide, castleBox, castleFrame, type Rect } from './backdropFrame';
+import { Camera, MAX_CELL_PX, railHeights } from './camera';
 import { LOOK_B, LOOKB_VIEW } from './lookB';
 import { MAP_X0, MAP_X1, MAP_Y0, MAP_Y1, SQRT3, SQUASH, VIEW_FLIP_Y, VIEW_HEXES, VIEW_ROWS } from './viewConst';
 

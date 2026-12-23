@@ -33,7 +33,9 @@ import { distanceField, Paths } from './path';
 import type { Cmd, PackedCmd } from './input';
 import { baseTile, generateMap, type ThemeKey, type Tile } from './map';
 import { Prng, streamSeed } from './prng';
-import { makeConfig, type ConfigInput, type SideSetup } from './setup';
+import { makeConfig, type ConfigInput, type SideConfig } from './setup';
+import { SidePower } from './sidePower';
+import { Traits } from './traitWork';
 import { Muster } from './muster';
 import {
   BLD_RADIUS, BUILD, ENGINE_VERSION, enemyOf, GUARD, INTRO_TICKS, SIEGE, siegeLevel,
@@ -136,6 +138,8 @@ export class Engine {
   readonly claims = new Claims(this);
   readonly economy = new Economy(this);
   readonly fortune = new Fortune(this);
+  readonly power = new SidePower(this);
+  readonly traits = new Traits(this);
   readonly combat = new Combat(this);
   readonly castleGuard = new CastleGuard(this);
   readonly troops = new Troops(this);
@@ -221,8 +225,11 @@ export class Engine {
     };
   }
 
-  hash(): number {
-    return hashState(this.stateOf());
+  /** The state's hash, as an engine of version `v` takes it: the version is part of the state, so
+   *  a replay from an older engine that this one still plays (rules.ts playable) is compared with
+   *  hash(rep.v). Everything of this version leaves it out. */
+  hash(v = ENGINE_VERSION): number {
+    return hashState({ ...this.stateOf(), v });
   }
 
   /** A deep, JSON-safe copy of the state: survives postMessage, storage and the wire. */
@@ -300,7 +307,7 @@ export class Engine {
   radiusOf(e: Entity): number {
     return e.kind === 'guard' ? GUARD.radius : e.kind === 'bld' ? BLD_RADIUS : UNITS[e.type].size;
   }
-  setupOf(team: number): SideSetup {
+  setupOf(team: number): SideConfig {
     return team === TEAM_BLUE ? this.config.blue : this.config.red;
   }
   /** The siege steps so far (0 before it). */
@@ -316,9 +323,9 @@ export class Engine {
 
   makeGuard(team: number): Guard {
     const spots = this.spots[team]!;
-    const st = this.tiles[spots.start];
+    const st = this.tiles[spots.start], hp = this.power.guardHp(team);
     const g: Guard = {
-      kind: 'guard', team, id: this.nextId++, x: st.x, y: st.y, px: st.x, py: st.y, hp: GUARD.hp, maxhp: GUARD.hp,
+      kind: 'guard', team, id: this.nextId++, x: st.x, y: st.y, px: st.x, py: st.y, hp, maxhp: hp,
       cd: 0, dead: 0, respT: 0, wp: spots.start, waitT: 0, face: team === TEAM_BLUE ? -1 : 1,
       lastHit: -1000, hitT: -1000, aim: 0, moving: 0, regen: 0,
     };
@@ -398,6 +405,7 @@ export class Engine {
       else {
         if (this.config.hold) this.holdOver = true;
         this.playT++;
+        this.muster.banners();
         if (this.playT >= this.siegeAt && (this.playT - this.siegeAt) % SIEGE.every === 0) this.emit('siege', { n: this.siegeLevel() });
       }
       this.economy.update();

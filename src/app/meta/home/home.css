@@ -1,0 +1,77 @@
+/* The home's pages (docs/meta/home.md). On the battle page the shell is a window: the still board
+   shows through, and what stands on it stands on plates of its own. */
+.m-homeBoard .m-shell, .m-homeBoard .m-layer.page { background: none; }
+/* the bars' own shade, so the board does not run into them */
+.m-homeBoard .m-layer.page > .m-foot { background: none; }
+
+.m-home-battle { position: relative; display: flex; flex-direction: column; min-height: 100%; box-sizing: border-box; }
+.m-home-battle > .m-rail { position: absolute; top: 4px; }
+.m-home-battle > .m-rail.left { left: 0; }
+.m-home-battle > .m-rail.right { right: 0; }
+.m-home-mid { margin-top: auto; display: flex; justify-content: center; padding: 0 0 4px; }
+.m-root .m-home-plaque { display: flex; flex-direction: column; align-items: center; gap: 6px; box-sizing: border-box; min-width: min(100%, 250px); max-width: 100%; padding: 8px 18px 10px; border-radius: var(--r-m); border: 3px solid var(--wood-rim); background: var(--gloss), var(--grain), linear-gradient(var(--wood-hi), var(--wood)); color: var(--ink); box-shadow: 0 4px 0 var(--wood-lo); }
+.m-home-chapter { font-size: var(--fs-l); line-height: 1.15; text-align: center; text-wrap: balance; overflow-wrap: break-word; }
+.m-home-stars { font-size: var(--fs-s); }
+.m-home-stars .star { font-style: normal; color: var(--gold); -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; }
+
+/* the chapter's stages: won, the one to play next, the boss at the end */
+.m-home-beads { display: inline-flex; align-items: center; gap: 7px; min-height: 20px; }
+.m-home-beads i { width: 11px; height: 11px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--ink); background: var(--paper-lo); }
+.m-home-beads i.won { background: var(--gold); }
+.m-home-beads i.now { width: 18px; height: 18px; border-width: 3px; background: var(--paper); }
+.m-home-beads i.boss { border-radius: 3px; transform: rotate(45deg); }
+
+.m-home-ways { display: flex; flex-direction: column; gap: 14px; }
+.m-home-card { position: relative; }
+/* over the card, not in it: a tap on the corner is a tap on the card */
+.m-home-first { position: absolute; top: -7px; right: 10px; display: inline-flex; align-items: center; gap: 3px; pointer-events: none; --ico: 16px; }
+.m-home-levels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 10px 4px 0; }
+.m-root .m-home-level { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 52px; padding: 5px 4px; border-radius: var(--r-s); border: 2px solid var(--wood-rim); background: var(--paper); color: var(--ink); --ico: 16px; }
+.m-root .m-home-level.on { border-color: var(--gold-rim); background: linear-gradient(var(--gold-hi), var(--gold)); }
+.m-home-level small { display: inline-flex; align-items: center; gap: 3px; }
+
+.m-home-doors { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
+.m-root .m-home-door { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; min-height: 84px; padding: 8px 4px; border-radius: var(--r-s); border: 2px solid var(--wood-rim); background: var(--paper); color: var(--ink); font-size: var(--fs-s); line-height: 1.1; text-align: center; }
+.m-home-title { text-align: center; font-size: var(--fs-l); padding-bottom: 6px; }
+
+/* a guide: a ring round the thing and words beside it, over everything and in nobody's way: only the words take a tap, and go */
+.m-home-mark { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.m-home-ring { position: absolute; box-sizing: border-box; border: 4px solid var(--gold-hi); border-radius: 14px; box-shadow: 0 0 0 2px var(--ink), inset 0 0 0 2px var(--ink); animation: m-home-ring .8s ease-in-out 6 alternate; }
+@keyframes m-home-ring { from { transform: none; } to { transform: scale(1.06); } }
+.m-home-say { position: absolute; pointer-events: auto; cursor: pointer; box-sizing: border-box; width: max-content; max-width: min(236px, 100% - 16px); padding: 9px 13px 10px; border: 3px solid var(--wood-rim); border-radius: var(--r-m); background: var(--paper); color: var(--ink); box-shadow: 0 4px 0 var(--wood-lo); font-size: var(--fs-m); line-height: 1.25; text-align: center; text-wrap: balance; overflow-wrap: break-word; }
+.m-home-tip { position: absolute; width: 14px; height: 14px; box-sizing: border-box; margin: -7px; background: var(--paper); border: solid var(--wood-rim); border-width: 0 3px 3px 0; }
+.m-home-say[data-side='above'] .m-home-tip { top: calc(100% + 2px); transform: rotate(45deg); }
+.m-home-say[data-side='below'] .m-home-tip { top: -2px; transform: rotate(225deg); }
+.m-home-say[data-side='left'] .m-home-tip { left: calc(100% + 2px); transform: rotate(-45deg); }
+.m-home-say[data-side='right'] .m-home-tip { left: -2px; transform: rotate(135deg); }
+.calm .m-home-ring { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .m-home-ring { animation: none; }
+}
+
+/* on a low screen the badge is beside its words: above them it hides the board, and reaches up to the
+   entries at the sides */
+@media (max-height: 740px) {
+  .m-root .m-home-tier { flex-flow: row wrap; justify-content: center; column-gap: 14px; row-gap: 2px; }
+  .m-home-tier .m-ico { --ico: 56px; }
+  .m-root .m-home-tier .m-home-chapter { flex-basis: auto; }
+}
+
+/* lower still, four entries one under another do not fit: two and two */
+@media (max-height: 600px) {
+  .m-home-battle > .m-rail.left { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); grid-auto-columns: 68px; gap: 4px 10px; align-items: start; width: auto; }
+}
+
+/* lying down on a phone there is little height: the plaque is two lines, and no wider than it needs */
+@media (max-height: 560px) and (min-aspect-ratio: 5/4) {
+  .m-root .m-home-plaque { flex-flow: row wrap; justify-content: center; column-gap: 14px; row-gap: 2px; padding: 4px 16px 6px; max-width: 380px; }
+  .m-home-chapter { flex-basis: 100%; font-size: var(--fs-m); }
+}
+/* and with less height than that, the plaque stands between the entries, not under them */
+@media (max-height: 345px) and (min-aspect-ratio: 5/4) {
+  .m-home-battle > .m-rail { gap: 4px; }
+  .m-home-battle > .m-rail .m-entry { min-height: 50px; --ico: 36px; }
+  .m-home-mid { padding: 0 74px 4px; }
+  .m-home-battle:has(> .m-rail.left > :nth-child(3)) .m-home-mid { padding-left: 148px; }
+  .m-root .m-home-plaque { padding: 2px 8px 4px; }
+}

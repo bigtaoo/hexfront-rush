@@ -16,9 +16,11 @@
 //
 //   npm run levers            50 seeds a line (100 matches)
 //   N=20 npm run levers       quicker, noisier
+//   LOADOUT=units=130 LOADOUT_VS=units=130 npm run levers   the same among grown sides (loadoutArg.ts)
 
 import { duel } from './ladder';
-import type { SideSetup } from '../../src/sim/setup';
+import type { SideConfig } from '../../src/sim/setup';
+import { sayLoadouts } from './loadoutArg';
 
 const median = (xs: number[]) => [...xs].sort((x, y) => x - y)[xs.length >> 1] ?? 0;
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
@@ -28,7 +30,7 @@ const QUEST_GAP = 1.6;
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const N = Number(process.env.N) || 50;
 
-function show(label: string, a: Partial<SideSetup>, siege?: number): void {
+function show(label: string, a: Partial<SideConfig>, siege?: number): void {
   const p = duel(a, {}, N, undefined, siege);
   const pct = Math.round((100 * p.wins) / p.games);
   const [qa, qb] = [mean(p.quests), mean(p.questsB)];
@@ -39,6 +41,7 @@ function show(label: string, a: Partial<SideSetup>, siege?: number): void {
   );
 }
 
+sayLoadouts();
 console.log(`each line: that head start vs the standard side, ${N * 2} matches, colours swapped\n`);
 console.log('gold, and what it compounds into');
 for (const g of [120, 180, 300, 405, 540]) show(`start gold ${g} (std 60)`, { gold: g });

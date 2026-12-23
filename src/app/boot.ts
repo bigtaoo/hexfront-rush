@@ -24,6 +24,8 @@ import { OpeningWatch } from './openingWatch';
 import { PauseHint } from './pauseHint';
 import { ReadySignal } from './readySignal';
 import { GAME_VERSION } from './version';
+import { META_LEVEL } from './meta/core/metaGate';
+import { HomeLink } from './meta/home/HomeLink';
 import { allStars } from './campaignUi';
 import { devSwitches, LOCAL_HOST } from './dev';
 import { Game } from './game';
@@ -102,6 +104,9 @@ export async function boot(
     ? { dpr: window.devicePixelRatio, host: platform.name, long: Math.max(screen.width, screen.height) }
     : null;
   atlas.setHalfArt(halfAtlas((navigator as Navigator & { deviceMemory?: number }).deviceMemory || 0, QUALITY_MODES[save.quality] ?? 'auto', apple));
+  const dev = devSwitches(location.hostname, location.search);
+  // the new home's chunk comes alongside the art, not after it
+  if ((dev.meta ?? META_LEVEL) > 0) void HomeLink.fetch().catch(() => undefined);
   await Promise.all([
     app.init({ background: BACKGROUND, resizeTo: window, resolution, autoDensity: true, antialias: resolution < 2, preference: 'webgl' }),
     fontReady(),
@@ -114,8 +119,8 @@ export async function boot(
   document.body.prepend(app.canvas);
   app.ticker.minFPS = 1;
 
-  const dev = devSwitches(location.hostname, location.search);
   const game = new Game(app, platform, save, dev);
+  if (game.meta.home.on) await game.meta.home.ready();
   // stars won before the leaderboard existed count too (the platform keeps the best score)
   platform.submitScore('stars', allStars(save));
   if (save.dailyWins) platform.submitScore('daily', save.dailyWins);
@@ -134,6 +139,7 @@ export async function boot(
     () => game.state !== 'match' && game.state !== 'result',
     cap,
     () => game.result.holdsBoard(performance.now()),
+    () => game.meta.home.asleep,
   );
   const perf = new PageTelemetry(game, () => quality.fps, () => quality.settings.name, () => [warm.lastAt, warm.lastPage] as const);
   quality.onFault = (err) => {
@@ -184,7 +190,10 @@ export async function boot(
   marks.mark('ready');
   ready.arm();
   // behind the menu: the number glyphs (the menu's board shows a few prices), then the troops' pages
-  void lateArt();
+  void lateArt().finally(() => {
+    game.meta.home.board.touch();
+    game.hub.registry.get('skins').prepare();
+  });
   // every match is recorded; on a local host the replay bar, the list and ?replay= (replayBar.ts)
   const rec = new Recordings(game, LOCAL_HOST.test(location.hostname), import.meta.env.DEV);
   const parse = (x: unknown): Replay => {

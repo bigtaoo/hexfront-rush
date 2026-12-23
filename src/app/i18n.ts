@@ -39,6 +39,14 @@ export class I18n {
   lang: Lang = 'en';
   /** The table in use: English until `load` has the player's. */
   private table: Table = en;
+  /** Tables kept elsewhere that change with this one (the meta systems': meta/ui/MetaLang.ts). */
+  private readonly followers: Array<() => Promise<void>> = [];
+
+  /** Loads another table after each `load` of this one, and holds `load` until it is in, so a screen
+   *  drawn again after a language change has all its words in the new one. */
+  follow(load: () => Promise<void>): void {
+    this.followers.push(load);
+  }
 
   /** Picks a table by an ISO 639-1 code; anything unknown falls back to English. */
   set(code: string): void {
@@ -50,6 +58,11 @@ export class I18n {
    *  language picked again before its chunk came (settings.ts) leaves the table to the later pick:
    *  a slow Japanese chunk landing after English was picked put Japanese words under an English page. */
   async load(): Promise<void> {
+    await this.loadOwn();
+    await Promise.all(this.followers.map((f) => f()));
+  }
+
+  private async loadOwn(): Promise<void> {
     const lang = this.lang;
     const load = LOADERS[lang];
     if (!load) {

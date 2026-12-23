@@ -1,0 +1,66 @@
+// The page the game opens on: how far the player is, the button that goes on from there, and at the
+// sides what waits beside the matches (homeEntries.ts). The still board shows through between them (home.css).
+
+import type { MetaHub } from '../core/metaHub';
+import { el, fill } from '../ui/el';
+import { MetaButton } from '../ui/MetaButton';
+import type { MetaPanel, PanelCtx } from '../ui/panel';
+import type { PanelBook } from '../ui/PanelBook';
+import type { PanelId } from '../ui/panelList';
+import { ChapterCentre } from './ChapterCentre';
+import { EntryRail } from './EntryRail';
+import type { HomeCentre } from './HomeCentre';
+import type { HomeDoor } from './HomeDoor';
+import { LEFT, RIGHT } from './homeEntries';
+import { TierCentre } from './TierCentre';
+
+/** How often the dots and the cart are looked at again while the page is up (ms). */
+const LOOK_MS = 5000;
+
+export class BattlePage implements MetaPanel {
+  private off: Array<() => void> = [];
+
+  constructor(private readonly hub: MetaHub, private readonly door: HomeDoor, private readonly book: Pick<PanelBook, 'has'>) {}
+
+  build(ctx: PanelCtx): void {
+    const { bus } = this.hub, open = (id: PanelId): void => ctx.open(id);
+    const rails = [new EntryRail('left', LEFT, this.hub, this.book, open), new EntryRail('right', RIGHT, this.hub, this.book, open)];
+    let arena: boolean | null = null, mid: HomeCentre;
+    const box = el('div', 'm-home-mid');
+    const draw = (): void => {
+      const now = this.hub.gate.open('arena');
+      if (now !== arena) {
+        arena = now;
+        mid = now ? new TierCentre(this.hub, this.door, open) : new ChapterCentre(this.hub, this.door);
+        fill(box, mid.el);
+        const second = mid.second(), main = new MetaButton(mid.main()).el;
+        main.dataset.main = '';
+        main.classList.add('m-home-play');
+        fill(ctx.foot, second && new MetaButton(second).el, main);
+      } else mid.draw();
+      for (const r of rails) r.draw();
+    };
+    draw();
+    ctx.body.append(el('div', 'm-home-battle', box, ...rails.map((r) => r.el)));
+    const stop = this.window(ctx.body, box);
+    const timer = setInterval(draw, LOOK_MS);
+    this.off = [bus.on('open', draw), bus.on('grant', draw), bus.on('spend', draw), () => clearInterval(timer), stop];
+  }
+
+  drop(): void {
+    for (const stop of this.off.splice(0)) stop();
+  }
+
+  /** Keeps the camera told of the part between the top bar and the plaque: the screen turned, a word
+   *  that wraps, another centre. */
+  private window(body: HTMLElement, box: HTMLElement): () => void {
+    if (typeof ResizeObserver === 'undefined') return () => {};
+    const seen = new ResizeObserver(() => {
+      const all = body.getBoundingClientRect(), under = box.getBoundingClientRect();
+      if (under.top > all.top) this.door.hold({ x: all.left, y: all.top, w: all.width, h: under.top - all.top });
+    });
+    seen.observe(body);
+    seen.observe(box);
+    return () => seen.disconnect();
+  }
+}

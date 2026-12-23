@@ -7,8 +7,9 @@
 
 import { describe, expect, it } from 'vitest';
 import { AI_STYLES } from './ai';
-import { RARITY } from './rules';
-import { AI_SKILL_MAX, AI_SKILL_STD, LIMIT_MAX, LIMIT_MIN_AFTER_SIEGE, makeConfig, parseConfig, sideSetup, STD_LIMIT, STD_SIEGE } from './setup';
+import type { LoadoutSide } from '../app/meta/core/loadoutSide';
+import { RARITY, UNIT_KEYS } from './rules';
+import { AI_SKILL_MAX, AI_SKILL_STD, hasLoadout, LIMIT_MAX, LIMIT_MIN_AFTER_SIEGE, makeConfig, onlineConfig, parseConfig, sideSetup, STD_LIMIT, STD_SIEGE, UNIT_COUNT } from './setup';
 
 describe('the ranges agree with the tables they stand for', () => {
   it('every AI style is reachable', () => {
@@ -124,5 +125,80 @@ describe('the opening hold (the tutorial’s, engine.ts holding)', () => {
     expect(parseConfig({ ...held, hold: 121 })).toBeNull();
     expect(parseConfig({ ...held, hold: 1.5 })).toBeNull();
     expect('hold' in parseConfig({ ...held, hold: 0 })!).toBe(false);
+  });
+});
+
+describe('the loadout (D370)', () => {
+  const std = new Array<number>(UNIT_COUNT).fill(100);
+  const grown = { unitHp: std.map((x, i) => x + 6 * i), unitAtk: std.map((x, i) => x + i), tower: 130, guard: 175, raze: 112, trait: std.map((_, i) => 1 + (i % 3)), relic: 4, relicLv: 7, lead: 5 };
+  const KEYS = ['unitHp', 'unitAtk', 'tower', 'guard', 'raze', 'trait', 'relic', 'relicLv', 'lead'] as const;
+
+  it('has one entry per troop', () => {
+    expect(UNIT_COUNT).toBe(UNIT_KEYS.length);
+  });
+
+  it('takes what the app compiles, on the side it is given to', () => {
+    const side: LoadoutSide = grown; // the type is the check: every field the app writes has a place here
+    const c = makeConfig({ seed: 1, blue: { gold: 80, ...side } });
+    expect(c.blue).toMatchObject({ gold: 80, ...grown });
+    expect(c.red).toEqual(sideSetup());
+    expect(c.blue.unitHp).not.toBe(grown.unitHp); // a copy: the app's list may go on changing
+    expect([hasLoadout(c), hasLoadout(makeConfig({ seed: 1 }))]).toEqual([true, false]);
+  });
+
+  it('leaves each field out at its standard value, so a match without one hashes as before', () => {
+    const plain = { unitHp: std, unitAtk: std, tower: 100, guard: 100, raze: 100, trait: std.map(() => 0), relic: 0, relicLv: 0, lead: 0 };
+    expect(Object.keys(sideSetup(plain))).toEqual(Object.keys(sideSetup()));
+    expect(Object.keys(parseConfig({ ...makeConfig({ seed: 1 }), blue: { ...sideSetup(), ...plain } })!.blue)).toEqual(Object.keys(sideSetup()));
+    for (const k of KEYS) {
+      const one = sideSetup({ ...plain, [k]: grown[k] });
+      expect(KEYS.filter((x) => x in one)).toEqual([k]);
+    }
+  });
+
+  it('clamps and truncates a number, and takes the standard for what is none', () => {
+    expect(sideSetup({ tower: 99, guard: 401, raze: 999, relic: -3, relicLv: 1e9, lead: 21 })).toEqual({ ...sideSetup(), guard: 400, raze: 200, relicLv: 100, lead: 20 });
+    expect([sideSetup({ lead: 4.9 }).lead, 'lead' in sideSetup({ lead: -2 }), 'lead' in sideSetup({ lead: NaN })]).toEqual([4, false, false]);
+    expect(sideSetup({ tower: 150.9 }).tower).toBe(150);
+    for (const bad of [NaN, Infinity, '150', null, [150], {}]) expect(sideSetup({ tower: bad as number })).toEqual(sideSetup());
+  });
+
+  it('clamps a list entry by entry, but takes a broken list as standard whole', () => {
+    expect(sideSetup({ unitHp: [0, 9999, 150.9, ...std.slice(3)] }).unitHp).toEqual([100, 400, 150, ...std.slice(3)]);
+    const hole = grown.unitHp.slice();
+    delete hole[4];
+    const broken: unknown[] = [[], [200], [...std, 200], grown.unitHp.map(String), [NaN, ...grown.unitHp.slice(1)], [Infinity, ...grown.unitHp.slice(1)],
+      [null, ...grown.unitHp.slice(1)], hole, 'aaaaaaaaaa', 200, null, { length: 10 }];
+    for (const bad of broken) expect(sideSetup({ unitHp: bad as number[], unitAtk: bad as number[], trait: bad as number[] })).toEqual(sideSetup());
+    expect(sideSetup({ trait: [-1, 4, 2.9, ...std.slice(3).map(() => 0)] }).trait).toEqual([0, 3, 2, 0, 0, 0, 0, 0, 0, 0]);
+  });
+
+  it('comes back from a replay as it went; missing is standard, anything wrong is refused', () => {
+    const c = makeConfig({ seed: 7, blue: grown, red: { raze: 105 } });
+    expect(parseConfig(JSON.parse(JSON.stringify(c)))).toEqual(c);
+    const put = (o: Record<string, unknown>) => parseConfig({ ...c, blue: { ...sideSetup(), ...o } });
+    expect(put({})!.blue).toEqual(sideSetup());
+    for (const k of ['unitHp', 'unitAtk']) {
+      const hole = std.slice();
+      delete hole[2];
+      const bad: unknown[] = [null, 100, '100', {}, [], std.slice(1), [...std, 100], [99, ...std.slice(1)], [401, ...std.slice(1)],
+        [100.5, ...std.slice(1)], ['100', ...std.slice(1)], [NaN, ...std.slice(1)], [null, ...std.slice(1)], hole];
+      for (const v of bad) expect(put({ [k]: v }), `${k} ${JSON.stringify(v)}`).toBeNull();
+    }
+    const none = std.map(() => 0);
+    expect(put({ trait: [3, 1, ...none.slice(2)] })!.blue.trait).toEqual([3, 1, ...none.slice(2)]);
+    for (const v of [null, 3, [], none.slice(1), [...none, 0], [4, ...none.slice(1)], [-1, ...none.slice(1)], [1.5, ...none.slice(1)], ['1', ...none.slice(1)]]) {
+      expect(put({ trait: v }), `trait ${JSON.stringify(v)}`).toBeNull();
+    }
+    const range = { tower: [100, 400], guard: [100, 400], raze: [100, 200], relic: [0, 999], relicLv: [0, 100], lead: [0, 20] };
+    for (const [k, [lo, hi]] of Object.entries(range)) {
+      expect(put({ [k]: hi })!.blue).toEqual({ ...sideSetup(), [k]: hi });
+      for (const v of [lo! - 1, hi! + 1, lo! + 0.5, NaN, null, '100', [100]]) expect(put({ [k]: v }), `${k} ${String(v)}`).toBeNull();
+    }
+  });
+
+  it('never gets into an online match', () => {
+    expect(onlineConfig(9)).toEqual(makeConfig({ seed: 9 }));
+    expect(hasLoadout(onlineConfig(9))).toBe(false);
   });
 });

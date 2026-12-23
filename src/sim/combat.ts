@@ -5,7 +5,7 @@ import type { Engine } from './engine';
 import { dist, dist2, muldiv } from './fixed';
 import type { Tile } from './map';
 import { BIG_HP, BUILD, enemyOf, GUARD, PROJ, siegePct, TEAM_BLUE, TEAM_RED, unitCap, UNITS, type Missile, type Prefer, type UnitKey } from './rules';
-import { isDown, type Building, type Entity, type Guard, type Unit } from './types';
+import { isDown, type Building, type Entity, type Guard, type Projectile, type Unit } from './types';
 
 /** Is this enemy the kind `p` hunts? The guard is nobody's prey: it is a fixture of the castle,
  *  not part of an army's composition, so hunting it would just be "walk at the castle". */
@@ -13,6 +13,8 @@ function isPrey(ent: Guard | Unit, p: Prefer): boolean {
   if (ent.kind !== 'unit') return false;
   const d = UNITS[ent.type];
   if (p === 'ranged') return d.ranged !== '';
+  // the table's hp, not this side's (D370): "big" is a kind of troop, and one side's growth must not
+  // turn its small troops into the enemy's prey
   if (p === 'big') return d.hp >= BIG_HP;
   return false;
 }
@@ -44,12 +46,14 @@ export class Combat {
   spawnUnit(team: number, type: UnitKey, x: number, y: number, barId: number): Unit {
     const e = this.e;
     const def = UNITS[type];
+    const hp = e.power.unitHp(team, type);
     const t = e.tileAt(x, y);
     const u: Unit = {
-      kind: 'unit', type, team, id: e.nextId++, x, y, px: x, py: y, hp: def.hp, maxhp: def.hp,
+      kind: 'unit', type, team, id: e.nextId++, x, y, px: x, py: y, hp, maxhp: hp,
       cd: Math.trunc(def.rate / 2), alive: 1, tgt: 0, retT: 0, step: -1, tile: t ? t.i : -1, bar: barId,
       hitT: -1000, lungeT: -1000, face: team === TEAM_BLUE ? 1 : -1, lane: e.rng.unit.int(1000), bornT: e.tick, mate: 0, casts: def.casts,
     };
+    e.traits.born(u);
     e.units.push(u);
     e.ents.set(u.id, u);
     e.emit('spawn', { team, x, y, unit: type });
@@ -109,23 +113,25 @@ export class Combat {
     return best;
   }
 
-  fire(src: Entity, target: Entity, dmg: number, kind: Missile, speed: number, splash: number, bldMult: number): void {
-    const e = this.e;
-    e.projs.push({
+  fire(src: { x: number; y: number; team: number }, target: Entity, dmg: number, kind: Missile, speed: number, splash: number, bldMult: number): Projectile {
+    const p: Projectile = {
       x: src.x, y: src.y - PROJ.launchDy, px: src.x, py: src.y - PROJ.launchDy, tgt: target.id, team: src.team,
       dmg, kind, speed, splash, bm: bldMult, tx: target.x, ty: target.y - PROJ.aimDy, life: PROJ.life,
-    });
+    };
+    this.e.projs.push(p);
+    return p;
   }
 
   damage(target: Entity, amount: number, srcTeam: number, bldMult: number): void {
     const e = this.e;
-    if (target.kind === 'bld') amount = muldiv(amount * bldMult, siegePct(e.elapsed(), e.siegeAt), 100);
     if (isDown(target)) return;
+    if (target.kind === 'unit' && e.traits.blocks(target)) return;
+    if (target.kind === 'bld') amount = e.power.razed(target, muldiv(amount * bldMult, siegePct(e.elapsed(), e.siegeAt), 100), srcTeam);
     target.hp -= amount;
     target.hitT = e.tick;
     if (target.kind !== 'unit') e.emit('dmg', { id: target.id, team: target.team, x: target.x, y: target.y, amount });
     if (target.kind === 'guard') target.lastHit = e.tick;
-    if (target.hp <= 0) this.kill(target, srcTeam);
+    if (target.hp <= 0 && !(target.kind === 'unit' && e.traits.rises(target))) this.kill(target, srcTeam);
   }
 
   private kill(t: Entity, srcTeam: number): void {
@@ -219,7 +225,7 @@ export class Combat {
           const target = this.nearestEnemyMobile(b.team, b.x, b.y, def.range!);
           if (target) {
             b.cd = def.rate!;
-            this.fire(b, target, def.dmg, 'tower', PROJ.tower, def.splash || 0, 1);
+            this.fire(b, target, e.power.towerBlow(b), 'tower', PROJ.tower, def.splash || 0, 1);
           }
         }
       }
@@ -240,15 +246,23 @@ export class Combat {
     for (const b of ready) {
       if (alive[b.team] >= cap || !b.unit) continue;
       b.spawnT = UNITS[b.unit].spawn;
-      alive[b.team]++;
       if (!crowd) crowd = this.crowdByTile();
-      const pick = e.rng.unit.int(1000);
-      const t = this.birthTile(b, pick, crowd);
-      const u = t
-        ? this.spawnUnit(b.team, b.unit, t.x, t.y, b.id)
-        : this.spawnUnit(b.team, b.unit, b.x + muldiv(pick, 500, 1000) - 250, b.y + (b.team === TEAM_BLUE ? -300 : 300), b.id);
-      if (u.tile >= 0) crowd[u.tile]++;
+      // the one a militia brings along (D480) comes even when the first took the cap's last place:
+      // a side at its cap would otherwise lose the trait just when it has the most barracks
+      const n = e.traits.twin(b) ? 2 : 1;
+      for (let k = 0; k < n; k++) this.train(b, b.unit, crowd);
+      alive[b.team] += n;
     }
+  }
+
+  /** One troop comes out of its barracks, and stands in `crowd` from now on. */
+  private train(b: Building, unit: UnitKey, crowd: Int32Array): void {
+    const pick = this.e.rng.unit.int(1000);
+    const t = this.birthTile(b, pick, crowd);
+    const u = t
+      ? this.spawnUnit(b.team, unit, t.x, t.y, b.id)
+      : this.spawnUnit(b.team, unit, b.x + muldiv(pick, 500, 1000) - 250, b.y + (b.team === TEAM_BLUE ? -300 : 300), b.id);
+    if (u.tile >= 0) crowd[u.tile]++;
   }
 
   /** How many live troops stand on each tile. */

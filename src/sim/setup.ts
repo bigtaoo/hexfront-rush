@@ -1,7 +1,8 @@
 // A match's setup: the seed, which sides the built-in AI plays, and per side the AI's skill and
 // the handicaps a campaign stage gives (starting gold, castle strength, income, a barracks and
-// towers to start with), plus when the siege comes and how long the match may last. It is part of the state (hashed) and of every replay,
-// so a stage plays the same on every machine. No value imports: the relay's replay check
+// towers to start with) and the loadout a player's growth gives (troop hp and damage, tower, guard,
+// damage to buildings), plus when the siege comes and how long the match may last. It is part of
+// the state (hashed) and of every replay, so a match plays the same on every machine. No value imports: the relay's replay check
 // (replayShape.ts) runs this file as is under Node.
 
 export interface SideSetup {
@@ -25,12 +26,42 @@ export interface SideSetup {
   luck: number;
 }
 
+/** What a side brings from outside the match (D370): what its player has grown, as percentages of
+ *  the standard numbers. Each field is there only when it is not standard, like the opening `hold`:
+ *  a match nobody has grown for has the very config, and so the very hashes, it had before these
+ *  fields existed. Read through SidePower (sidePower.ts), never straight from here. */
+export interface SideLoadout {
+  /** Each troop's hp, percent; UNIT_COUNT of them, in the order of rules.ts UNIT_KEYS. */
+  unitHp?: number[];
+  /** Each troop's damage, and what a healer mends (D372), percent; the same order. */
+  unitAtk?: number[];
+  /** The watchtowers' damage, percent. */
+  tower?: number;
+  /** The castle guard's hp and damage, percent. */
+  guard?: number;
+  /** What everything of this side does to buildings, percent, on top of the troop's own. */
+  raze?: number;
+  /** How many breakthroughs each troop has had, 0 to 3; the same order. Each makes the troop's trait
+   *  (traits.ts, D480) stronger, and 0 is a troop without it. */
+  trait?: number[];
+  /** The relic brought along (0: none) and its level. The engine plays only number 1, the banner
+   *  (traits.ts BANNER, D481); the others work through the fields above and SideSetup's. */
+  relic?: number;
+  relicLv?: number;
+  /** Tiles this side may lead by without its rival's comeback outlets counting them (D485), on top
+   *  of BEHIND_SLACK (economy.behindBy). Without it gold or a barracks at the start costs matches:
+   *  the early ground they win is paid back to the rival in income and luck. */
+  lead?: number;
+}
+
+export interface SideConfig extends SideSetup, SideLoadout {}
+
 export interface EngineConfig {
   seed: number;
   aiBlue: boolean;
   aiRed: boolean;
-  blue: SideSetup;
-  red: SideSetup;
+  blue: SideConfig;
+  red: SideConfig;
   /** Seconds of play before the siege starts. */
   siege: number;
   /** Seconds of play the match may last: then the tiles decide (more tiles wins, even is a draw). */
@@ -51,8 +82,8 @@ export interface ConfigInput {
   seed: number;
   aiBlue?: boolean;
   aiRed?: boolean;
-  blue?: Partial<SideSetup>;
-  red?: Partial<SideSetup>;
+  blue?: Partial<SideConfig>;
+  red?: Partial<SideConfig>;
   siege?: number;
   limit?: number;
   hold?: number;
@@ -101,29 +132,103 @@ const SIDE_KEYS: readonly (keyof SideSetup)[] = ['skill', 'style', 'gold', 'cast
  *  the standard value. */
 const SIDE_LATER: readonly (keyof SideSetup)[] = ['luck'];
 
-const clampInt = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.trunc(v)));
+/** How many kinds of troop there are: rules.ts UNIT_KEYS.length, which this file may not import
+ *  (no value imports, see above); setup.test.ts holds the two together. */
+export const UNIT_COUNT = 10;
+/** The first engine version whose configs may carry a loadout. */
+export const LOADOUT_SINCE = 43;
+/** The first engine version that plays traits, the banner and `lead`. */
+export const TRAITS_SINCE = 44;
+type LoadoutList = 'unitHp' | 'unitAtk' | 'trait';
+type LoadoutNum = Exclude<keyof SideLoadout, LoadoutList>;
+/** Each loadout field's standard value and its allowed range; a list's are each entry's. */
+const LIST_RANGE: Record<LoadoutList, readonly [number, number, number]> = {
+  unitHp: [100, 100, 400],
+  unitAtk: [100, 100, 400],
+  trait: [0, 0, 3],
+};
+const NUM_RANGE: Record<LoadoutNum, readonly [number, number, number]> = {
+  tower: [100, 100, 400],
+  guard: [100, 100, 400],
+  raze: [100, 100, 200],
+  relic: [0, 0, 999],
+  relicLv: [0, 0, 100],
+  lead: [0, 0, 20],
+};
+const LIST_KEYS: readonly LoadoutList[] = ['unitHp', 'unitAtk', 'trait'];
+const NUM_KEYS: readonly LoadoutNum[] = ['tower', 'guard', 'raze', 'relic', 'relicLv', 'lead'];
 
-export function sideSetup(s: Partial<SideSetup> = {}): SideSetup {
-  const out = {} as SideSetup;
+const clampInt = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.trunc(v)));
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+/** The loadout in `s`, clamped, with every field at its standard value left out. A list of another
+ *  length, or with anything in it that is not a number, is the standard list as a whole: there is
+ *  no telling which troop the rest of it meant. */
+export function sideLoadout(s: Partial<Record<keyof SideLoadout, unknown>> = {}): SideLoadout {
+  const out: SideLoadout = {};
+  for (const k of LIST_KEYS) {
+    const [std, lo, hi] = LIST_RANGE[k], v = s[k];
+    if (!Array.isArray(v) || v.length !== UNIT_COUNT) continue;
+    const list: unknown[] = Array.from(v); // Array.from: a hole in the list reads as undefined, not skipped
+    if (!list.every(isNum)) continue;
+    const to = list.map((x) => clampInt(x, lo, hi));
+    if (to.some((x) => x !== std)) out[k] = to;
+  }
+  for (const k of NUM_KEYS) {
+    const [std, lo, hi] = NUM_RANGE[k], v = s[k];
+    if (!isNum(v)) continue;
+    const to = clampInt(v, lo, hi);
+    if (to !== std) out[k] = to;
+  }
+  return out;
+}
+
+export function sideSetup(s: Partial<SideConfig> = {}): SideConfig {
+  const out = {} as SideConfig;
   for (const k of SIDE_KEYS) {
     const [std, lo, hi] = SIDE_RANGE[k];
     const v = s[k];
-    out[k] = typeof v === 'number' && Number.isFinite(v) ? clampInt(v, lo, hi) : std;
+    out[k] = isNum(v) ? clampInt(v, lo, hi) : std;
   }
-  return out;
+  return Object.assign(out, sideLoadout(s));
 }
 
 /** A full, clamped config: missing fields take their standard value. */
 export function makeConfig(c: ConfigInput): EngineConfig {
   const num = (v: unknown, r: readonly [number, number], std: number) =>
-    typeof v === 'number' && Number.isFinite(v) ? clampInt(v, r[0], r[1]) : std;
+    isNum(v) ? clampInt(v, r[0], r[1]) : std;
   const siege = num(c.siege, SIEGE_RANGE, STD_SIEGE);
   const limit = Math.max(num(c.limit, LIMIT_RANGE, stdLimit(siege)), siege + LIMIT_MIN_AFTER_SIEGE);
   const hold = num(c.hold, HOLD_RANGE, 0);
   return { seed: c.seed >>> 0, aiBlue: !!c.aiBlue, aiRed: !!c.aiRed, blue: sideSetup(c.blue), red: sideSetup(c.red), siege, limit, ...(hold ? { hold } : {}) };
 }
 
+/** The config of an online match: its seed and nothing else. Both clients and the relay's record of
+ *  the match (server/collector.ts) make it here, so what either player has grown, or a changed
+ *  client claims, never gets into a match against another person. */
+export const onlineConfig = (seed: number): EngineConfig => makeConfig({ seed });
+
 const isInt = (v: unknown, lo: number, hi: number): v is number => Number.isSafeInteger(v) && (v as number) >= lo && (v as number) <= hi;
+
+/** Whether every loadout field `o` has is a whole number in its range. Missing is fine: it is how
+ *  the standard value is written, and older replays have none. */
+function loadoutOk(o: Record<string, unknown>): boolean {
+  for (const k of LIST_KEYS) {
+    const v = o[k], [, lo, hi] = LIST_RANGE[k];
+    if (v === undefined) continue;
+    if (!Array.isArray(v) || v.length !== UNIT_COUNT || !Array.from(v as unknown[]).every((x) => isInt(x, lo, hi))) return false;
+  }
+  for (const k of NUM_KEYS) if (o[k] !== undefined && !isInt(o[k], NUM_RANGE[k][1], NUM_RANGE[k][2])) return false;
+  return true;
+}
+
+/** Whether either side of `c` brings a loadout that is not all standard. */
+export const hasLoadout = (c: EngineConfig): boolean =>
+  [c.blue, c.red].some((s) => [...LIST_KEYS, ...NUM_KEYS].some((k) => s[k] !== undefined));
+
+/** Whether either side of `c` brings what only an engine since TRAITS_SINCE plays: a trait, the
+ *  banner (relic 1; the engine reads no other relic) or a `lead`. */
+export const hasTraits = (c: EngineConfig): boolean => [c.blue, c.red].some((s) => s.trait !== undefined || s.relic === 1 || s.lead !== undefined);
 
 /** A stored config, checked strictly (a replay from outside): a field out of range is a refusal;
  *  a setup left out entirely is the standard one. */
@@ -131,7 +236,7 @@ export function parseConfig(c: unknown): EngineConfig | null {
   if (!c || typeof c !== 'object' || Array.isArray(c)) return null;
   const x = c as Record<string, unknown>;
   if (!isInt(x.seed, 0, 0xffffffff) || typeof x.aiBlue !== 'boolean' || typeof x.aiRed !== 'boolean') return null;
-  const side = (v: unknown): SideSetup | null => {
+  const side = (v: unknown): SideConfig | null => {
     if (v === undefined) return sideSetup();
     if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
     const o = v as Record<string, unknown>;
@@ -139,7 +244,7 @@ export function parseConfig(c: unknown): EngineConfig | null {
       if (o[k] === undefined && SIDE_LATER.includes(k)) continue;
       if (!isInt(o[k], SIDE_RANGE[k][1], SIDE_RANGE[k][2])) return null;
     }
-    return sideSetup(o as Partial<SideSetup>);
+    return loadoutOk(o) ? sideSetup(o as Partial<SideConfig>) : null;
   };
   const blue = side(x.blue), red = side(x.red);
   if (!blue || !red) return null;

@@ -21,10 +21,19 @@ describe('levelTag', () => {
     expect(levelTag({ kind: 'daily', day: 20400 })).toEqual({ world: 'daily', level: '0' });
     // the platform's level messages keep D155's '0' for a quick match; its difficulty is a fact
     expect(levelTag({ kind: 'quick' })).toEqual({ world: 'quick', level: '0' });
+    expect(levelTag({ kind: 'arena' })).toEqual({ world: 'arena', level: '0' });
+    expect(levelTag({ kind: 'exped', step: 4 })).toEqual({ world: 'exped', level: '5' });
+    expect(levelTag({ kind: 'elite', id: 0 })).toEqual({ world: 'elite', level: '1' });
   });
 });
 
 describe('Telemetry', () => {
+  it('sends the meta game\'s events with the version, in a match and out of one', () => {
+    const { t, sent } = tele();
+    t.metaEvent('spend', { to: 'unit_up', crowns: 30 });
+    expect(sent).toEqual([['spend', { to: 'unit_up', crowns: 30, game_version: GAME_VERSION }]]);
+  });
+
   it('ends a match once, with how it went and how long it took', () => {
     const { t, only } = tele();
     let secs = 0;

@@ -21,6 +21,9 @@ describe('matchDims', () => {
     expect(matchDims(levelTag({ kind: 'daily', day: 20400 }))).toEqual({ mode: 'daily', difficulty: 'daily', chapter: 0, stage: 0 });
     expect(matchDims(levelTag({ kind: 'quick' }), { difficulty: 'brutal' })).toEqual({ mode: 'quick', difficulty: 'brutal', chapter: 0, stage: 0 });
     expect(matchDims(ONLINE_TAG)).toEqual({ mode: 'online', difficulty: 'pvp', chapter: 0, stage: 0 });
+    expect(matchDims(levelTag({ kind: 'arena' }))).toEqual({ mode: 'arena', difficulty: 'arena', chapter: 0, stage: 0 });
+    expect(matchDims(levelTag({ kind: 'exped', step: 3 }))).toEqual({ mode: 'exped', difficulty: 'exped', chapter: 0, stage: 4 });
+    expect(matchDims(levelTag({ kind: 'elite', id: 1 }))).toEqual({ mode: 'elite', difficulty: 'elite', chapter: 0, stage: 2 });
     expect(matchDims({ world: 'x', level: '0' })).toMatchObject({ mode: 'other' });
   });
 

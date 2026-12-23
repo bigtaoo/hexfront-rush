@@ -4,7 +4,7 @@
 
 import type { BuildingType, Missile, OfferKind, UnitKey } from './rules';
 
-export type { EngineConfig, SideSetup } from './setup';
+export type { EngineConfig, SideConfig, SideLoadout, SideSetup } from './setup';
 
 export interface Guard {
   kind: 'guard';
@@ -27,6 +27,9 @@ export interface Guard {
   aim: number;
   moving: number;
   regen: number;
+  /** Hundredths of a point of damage its last blow left over (SidePower); absent, as on a troop and
+   *  a tower, unless its side's loadout raises that damage. */
+  part?: number;
 }
 
 export interface Unit {
@@ -56,6 +59,15 @@ export interface Unit {
   mate: number;
   /** Casts a healer has left (D261); once they are spent it only fights. 0 for every other troop. */
   casts: number;
+  /** As a guard's: hundredths its last blow or cast left over. */
+  part?: number;
+  /** The counters of the traits (traitWork.ts), each only on a troop whose side has that trait:
+   *  the blows a shield still stops; a bowman's shots since its last pair of arrows, or the
+   *  hundredths a slinger's bounces have saved up; and 1 once a drake has got up again, 2 when
+   *  its flames have burnt. */
+  block?: number;
+  shots?: number;
+  risen?: number;
 }
 
 export interface Building {
@@ -77,6 +89,13 @@ export interface Building {
   unit: UnitKey | '';
   rarity: number;
   spawnT: number;
+  /** As a guard's: hundredths a tower's last shot left over. */
+  part?: number;
+  /** Hundredths left over of the damage done TO it by a side with `raze` in its loadout. */
+  razePart?: number;
+  /** Troops a militia barracks has trained since the last that brought one along; only with the
+   *  militia's trait. */
+  trained?: number;
 }
 
 export type Entity = Guard | Unit | Building;
@@ -96,6 +115,8 @@ export interface Projectile {
   tx: number;
   ty: number;
   life: number;
+  /** The damage a slinger's stone does on its bounce; only with that trait. */
+  bounce?: number;
 }
 
 export interface TeamState {

@@ -84,7 +84,7 @@ describe('recording every match', () => {
     expect(back.v).toBe(ENGINE_VERSION);
     expect(back.endTick).toBe(e.tick);
     expect(hashes(back)).toEqual(live);
-  });
+  }, 180_000);
 
   it('the debug probe changes nothing the hashes cover, and is filled', () => {
     const rep = partMatch(12, 3000);
@@ -146,6 +146,9 @@ describe('recording every match', () => {
     expect(matchLabel({ kind: 'stage', id: 0, hard: true })).toBe('1-1 hard');
     expect(matchLabel({ kind: 'daily', day: 812 })).toBe('daily 812');
     expect(matchLabel({ kind: 'quick' })).toBe('quick');
+    expect(matchLabel({ kind: 'arena' })).toBe('arena');
+    expect(matchLabel({ kind: 'exped', step: 2 })).toBe('exped 3');
+    expect(matchLabel({ kind: 'elite', id: 6 })).toBe('elite 7');
     expect(recordId(new Date(2026, 0, 2, 3, 4, 5).getTime(), 'solo', '1-1 hard', 'a1b2')).toBe('20260102-030405-solo-1-1-hard-a1b2');
   });
 

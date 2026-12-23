@@ -12,6 +12,7 @@
 import { ImageSource, Rectangle, Sprite, Texture, type TextureSource } from 'pixi.js';
 import type { Obstacle } from '../sim/map';
 import { FRAMES, PAGES } from './atlasPages';
+import { castles } from './castleSkins';
 import { TEAM_BLUE, TEAM_RED, type BuildingType, type UnitKey } from '../sim/rules';
 import { CAST, CAST_PROP, ONLY3 } from './lookB';
 import { SQUASH } from './viewConst';
@@ -365,11 +366,13 @@ export class Atlas {
     return (frame && this.frames?.[`guard_${side(team)}${frame}`]) || this.tex(`guard_${side(team)}`);
   }
 
-  /** Barracks by rarity: a wooden hut, a timber hall, a stone fort, a golden hall. */
+  /** Barracks by rarity: a wooden hut, a timber hall, a stone fort, a golden hall. A castle wears what
+   *  its player put on it (castleSkins.ts). */
   buildingTex(type: BuildingType, team: number, rarity = 0): Texture {
     if (ONLY3) return this.tex(`mine_${side(team)}`);
     const name = type === 'barracks' ? `barracks${Math.min(4, Math.max(1, rarity + 1))}` : type;
-    return this.tex(`${name}_${side(team)}`);
+    const t = this.tex(`${name}_${side(team)}`);
+    return type === 'base' ? castles.tex(team, t) : t;
   }
   rubbleTex(): Texture {
     return this.tex('rubble');

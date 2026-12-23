@@ -409,6 +409,52 @@ the in-match HUD read as one set:
   which index.html holds in English and `data-ta="<key>"` replaces from the player's language
   (dom.ts applyTexts). A new icon button needs both, and its key in every lang/ table.
 
+## Icons of the interface (tools/art3d/icon*.py; since 2026-12-22)
+The pages round the battle (shop, units, city, adventure, their panels) take their pictures from
+`src/app/meta/ui/icons/<name>.webp`; names, kinds and sizes are in `iconList.ts`. They are rendered
+in Blender like the board's models, but not with the board's camera or light, and they are not in the atlas.
+
+- **Route.** `blender -b -P tools/art3d/icons.py -- [--draft] <name|prefix*> …` renders to
+  `art/ui/render/` (not in git), `python tools/art3d/iconpost.py <name|prefix*> …` grades, outlines, crops
+  and saves the webp, `python tools/art3d/iconsheet.py out.png <name> …` lays them out large and at
+  40 px on cream and on dark wood. Look at that sheet every time. `icons.py` picks up every `icon_*.py`.
+- **Files.** `iconkit.py` paints, light, camera, basic shapes; `iconparts.py` things (sword, shield,
+  helmet, chest wheel, calendar); `iconplaces.py` buildings, trees, tiles; `iconfolk.py` people with a face
+  that reads at 40 px; `iconstage.py` the toy theatre of the banners and cards. `icon_*.py` hold the pictures.
+- **Light and tone.** One warm key from the upper left front, a warm room, a faint rim. Gold is deep
+  ochre in its shadows, wood warm brown, steel grey, enamel red; green is the neutral cloth. No blue
+  anywhere, the sky included (cream and gold planks by day, plum to orange at dusk): blue is the player's side.
+- **Outline.** Dark walnut, 2–2.5 % of the picture's width, round the whole silhouette. Banners and
+  cards fill their frame and have none.
+- **What survives 40 px.** One silhouette per picture and two values per mass. Parts nearer than about
+  a tenth of the picture fuse. No beads, no thin chains; a heap of gold is a few overlapping nuggets.
+  A material must stay lighter than the outline or the shape closes up.
+- **Families.** Same kind, same camera and same frame (`like=` takes another picture's crop). A rank shows
+  first in the silhouette (more wings, a crown, a taller heap), then in the metal, then in the studs.
+- **Troops** (`rw_card_*`) are the board's own models with neutral green cloth. Never render them with
+  `sprite.py`: it rewrites the side-coloured sets.
+- **Banners** (720×280): the subject stands in the middle half of the height, since landscape phones
+  show only that; the lower corners lie under text. **Cards** (192×256): the lower two fifths lie under text.
+- **Two traps.** Discs of one colour laid over each other in one plane render black where they overlap:
+  step them in depth. Glossy red under this light turns pink: large red surfaces (roofs) take the matt `tile` paints.
+- **What is missing.** `python tools/art3d/iconmissing.py` lists the names of `iconList.ts` without a
+  picture and the pictures without a name, and fails if there are any.
+- **One sign a kind** (phases 4 and 5). Relics carry a violet stone and claws of gold, and nothing else
+  does. A breakthrough card is the troop on a board that ends in an arrow up. Talent branches keep their
+  colour everywhere: red attack, green defence, gold economy. Gear is steel, gold and green cloth.
+  Collection pieces tell their set by the material: brick and iron, copper and dough, leather and steel, gold and
+  glass. Eggs show their rank by the stand first, then by the shell. Mounts are heads in one green
+  collar with a bell, told apart by what stands on the head. Raw crystals are rough prisms, never cut brilliants.
+- **Loops and sweeps.** `iconkit.round_off` is for lathe profiles only; a closed outline is smoothed by
+  `iconprops.loop`. `sweep()` takes half-sizes, the first along the section's normal, the second across it.
+- **Castle skins** (`skins.py`, `skinpost.py`, `icon_skins.py`; since 2026-12-22). A skin is
+  `builds.model_castle()` in other paints with other things on it, and its picture is the default
+  castle's canvas to the pixel: same camera fit, same crop, same scale, nothing sticking out
+  (`skinpost.py` fails on it). The game swaps the texture and moves nothing. Roofs, merlon caps and
+  the flag keep the side's colour on every skin; snow, ribs or straw may cover up to half a roof.
+  No blue and no large red on the walls, or the side is misread. Each skin is its own small file
+  in `src/assets/castles/`, never a page of the atlas: `atlasPages.ts` loads every `atlas-*` file.
+
 ## Store covers (art/covers/)
 - Three covers for the Playgama form, uploaded 2026-11-10: `cover_landscape.jpg` 1920×1080,
   `cover_square.jpg` 800×800, `cover_portrait.jpg` 1080×1920 (JPEG q92).

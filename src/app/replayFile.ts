@@ -3,7 +3,7 @@
 // host to watch it (boot.ts). Both are checked by parseReplay before the engine sees them.
 
 import type { Replay } from '../sim/replay';
-import { ENGINE_VERSION } from '../sim/rules';
+import { ENGINE_VERSION, OLDEST_PLAYED } from '../sim/rules';
 import { parseReplay } from '../sim/replayShape';
 import type { ReplayRecord } from './replayStore';
 
@@ -41,9 +41,9 @@ export async function readReplayFile(file: Blob & { name: string }): Promise<Rep
   return replayFromJson(await readJsonFile(file));
 }
 
-/** Why a replay of another engine version is not played, and how to watch it anyway (the replay
+/** Why a replay of an engine version this one does not play (rules.ts playable) is not played, and how to watch it anyway (the replay
  *  bar's notice, `npm run replay`): this engine would play it differently, so it says so instead. */
 export function versionNote(v: number): string {
-  return `This replay is from engine v${v}; this build is v${ENGINE_VERSION} and would play it wrong, so it is not played. ` +
+  return `This replay is from engine v${v}; this build is v${ENGINE_VERSION}, which plays v${OLDEST_PLAYED} to v${ENGINE_VERSION} and would play this one wrong, so it is not played. ` +
     `To watch it, check out the commit that set it: git log -S "ENGINE_VERSION = ${v}" -- src/sim/rules.ts`;
 }

@@ -1,0 +1,153 @@
+// Where money turns into goods. A system registers what it sells (sell(), in its start()) and buys
+// by the id; the order of things is kept here: paid for, given and written into the save in one
+// go, and only then consumed at the host. Whatever that chain is cut at, the next start finds the
+// purchase still listed: given then if it was not, only consumed if it was (pay.done).
+//
+// Nothing is bought or given while the save itself is in doubt (the host's storage has not
+// answered, platform/types.ts saveSettled): goods written into a save that is about to be replaced
+// would be paid for and gone.
+
+import type { TrackData } from '../../../platform/types';
+import type { CatalogItem, Payments, Purchase } from '../../../platform/payments';
+import type { Save } from '../../save';
+import type { MetaBus } from './metaBus';
+import type { MetaGate } from './metaGate';
+import type { Reward } from './reward';
+import type { Wallet } from './wallet';
+
+export interface Product {
+  /** The console's in-app product id. */
+  id: string;
+  /** The price tier in US cents: for the telemetry and pay.cents only, never shown. */
+  cents: number;
+  /** What it gives, read before `mark` runs (a first purchase doubled reads that it is the first). */
+  give(): readonly Reward[];
+  /** Writes down what is not a reward: the month card's last day, the pass unlocked. */
+  mark?(): void;
+  /** Bought once for good (no ads, a fund): whether the save has it. It is never consumed, and is
+   *  given again only to a save that lost it. Left out for whatever can be bought again. */
+  owned?(): boolean;
+}
+
+export interface TillDeps {
+  save: () => Save;
+  persist: () => void;
+  track: (name: string, data: TrackData) => void;
+  bus: MetaBus;
+  gate: MetaGate;
+  wallet: Wallet;
+  payments: Payments | null;
+  settled: () => boolean;
+}
+
+/** How many given purchases are remembered (as many as MetaState.pay.done holds). */
+const DONE_MAX = 60;
+
+export class Till {
+  private readonly products = new Map<string, Product>();
+  /** One thing at a time: a restore and a purchase of the same product must not mix. */
+  private line: Promise<unknown> = Promise.resolve();
+  /** The host's list was gone through this page. */
+  restored = false;
+  private priced: Promise<CatalogItem[]> | null = null;
+
+  constructor(private readonly d: TillDeps) {}
+
+  /** Whether anything can be bought now: every paid entry asks this, and hides when not. */
+  get open(): boolean {
+    return this.d.gate.built('shop') && this.d.payments?.supported === true && this.d.settled();
+  }
+
+  /** Puts a product on sale; a system does it in start(). */
+  sell(p: Product): void {
+    this.products.set(p.id, p);
+  }
+
+  /** The host's prices by product id; a product missing there is not for sale and not shown. */
+  async prices(): Promise<ReadonlyMap<string, string>> {
+    if (!this.open) return new Map();
+    this.priced ??= this.d.payments!.catalog([...this.products.keys()]);
+    const items = await this.priced;
+    if (!items.length) this.priced = null; // it could not be read: asked again the next time
+    return new Map(items.map((i) => [i.id, i.price]));
+  }
+
+  /** The host's purchase window for `id`; what was given, or null when nothing was bought. */
+  buy(id: string): Promise<Reward[] | null> {
+    return this.queue(async () => {
+      const product = this.products.get(id);
+      if (!product || !this.open || product.owned?.()) return null;
+      if (!(await this.cleared(id))) return null;
+      const p = await this.d.payments!.buy(id);
+      return p ? this.settle(p, product) : null;
+    }, null);
+  }
+
+  /** Gives what was paid for and never arrived (metaHub.ts, once the page is up and the save is certain). */
+  restore(): Promise<void> {
+    return this.queue(async () => {
+      if (!this.open) return;
+      for (const p of await this.d.payments!.pending()) {
+        const product = this.products.get(p.id);
+        // unknown here (a newer build's, a retired one): left listed, nothing is lost
+        if (product && !product.owned?.()) await this.settle(p, product);
+      }
+      this.restored = true;
+    }, undefined);
+  }
+
+  private queue<T>(job: () => Promise<T>, failed: T): Promise<T> {
+    const run = this.line.then(job).catch((err: unknown) => {
+      console.error('till', err);
+      return failed;
+    });
+    this.line = run;
+    return run;
+  }
+
+  /** On a host that gives purchases no id of their own: whether the last purchase of `id` is off
+   *  its list. Given and still listed, a second one could not be told from it, and would be paid
+   *  for and not given; so it is let go of first, or nothing is sold. */
+  private async cleared(id: string): Promise<boolean> {
+    const { payments, persist } = this.d;
+    if (!this.d.save().meta.pay.done.includes(id)) return true;
+    const left = (await payments!.pending()).find((p) => p.id === id && !p.token);
+    if (left && !(await payments!.consume(left))) return false;
+    const { pay } = this.d.save().meta;
+    pay.done = pay.done.filter((k) => k !== id);
+    persist();
+    return true;
+  }
+
+  /** One purchase through to its end: given unless it was, then consumed. */
+  private async settle(p: Purchase, product: Product): Promise<Reward[]> {
+    const { wallet, persist, payments } = this.d;
+    const key = p.token ?? p.id;
+    const given = this.d.save().meta.pay.done.includes(key);
+    const got = given ? [] : this.give(product, key, wallet);
+    if (product.owned) return got;
+    const gone = await payments!.consume(p);
+    // without a token of its own the next purchase looks the same as this one: it is forgotten once
+    // the host has let go of it. With one it is remembered, should the host list it once more
+    const { pay } = this.d.save().meta;
+    if (gone && !p.token && pay.done.includes(key)) {
+      pay.done = pay.done.filter((k) => k !== key);
+      persist();
+    }
+    return got;
+  }
+
+  private give(product: Product, key: string, wallet: Wallet): Reward[] {
+    const { pay } = this.d.save().meta;
+    const first = pay.n === 0;
+    const got = wallet.grant(product.give(), 'purchase', () => {
+      product.mark?.();
+      pay.n++;
+      pay.cents += product.cents;
+      if (!product.owned) pay.done = [...pay.done, key].slice(-DONE_MAX);
+    });
+    this.d.track('purchase', { id: product.id, cents: product.cents, first });
+    this.d.bus.emit('purchase', { id: product.id, cents: product.cents, first });
+    return got;
+  }
+}

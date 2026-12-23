@@ -314,4 +314,5 @@ def main():
         print(base, len(ims), ims[0].size, 'area', area(ims[0]), 'old', want)
 
 
-main()
+if __name__ == '__main__':
+    main()

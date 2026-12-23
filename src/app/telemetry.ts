@@ -38,6 +38,25 @@
 //   reward_unlock       a counted match unlocked a look: its kind (banner, theme, title, paint),
 //                       which one, by stars or mastery, and at how many (one event each)
 //
+// The meta game's (meta/core, META-DEV-PLAN.md section 4.3; none while META_LEVEL is 0), sent by
+// the core or by the system each is about, always through metaEvent:
+//
+//   reward_grant / spend  goods given and paid, {from | to, per kind how much} (wallet.ts)
+//   purchase              paid for and given, {id, cents, first} (till.ts)
+//   unit_up / build_up    a troop or a building went up a level
+//   pull                  cards were pulled, from which pool and how
+//   idle_claim            the mine cart was emptied, and how full it was
+//   arena_end             an arena match's points and tier
+//   exped_step            a fight of the expedition ended
+//   task_chest            an activity chest was opened
+//   offer_show / offer_buy  a limited offer came up / was taken
+//   talent_up / talent_reset  a point went into a talent / all were taken back
+//   skin_worn / skin_up / set_done  a skin went on or off / got a star / a set of pieces is whole
+//   mount_merge / mount_hatch  two mounts were made one / one came out of its egg
+//
+// With it on, match_end also says the player's commander level, power, small tier and whether
+// they ever paid (MetaHub.facts).
+//
 // The page's start and first minute are told by classes of their own, sent outside the match's
 // budget (D347-D349): ready_sent (readySignal.ts), first_frame / seen_3s / seen_10s /
 // first_pointer (openingWatch.ts), frame_stall / frame_resume (frameGap.ts), early_beat
@@ -86,9 +105,12 @@ export const ONLINE_TAG: LevelTag = { world: 'online', level: '0' };
 /** A solo match's world and level: the tutorial (the first stage, first time) on its own, then
  *  the campaign or the hard campaign by stage ('1-3'), the daily challenge and the quick match
  *  (level '0': the tag also goes to the platform's level messages, so it keeps D155's values; a
- *  quick match's difficulty is in its match_end, matchFacts). */
+ *  quick match's difficulty is in its match_end, matchFacts); the expedition's fights and the elite
+ *  stages by their number, from 1. */
 export function levelTag(m: MatchKind, tutorial = false): LevelTag {
   if (m.kind === 'stage') return { world: tutorial ? 'tutorial' : m.hard ? 'hard' : 'campaign', level: stageLabel(m.id) };
+  if (m.kind === 'exped') return { world: m.kind, level: String(m.step + 1) };
+  if (m.kind === 'elite') return { world: m.kind, level: String(m.id + 1) };
   return { world: m.kind, level: '0' };
 }
 
@@ -340,6 +362,11 @@ export class Telemetry {
   progress(name: 'mastery_up' | 'reward_unlock', data: TrackData): void {
     const o = this.open;
     if (!o || o.prog++ >= MAX_PROGRESS) return;
+    this.emit(name, { ...data, game_version: GAME_VERSION });
+  }
+
+  /** One of the meta game's events (the header's list), within the open match's budget. */
+  metaEvent(name: string, data: TrackData): void {
     this.emit(name, { ...data, game_version: GAME_VERSION });
   }
 

@@ -39,8 +39,16 @@ export const headStartSecs = (m: MatchKind, save: Save): number =>
 
 /** A match's identity, free of property order: stage 4, hard stage 4 and day 20331 are three
  *  different matches, and the same stage asked for twice is one. */
-export const keyOf = (m: MatchKind): string =>
-  m.kind === 'stage' ? `s${m.id}${m.hard ? 'h' : ''}` : m.kind === 'daily' ? `d${m.day}` : 'q';
+export const keyOf = (m: MatchKind): string => {
+  switch (m.kind) {
+    case 'stage': return `s${m.id}${m.hard ? 'h' : ''}`;
+    case 'daily': return `d${m.day}`;
+    case 'arena': return 'a';
+    case 'exped': return `e${m.step}`;
+    case 'elite': return `x${m.id}`;
+    default: return 'q';
+  }
+};
 
 export class HeadStart {
   /** The matches a bonus is waiting for. */

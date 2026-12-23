@@ -82,6 +82,7 @@ Start with [STATUS.md](STATUS.md): the version and engine version, the rules eve
 | `src/net/` | Relay frame clock (shared with the relay), net input, WebSocket client. |
 | `src/view/` | The Pixi renderer (read-only over the sim), camera (play zoom and the overview), HUD, effects, quality levels and the frame loop (`qualityRuntime.ts`). |
 | `src/app/` | Boot, the `Game` flow (menu, match, results), controls, tutorial, online rooms, save, audio, i18n, fault recovery. |
+| `src/app/meta/ui/` | The meta screens' shell, components, words and icon list; `?kit=1` on localhost shows them all ([docs/meta/kit.md](docs/meta/kit.md)). |
 | `src/platform/` | The host: plain web, or Playgama Bridge (saves, ads, pause and sound switches). |
 | `src/main.ts`, `src/main.playgama.ts` | Entries of the two builds. |
 | `server/relay.ts`, `server/room.ts`, `server/lobby.ts` | Lockstep relay and static file server for `dist/`; one room's life; the lobby's caps and codes. |

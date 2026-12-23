@@ -1,0 +1,34 @@
+/* What the elite stages add to the campaign's chapter map, brief and results (EliteParts.ts). */
+
+/* the kit's colours without the shell's place over the whole screen (shell.css) */
+.m-root:is(.m-elite-goods, .m-elite-grow, .m-elite-corner) { position: relative; inset: auto; z-index: auto; overflow: visible; }
+
+/* the map: a darker wood than Hard's red, so the three are told apart at a glance */
+.stages.elite .stage:not(:disabled) { border-color: #6a3890; background: linear-gradient(#f5e9ff, #e0c8f4); }
+.m-root.m-elite-corner { position: absolute; right: -7px; top: -9px; }
+.m-elite-corner > .m-tile.m-elite-card { --tile: 28px; }
+.m-elite-corner > .m-elite-card.off { opacity: .45; filter: grayscale(1); }
+.m-elite-corner .m-n { display: none; }
+.m-elite-day { margin-top: 8px; color: var(--ink-2); font-size: var(--fs-s); line-height: 1.3; text-align: center; text-wrap: balance; }
+
+/* the brief: what a goal pays stands in its line where there is room, else under it */
+#brief .goals li > .m-elite-goods { display: inline-flex; flex-wrap: wrap; justify-content: flex-start; gap: 5px; margin: 3px 0 0 4px; text-indent: 0; vertical-align: middle; }
+.m-elite-goods > .m-tile.s { --tile: 32px; }
+#brief .goals li.m-elite-again::before { filter: none; background-image: none; content: '↻'; text-align: center; line-height: 1; }
+.m-elite-powers { align-items: center; }
+.m-elite-grow { display: flex; justify-content: center; flex-basis: 100%; margin-top: 4px; }
+.m-elite-short { margin-top: 4px; }
+
+/* a narrow phone's stages are small: the card keeps off the stage's number */
+@media (max-width: 420px) {
+  .m-elite-corner > .m-tile.m-elite-card { --tile: 22px; }
+}
+
+/* the sideways phone: the goals have more in them here than the rival beside them, and what they are
+   taller by goes under the twists: the powers stay with the rival, in sight */
+@media (max-height: 560px) and (min-aspect-ratio: 5/4) {
+  #brief .briefScroll:has(> .m-elite-powers) { grid-template-rows: auto auto 1fr; }
+  #brief .briefScroll > .m-commander-line.m-elite-powers ~ .goals { grid-row: 1 / span 3; align-self: start; }
+  #brief .briefScroll > .m-commander-line.m-elite-powers ~ .twists { grid-row: 3; }
+  #brief .briefScroll > .m-commander-line.m-elite-powers ~ .tip { grid-column: 1 / -1; grid-row: 4; }
+}

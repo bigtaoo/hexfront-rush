@@ -181,6 +181,18 @@ describe('being behind on ground', () => {
     expect(e.economy.surgePct(TEAM_RED)).toBe(0);
   });
 
+  it('does not count the tiles the leading side may lead by (SideLoadout.lead), nor its own', () => {
+    const lead = (blue: number, red: number) => new Engine({ seed: 31, aiBlue: false, aiRed: false, blue: { lead: blue }, red: { lead: red } });
+    const e = lead(0, 4);
+    for (const [d, n] of [[BEHIND_SLACK, 0], [BEHIND_SLACK + 4, 0], [BEHIND_SLACK + 5, 1], [BEHIND_SLACK + 7, 3]] as const) {
+      behind(e, d);
+      expect([e.economy.behindBy(TEAM_BLUE), e.economy.surgePct(TEAM_BLUE)]).toEqual([n, n * SURGE_PER_TILE]);
+    }
+    const own = lead(4, 0); // what the trailing side brings changes nothing for it
+    behind(own, BEHIND_SLACK + 5);
+    expect(own.economy.behindBy(TEAM_BLUE)).toBe(5);
+  });
+
   it('opens the outlet by the tile, up to its ceiling', () => {
     const e = fresh();
     behind(e, BEHIND_SLACK + 2);

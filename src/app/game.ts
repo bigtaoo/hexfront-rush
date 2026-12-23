@@ -33,12 +33,15 @@ import { Renderer } from '../view/renderer';
 import { LAND_CUE, Sound } from './audio';
 import type { Board } from '../platform/types';
 import { dayNumber } from './campaign';
-import { allStars, chapterOfNext, goalTrack, matchConfig, stageOf, type MatchKind } from './campaignUi';
+import { allStars, chapterOfNext, goalTrack, leavingLoses, stageOf, type MatchKind } from './campaignUi';
 import { Controls } from './controls';
 import type { DevSwitches } from './dev';
-import { show, updateMuteIcon, type Panel } from './dom';
+import { $, show, updateMuteIcon, type Panel } from './dom';
 import { IntroFlag } from './introFlag';
 import { Meta } from './meta';
+import { RatingBoard } from './meta/arena/RatingBoard';
+import { MetaDev } from './meta/core/metaDev';
+import { MetaHub } from './meta/core/metaHub';
 import { MenuBoard } from './menuBoard';
 import { Ads } from './ads';
 import { MatchEvents, type Fx } from './events';
@@ -137,6 +140,8 @@ export class Game {
   /** Setting a match out once the panels' fade has its first frame (matchLaunch.ts, D197). */
   readonly launch = new MatchLaunch(this);
   readonly matchEvents = new MatchEvents(this);
+  /** The meta game: units, buildings, tasks, the shop (meta/core/metaHub.ts); nothing at META_LEVEL 0. */
+  readonly hub: MetaHub;
   hostMuted = false;
   /** The status line while a replay plays, and the clock the renderer is drawn on: one each, kept,
    *  so a frame makes no new objects for them. */
@@ -149,6 +154,12 @@ export class Game {
     readonly save: Save,
     readonly dev: DevSwitches,
   ) {
+    this.hub = new MetaHub({
+      save: () => this.save, persist: () => this.persist(), track: (name, data) => this.tele.metaEvent(name, data),
+      level: dev.meta, payments: platform.payments ?? null, settled: () => platform.saveSettled?.() ?? true,
+      adsPlay: () => platform.rewardedReady(),
+    });
+    this.hub.registry.get('arena').board = new RatingBoard(platform, this.hub);
     this.renderer = new Renderer(app);
     this.sound = new Sound({
       sfxOff: () => this.save.muted || this.hostMuted,
@@ -169,7 +180,15 @@ export class Game {
     this.meta.wire();
     this.introFlag = new IntroFlag(hudIntro, this.save, () => this.persist());
     this.introFlag.wire();
-    this.fault = new FaultGuard(() => (this.tele.quit('fault'), this.toMenu()));
+    this.fault = new FaultGuard(() => {
+      // the game's own fault costs the player no match that counts
+      this.hub.registry.get('arena').void();
+      this.hub.registry.get('exped').void();
+      this.tele.quit('fault');
+      this.toMenu();
+    });
+    this.hub.start();
+    if (dev.meta) new MetaDev(this.hub).attach();
   }
 
   persist(): void {
@@ -180,7 +199,9 @@ export class Game {
     // the board's way back to the menu holds only while the board is up: any other screen ends it
     if (panel !== 'board') this.boardFromMenu = false;
     if (panel !== 'result') this.result.leave();
+    if (panel === 'pause') $('pRestart').classList.toggle('hidden', leavingLoses(this.match));
     show(panel, this.mode === 'online' || this.mode === 'watch', this.mode === 'watch', this.mode === 'solo' && this.state === 'match' && this.eng?.phase !== PHASE_END);
+    this.meta.home.shown(panel);
   }
 
   /** Start a fresh engine and point the view and the input at it. */
@@ -197,12 +218,13 @@ export class Game {
     this.pause.drop();
     this.controls.clear();
     this.renderer.reset();
+    this.hub.registry.get('skins').board(this.mode, local);
     this.renderer.setView(this.eng, local);
   }
 
   /** A fresh AI-vs-AI match behind the menu (matchTimers.ts starts the next when one is over). */
   newDemo(): void {
-    this.setupEngine({ seed: randomSeed(), aiBlue: true, aiRed: true }, TEAM_BLUE, new LocalInput());
+    this.setupEngine(this.meta.home.scene() ?? { seed: randomSeed(), aiBlue: true, aiRed: true }, TEAM_BLUE, new LocalInput());
   }
 
   /** Some pause is on (pauseState.ts). */
@@ -233,6 +255,7 @@ export class Game {
     this.lateSave = false;
     if (!this.platform.adoptLateSave?.()) return;
     Object.assign(this.save, loadSave(this.platform.storage));
+    this.hub.reopen();
     // the labels' flag was read from the save the session began on
     this.introFlag.wire();
     updateMuteIcon(this.save);
@@ -248,6 +271,9 @@ export class Game {
     // without luck, so today this only matters if a hold ever comes to a match that has it)
     const secs = Math.floor(this.eng.playedTicks() / TICK_RATE);
     if (LuckModel.quit(this.save, this.eng.fortune.luckOf(TEAM_BLUE), secs, dayNumber(Date.now()))) this.persist();
+    // a match that counts is lost now, not when somebody next asks
+    this.hub.registry.get('arena').leave();
+    this.hub.registry.get('exped').abandon();
   }
 
   toMenu(): void {
@@ -270,6 +296,7 @@ export class Game {
 
   /** The menu's panel (screens.ts); menuBoard.ts comes back to it from the menu's leaderboard. */
   menuPanel(): void {
+    this.hub.look();
     this.screens.menu();
   }
 
@@ -304,7 +331,7 @@ export class Game {
     this.state = 'match';
     // the tutorial is the first stage, on its own map (TUTORIAL_SEED: the card layout comes from the seed)
     const tutorial = !this.save.tutorialDone && !this.dev.autoplay && m.kind === 'stage' && m.id === 0;
-    const config = matchConfig(m, this.save, this.meta.seed(m, randomSeed));
+    const config = this.launch.config(m, this.meta.seed(m, randomSeed), tutorial);
     if (this.dev.seed !== null) config.seed = this.dev.seed;
     // whether the head start goes into this match, for its match_end (asked before it is used up)
     const headStart = this.ads.headStart.readyFor(m);
@@ -324,7 +351,7 @@ export class Game {
     // clock skips: Engine.playedTicks); the par star counts the clock, as the results show it
     const eng = this.eng;
     const played = (): number => Math.floor(eng.playedTicks() / TICK_RATE);
-    const facts = matchFacts(m, this.save, config, headStart);
+    const facts = { ...matchFacts(m, this.save, config, headStart), ...this.hub.facts() };
     const held = eng.config.hold ? (): number => Math.floor(eng.held / TICK_RATE) : undefined;
     this.platform.level('level_started', this.tele.start(levelTag(m, tutorial), played, facts, matchStars(m, this.stats, TEAM_BLUE, matchSecs(eng)), held));
     this.platform.gameplayStart();
@@ -339,6 +366,7 @@ export class Game {
   /** The results panel; `res` null for a replay cut short (result.ts). */
   showResult(res: MatchResult | null): void {
     this.result.show(res);
+    this.hub.tally.over(this, res);
   }
 
   /** The results panel's "play again": the same match again (a solo one after a replay). */
@@ -367,6 +395,7 @@ export class Game {
     eng.recordChecks();
     this.stats.step(eng, this.localTeam);
     this.meta.step(eng);
+    this.hub.tally.step(this);
     this.matchEvents.handle(eng, fx);
     this.onTick?.(eng);
     if (this.mode === 'online' && eng.tick % HASH_EVERY === 0) this.online.sendHash(eng);
@@ -410,11 +439,13 @@ export class Game {
     const ms = Math.max(0, ticker.deltaMS);
     const dt = Math.min(0.05, ms / 1000);
     const realDt = Math.min(1, ms / 1000);
+    // the new home's board, once drawn, stands still: only the sound goes on
+    if (this.meta.home.asleep) return this.sound.update(realDt);
     const online = this.mode === 'online';
     const match = this.state === 'match';
     const active = match || this.state === 'result' || this.mode === 'demo';
     // online the sim cannot pause: the rival keeps playing, so it always follows the relay
-    const run = active && (online || !this.paused);
+    const run = active && (online || !this.paused) && !this.meta.home.still;
     let alpha = 1;
     let pace = 1;
     if (run) {
