@@ -116,8 +116,31 @@ describe('rewards', () => {
   });
 
   it('no castle skin is sold while none can be put on: gems of their own instead', () => {
-    const t = start(), list = t.sys.book().reward('paid', 30);
+    const { save } = start(), list = new PassBook(save).reward('paid', 30);
     expect(list.some((r) => r.k === 'skin')).toBe(false);
+    expect(of(list, 'gems')).toBe(50 + P.skinGems);
+  });
+
+  it('with skins there it is the season\'s own, another one each of three seasons', () => {
+    const { save } = start(), skins = [0, 1, 2, 3].map((n) => {
+      save.meta.pass.season = 680 + n;
+      const list = new PassBook(save, true).reward('paid', 30);
+      expect(of(list, 'gems')).toBe(50);
+      return list.find((r) => r.k === 'skin')!;
+    });
+    expect(skins.every((r) => r.n === 1)).toBe(true);
+    expect(new Set(skins.map((r) => r.id)).size).toBe(3);
+    expect(skins[3]!.id).toBe(skins[0]!.id);
+  });
+
+  it('and gems again once no star is left for one more copy', () => {
+    const { save } = start(), [r] = new PassBook(save, true).reward('paid', 30).filter((x) => x.k === 'skin');
+    save.meta.skins.stars[r!.id!] = 3;
+    save.meta.skins.spare[r!.id!] = 1;
+    expect(new PassBook(save, true).reward('paid', 30).some((x) => x.k === 'skin')).toBe(true);
+    save.meta.skins.spare[r!.id!] = 2;
+    const list = new PassBook(save, true).reward('paid', 30);
+    expect(list.some((x) => x.k === 'skin')).toBe(false);
     expect(of(list, 'gems')).toBe(50 + P.skinGems);
   });
 });
