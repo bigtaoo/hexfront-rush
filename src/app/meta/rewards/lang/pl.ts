@@ -11,6 +11,11 @@ export default {
   'rewards.levelUp': "Dowódca: poziom {n}!",
   // in the experience bar on the results: what the match brought
   'rewards.xp': "+{n} dośw.",
+  // on the results, one line: a campaign stage won before and far below one's power was played again and
+  // paid less. need: the stage's recommended power, mine: the player's, pct: percent of the usual crowns
+  'rewards.lessStage': "Powtórka łatwego etapu (siła {need}, twoja {mine}): {pct}% koron, karty: {cards}",
+  // on the results, one line: the day's online matches that pay in full (n) are used up
+  'rewards.lessOnline': "Pełne nagrody online dziennie: {n}. Potem tylko doświadczenie.",
   // the panel with what each of the player's troops did: its title
   'rewards.board': "Raport z bitwy",
   // the report's columns: how many of a troop went out

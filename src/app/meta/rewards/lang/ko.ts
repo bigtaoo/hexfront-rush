@@ -11,6 +11,11 @@ export default {
   'rewards.levelUp': "지휘관 레벨 {n}!",
   // in the experience bar on the results: what the match brought
   'rewards.xp': "경험치 +{n}",
+  // on the results, one line: a campaign stage won before and far below one's power was played again and
+  // paid less. need: the stage's recommended power, mine: the player's, pct: percent of the usual crowns
+  'rewards.lessStage': "쉬운 스테이지 반복 (권장 전투력 {need}, 내 전투력 {mine}): 왕관 {pct}%, 카드 {cards}장",
+  // on the results, one line: the day's online matches that pay in full (n) are used up
+  'rewards.lessOnline': "온라인 대전 보상은 하루 {n}판까지입니다. 이후에는 경험치만 받습니다.",
   // the panel with what each of the player's troops did: its title
   'rewards.board': "전투 보고서",
   // the report's columns: how many of a troop went out

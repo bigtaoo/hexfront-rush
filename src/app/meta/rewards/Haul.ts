@@ -5,6 +5,7 @@
 import { commanderLevel } from '../core/economy/commander';
 import type { Reward } from '../core/reward';
 import type { FlipHand } from './FlipHand';
+import type { Less } from './MatchPay';
 
 export class Haul {
   /** Goods by kind and troop, in the order they came; experience is not among them. */
@@ -13,6 +14,8 @@ export class Haul {
   xp = 0;
   /** The cards after a win. */
   hand: FlipHand | null = null;
+  /** Why the match paid less than it might have. */
+  less: Less | null = null;
   /** The match is over and said so: without it there are no results to show this on. */
   over = false;
   /** The experience once all of it was in. */

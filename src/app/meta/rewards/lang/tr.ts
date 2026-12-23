@@ -11,6 +11,11 @@ export default {
   'rewards.levelUp': "Komutan seviyesi {n}!",
   // in the experience bar on the results: what the match brought
   'rewards.xp': "+{n} deneyim",
+  // on the results, one line: a campaign stage won before and far below one's power was played again and
+  // paid less. need: the stage's recommended power, mine: the player's, pct: percent of the usual crowns
+  'rewards.lessStage': "Kolay aşama tekrarı (güç {need}, seninki {mine}): taç %{pct}, {cards} kart",
+  // on the results, one line: the day's online matches that pay in full (n) are used up
+  'rewards.lessOnline': "Günde {n} çevrimiçi maç tam ödül verir. Sonrası yalnızca deneyim.",
   // the panel with what each of the player's troops did: its title
   'rewards.board': "Savaş raporu",
   // the report's columns: how many of a troop went out

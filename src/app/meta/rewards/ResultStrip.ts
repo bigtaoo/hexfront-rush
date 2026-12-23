@@ -5,6 +5,7 @@
 
 import type { Reward } from '../core/reward';
 import { commanderLevel, COMMANDER_MAX, xpAt } from '../core/economy/commander';
+import { REWARDS_ECONOMY } from '../core/economy/rewards';
 import { el, fill, tap } from '../ui/el';
 import { LevelBadge } from '../ui/LevelBadge';
 import { AD_SVG } from '../ui/MetaButton';
@@ -13,6 +14,7 @@ import { M, metaLang } from '../ui/MetaLang';
 import { ProgressBar } from '../ui/ProgressBar';
 import { RewardTile } from '../ui/RewardTile';
 import type { Haul } from './Haul';
+import type { Less } from './MatchPay';
 import '../ui/kit.css';
 import '../ui/parts.css';
 import './rewards.css';
@@ -29,11 +31,13 @@ export class ResultStrip {
   readonly el: HTMLElement = el('div', 'm-root m-rewards-bar');
   private readonly goods = el('div', 'm-rewards-goods');
   private readonly report: HTMLElement | null;
+  /** What the button to the cards was drawn for. */
+  private drawn: FlipState = 'none';
 
   constructor(readonly haul: Haul, private readonly o: StripOpts) {
     this.report = o.open && tap('m-rewards-report', () => o.open?.('rewards.board'), M('rewards.board'), icon('in_record'));
     this.draw();
-    fill(this.el, this.goods, haul.xp > 0 && this.road());
+    fill(this.el, this.goods, haul.less && el('p', 'm-rewards-why', this.why(haul.less)), haul.xp > 0 && this.road());
   }
 
   /** The words are there (the kit's and this system's, in the game's language). */
@@ -47,14 +51,30 @@ export class ResultStrip {
     this.draw();
   }
 
+  /** The way to the cards has come or gone since it was drawn (an ad is there now, or was watched). */
+  look(): void {
+    if (this.flip() !== this.drawn) this.draw();
+  }
+
   /** The tiles and the button to the cards. */
-  draw(): void {
-    const flip = this.o.open ? this.o.flip() : 'none';
+  private draw(): void {
+    const flip = (this.drawn = this.flip());
     const cards = flip !== 'none' && tap(
       `m-tile s m-rewards-cards${flip === 'pick' ? ' ready' : ''}`, () => this.o.open?.('rewards.flip'),
       flip === 'pick' ? M('rewards.flip') : M('rewards.flipRest') + (flip === 'ad' ? ` (${M('ui.ad')})` : ''), icon('card_back'), el('b', 'm-n', flip === 'pick' ? '?' : '+2'), flip === 'ad' && film(),
     );
     fill(this.goods, ...this.haul.items.map((r) => new RewardTile(r, { size: 's' }).el), cards, this.report);
+  }
+
+  private flip(): FlipState {
+    return this.o.open ? this.o.flip() : 'none';
+  }
+
+  /** The cut in the pay, with the numbers it goes by. */
+  private why(l: Less): string {
+    if (l.why === 'online') return M('rewards.lessOnline', { n: REWARDS_ECONOMY.onlineDaily });
+    const { need, mine, pct, cards } = l;
+    return M('rewards.lessStage', { need, mine, pct, cards });
   }
 
   private road(): HTMLElement {
