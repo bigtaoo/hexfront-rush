@@ -53,12 +53,19 @@ describe('power', () => {
     const adds: ((d: LoadoutDraft) => unknown)[] = [
       ...UNIT_KEYS.map((_, i) => (d: LoadoutDraft) => d.unit(i, 60)), (d) => d.all(0, 6), (d) => d.more('tower', 10), (d) => d.more('guard', 10), (d) => d.more('raze', 10),
       (d) => d.more('castle', 10), (d) => d.more('income', 5), (d) => d.gold(15), (d) => d.towers(1), (d) => d.barracks(0), (d) => d.relic(1, 1),
+      ...UNIT_KEYS.map((_, i) => (d: LoadoutDraft) => d.trait(i, 1)),
     ];
     for (const add of adds) {
       const d = new LoadoutDraft();
       add(d);
       expect(Power.of(d.side())).toBeGreaterThan(1000);
     }
+  });
+
+  it('counts the banner by its level, and no other relic by its number', () => {
+    const at = (id: number, lv: number): number => Power.of(new LoadoutDraft().relic(id, lv).side());
+    expect(at(1, 10)).toBeGreaterThan(at(1, 1));
+    for (const id of [2, 3, 4, 5]) expect(at(id, 10)).toBe(1000);
   });
 });
 

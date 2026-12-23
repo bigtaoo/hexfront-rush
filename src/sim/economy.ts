@@ -34,10 +34,11 @@ export class Economy {
 
   /** How many tiles a team is behind on, past the slack where a lead is still noise. 0 when level
    *  or ahead. Ground is the one measure both players can read straight off the map, which is why
-   *  the trailing side's two outlets hang on it rather than on gold or army. */
+   *  the trailing side's two outlets hang on it rather than on gold or army. A side may bring
+   *  tiles of its own lead that do not count (SideLoadout.lead, D485). */
   behindBy(team: number): number {
     const e = this.e;
-    const d = e.team[enemyOf(team)].tiles - e.team[team].tiles - BEHIND_SLACK;
+    const d = e.team[enemyOf(team)].tiles - e.team[team].tiles - BEHIND_SLACK - e.power.lead(enemyOf(team));
     return d > 0 ? d : 0;
   }
 

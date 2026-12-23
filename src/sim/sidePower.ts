@@ -20,7 +20,7 @@ import type { SideConfig } from './setup';
 import type { Building, Guard, Unit } from './types';
 
 /** Where each troop stands in the loadout's lists. */
-const INDEX = Object.fromEntries(UNIT_KEYS.map((k, i) => [k, i])) as Record<UnitKey, number>;
+export const UNIT_INDEX = Object.fromEntries(UNIT_KEYS.map((k, i) => [k, i])) as Record<UnitKey, number>;
 
 /** `pct` percent of a full hp, to the nearest whole: it is dealt out once, so there is nothing to
  *  carry the rest to. */
@@ -48,6 +48,11 @@ export class SidePower {
     return pctOf(GUARD.hp, this.side(team).guard ?? 100);
   }
 
+  /** Tiles `team` may lead by before its rival counts as behind, past the slack (economy.behindBy). */
+  lead(team: number): number {
+    return this.side(team).lead ?? 0;
+  }
+
   /** The damage of the blow (or missile) this troop deals now. */
   unitBlow(u: Unit): number {
     return this.blow(u, UNITS[u.type].dmg, this.atkPct(u.team, u.type));
@@ -56,6 +61,12 @@ export class SidePower {
   /** The hp of the cast this healer makes now: mending is what it has for a blow (D372). */
   unitHeal(u: Unit): number {
     return this.blow(u, UNITS[u.type].heal, this.atkPct(u.team, u.type));
+  }
+
+  /** `base` damage from this troop that is not its blow (a colossus' fall), at its side's
+   *  percentage. It is dealt once, so nothing is carried. */
+  scaled(u: Unit, base: number): number {
+    return pctOf(base, this.atkPct(u.team, u.type));
   }
 
   towerBlow(b: Building): number {
@@ -85,11 +96,11 @@ export class SidePower {
   }
 
   private hpPct(team: number, type: UnitKey): number {
-    return this.side(team).unitHp?.[INDEX[type]] ?? 100;
+    return this.side(team).unitHp?.[UNIT_INDEX[type]] ?? 100;
   }
 
   private atkPct(team: number, type: UnitKey): number {
-    return this.side(team).unitAtk?.[INDEX[type]] ?? 100;
+    return this.side(team).unitAtk?.[UNIT_INDEX[type]] ?? 100;
   }
 
   /** `base` at `pct` percent, with the hundredths left over kept on `src` for its next blow. */

@@ -75,9 +75,10 @@ export class Troops {
           if (u.cd <= 0) {
             u.cd = def.rate;
             const dmg = e.power.unitBlow(u);
-            if (def.ranged) e.combat.fire(u, tg, dmg, def.ranged, PROJ.unit, def.splash, def.bldMult);
+            if (def.ranged) e.traits.shot(u, tg, e.combat.fire(u, tg, dmg, def.ranged, PROJ.unit, e.traits.splash(u), def.bldMult));
             else {
               e.combat.damage(tg, dmg, u.team, def.bldMult);
+              e.traits.sweep(u, tg, dmg);
               u.lungeT = e.tick;
               // a healer's blow is a cast that lands where it looks, with no missile in between
               if (def.heal) e.emit('hit', { team: u.team, victim: tg.team, x: tg.x, y: tg.y - PROJ.aimDy, kind: 'zap' });
@@ -90,20 +91,25 @@ export class Troops {
     }
     this.separate();
     // tile capture, and the dead swept out in the same pass
-    let dead = 0;
+    const dead: Unit[] = [], risen: Unit[] = [];
     for (const u of e.units) {
       if (!u.alive) {
-        dead++;
+        dead.push(u);
         e.ents.delete(u.id);
         continue;
       }
+      if (u.risen === 1) risen.push(u);
       const t = e.tileAt(u.x, u.y);
       if (t && t.i !== u.tile) {
         u.tile = t.i;
         e.combat.claimTile(u.team, t);
       }
     }
-    if (dead) e.units = e.units.filter((u) => u.alive);
+    if (dead.length) {
+      e.units = e.units.filter((u) => u.alive);
+      e.traits.fallen(dead);
+    }
+    for (const u of risen) if (u.alive) e.traits.flames(u);
   }
 
   /** Push overlapping units apart through a uniform grid (after Potion Siege's spatial hash):

@@ -17,6 +17,11 @@ export const POWER = {
   hpShare: 0.45,
   castle: 0.05, income: 1, tower: 0.12, guard: 0.02, raze: 0.03,
   /** Things there from the start, each a share of the whole: per 10 gold, per watchtower, for a
-   *  barracks of each rarity; a relic per level (not measured, the sim has none yet: 5% for the last level of one). */
-  gold10: 0.001, towers: 0.005, barracks: [0.002, 0.004, 0.008, 0.012], relic: 0.005,
+   *  barracks of each rarity. */
+  gold10: 0.001, towers: 0.005, barracks: [0.002, 0.004, 0.008, 0.012],
+  /** Shares of the whole too, measured on engine 44 (docs/meta/engine-2.md, 6,000 matches a round):
+   *  one breakthrough of each troop, in UNIT_KEYS order; the banner itself, and each level of it
+   *  past the first. The other relics work through the fields above and count there. */
+  trait: [0.02, 0.018, 0.012, 0.018, 0.03, 0.01, 0.022, 0.008, 0.004, 0.005],
+  banner: 0.018, bannerLv: 0.003,
 } as const;

@@ -4,6 +4,7 @@
 // system only ever adds: there is nothing to read here.
 
 import type { SideSetup } from '../../../sim/setup';
+import { TRAIT_MAX } from '../../../sim/traits';
 import type { LoadoutSide } from './loadoutSide';
 import { UNITS_N } from './metaState';
 
@@ -19,6 +20,7 @@ export class LoadoutDraft {
   private readonly hp: number[] = new Array<number>(UNITS_N).fill(0);
   private readonly atk: number[] = new Array<number>(UNITS_N).fill(0);
   private readonly add = { tower: 0, guard: 0, raze: 0, castle: 0, income: 0, gold: 0, towers: 0 };
+  private readonly steps: number[] = new Array<number>(UNITS_N).fill(0);
   private camp = -1;
   private worn: { id: number; lv: number } | null = null;
 
@@ -28,6 +30,13 @@ export class LoadoutDraft {
       this.hp[i]! += hp;
       this.atk[i]! += atk;
     }
+    return this;
+  }
+
+  /** One troop's trait at strength `lv`, its breakthroughs so far (0 to 3). Not percentages: the
+   *  strongest asked for stands. */
+  trait(i: number, lv: number): this {
+    if (i in this.steps && lv > this.steps[i]!) this.steps[i] = Math.min(TRAIT_MAX, Math.floor(lv));
     return this;
   }
 
@@ -76,6 +85,7 @@ export class LoadoutDraft {
     const hp = this.hp.map((n) => pct(n, STRONG)), atk = this.atk.map((n) => pct(n, STRONG));
     if (hp.some((n) => n !== 100)) out.unitHp = hp;
     if (atk.some((n) => n !== 100)) out.unitAtk = atk;
+    if (this.steps.some((n) => n > 0)) out.trait = this.steps.slice();
     for (const k of ['tower', 'guard', 'raze'] as const) {
       const v = pct(add[k], k === 'raze' ? RAZE : STRONG);
       if (v !== 100) out[k] = v;
