@@ -14,9 +14,12 @@ export interface Rewind {
 
 export interface Field<T> {
   fresh(): T;
-  /** The stored value, made valid: anything missing, foreign or out of range is the default. */
+  /** The stored value, made valid: anything missing or foreign is the default; `int`, `bits` and
+   *  the stamps each say what one out of range is. */
   clean(v: unknown): T;
-  /** The value once the clock has gone back; left out by the fields that hold no time. */
+  /** The value once the clock has gone back; left out by the fields that hold no time. One that
+   *  holds others changes `v` itself and gives it back, never a copy: a system may have taken it
+   *  out of the save just before it read the clock, and writes into it just after. */
   rewind?(v: T, to: Rewind): T;
 }
 
@@ -30,9 +33,14 @@ export const COUNT_MAX = 1e9;
 const whole = (v: unknown, lo: number, hi: number, std: number): number =>
   (typeof v === 'number' && Number.isSafeInteger(v) && v >= lo && v <= hi ? v : std);
 
-/** A whole number from lo to hi. Out of range is the default, not the nearest end: a value the
- *  game never wrote says nothing about what was meant. */
-export const int = (lo: number, hi: number, std = lo): Field<number> => ({ fresh: () => std, clean: (v) => whole(v, lo, hi, std) });
+/** A level, a step, a place: a whole number from lo to hi. More than the most is the most, since a
+ *  build with a higher cap wrote it and what was earned there is not to be lost; anything else that
+ *  does not fit says nothing about what was meant and is the default. Not for a number whose top
+ *  end means something else than "a lot": see `bits` and the stamps. */
+export const int = (lo: number, hi: number, std = lo): Field<number> => ({
+  fresh: () => std,
+  clean: (v) => (Number.isInteger(v) && (v as number) > hi ? hi : whole(v, lo, hi, std)),
+});
 
 /** Something counted, from 0 up. Too much is the most (a long-played save loses nothing), a
  *  fraction is rounded down. */
@@ -43,14 +51,18 @@ export const count = (): Field<number> => ({
 
 export const flag = (): Field<boolean> => ({ fresh: () => false, clean: (v) => v === true });
 
-/** Up to 30 yes/no answers in one number. */
-export const bits = (): Field<number> => int(0, 0x3fffffff);
+/** `n` yes/no answers in one number, 30 at the most. Out of range is no to all of them: the highest
+ *  number there is would be yes to all, every chest opened and every fund paid for. */
+export const bits = (n = 30): Field<number> => ({ fresh: () => 0, clean: (v) => whole(v, 0, 2 ** n - 1, 0) });
 
 // ---- times: none yet is 0 for ms and -1 for the others ----
+// Out of range is none yet as well. The furthest there is would be a real answer and a wrong one: a
+// month card for thousands of years, a day still to come that something was last done on.
 
 const DAY_MAX = 1e7;
 const stamp = (hi: number, none: number, at: (to: Rewind) => number): Field<number> => ({
-  ...int(none, hi, none),
+  fresh: () => none,
+  clean: (v) => whole(v, none, hi, none),
   rewind: (v, to) => Math.min(v, at(to)),
 });
 /** A moment in ms since 1970. */
@@ -68,19 +80,24 @@ export const untilMs = (ahead: number): Field<number> => stamp(Number.MAX_SAFE_I
 
 // ---- several of them ----
 
+const rewindAll = <T>(v: T[], f: Field<T>, to: Rewind): T[] => {
+  v.forEach((x, i) => { v[i] = f.rewind!(x, to); });
+  return v;
+};
+
 /** Exactly n values, one per known thing (a troop, a building, a slot). A longer list (from a
  *  newer build) is cut, a shorter one filled up. */
 export const row = <T>(n: number, f: Field<T>): Field<T[]> => ({
   fresh: () => Array.from({ length: n }, () => f.fresh()),
   clean: (v) => Array.from({ length: n }, (_, i) => f.clean(Array.isArray(v) ? v[i] : undefined)),
-  ...(f.rewind ? { rewind: (v: T[], to: Rewind) => v.map((x) => f.rewind!(x, to)) } : {}),
+  ...(f.rewind ? { rewind: (v: T[], to: Rewind) => rewindAll(v, f, to) } : {}),
 });
 
 /** From none to max values, in the order stored. */
 export const list = <T>(max: number, f: Field<T>): Field<T[]> => ({
   fresh: () => [],
   clean: (v) => (Array.isArray(v) ? v.slice(0, max).map((x) => f.clean(x)) : []),
-  ...(f.rewind ? { rewind: (v: T[], to: Rewind) => v.map((x) => f.rewind!(x, to)) } : {}),
+  ...(f.rewind ? { rewind: (v: T[], to: Rewind) => rewindAll(v, f, to) } : {}),
 });
 
 /** A set of ids (whole numbers from 0), each once, in ascending order; a bad one is dropped. */
@@ -100,23 +117,29 @@ const KEY = /^[A-Za-z0-9][A-Za-z0-9_.]{0,39}$/;
 /** Values under names or ids decided elsewhere ("7", "win", "shop.gems"). One that cleans to its
  *  default is not stored, so an absent key and the default always mean the same. */
 export const table = <T>(f: Field<T>, max = 400): Field<Record<string, T>> => {
-  const map = (v: Record<string, unknown>, to: (x: unknown) => T): Record<string, T> => {
-    const out: Record<string, T> = {};
-    const none = JSON.stringify(f.fresh());
-    let n = 0;
-    for (const k of Object.keys(v)) {
-      if (n >= max || !KEY.test(k)) continue;
-      const x = to(v[k]);
-      if (JSON.stringify(x) === none) continue;
-      out[k] = x;
-      n++;
-    }
-    return out;
-  };
+  const none = JSON.stringify(f.fresh());
   return {
     fresh: () => ({}),
-    clean: (v) => (v && typeof v === 'object' && !Array.isArray(v) ? map(v as Record<string, unknown>, (x) => f.clean(x)) : {}),
-    ...(f.rewind ? { rewind: (v: Record<string, T>, to: Rewind) => map(v, (x) => f.rewind!(x as T, to)) } : {}),
+    clean: (v) => {
+      const out: Record<string, T> = {};
+      if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
+      let n = 0;
+      for (const [k, stored] of Object.entries(v)) {
+        if (n >= max || !KEY.test(k)) continue;
+        const x = f.clean(stored);
+        if (JSON.stringify(x) === none) continue;
+        out[k] = x;
+        n++;
+      }
+      return out;
+    },
+    ...(f.rewind ? { rewind: (v: Record<string, T>, to: Rewind) => {
+      for (const k of Object.keys(v)) {
+        v[k] = f.rewind!(v[k]!, to);
+        if (JSON.stringify(v[k]) === none) delete v[k];
+      }
+      return v;
+    } } : {}),
   };
 };
 
@@ -129,6 +152,10 @@ export const shape = <S extends Record<string, Field<any>>>(s: S): Field<Stored<
       const r = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
       return each((k, f) => f.clean(r[k]));
     },
-    rewind: (v, to) => each((k, f) => (f.rewind ? f.rewind(v[k], to) : v[k])),
+    rewind: (v, to) => {
+      const r = v as Record<string, unknown>;
+      for (const k of Object.keys(s)) r[k] = s[k]!.rewind ? s[k]!.rewind!(r[k], to) : r[k];
+      return v;
+    },
   };
 };

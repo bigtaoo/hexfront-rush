@@ -9,13 +9,13 @@
 import type { TrackData } from '../../../platform/types';
 import type { Save } from '../../save';
 import { commanderLevel } from './economy/commander';
-import { GEAR_FULL_FORGE } from './economy/gear';
-import { RELIC_DUP_SHARDS } from './economy/relics';
+import { GEAR_ECONOMY } from './economy/gear';
+import { RELICS_ECONOMY, RELIC_DUP_SHARDS } from './economy/relics';
 import { COUNT_MAX } from './fields';
 import { wornAfter } from './frames';
 import type { MetaBus } from './metaBus';
 import { GEAR_MAX, UNITS_N, type MetaState } from './metaState';
-import { GEAR_N, GOODS, PIECES_N, SKINS_N, type Cost, type Good, type Reward } from './reward';
+import { GEAR_N, gearGrade, GOODS, PIECES_N, SKINS_N, type Cost, type Good, type Reward } from './reward';
 import { seedOf } from './seed';
 
 export interface WalletDeps {
@@ -32,7 +32,7 @@ const PLAIN = { crowns: 'crowns', gems: 'gems', ticket: 'tickets', plans: 'plans
 const ROWS = { card: 'cards', breakcard: 'breakcards' } as const;
 
 const whole = (n: unknown): n is number => Number.isSafeInteger(n) && (n as number) > 0;
-/** A relic or a frame: numbered from 1. */
+/** A frame: numbered from 1. */
 const named = (id: number | undefined): id is number => whole(id);
 /** One of `n` things numbered from 0. */
 const among = (id: number | undefined, n: number): id is number => Number.isInteger(id) && id! >= 0 && id! < n;
@@ -141,7 +141,7 @@ export class Wallet {
         m.xp = add(m.xp, n);
         return { k, n };
       case 'relic': {
-        if (!named(id)) return null;
+        if (!named(id) || id > RELICS_ECONOMY.n) return null; // numbered from 1 too
         const fresh = !m.relics.lv[id];
         if (fresh) m.relics.lv[id] = 1;
         const more = fresh ? n - 1 : n;
@@ -174,13 +174,14 @@ export class Wallet {
     }
   }
 
-  /** New pieces of gear, each with the seed its affixes are rolled from; with the bag full they
-   *  come as forging stones (all of them, so the row shows one thing). */
+  /** New pieces of gear, each with the seed its affixes are rolled from; with the bag full they come
+   *  as the forging stones they would be taken apart for (all of them, so the row shows one thing). */
   private gear(id: number, n: number): Reward {
     const m = this.meta;
     if (n > this.gearRoom()) {
-      m.forge = add(m.forge, n * GEAR_FULL_FORGE);
-      return { k: 'forge', n: n * GEAR_FULL_FORGE };
+      const stones = n * GEAR_ECONOMY.salvage[gearGrade(id)]!;
+      m.forge = add(m.forge, stones);
+      return { k: 'forge', n: stones };
     }
     // the save keeps no more than GEAR_MAX entries: what is no piece makes way, or a new one were cut off
     if (m.gear.items.length + n > GEAR_MAX) m.gear.items = m.gear.items.filter(isPiece);
