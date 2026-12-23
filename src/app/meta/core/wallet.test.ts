@@ -5,7 +5,7 @@ import { xpAt } from './economy/commander';
 import { COUNT_MAX } from './fields';
 import type { SystemMakers } from './metaRegistry';
 import { GEAR_MAX, META_STATE } from './metaState';
-import type { Cost, Reward } from './reward';
+import { GEAR_N, type Cost, type Reward } from './reward';
 
 function rig(goods: Partial<ReturnType<typeof META_STATE.fresh>> = {}) {
   const r = metaRig();
@@ -149,6 +149,20 @@ describe('the wallet: giving', () => {
     r.wallet.grant({ k: 'gear', id: 1, n: GEAR_MAX }, 't');
     expect(r.wallet.grant({ k: 'gear', id: 1, n: 2 }, 't')).toEqual([{ k: 'forge', n: 10 }]);
     expect(r.save.meta.gear.items).toHaveLength(GEAR_MAX);
+  });
+
+  it('says how many places the bag has left, and counts only what is a piece', () => {
+    const r = rig();
+    expect(r.wallet.gearRoom()).toBe(GEAR_MAX);
+    r.wallet.grant({ k: 'gear', id: 1, n: 3 }, 't');
+    expect(r.wallet.gearRoom()).toBe(GEAR_MAX - 3);
+    // a number that stands for no piece shows nowhere, so it takes up nothing
+    r.save.meta.gear.items[1]!.id = GEAR_N;
+    expect(r.wallet.gearRoom()).toBe(GEAR_MAX - 2);
+    r.wallet.grant({ k: 'gear', id: 1, n: GEAR_MAX - 2 }, 't');
+    expect(r.wallet.gearRoom()).toBe(0);
+    // and none of the pieces is lost when the save is read back
+    expect(META_STATE.clean(JSON.parse(r.disk).meta).gear.items.filter((i) => i.id === 1)).toHaveLength(GEAR_MAX);
   });
 
   it('drops what makes no sense and gives the rest', () => {
