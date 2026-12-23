@@ -35,7 +35,10 @@ const seen = (r: HomeRig): string[] => Object.keys(r.save.meta.seen).filter((k) 
 
 describe('the guides', () => {
   it('come one to a visit, in their order, and never again', async () => {
-    const r = await up({ save: played(3) });
+    const r = await homeRig({ save: played(3) });
+    r.feed();
+    r.home.show();
+    await r.wait(SOON);
     const lines: string[] = [r.guide()];
     for (let i = 0; i < 6; i++) {
       await visit(r);
@@ -54,7 +57,10 @@ describe('the guides', () => {
   });
 
   it('do not queue up for a player who was far on before there was a home', async () => {
-    const r = await up({ save: played(2 * STAGES_PER_CHAPTER) });
+    const r = await homeRig({ save: played(2 * STAGES_PER_CHAPTER) });
+    r.feed();
+    r.home.show();
+    await r.wait(SOON);
     expect(r.guide()).toBe(M('home.guideUnits'));
     for (let i = 0; i < 4; i++) {
       await visit(r);
@@ -77,6 +83,16 @@ describe('the guides', () => {
     await r.wait(SOON);
     expect([r.shell.stack.top?.id, r.guide()]).toEqual(['units.page', M('home.guideRaiseNow')]);
     expect(r.home.lesson).toBe(false);
+  });
+
+  it('do not lead to the troops until there is one to raise, and then once', async () => {
+    const r = await up();
+    expect([r.guide(), seen(r)]).toEqual([M('home.guideRecruit'), ['home.recruit']]);
+    r.feed();
+    await visit(r);
+    expect(r.guide()).toBe(M('home.guideUnits'));
+    await visit(r);
+    expect(r.guide()).toBe(M('home.guideAdventure'));
   });
 
   it('do not point at a troop that cannot be raised', async () => {
@@ -142,6 +158,45 @@ describe('a guide is never in the way', () => {
     r.home.hide('brief');
     await r.wait(SOON);
     expect([r.guide(), seen(r)]).toEqual(['', []]);
+  });
+
+  it('gives way to a panel that comes up by itself, and is there again after it', async () => {
+    const r = await up();
+    const said = r.guide();
+    expect(said).not.toBe('');
+    r.shell.stack.open('home.career');
+    expect([r.guide(), seen(r)]).toEqual(['', []]);
+    await r.wait(SOON);
+    expect(r.guide()).toBe('');
+    r.shell.stack.close();
+    await r.wait(SOON);
+    expect(r.guide()).toBe(said);
+    expect(seen(r)).toHaveLength(1);
+  });
+
+  it('one in a panel gives way to what comes over that, too', async () => {
+    const r = await homeRig();
+    r.feed();
+    r.save.meta.seen['home.units'] = 1;
+    r.home.show();
+    r.shell.stack.open('units.page', 0);
+    await r.wait(SOON);
+    expect(r.guide()).toBe(M('home.guideRaiseNow'));
+    void r.shell.stack.gain([{ k: 'gems', n: 5 }]);
+    expect(r.guide()).toBe('');
+    r.shell.stack.close();
+    await r.wait(SOON);
+    expect(r.guide()).toBe(M('home.guideRaiseNow'));
+  });
+
+  it('put away by the player it does not come again', async () => {
+    const r = await up();
+    r.key('Escape');
+    r.shell.stack.open('home.career');
+    await r.wait(SOON);
+    r.shell.stack.close();
+    await r.wait(SOON);
+    expect(r.guide()).toBe('');
   });
 
   it('does not come up under a panel', async () => {

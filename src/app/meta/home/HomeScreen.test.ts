@@ -178,6 +178,21 @@ describe('the dots', () => {
   });
 });
 
+describe('a page\'s dot', () => {
+  it('counts the systems with something to do, not what there is to take in them', async () => {
+    const of = { tasks: 7, pass: 5 };
+    const makers = Object.fromEntries((['tasks', 'pass'] as const).map((id) => [id, () => ({ id, dots: () => of[id] })]));
+    const r = await up({ level: 3, save: grownSave(), makers });
+    const other = r.hub.dots('idle') > 0 ? 1 : 0;
+    const said = () => r.tab('battle').querySelector('.m-dot')!.textContent;
+    expect(said()).toBe(String(2 + other));
+    of.pass = 0;
+    r.shell.refresh();
+    await r.wait(5000);
+    expect(said()).toBe(String(1 + (r.hub.dots('idle') > 0 ? 1 : 0)));
+  });
+});
+
 describe('what the systems have to say on the pages', () => {
   it('the cart is drawn by its load, and looked at again while the page is up', async () => {
     const r = await up({ save: played(3) });

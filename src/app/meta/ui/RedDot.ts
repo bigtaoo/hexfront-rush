@@ -11,10 +11,10 @@ export class RedDot {
     this.set(on);
   }
 
-  /** On, off, or a count (0 is off; past 99 it stays 99). */
+  /** On, off, or a count (0 is off; more than nine is "9+"). */
   set(on: boolean | number): void {
     this.el.classList.toggle('off', !on);
     this.el.classList.toggle('num', typeof on === 'number' && on > 0);
-    text(this.el, typeof on === 'number' && on > 0 ? String(Math.min(99, on)) : '');
+    text(this.el, typeof on === 'number' && on > 0 ? (on > 9 ? '9+' : String(on)) : '');
   }
 }

@@ -24,5 +24,5 @@ export default {
   // the upgrade button was tapped without the price for it: how many of what are missing
   'city.short': "{name}: не хватает {n}",
   // where building plans come from
-  'city.source': "Чертежи попадаются на картах после победы, в кампании, за её звёзды и на пути командира.",
+  'city.source': "Чертежи попадаются на картах после победы, в вагонетке, в кампании, за её звёзды и на пути командира.",
 };
