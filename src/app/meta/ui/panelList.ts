@@ -53,7 +53,6 @@ const panels = {
   'relics.page': 'dialog',
   talent: 'full',
   ascend: 'dialog', // stars for a troop at its level cap
-  elite: 'full',
   // release 5
   gear: 'full',
   'gear.forge': 'dialog',

@@ -58,7 +58,6 @@ export default {
   'ui.lacking': "Yetersiz: {name}",
   'ui.soldOut': "Tükendi",
   'ui.empty': "Henüz bir şey yok",
-  'ui.fresh': "Yeni",
   'ui.source': "Nereden alınır",
   'ui.owned': "Sahip olunan: {n}",
   'ui.good.crowns': "Taçlar",
@@ -77,7 +76,5 @@ export default {
   'ui.good.skin': "Görünüm",
   'ui.good.piece': "Koleksiyon parçası",
   'ui.good.frame': "Avatar çerçevesi",
-  'ui.nav': "Sayfalar",
   'ui.career': "Profilin",
-  'ui.ready': "Alınacak bir şey var",
 };

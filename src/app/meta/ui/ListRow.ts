@@ -44,7 +44,7 @@ export class ListRow {
       r.rank !== undefined ? el('b', 'm-rank', String(r.rank)) : r.icon && icon(r.icon, 'm'),
       el(
         'div', 'm-rowText',
-        el('b', 'm-rowTitle', r.title),
+        el('b', 'm-rowTitle m-fitWord', r.title),
         r.sub && el('small', '', r.sub),
         r.bar && new ProgressBar(r.bar.value, r.bar.max).el,
         r.rewards && new RewardRow(r.rewards, { size: 's' }).el,

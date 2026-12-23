@@ -13,6 +13,7 @@ import { icon } from '../ui/MetaIcon';
 import { M, metaLang } from '../ui/MetaLang';
 import { ProgressBar } from '../ui/ProgressBar';
 import { RewardTile } from '../ui/RewardTile';
+import { dotted } from '../ui/words';
 import type { Haul } from './Haul';
 import type { Less } from './MatchPay';
 import '../ui/kit.css';
@@ -74,7 +75,7 @@ export class ResultStrip {
   /** The words under the goods, in one paragraph: a phone on its side has no room for two. */
   private says(): string {
     const { less, bag } = this.haul;
-    return [less && this.why(less), bag !== null && (bag ? M('gear.near', { n: bag }) : M('gear.bagFull'))].filter(Boolean).join(' · ');
+    return dotted([less && this.why(less), bag !== null && (bag ? M('gear.near', { n: bag }) : M('gear.bagFull'))].filter((s): s is string => !!s));
   }
 
   /** The cut in the pay, with the numbers it goes by. */

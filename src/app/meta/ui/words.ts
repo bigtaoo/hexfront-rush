@@ -2,7 +2,7 @@
 // in the shop, on a button and in a reward.
 
 import { UNIT_KEYS, UNITS } from '../../../sim/rules';
-import { T } from '../../i18n';
+import { i18n, T } from '../../i18n';
 import { gearGrade, type Reward } from '../core/reward';
 import { M } from './MetaLang';
 
@@ -10,6 +10,19 @@ import { M } from './MetaLang';
 export type Rarity = 0 | 1 | 2 | 3;
 
 export const rarityName = (r: Rarity): string => [T('r_common'), T('r_rare'), T('r_epic'), T('r_legendary')][r]!;
+
+/** A number to a tenth as the player's language writes it: 12.4 or 12,4; whole ones as they are. */
+export const decimal = (n: number): string =>
+  Number.isInteger(n) ? String(n) : new Intl.NumberFormat(i18n.lang, { maximumFractionDigits: 1, useGrouping: false }).format(n);
+
+/** The languages that put no space behind their full stop and their comma. */
+const DENSE: ReadonlySet<string> = new Set(['zh', 'ja']);
+/** Names in a row: "Militia, Slinger". */
+export const listed = (names: readonly string[]): string => names.join(DENSE.has(i18n.lang) ? '、' : ', ');
+/** Whole sentences one after the other. */
+export const sentences = (...said: readonly string[]): string => said.join(DENSE.has(i18n.lang) ? '' : ' ');
+/** Short facts on one line; a line that breaks keeps the dot at its end, never at its start. */
+export const dotted = (facts: readonly string[]): string => facts.join('\u00a0· ');
 
 const STEPS: ReadonlyArray<readonly [number, string]> = [[1e9, 'B'], [1e6, 'M'], [1e3, 'K']];
 /** The largest number written out in full. */
@@ -23,7 +36,7 @@ export function short(n: number): string {
   const [size, sign] = STEPS.find(([s]) => a >= s)!;
   const whole = a / size;
   const cut = whole >= 100 ? Math.floor(whole) : Math.floor(whole * 10) / 10;
-  return `${n < 0 ? '-' : ''}${cut}${sign}`;
+  return `${n < 0 ? '-' : ''}${decimal(cut)}${sign}`;
 }
 
 const two = (n: number): string => String(n).padStart(2, '0');
