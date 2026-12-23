@@ -159,6 +159,10 @@ export class PlaygamaPlatform extends WebPlatform implements Platform {
     return this.bridge.monthEntries(LEADERBOARDS[board]);
   }
 
+  override playerName(): string | null {
+    return this.bridge.playerName();
+  }
+
   /** An adblocker stops the ads the platform would play. */
   adBlocked(): boolean {
     return this.bridge.isReady() && this.bridge.hasAdblock();

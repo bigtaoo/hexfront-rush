@@ -21,6 +21,12 @@ describe('WebPlatform', () => {
   });
 });
 
+describe('the player', () => {
+  it('has no name on the plain web', () => {
+    expect(new WebPlatform('?lb=fake', 'localhost').playerName()).toBeNull();
+  });
+});
+
 describe('the pretend shop', () => {
   it('is there only with ?pay=fake on a local host', async () => {
     expect(new WebPlatform('?pay=fake', 'example.com').payments).toBeUndefined();

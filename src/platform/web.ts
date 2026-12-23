@@ -112,6 +112,10 @@ export class WebPlatform implements Platform {
     return this.fakeBoard ? this.topScores(board) : null;
   }
 
+  playerName(): string | null {
+    return null;
+  }
+
   onHostMute(_listener: (muted: boolean) => void): void {}
   onHostPause(_listener: (paused: boolean) => void): void {}
   dropHostPause(): void {}

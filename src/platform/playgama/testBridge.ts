@@ -24,7 +24,7 @@ export interface FakeBridge {
   emit(event: string, value: unknown): void;
 }
 
-export function fakeBridge(opts: { id?: string; stored?: Record<string, unknown>; adblock?: boolean; audio?: boolean; interstitial?: boolean; rewarded?: boolean; refuse?: boolean; language?: string; board?: string; entries?: unknown;
+export function fakeBridge(opts: { id?: string; stored?: Record<string, unknown>; adblock?: boolean; audio?: boolean; interstitial?: boolean; rewarded?: boolean; refuse?: boolean; language?: string; name?: string | null; board?: string; entries?: unknown;
   /** The month's list; without it Bridge knows no months and rejects. */
   month?: unknown;
   /** Answers a storage.set in place of the plain yes. */
@@ -54,6 +54,7 @@ export function fakeBridge(opts: { id?: string; stored?: Record<string, unknown>
         fake.messages.push(m);
       },
     },
+    player: { name: opts.name },
     analytics: { send: (name, data) => void fake.events.push([name, data]) },
     storage: {
       get: async (keys) => keys.map((k) => opts.stored?.[k] ?? null),

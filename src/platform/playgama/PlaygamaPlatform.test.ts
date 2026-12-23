@@ -33,6 +33,14 @@ describe('PlaygamaPlatform', () => {
     expect((await platform({})).pg.languages()).toEqual(['en']);
   });
 
+  it("says the player's name on the host's boards, null when it has none", async () => {
+    expect((await platform({ name: 'Mira' })).pg.playerName()).toBe('Mira');
+    for (const name of [null, undefined, '']) expect((await platform({ name })).pg.playerName()).toBeNull();
+    // without Bridge there is no host to know one
+    const p = page();
+    expect((await PlaygamaPlatform.create(['save'], new PlaygamaBridge({}, async () => {}), p.doc, p.win)).playerName()).toBeNull();
+  });
+
   it('asks for a rewarded ad under its own placement, the head start when none is named', async () => {
     const { f, pg } = await platform();
     for (const p of ['flip_all', undefined]) {
