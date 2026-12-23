@@ -64,6 +64,7 @@ export class SkinsPage implements MetaPanel {
       more.el.classList.toggle('hidden', id < 0);
     };
     draw();
+    tabs.el.classList.add('m-skins-tabs');
     ctx.body.append(tabs.el, el('div', 'm-skins-split', stage.el, el('div', 'm-sec m-skins-shelf', grid.el, hint, sets.el)));
     ctx.foot.append(wear.el, more.el);
     this.off = skins.watch(draw);

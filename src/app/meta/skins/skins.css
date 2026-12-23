@@ -1,16 +1,18 @@
 /* The skins (SkinsPage.ts, SkinPanel.ts, SetsPage.ts). On a phone lying down the picture stands left of
    the rest. */
+/* one character is a whole word in some languages */
+.m-skins-tabs .tab { min-width: 56px; }
 .m-skins-split { display: grid; gap: 10px 12px; grid-template-columns: minmax(0, 1fr); margin-top: 8px; }
 .m-skins-split.one { margin-top: 0; }
 .m-skins-split > * { min-width: 0; }
 .m-skins-hint { text-align: center; text-wrap: balance; }
 
 /* a castle is taller than wide and gets the room for it */
-.m-skins-stand { position: relative; --ico: clamp(120px, 34vmin, 230px); }
-.m-skins-castle { position: relative; display: block; overflow: hidden; width: calc(var(--ico) * 210 / 303); height: var(--ico); }
-.m-skins-castle > img { position: absolute; left: 0; top: 0; width: auto; max-width: none; height: 100%; }
+.m-stand.m-skins-stand { position: relative; --ico: clamp(120px, 34vmin, 230px); }
+.m-skins-stand > .m-skins-castle { position: relative; display: block; overflow: hidden; width: calc(var(--ico) * 210 / 303); height: var(--ico); }
+.m-skins-stand > .m-skins-castle > img { position: absolute; left: 0; top: 0; width: auto; max-width: none; height: 100%; }
 .m-skins-stand.unowned > .m-ico { opacity: .72; }
-.m-skins-by { position: absolute; right: 10px; bottom: 8px; --ico: 56px; }
+.m-skins-stand > .m-skins-by { position: absolute; right: 10px; bottom: 8px; --ico: 56px; }
 
 .m-skins-shelf .m-grid { --cell: 84px; }
 
