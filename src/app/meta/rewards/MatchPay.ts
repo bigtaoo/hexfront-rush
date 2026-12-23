@@ -11,10 +11,7 @@ import type { MatchDone } from '../core/metaBus';
 import type { MetaHub } from '../core/metaHub';
 import type { Reward } from '../core/reward';
 import { seedOf } from '../core/seed';
-
-/** Small tiers in a big one (META-PLAN.md 4.1): the arena's crowns go by the big one. To be read from
- *  tierTable.ts once that has it (META-FIX-PLAN.md 2.3). */
-const SMALL_TIERS = 3;
+import { SMALL_TIERS } from '../core/tierTable';
 
 /** Why a match paid less than its table row, for the line on the results; `need` and `mine` are the two
  *  numbers the stage's card shows (the recommended power and the player's own). */

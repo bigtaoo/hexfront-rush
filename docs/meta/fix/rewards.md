@@ -1,6 +1,6 @@
 # 0.12.2 修复 `fix-rewards`：每局奖励、翻牌、结算奖励带
 
-状态：`META-FIX-PLAN.md` 2.3 的 7 条都做了，只有第 6 条留了本地常量，等集成会话换一行（见 3.1）。引擎不变，仍是 44。
+状态：`META-FIX-PLAN.md` 2.3 的 7 条都做了。分支里已经合进 `fix`（bf1545e2，含 `fix-core`）。引擎不变，仍是 44。
 
 ## 1. 改了什么
 
@@ -12,7 +12,7 @@
 | 3 | 关掉翻牌页后，奖励带上的“+2”留到离开结算；关页那一刻没有广告也没关系，每秒看一次，广告来了按钮就出现 | `ResultRewards.ts`、`ResultStrip.ts` 的 `look` |
 | 4 | 教程的 4 张卡固定是民兵 | `core/economy/rewards.ts` 的 `tutorial` |
 | 5 | 点了广告没有回音，20 秒后按钮重新能点 | `FlipPanel.ts` 的 `ASK_AGAIN_MS` |
-| 6 | `SMALL_TIERS` 仍是本地常量，注释里写了出处 | `MatchPay.ts` |
+| 6 | `SMALL_TIERS` 改从 `core/tierTable.ts` 引入，本地常量删掉 | `MatchPay.ts` |
 
 ### 1.1 和方案字面不一样的地方：只对“重复打”打折
 
@@ -79,16 +79,11 @@
 
 ### 3.1 集成会话
 
-1. `fix-core` 合进来以后，`src/app/meta/rewards/MatchPay.ts` 删掉本地的 `SMALL_TIERS` 和它上面的两行注释，加一行：
-   ```ts
-   import { SMALL_TIERS } from '../core/tierTable';
-   ```
-   写这份说明时 `fix-core` 已经合进 `fix`，但我的分支是从它之前切出来的，按规矩没有自己合并。
-2. `GAMEPLAY.md` 的「Match rewards」那条，在 “and nothing under 60 seconds.” 后面加：
+1. `GAMEPLAY.md` 的「Match rewards」那条，在 “and nothing under 60 seconds.” 后面加：
    > Five of those a day (UTC) pay; from the sixth on they bring experience only (D560). A campaign stage already won at that difficulty pays less when it is easy: its recommended power under 90% of the player's takes 15 points off the crowns for every tenth begun, down to 40%, and under 70% a win brings 2 cards, not 4 (D559). First clears, stars, the first win of the day and the reward cards are paid in full. The strip says in one line why a match paid less.
-3. 「Reward cards」那条，在 “gives those as well” 后面加：
+2. 「Reward cards」那条，在 “gives those as well” 后面加：
    > , from the panel or, once it is closed, from the strip until the results are left (D561)
-4. `docs/meta/rewards.md` 第 3 节 D400 那条的联机一句，加上“每天 5 局，见 D560”。
+3. `docs/meta/rewards.md` 第 3 节 D400 那条的联机一句，加上“每天 5 局，见 D560”。
 
 `game.ts`、`matchLaunch.ts` 不用改。存档字段用的是已经在公共部分里的 `meta.online`，没有缺字段。
 
@@ -105,7 +100,6 @@
 ### 3.3 看到了但不归我改的
 
 - **`src/app/ads.ts`**：平台的激励广告如果永远不回应，`pending` 会一直是真，这一次打开网页期间就再也放不出广告。第 5 条只能让翻牌页的按钮恢复，再点仍然没有广告。Playgama 的接口自己有超时，正常不会碰到。要修就在 `Ads.watch` 里加一个总超时。
-- **`src/app/meta/idle/idle.ts:49`** 也有自己的 `SMALL_TIERS = 3`，可以一起换成 `tierTable.ts` 的。
 
 ## 4. D 条目草稿
 
@@ -139,8 +133,9 @@
 
 ## 5. 查过什么
 
+- 满包掉落改成按品质折锻造石（`fix-core`）以后，本目录的代码、文案和测试里没有写死 5 个的地方，不用改。
 - 每条修复都先写了会挂的测试，再改到通过。测试在 `rewards.test.ts`、`ResultRewards.test.ts`、`panels.test.ts`；0.9、0.7 两个边界的两侧和很低的比例都有。
-- `npm run check` 的四部分都通过：两份 `tsc`、整套测试（263 个文件，3090 个）、文件长度、一文件一类。`npm run econ` 退出码 0。
+- `npm run check` 的四部分都通过：两份 `tsc`、整套测试（264 个文件，3099 个，合进 `fix` 之后跑的）、文件长度、一文件一类。`npm run econ` 退出码 0。
 - 浏览器（5215 端口，假广告，自动打完真的一局 1-1）看了 360×640 和 640×360，中文和德语：翻牌面板、打折那一行、联机那一行。说明行都能不滚动就看到，“下一关”“再来一局”“主菜单”都在屏内。横屏时这一行起先被卡片下沿切掉，收紧间距后好了；间距只在有这一行时才收紧。
 - 360×640 中文走过一遍第 3 条：翻牌时没有广告，关页后没有“+2”；广告恢复后一秒内“+2”出现，点它重新打开翻牌页，看广告的按钮在。
 
