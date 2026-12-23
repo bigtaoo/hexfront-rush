@@ -27,6 +27,8 @@ export default {
   // under a node that is locked, and where there are no points left
   'talent.shut': "Bu dalın eksik puanı: {n}",
   'talent.none': "Her komutan seviyesi bir puan verir.",
+  // under a node that pays outside the matches (crowns, the mine cart): the points just put in wait for the next UTC day
+  'talent.later': "Buradaki yeni puanlar yarından itibaren sayılır (UTC).",
   // takes every point back: its button, and what is asked first
   'talent.reset': "Sıfırla",
   'talent.ask': "Tüm puanlar geri alınsın mı?",

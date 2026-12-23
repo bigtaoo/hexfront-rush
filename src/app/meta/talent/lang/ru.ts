@@ -27,6 +27,8 @@ export default {
   // under a node that is locked, and where there are no points left
   'talent.shut': "Ветке не хватает очков: {n}",
   'talent.none': "Каждый уровень командира даёт одно очко.",
+  // under a node that pays outside the matches (crowns, the mine cart): the points just put in wait for the next UTC day
+  'talent.later': "Новые очки здесь действуют с завтрашнего дня (UTC).",
   // takes every point back: its button, and what is asked first
   'talent.reset': "Сброс",
   'talent.ask': "Вернуть все очки?",

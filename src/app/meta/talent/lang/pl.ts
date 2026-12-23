@@ -27,6 +27,8 @@ export default {
   // under a node that is locked, and where there are no points left
   'talent.shut': "Brakujące punkty w tej gałęzi: {n}",
   'talent.none': "Każdy poziom dowódcy daje punkt.",
+  // under a node that pays outside the matches (crowns, the mine cart): the points just put in wait for the next UTC day
+  'talent.later': "Nowe punkty działają tu od jutra (UTC).",
   // takes every point back: its button, and what is asked first
   'talent.reset': "Resetuj",
   'talent.ask': "Cofnąć wszystkie punkty?",

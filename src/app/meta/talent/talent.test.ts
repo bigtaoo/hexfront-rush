@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { UNIT_KEYS } from '../../../sim/rules';
-import { grownSave, metaRig } from '../../../test/metaRig';
+import { DAY, grownSave, metaRig } from '../../../test/metaRig';
 import { freshSave, loadSave, SAVE_KEY, type Save } from '../../save';
 import { COMMANDER_MAX, xpAt } from '../core/economy/commander';
 import { POWER } from '../core/economy/power';
@@ -196,6 +196,94 @@ describe('starting over', () => {
   it('is nothing with nothing spent', () => {
     const r = rig({ lv: 20 });
     expect([r.talent.reset(), r.writes, r.sent]).toEqual([false, 0, []]);
+  });
+});
+
+describe('what pays outside a match counts from the next day on', () => {
+  /** An economy line of 25 points: 3% x 5 crowns, 2% x 5 and an hour x 5 for the cart, 3% x 5 crowns. */
+  const paid = (r: ReturnType<typeof rig>) => r.hub.perks();
+  const rich = (at?: number) => {
+    const r = rig({ lv: 26, at });
+    r.save.meta.talent = down(2, 25);
+    return r;
+  };
+
+  it('an old save, and any at the first look of a day, has all it stands with', () => {
+    const r = rich();
+    expect(r.save.meta.talentDay.day).toBe(-1);
+    const full = paid(r);
+    expect(full).toMatchObject({ crowns: 30, idle: 10, idleHours: 5 });
+    r.at += DAY;
+    r.hub.clock.moment();
+    expect(paid(r)).toEqual(full);
+    expect(r.writes).toBe(0);
+  });
+
+  it('points moved into it pay nothing today and all of it tomorrow, with no timer', () => {
+    const r = rig({ lv: 26 });
+    r.save.meta.talent = down(0, 25);
+    r.hub.clock.moment();
+    expect(r.talent.reset()).toBe(true);
+    for (const at of [20, 21, 22, 23, 24]) expect(r.talent.raise(at, 5)).toBe(true);
+    expect(paid(r)).toEqual(freshPerks());
+    r.at += DAY / 2 - 1; // noon to the last moment of the day
+    r.hub.clock.moment();
+    expect(paid(r)).toEqual(freshPerks());
+    r.at += 1;
+    r.hub.clock.moment();
+    expect(paid(r)).toMatchObject({ crowns: 30, idle: 10, idleHours: 5 });
+  });
+
+  it('points taken out stop paying at once, and pay again at once when they come back', () => {
+    const r = rich(), full = paid(r);
+    r.talent.reset();
+    expect(paid(r)).toEqual(freshPerks());
+    r.talent.raise(20, 3);
+    expect(paid(r).crowns).toBe(9);
+    for (const at of [20, 21, 22, 23, 24]) r.talent.raise(at, 5);
+    expect(paid(r)).toEqual(full);
+  });
+
+  it('a new player\'s first points wait for the next day too', () => {
+    const r = rig({ lv: 10 });
+    r.talent.raise(20, 2);
+    expect([paid(r).crowns, r.talent.late(20)]).toEqual([0, 2]);
+    r.at += DAY;
+    r.hub.clock.moment();
+    expect([paid(r).crowns, r.talent.late(20)]).toEqual([6, 0]);
+    r.talent.raise(20, 1); // the next day's own points wait again, the ones of yesterday do not
+    expect([paid(r).crowns, r.talent.late(20)]).toEqual([6, 1]);
+  });
+
+  it('what goes into a match counts at once', () => {
+    const r = rig({ lv: 10 });
+    r.talent.raise(21, 5); // gold at the start
+    const draft = new LoadoutDraft();
+    r.talent.contribute(r.save, draft);
+    expect(draft.side().gold).toBeGreaterThan(0);
+    expect(r.talent.late(21)).toBe(0);
+  });
+
+  it('is asked of another save without a word written into it', () => {
+    const r = rich(), other = rich(r.at).save;
+    other.meta.clock.day = other.meta.talentDay.day = 20000;
+    const was = JSON.stringify(other), perks = freshPerks();
+    r.talent.perks(other, perks);
+    expect([perks.crowns, JSON.stringify(other)]).toEqual([0, was]);
+    other.meta.clock.day = 20001;
+    r.talent.perks(other, perks);
+    expect(perks.crowns).toBe(30);
+  });
+
+  it('a clock put back far neither locks the points out for long nor pays them a day early', () => {
+    const r = rig({ lv: 26 });
+    for (const at of [20, 21]) r.talent.raise(at, 5);
+    r.at -= 30 * DAY;
+    r.hub.clock.moment();
+    expect(paid(r).crowns).toBe(0);
+    r.at += DAY;
+    r.hub.clock.moment();
+    expect(paid(r).crowns).toBe(15);
   });
 });
 

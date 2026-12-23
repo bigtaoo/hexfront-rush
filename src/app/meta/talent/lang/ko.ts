@@ -27,6 +27,8 @@ export default {
   // under a node that is locked, and where there are no points left
   'talent.shut': "이 계열에 더 필요한 포인트: {n}",
   'talent.none': "지휘관 레벨마다 1포인트를 얻습니다.",
+  // under a node that pays outside the matches (crowns, the mine cart): the points just put in wait for the next UTC day
+  'talent.later': "여기에 새로 넣은 포인트는 내일(UTC)부터 적용됩니다.",
   // takes every point back: its button, and what is asked first
   'talent.reset': "초기화",
   'talent.ask': "포인트를 모두 되돌릴까요?",

@@ -50,6 +50,7 @@ export class TalentPanel implements MetaPanel {
     const back = new MetaButton({ label: M('talent.reset'), kind: 'wood', size: 's', onTap: () => this.reset(ctx) });
 
     const draw = (): void => {
+      hub.clock.now(); // a panel left open past midnight: yesterday's points count now
       const points = talent.points(), free = talent.free(), open = hub.gate.open('talent'), lv = points[this.at]!, spot = SPOTS[this.at]!;
       const room = open ? talent.room(this.at) : 0, missing = TalentTree.missing(points, this.at);
       pill.set(free);
@@ -63,7 +64,7 @@ export class TalentPanel implements MetaPanel {
       text(name, nodeName(spot));
       text(whose, nodeWhose(spot));
       compared.set(this.compared(lv));
-      text(hint, lv >= E.points ? '' : missing > 0 ? M('talent.shut', { n: missing }) : free > 0 ? '' : M('talent.none'));
+      text(hint, this.hint(lv, missing, free));
       one.set({ label: M(lv >= E.points ? 'ui.max' : 'ui.upgrade'), off: room < 1 });
       many.set({ label: `+${room}`, off: room < 2 });
       many.el.classList.toggle('gone', room < 2);
@@ -118,6 +119,14 @@ export class TalentPanel implements MetaPanel {
       { label: M('talent.effect'), icon: nodeIcon(spot), now: nodeValue(spot, lv), after: more ? nodeValue(spot, lv + 1) : undefined },
       { label: M('ui.power'), icon: 'st_power', now: String(hub.power()), after: more ? String(hub.registry.get('talent').powerWith(this.at, 1)) : undefined },
     ];
+  }
+
+  /** What keeps a point out of the node, or keeps it from counting before tomorrow. */
+  private hint(lv: number, missing: number, free: number): string {
+    const talent = this.deps.hub.registry.get('talent'), full = lv >= E.points;
+    if (!full && missing > 0) return M('talent.shut', { n: missing });
+    if (talent.late(this.at) > 0 || (!full && free > 0 && talent.waits(this.at))) return M('talent.later');
+    return full || free > 0 ? '' : M('talent.none');
   }
 
   private raise(ctx: PanelCtx, tiles: readonly NodeTile[], n: number): void {
