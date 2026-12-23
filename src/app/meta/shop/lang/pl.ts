@@ -3,7 +3,7 @@
 export default {
   // the pack of the first purchase: its name, what is in it, once only
   'shop.first': "Pakiet pierwszego zakupu",
-  'shop.firstSub': "Karta legendarnej jednostki, klejnoty ({n}) i własna ramka",
+  'shop.firstSub': "Karta legendarnego oddziału, klejnoty ({n}) i własna ramka",
   'shop.once': "Można kupić tylko raz.",
   // the month card (monthAds: the names of the card flip and the quick haul): {n} gems over {d} days, its four lines, the rule, the days left
   'shop.month': "Karta miesięczna",
@@ -26,19 +26,19 @@ export default {
   'shop.offer_week': "Oferta tygodnia",
   'shop.offer_tier': "Pakiet za awans",
   'shop.offer_supply': "Pakiet zaopatrzenia",
-  'shop.offer_cards': "Pakiet kart jednostki",
+  'shop.offer_cards': "Pakiet kart oddziału",
   'shop.why_week': "Jedna na tydzień, nowa w poniedziałek.",
   'shop.why_tier': "Nowa ranga zdobyta!",
   'shop.why_supply': "Kilka porażek z rzędu? Uzupełnij zapasy i spróbuj znowu.",
-  'shop.why_cards': "Jednej z jednostek niewiele brakuje do poziomu. Karty są tutaj.",
+  'shop.why_cards': "Jednemu z oddziałów niewiele brakuje do poziomu. Karty są tutaj.",
   // {x}: 2.8, against the gem pack of the same price. {t}: 23:59:10
   'shop.times': "{x} razy więcej niż klejnoty w tej cenie",
   'shop.ends': "Koniec za {t}",
-  'shop.pick': "Wybierz jednostkę",
+  'shop.pick': "Wybierz oddział",
   // the gem packs and the trade of gems for goods
   'shop.double': "Pierwszy zakup każdego pakietu daje dwa razy więcej klejnotów.",
   'shop.trade': "Wymiana klejnotów",
-  'shop.tradeLeft': "Dziś zostało: {n}",
+  'shop.tradeLeft': "Zostało dziś: {n}",
   'shop.tradeNew': "Odnowienie za {t}",
   // where something cannot be bought, is not bought, or came by itself
   'shop.closed': "Teraz nie do kupienia",

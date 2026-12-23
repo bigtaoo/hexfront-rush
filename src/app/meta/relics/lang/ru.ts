@@ -11,7 +11,7 @@ export default {
   'relics.what.1': "Каждую минуту из замка выходит отряд.",
   'relics.what.2': "Больше золота на старте и с каждой выплаты.",
   'relics.what.3': "Стражи крепче, а дозорные башни бьют сильнее.",
-  'relics.what.4': "Ваши войска бьют сильнее, особенно по зданиям.",
+  'relics.what.4': "Твои войска бьют сильнее, особенно по зданиям.",
   'relics.what.5': "Казарма на старте лучше, а войска выносливее.",
   // what a relic gives, the names the city has none for: every troop's damage to buildings
   'relics.raze': "Урон по зданиям",

@@ -10,9 +10,9 @@ export default {
   'idle.perHour': "Coronas por hora",
   'idle.cart': "Vagoneta",
   'idle.mine': "Mina de oro, nv. {n}",
-  'idle.bonus': "Bonificación",
+  'idle.bonus': "Bono",
   // the bonus itself, in percent
-  'idle.plus': "+{n} %",
+  'idle.plus': "+{n}%",
   // what comes besides the crowns; beside each the time until the next
   'idle.cardEvery': "Carta de tropa, cada {h} h",
   'idle.planEvery': "Plano, cada {h} h",

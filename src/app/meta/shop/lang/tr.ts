@@ -28,7 +28,7 @@ export default {
   'shop.offer_supply': "İkmal paketi",
   'shop.offer_cards': "Birlik kartı paketi",
   'shop.why_week': "Haftada bir, her pazartesi yenilenir.",
-  'shop.why_tier': "Yeni bir kademeye ulaştın!",
+  'shop.why_tier': "Yeni bir rütbeye ulaştın!",
   'shop.why_supply': "Üst üste birkaç yenilgi mi? Eksikleri tamamla, yeniden dene.",
   'shop.why_cards': "Bir birliğinin seviye atlamasına az kaldı. Eksik kartlar burada.",
   // {x}: 2.8, against the gem pack of the same price. {t}: 23:59:10

@@ -37,11 +37,11 @@ export default {
   // where a skin comes from: bought right here
   'skins.from.gems': "Burada {n} mücevhere satılıyor.",
   // a tier of the arena; {tier} is its name
-  'skins.from.arena': "Arenada {tier} kademesine ulaşma ödülü.",
+  'skins.from.arena': "Arenada {tier} rütbesine ulaşma ödülü.",
   // the pass: this season, the next one, one after that
-  'skins.from.passNow': "Bu sezonun gelişmiş biletinin son basamağı.",
-  'skins.from.passNext': "Gelecek sezonun gelişmiş biletinin son basamağı.",
-  'skins.from.passLater': "Sonraki sezonlardan birinde gelişmiş biletin son basamağı.",
+  'skins.from.passNow': "Bu sezonun gelişmiş biletinin son seviyesi.",
+  'skins.from.passNext': "Gelecek sezonun gelişmiş biletinin son seviyesi.",
+  'skins.from.passLater': "Sonraki sezonlardan birinde gelişmiş biletin son seviyesi.",
   // where a piece comes from
   'skins.from.piece': "Kazanılan her {n} maç için bir parça.",
   // the two tabs; the flags must not be called what the record calls the star-unlocked ones (cx_banners)

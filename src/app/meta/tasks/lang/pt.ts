@@ -20,7 +20,7 @@ export default {
   'tasks.do.event': "Pegar {n} baús ou acampamentos",
   'tasks.do.epic': "Colocar em campo {n} tropas épicas ou lendárias",
   'tasks.do.arena': "Jogar uma partida de arena",
-  'tasks.do.exped': "Lutar uma batalha de expedição",
+  'tasks.do.exped': "Travar uma luta de expedição",
   'tasks.do.unitUp': "Melhorar uma tropa",
   'tasks.do.buildUp': "Melhorar uma construção",
   'tasks.do.pull': "Recrutar uma vez",

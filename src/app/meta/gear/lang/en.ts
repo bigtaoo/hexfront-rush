@@ -2,7 +2,7 @@
 export default {
   // The six places on the commander, 0 to 5: names of the pieces of gear.
   'gear.slot.0': "Helmet",
-  'gear.slot.1': "Armor",
+  'gear.slot.1': "Armour",
   'gear.slot.2': "Gloves",
   'gear.slot.3': "Boots",
   'gear.slot.4': "Weapon",

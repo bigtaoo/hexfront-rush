@@ -4,7 +4,7 @@ export default {
   // the panel of the three face-down cards after a win: its title
   'rewards.flip': "보상 카드",
   // under the three cards, before one is turned
-  'rewards.flipHint': "한 장을 뒤집어 가지세요. 세 장 모두 확률이 같아요.",
+  'rewards.flipHint': "한 장을 뒤집어 가지세요. 세 장 모두 확률이 같습니다.",
   // the button after it: the other two cards as well (for an ad, or free with the month card)
   'rewards.flipRest': "나머지 두 장도 받기",
   // in the experience bar on the results: a level gained

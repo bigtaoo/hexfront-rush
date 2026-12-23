@@ -8,7 +8,7 @@ export default {
   'home.onlineSub': "Contra um amigo, com código da sala",
   'home.freePull': "O recrutamento grátis de hoje está pronto",
   'home.noFree': "Amanhã é grátis de novo",
-  'home.tickets': "Bilhetes: {n}",
+  'home.tickets': "Vales: {n}",
   'home.career': "Carreira",
   'home.wins': "Partidas vencidas",
   'home.losses': "Partidas perdidas",
@@ -22,7 +22,7 @@ export default {
   'home.guideAdventure': "O desafio diário e as partidas rápidas ficam aqui.",
   'home.first': "Primeiro pacote",
   'home.offer': "Oferta",
-  'home.checkin': "Presença",
+  'home.checkin': "Presente",
   'home.expedSub': "Uma vez por dia: {n} lutas seguidas",
-  'home.arenaSub': "Vença para subir de nível",
+  'home.arenaSub': "Vença para subir de ranque",
 };

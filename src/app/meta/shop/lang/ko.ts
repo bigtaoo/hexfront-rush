@@ -15,7 +15,7 @@ export default {
   'shop.monthRule': "받지 않은 날은 사라집니다. 미리 사면 날짜가 더해집니다.",
   'shop.monthFull': "이미 카드 두 장의 날짜가 있습니다.",
   'shop.monthLeft': "남은 날: {n}일",
-  'shop.monthReady': "오늘의 보석을 받을 수 있어요",
+  'shop.monthReady': "오늘의 보석을 받을 수 있습니다",
   // no more ads between the matches; those a player asks for stay
   'shop.noads': "광고 제거",
   'shop.noadsSub': "전투 사이에 광고가 없습니다",
@@ -30,7 +30,7 @@ export default {
   'shop.why_week': "한 주에 하나, 월요일에 바뀝니다.",
   'shop.why_tier': "새로운 등급에 올랐습니다!",
   'shop.why_supply': "연달아 졌나요? 보급하고 다시 도전하세요.",
-  'shop.why_cards': "곧 레벨을 올릴 수 있는 병종이 있습니다. 모자란 카드가 여기 있어요.",
+  'shop.why_cards': "곧 레벨을 올릴 수 있는 병종이 있습니다. 모자란 카드가 여기 있습니다.",
   // {x}: 2.8, against the gem pack of the same price. {t}: 23:59:10
   'shop.times': "같은 가격 보석의 {x}배",
   'shop.ends': "종료까지 {t}",

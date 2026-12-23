@@ -24,7 +24,7 @@ export default {
   // the page while no relic is taken along: a title
   'relics.none': "Kein Relikt im Einsatz",
   // and the line under it
-  'relics.one': "Ein Relikt kommt in jedes Spiel mit.",
+  'relics.one': "Ein Relikt kommt in jedes Match mit.",
   // under the relics: what one found again is worth
   'relics.twice': "Ein Relikt, das du schon hast, wird zu {n} Splittern.",
   // the button to the relics' pool

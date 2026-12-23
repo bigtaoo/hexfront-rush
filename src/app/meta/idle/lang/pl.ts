@@ -14,7 +14,7 @@ export default {
   // the bonus itself, in percent
   'idle.plus': "+{n}%",
   // what comes besides the crowns; beside each the time until the next
-  'idle.cardEvery': "Karta wojsk, co {h} godz.",
+  'idle.cardEvery': "Karta oddziału, co {h} godz.",
   'idle.planEvery': "Plan budowy, co {h} godz.",
   // the quick haul: its button, what it brings, and all of today's used
   'idle.rush': "Szybki kurs",

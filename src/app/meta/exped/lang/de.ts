@@ -19,8 +19,8 @@ export default {
   // the player's power with the buffs and the castle as they are
   'exped.mine': "Deine Stärke",
   // percent as the language writes it, and a bonus
-  'exped.share': "{n} %",
-  'exped.plus': "+{n} %",
+  'exped.share': "{n} %",
+  'exped.plus': "+{n} %",
   // the three cards: the panel's title and the line under them
   'exped.buffs': "Wähl einen Bonus",
   'exped.buffsHint': "Er gilt bis zum Ende dieses Feldzugs.",
@@ -33,11 +33,11 @@ export default {
   'exped.buff.income': "Steuereintreiber",
   // what each does
   'exped.what.gold': "+{n} Startgold",
-  'exped.what.army': "Truppen: +{n} % Schaden",
-  'exped.what.heal': "Die Burg erhält sofort {n} % Leben zurück",
-  'exped.what.guard': "+{n} % Stärke für Wache und Wachtürme",
-  'exped.what.wreck': "+{n} % Schaden an Gebäuden",
-  'exped.what.income': "+{n} % Goldeinkommen",
+  'exped.what.army': "Truppen: +{n} % Schaden",
+  'exped.what.heal': "Die Burg erhält sofort {n} % Leben zurück",
+  'exped.what.guard': "+{n} % Stärke für Wache und Wachtürme",
+  'exped.what.wreck': "+{n} % Schaden an Gebäuden",
+  'exped.what.income': "+{n} % Goldeinkommen",
   // the shop
   'exped.shop': "Feldzugsladen",
   'exped.left': "Heute noch: {n}",

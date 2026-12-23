@@ -178,7 +178,8 @@ export const META_STATE = shape({
   mounts: shape({
     /** The merging grid: a mount's id and grade packed by the mounts system, 0 empty. */
     grid: row(MOUNT_GRID, count()),
-    /** The nests: when an egg was laid in (0 empty), and `mounts.n` as it was then. */
+    /** The nests: when an egg was laid in (0 empty), and which egg it was: `mounts.n`
+     *  after it was counted, from 1 (0: a save from before this was kept). */
     nests: list(8, shape({ egg: count(), at: msStamp(), n: count() })),
     n: count(),
     /** The main mount and the two helpers. */

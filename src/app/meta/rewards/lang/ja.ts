@@ -13,7 +13,7 @@ export default {
   'rewards.xp': "経験値 +{n}",
   // on the results, one line: a campaign stage won before and far below one's power was played again and
   // paid less. need: the stage's recommended power, mine: the player's, pct: percent of the usual crowns
-  'rewards.lessStage': "やさしいステージの再挑戦（推奨戦力 {need}、自分 {mine}）：王冠 {pct}%、カード {cards}枚",
+  'rewards.lessStage': "やさしいステージの再挑戦（推奨戦力 {need}、自分 {mine}）：クラウン {pct}%、カード {cards}枚",
   // on the results, one line: the day's online matches that pay in full (n) are used up
   'rewards.lessOnline': "オンライン対戦の報酬は1日{n}回まで。以降は経験値のみです。",
   // the panel with what each of the player's troops did: its title

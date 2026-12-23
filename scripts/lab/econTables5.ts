@@ -4,7 +4,7 @@
 
 import { SKINS_ECONOMY } from '../../src/app/meta/core/economy/skins';
 
-// ---------------- economy/gear.ts (GEAR_ECONOMY, beside GEAR_FULL_FORGE) ----------------
+// ---------------- economy/gear.ts (GEAR_ECONOMY) ----------------
 export const GEAR_P = {
   slots: 6,
   /** Pieces dropped per arena win (percent chance) and per expedition match won; a piece's grade

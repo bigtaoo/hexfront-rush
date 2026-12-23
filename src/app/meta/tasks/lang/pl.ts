@@ -20,7 +20,7 @@ export default {
   'tasks.do.event': "Zdobyte skrzynie lub obozy: {n}",
   'tasks.do.epic': "Wystawione epickie lub legendarne oddziały: {n}",
   'tasks.do.arena': "Rozegraj mecz na arenie",
-  'tasks.do.exped': "Stocz bitwę na wyprawie",
+  'tasks.do.exped': "Stocz walkę na wyprawie",
   'tasks.do.unitUp': "Ulepsz oddział",
   'tasks.do.buildUp': "Ulepsz budynek",
   'tasks.do.pull': "Zwerbuj raz",

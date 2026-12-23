@@ -475,7 +475,7 @@ if (hub.till.open) {                                // 付费入口都先问它�
 - `cents` 只用于统计，**不能显示给玩家**。
 - 商品的 `give()` 在 `mark()` 之前读，所以"首次双倍"可以在 `give` 里看 `doubled`，在 `mark` 里写它。
 
-`pay` 会话要实现的是 `src/platform/payments.ts` 的 `Payments`：`supported`、`catalog(ids)`、`buy(id)`、`pending()`、`consume(p)`，挂在平台的 `payments` 上，所有 Promise 都不许拒绝。`FakePayments` 是可照抄的行为样板，本地用 `?pay=fake` 打开。
+`pay` 会话要实现的是 `src/platform/payments.ts` 的 `Payments`：`supported`、`catalog(ids)`、`buy(id)`、`pending()`（返回 `{ list, whole }`，`whole` 是单子有没有读全）、`consume(p)`，另有可选的 `stored(key)`，挂在平台的 `payments` 上，所有 Promise 都不许拒绝。`FakePayments` 是可照抄的行为样板，只在开发服务器上，用 `?pay=fake` 打开（D574）。
 
 ## 9. 对局
 
@@ -507,7 +507,7 @@ g.launch.rival;  // 正在打或刚打完的对手；结算页用。不是这三
 | `commander.ts` | `COMMANDER_MAX` 60、经验曲线 `xpAt(lv)`、`commanderLevel(xp)` | commander。名字别改，`gate`、`wallet` 在用 |
 | `ads.ts` | 每天次数、月卡免哪些 | rewards、idle、recruit 各管自己那行 |
 | `relics.ts` | `RELIC_DUP_SHARDS` | relics |
-| `gear.ts` | `GEAR_FULL_FORGE` | gear |
+| `gear.ts` | `GEAR_ECONOMY` | gear |
 | `power.ts` | 战力权重 | calib，由集成会话改 |
 | `../tierTable.ts` | 段位基准 | calib，由集成会话改 |
 
@@ -535,7 +535,7 @@ heard.length;
 
 ## 12. 开发工具
 
-只在 localhost 生效。`?meta=N` 临时改期数，`?pay=fake` 打开假支付，可以一起用：`?meta=5&pay=fake`。
+只在 localhost 生效，`?pay=fake` 还要是开发服务器，打好的包里没有它（D574）。`?meta=N` 临时改期数，`?pay=fake` 打开假支付，可以一起用：`?meta=5&pay=fake`。
 
 控制台里有 `HexfrontMeta`：
 
@@ -610,7 +610,7 @@ heard.length;
 **改法。** `Till` 排队处理，记住最近 60 笔已发的购买。平台存档没确认时不卖：写进一份即将被替换的存档，等于付了钱丢了货。平台不给交易号时，同一商品上一笔没消耗掉就不卖下一笔。
 **验证。** 断在每一步都测了补发，不重复、不丢。
 
-**D359 三个广告位、每日次数、外围遥测、开发工具。** 月卡免 `flip_all` 和 `idle_rush` 的广告，次数照算。买了去广告只去插屏。遥测名字预先登记。`?meta=N`、`?pay=fake` 和 `HexfrontMeta` 只在 localhost 有效。
+**D359 三个广告位、每日次数、外围遥测、开发工具。** 月卡免 `flip_all` 和 `idle_rush` 的广告，次数照算。买了去广告只去插屏。遥测名字预先登记。`?meta=N` 和 `HexfrontMeta` 只在 localhost 有效，`?pay=fake` 只在开发服务器上有（D574）。
 
 ### 共享文档要改的段落
 
@@ -621,7 +621,7 @@ heard.length;
   > - **Payments** (`src/platform/payments.ts`, `src/app/meta/core/till.ts`): paid, given and saved, then consumed; what was cut short is given at the next start. Nothing is sold while the host has not said which save is the player's (`Platform.saveSettled`). No host has it yet.
 - **GAMEPLAY.md「Dev switches」**加：
   > - `?meta=N`: the meta game up to phase N (`META_LEVEL` otherwise), with `window.HexfrontMeta` in the console: `give`, `set`, `days`, `hours`, `unit`, `build`, `commander`, `power`, `save`, `clear`.
-  > - `?pay=fake`: a shop that sells everything for nothing (web build only).
+  > - `?pay=fake`: a shop that sells everything for nothing (the dev server only).
 - **STATUS.md「Rules every change keeps」**加：
   > - The meta game (`src/app/meta`, docs/meta/core.md) is off while `META_LEVEL` is 0: nothing shown, saved or sent, and every match's config as it was. Goods change only through `Wallet`, time is read only from `MetaClock`, and the tutorial, the daily challenge and online never carry a loadout.
 - **STATUS.md「Documents」**加 `META-PLAN.md`（设计）、`META-DEV-PLAN.md`（分工）、`docs/meta/*.md`（各部分交付）。

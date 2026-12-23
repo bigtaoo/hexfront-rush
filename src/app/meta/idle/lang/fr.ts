@@ -12,12 +12,12 @@ export default {
   'idle.mine': "Mine d’or, niv. {n}",
   'idle.bonus': "Bonus",
   // the bonus itself, in percent
-  'idle.plus': "+{n} %",
+  'idle.plus': "+{n} %",
   // what comes besides the crowns; beside each the time until the next
   'idle.cardEvery': "Carte de troupe, toutes les {h} h",
   'idle.planEvery': "Plan, toutes les {h} h",
   // the quick haul: its button, what it brings, and all of today's used
   'idle.rush': "Livraison express",
-  'idle.rushHint': "Livraison express : {h} heures de production d’un coup, en plus du wagonnet. Reste aujourd’hui : {n}",
+  'idle.rushHint': "Livraison express : {h} heures de production d’un coup, en plus du wagonnet. Reste aujourd’hui : {n}",
   'idle.rushNone': "Plus de livraison express aujourd’hui.",
 };

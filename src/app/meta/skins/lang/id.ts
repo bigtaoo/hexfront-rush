@@ -39,9 +39,9 @@ export default {
   // a tier of the arena; {tier} is its name
   'skins.from.arena': "Hadiah untuk mencapai {tier} di arena.",
   // the pass: this season, the next one, one after that
-  'skins.from.passNow': "Tingkat terakhir tiket lanjutan musim ini.",
-  'skins.from.passNext': "Tingkat terakhir tiket lanjutan musim depan.",
-  'skins.from.passLater': "Tingkat terakhir tiket lanjutan di musim berikutnya lagi.",
+  'skins.from.passNow': "Level terakhir tiket lanjutan musim ini.",
+  'skins.from.passNext': "Level terakhir tiket lanjutan musim depan.",
+  'skins.from.passLater': "Level terakhir tiket lanjutan di salah satu musim mendatang.",
   // where a piece comes from
   'skins.from.piece': "Satu barang koleksi untuk setiap {n} kemenangan.",
   // the two tabs; the flags must not be called what the record calls the star-unlocked ones (cx_banners)

@@ -30,9 +30,9 @@ export default {
   'shop.why_week': "Eins pro Woche, montags neu.",
   'shop.why_tier': "Du hast einen neuen Rang erreicht!",
   'shop.why_supply': "Ein paar Niederlagen am Stück? Füll auf und versuch es noch einmal.",
-  'shop.why_cards': "Einer Truppe fehlt nicht mehr viel zum nächsten Level. Die Karten sind hier.",
+  'shop.why_cards': "Einer Truppe fehlt nicht mehr viel zur nächsten Stufe. Die Karten sind hier.",
   // {x}: 2.8, against the gem pack of the same price. {t}: 23:59:10
-  'shop.times': "{x}-mal so viel wie Edelsteine zu diesem Preis",
+  'shop.times': "{x}-mal so viel wert wie Edelsteine zu diesem Preis",
   'shop.ends': "Endet in {t}",
   'shop.pick': "Wähle eine Truppe",
   // the gem packs and the trade of gems for goods
