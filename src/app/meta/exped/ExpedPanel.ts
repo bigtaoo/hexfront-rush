@@ -27,6 +27,7 @@ export class ExpedPanel implements MetaPanel {
   /** Writes everything over as the save now has it; the last build's. */
   private draw: () => void = () => undefined;
   private ctx: PanelCtx | null = null;
+  private list: RowList | null = null;
   /** The first build only: the panel stays up while a fight it started is on its way to the board. */
   private settled = false;
   private dealt = false;
@@ -44,7 +45,7 @@ export class ExpedPanel implements MetaPanel {
     const castle = el('div', 'm-exped-castle', new MetaIcon('st_castle', 'm').el, el('div', 'm-exped-hp', el('span', 'm-exped-word', M('exped.castle')), hp.el));
     const side = new CompareBlock([]);
     const time = new Countdown({ until: hub.clock.now() + hub.clock.left('day'), now: () => hub.clock.now(), onEnd: () => this.draw() });
-    const rows = new RowList([]);
+    const rows = (this.list = new RowList([]));
     const go = new MetaButton({ label: '', onTap: () => this.go() });
     const shop = new MetaButton({ label: M('ui.sys.shop'), kind: 'wood', icon: 'rw_medal', onTap: () => ctx.open('exped.shop') });
     this.draw = () => {
@@ -82,8 +83,10 @@ export class ExpedPanel implements MetaPanel {
     this.off = [() => time.stop(), hub.bus.on('open', again), hub.bus.on('grant', again), hub.bus.on('spend', again)];
   }
 
-  /** Back from a fight won: the cards are laid out without being asked for, once. */
+  /** The next rival is brought in sight: on a phone held upright the later ones are below the edge
+   *  (D557). Back from a fight won the cards are laid out without being asked for, once. */
   shown(): void {
+    this.list?.el.querySelector('.m-row.me')?.scrollIntoView({ block: 'nearest' });
     if (this.dealt || !this.deps.hub.registry.get('exped').hand()) return;
     this.dealt = true;
     this.cards();
