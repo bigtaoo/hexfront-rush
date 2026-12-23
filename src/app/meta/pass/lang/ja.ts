@@ -35,10 +35,4 @@ export default {
   'pass.over': "シーズン終了：{name}",
   'pass.paidOut': "受け取っていなかった報酬です。もうあなたのものです：",
   'pass.allTaken': "到達した報酬はすべて受け取り済みです。",
-  'pass.tier.bronze': "ブロンズ",
-  'pass.tier.silver': "シルバー",
-  'pass.tier.gold': "ゴールド",
-  'pass.tier.platinum': "プラチナ",
-  'pass.tier.diamond': "ダイヤ",
-  'pass.tier.king': "キング",
 };

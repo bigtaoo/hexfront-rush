@@ -36,5 +36,7 @@ export class Checkout {
   private show(id: string, items: readonly Reward[], title?: string): Promise<void> | void {
     if (items.length) return this.ctx.gain(items, title);
     if (id === 'no_ads') this.ctx.toast(M('shop.noadsOn'), 'in_noads');
+    // a pass or a fund: what it opened is on its own page, that it has come is said here
+    else if (title) this.ctx.toast(title);
   }
 }

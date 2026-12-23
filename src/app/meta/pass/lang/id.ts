@@ -35,10 +35,4 @@ export default {
   'pass.over': "Musim berakhir: {name}",
   'pass.paidOut': "Hadiah ini belum kamu ambil. Sekarang sudah jadi milikmu:",
   'pass.allTaken': "Semua hadiah yang kamu capai sudah diambil.",
-  'pass.tier.bronze': "Perunggu",
-  'pass.tier.silver': "Perak",
-  'pass.tier.gold': "Emas",
-  'pass.tier.platinum': "Platinum",
-  'pass.tier.diamond': "Berlian",
-  'pass.tier.king': "Raja",
 };

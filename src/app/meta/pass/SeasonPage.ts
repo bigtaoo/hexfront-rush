@@ -14,7 +14,8 @@ import { RewardRow } from '../ui/RewardRow';
 import { RowList } from '../ui/RowList';
 import { PASS_ECONOMY as P } from '../core/economy/pass';
 import type { PassSystem } from './pass';
-import { passName, seasonName, tierIcon, tierName } from './passWords';
+import { tierIcon, tierName } from '../arena/tierFace';
+import { passName, seasonName } from './passWords';
 import './pass.css';
 
 export class SeasonPage implements MetaPanel {

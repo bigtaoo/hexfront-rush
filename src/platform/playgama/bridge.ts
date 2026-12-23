@@ -28,6 +28,7 @@ export interface BridgeShape {
     isAudioEnabled?: boolean;
     sendMessage?: (message: string, options?: Record<string, string>) => unknown;
   };
+  player?: { name?: string | null };
   analytics?: {
     send?: (name: string, data?: Record<string, string | number | boolean>) => unknown;
   };
@@ -197,6 +198,12 @@ export class PlaygamaBridge {
   /** The player's language as the platform reports it (ISO 639-1), null without it. */
   language(): string | null {
     const v = this.sdk?.platform?.language;
+    return typeof v === 'string' && v !== '' ? v : null;
+  }
+
+  /** The player's display name on the platform; null where it names none (a guest). */
+  playerName(): string | null {
+    const v = this.sdk?.player?.name;
     return typeof v === 'string' && v !== '' ? v : null;
   }
 

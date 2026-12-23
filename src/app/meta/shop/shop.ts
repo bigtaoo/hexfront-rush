@@ -30,8 +30,6 @@ export class ShopSystem implements MetaSystem {
   readonly late = new LateGoods();
   /** The host's price texts as last heard: greets and the page cannot wait for an answer. */
   private priced: ReadonlyMap<string, string> = new Map();
-  /** What this system put on sale. */
-  private readonly mine = new Set<string>();
   /** The purchase window that is open, or null. */
   private paying: string | null = null;
 
@@ -45,7 +43,7 @@ export class ShopSystem implements MetaSystem {
     if (!this.hub.gate.built('shop')) return;
     this.stock();
     const { bus } = this.hub;
-    this.late.start(bus, (id) => this.mine.has(id));
+    this.late.start(bus);
     this.offers.start();
     for (const e of ['open', 'day', 'match'] as const) bus.on(e, () => void this.refresh());
   }
@@ -72,9 +70,7 @@ export class ShopSystem implements MetaSystem {
     if (this.paying !== null || this.price(id) === null) return null;
     this.paying = id;
     try {
-      const got = await this.hub.till.buy(id);
-      if (got) this.late.handed(id);
-      return got;
+      return await this.hub.till.buy(id);
     } finally {
       this.paying = null;
     }
@@ -111,9 +107,10 @@ export class ShopSystem implements MetaSystem {
 
   private stock(): void {
     const { first, gems, card, noAds } = SHOP_ECONOMY, save = () => this.hub.save.meta;
+    const { till, clock } = this.hub;
     this.sell('first_pack', first.cents, () => this.firstGift(), () => void (save().pay.first = true), () => save().pay.first);
     this.sell('no_ads', noAds.cents, () => [], () => void (save().pay.noAds = true), () => save().pay.noAds);
-    this.sell('month_card', card.cents, () => [{ k: 'gems', n: card.now }], () => this.card.extend());
+    till.sell({ id: 'month_card', cents: card.cents, give: () => this.card.gift(), mark: () => this.card.extend(), can: () => this.card.room(clock.dayKey) });
     gems.forEach(({ cents }, i) => {
       const id = gemPackId(i);
       this.sell(id, cents, () => [{ k: 'gems', n: this.packGems(i) }], () => void (save().pay.doubled[id] = true));
@@ -122,11 +119,11 @@ export class ShopSystem implements MetaSystem {
   }
 
   private offer(o: Offer): void {
-    this.sell(offerId(o), this.offers.cents(o), () => this.offers.gift(o), () => this.offers.done(o));
+    const { offers, hub } = this;
+    hub.till.sell({ id: offerId(o), cents: offers.cents(o), give: () => offers.gift(o), mark: () => offers.done(o), can: () => offers.standing(hub.clock.now()).includes(o) });
   }
 
   private sell(id: ProductId, cents: number, give: () => Reward[], mark: () => void, owned?: () => boolean): void {
-    this.mine.add(id);
     this.hub.till.sell({ id, cents, give, mark, ...(owned && { owned }) });
   }
 }

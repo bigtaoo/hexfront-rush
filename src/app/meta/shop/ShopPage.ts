@@ -23,6 +23,9 @@ import './shop.css';
 
 const show = (e: HTMLElement, on: boolean): void => void e.classList.toggle('m-shop-none', !on);
 
+/** A fund's card by a name of its own: a promotion's offer is called 'tier' as well. */
+const fundKey = (id: FundId): string => `fund.${id}`;
+
 export class ShopPage implements MetaPanel {
   private off: Array<() => void> = [];
 
@@ -47,11 +50,8 @@ export class ShopPage implements MetaPanel {
     this.off = [
       ...(['open', 'day', 'match'] as const).map((e) => bus.on(e, () => void load())),
       ...(['grant', 'spend', 'ad', 'offer'] as const).map((e) => bus.on(e, draw)),
-      // the buyer's own goods are taken out of the late ones first (ShopSystem.buy)
-      bus.on('purchase', () => {
-        draw();
-        void Promise.resolve().then(() => (ctx.alive ? desk.late() : undefined));
-      }),
+      bus.on('purchase', draw),
+      bus.on('late', () => void desk.late()),
       ...parts.map((p) => () => p.drop?.()),
     ];
     void load();
@@ -98,7 +98,7 @@ export class ShopPage implements MetaPanel {
     };
     const place = (): void => {
       // in this order whenever one of them comes first or later
-      const order = ['first', ...OFFERS, 'month', ...FUND_IDS, 'noads'].flatMap((k) => cards.get(k)?.el ?? []);
+      const order = ['first', ...OFFERS, 'month', ...FUND_IDS.map(fundKey), 'noads'].flatMap((k) => cards.get(k)?.el ?? []);
       if (order.some((e, i) => box.children[i] !== e)) box.replaceChildren(...order);
     };
     const offer = (o: Offer): BannerOpts => {
@@ -118,7 +118,7 @@ export class ShopPage implements MetaPanel {
           put(stand.includes(o) ? offer(o) : null, o, () => ctx.open('shop.offer', offerId(o)));
         }
         put(this.month(shop), 'month', () => ctx.open('shop.month'));
-        for (const id of FUND_IDS) put(this.fund(shop, id), id, () => ctx.open(id === 'growth' ? 'pass.fund' : 'pass.rankfund'));
+        for (const id of FUND_IDS) put(this.fund(shop, id), fundKey(id), () => ctx.open(id === 'growth' ? 'pass.fund' : 'pass.rankfund'));
         put(noads && !pay.noAds ? { key: 'noads', icon: 'in_noads', title: M('shop.noads'), sub: M('shop.noadsSub'), right: noads } : null, 'noads', () => ctx.open('shop.noads'));
         place();
       },
@@ -144,7 +144,7 @@ export class ShopPage implements MetaPanel {
     const { hub } = this.deps, { funds } = hub.registry.get('pass'), price = shop.price(FUND_PRODUCT[id]), has = funds.owns(id);
     if (!hub.gate.open('pass') || !PassOffers.funds(hub).includes(id) || (!has && !price)) return null;
     return {
-      key: id, icon: id === 'growth' ? 'in_fund' : 'in_rankfund', title: M(`pass.fund.${id}`),
+      key: fundKey(id), icon: id === 'growth' ? 'in_fund' : 'in_rankfund', title: M(`pass.fund.${id}`),
       sub: M('pass.fund.sum', { n: short(funds.total(id)) }), right: has ? undefined : price!, dot: funds.waits(id).length > 0,
     };
   }

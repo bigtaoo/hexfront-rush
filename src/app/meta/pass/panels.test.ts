@@ -15,7 +15,8 @@ import { fakeDom, node } from '../ui/test/fakeDom';
 import { FakeNode } from '../ui/test/fakeNode';
 import { FUND_IDS } from './Funds';
 import panels from './panels';
-import { passName, seasonName, tierIcon, tierName } from './passWords';
+import { tierIcon, tierName } from '../arena/tierFace';
+import { passName, seasonName } from './passWords';
 
 const IDS = ['pass', 'pass.fund', 'pass.rankfund', 'pass.season'] as const;
 
@@ -49,7 +50,8 @@ const sold = (n: FakeNode): FakeNode[] => buttons(n).filter((b) => b.textContent
 
 describe('the pass\'s words', () => {
   it('has a name and an icon for everything put together from parts', () => {
-    for (const big of BIG_TIERS) expect(M(`pass.tier.${big}`)).not.toContain('pass.');
+    // the arena's own words: the pass has none of its own for a tier
+    for (const big of BIG_TIERS) expect([M(`arena.${big}`), M(`pass.tier.${big}`)]).toEqual([expect.not.stringContaining('.'), `pass.tier.${big}`]);
     for (let rank = 0; rank <= 15; rank++) {
       expect(tierName(rank)).not.toContain('undefined');
       expect(ICONS).toHaveProperty(tierIcon(rank));

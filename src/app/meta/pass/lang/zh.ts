@@ -35,10 +35,4 @@ export default {
   'pass.over': "赛季结束：{name}",
   'pass.paidOut': "这些奖励你还没领，已经发给你了：",
   'pass.allTaken': "你达到的奖励都已领完。",
-  'pass.tier.bronze': "青铜",
-  'pass.tier.silver': "白银",
-  'pass.tier.gold': "黄金",
-  'pass.tier.platinum': "铂金",
-  'pass.tier.diamond': "钻石",
-  'pass.tier.king': "王者",
 };

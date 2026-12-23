@@ -35,10 +35,4 @@ export default {
   'pass.over': "Saison beendet: {name}",
   'pass.paidOut': "Diese Belohnungen hattest du nicht abgeholt. Sie gehören dir schon:",
   'pass.allTaken': "Du hattest alle erreichten Belohnungen abgeholt.",
-  'pass.tier.bronze': "Bronze",
-  'pass.tier.silver': "Silber",
-  'pass.tier.gold': "Gold",
-  'pass.tier.platinum': "Platin",
-  'pass.tier.diamond': "Diamant",
-  'pass.tier.king': "König",
 };

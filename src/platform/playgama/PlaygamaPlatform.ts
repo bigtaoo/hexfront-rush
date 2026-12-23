@@ -57,6 +57,7 @@ export class PlaygamaPlatform extends WebPlatform implements Platform {
         api: () => bridge.payments(),
         wait: bridge.wait,
         saved: () => saves.confirm(),
+        stored: (key) => saves.fresh(key),
         window: (open) => {
           this.paying = open;
           this.pause();
@@ -156,6 +157,10 @@ export class PlaygamaPlatform extends WebPlatform implements Platform {
 
   override monthScores(board: Board): Promise<ScoreRow[] | null> {
     return this.bridge.monthEntries(LEADERBOARDS[board]);
+  }
+
+  override playerName(): string | null {
+    return this.bridge.playerName();
   }
 
   /** An adblocker stops the ads the platform would play. */

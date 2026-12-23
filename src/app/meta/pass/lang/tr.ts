@@ -35,10 +35,4 @@ export default {
   'pass.over': "Sezon bitti: {name}",
   'pass.paidOut': "Bu ödülleri almamıştın. Artık senin:",
   'pass.allTaken': "Ulaştığın tüm ödülleri almıştın.",
-  'pass.tier.bronze': "Bronz",
-  'pass.tier.silver': "Gümüş",
-  'pass.tier.gold': "Altın",
-  'pass.tier.platinum': "Platin",
-  'pass.tier.diamond': "Elmas",
-  'pass.tier.king': "Kral",
 };
