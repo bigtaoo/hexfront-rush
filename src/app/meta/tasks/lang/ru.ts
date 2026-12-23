@@ -9,6 +9,7 @@ export default {
   'tasks.at': "За {n} активности:",
   'tasks.swap': "Заменить это задание",
   'tasks.swapHint': "Одно задание в день можно заменить.",
+  'tasks.swapNone': "Сегодня нет другого задания на замену.",
   'tasks.swapped': "Новое задание: {name}",
   'tasks.late': "Полные сундуки, которые вы не открыли, открыты за вас:",
   'tasks.do.login': "Зайти в игру",
@@ -54,7 +55,4 @@ export default {
   'tasks.ach.commander_d': "Достигните {n}-го уровня командира",
   'tasks.ach.checkins': "Завсегдатай",
   'tasks.ach.checkins_d': "Получено подарков дня: {n}",
-  'tasks.tier.3': "Серебро",
-  'tasks.tier.6': "Золото",
-  'tasks.tier.15': "Король",
 };

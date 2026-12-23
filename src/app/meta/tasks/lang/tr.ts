@@ -9,6 +9,7 @@ export default {
   'tasks.at': "{n} etkinlikte:",
   'tasks.swap': "Bu görevi değiştir",
   'tasks.swapHint': "Günde bir görevi değiştirebilirsin.",
+  'tasks.swapNone': "Bugün değiştirilebilecek başka görev yok.",
   'tasks.swapped': "Yeni görev: {name}",
   'tasks.late': "Açmadığın dolu sandıklar senin için açıldı:",
   'tasks.do.login': "Oyunu aç",
@@ -54,7 +55,4 @@ export default {
   'tasks.ach.commander_d': "{n}. komutan seviyesine ulaş",
   'tasks.ach.checkins': "Müdavim",
   'tasks.ach.checkins_d': "Günlük hediyeyi {n} gün al",
-  'tasks.tier.3': "Gümüş",
-  'tasks.tier.6': "Altın",
-  'tasks.tier.15': "Kral",
 };

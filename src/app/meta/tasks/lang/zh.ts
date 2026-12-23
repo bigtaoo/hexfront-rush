@@ -9,6 +9,7 @@ export default {
   'tasks.at': "{n} 活跃度可得：",
   'tasks.swap': "换一条任务",
   'tasks.swapHint': "每天可以换一条任务。",
+  'tasks.swapNone': "今天没有别的任务可换。",
   'tasks.swapped': "新任务：{name}",
   'tasks.late': "之前满了没开的箱子，已经替你打开：",
   'tasks.do.login': "打开游戏",
@@ -54,7 +55,4 @@ export default {
   'tasks.ach.commander_d': "指挥官达到 {n} 级",
   'tasks.ach.checkins': "常客",
   'tasks.ach.checkins_d': "累计签到 {n} 天",
-  'tasks.tier.3': "白银",
-  'tasks.tier.6': "黄金",
-  'tasks.tier.15': "王者",
 };

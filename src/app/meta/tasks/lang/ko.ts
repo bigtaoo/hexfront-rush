@@ -9,6 +9,7 @@ export default {
   'tasks.at': "활약도 {n} 달성 시:",
   'tasks.swap': "이 임무 바꾸기",
   'tasks.swapHint': "임무는 하루에 하나 바꿀 수 있습니다.",
+  'tasks.swapNone': "오늘은 바꿀 수 있는 다른 임무가 없습니다.",
   'tasks.swapped': "새 임무: {name}",
   'tasks.late': "열지 않은 가득 찬 상자를 대신 열었습니다:",
   'tasks.do.login': "게임 열기",
@@ -54,7 +55,4 @@ export default {
   'tasks.ach.commander_d': "지휘관 레벨 {n} 달성",
   'tasks.ach.checkins': "단골",
   'tasks.ach.checkins_d': "일일 선물 {n}일 받기",
-  'tasks.tier.3': "실버",
-  'tasks.tier.6': "골드",
-  'tasks.tier.15': "킹",
 };

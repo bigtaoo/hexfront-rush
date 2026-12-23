@@ -30,6 +30,8 @@ export interface TaskView {
   worth: number;
   /** It may be swapped for another today. */
   swap: boolean;
+  /** ... but there is no other to swap it for. */
+  stuck: boolean;
 }
 
 export interface Chest {
@@ -94,8 +96,9 @@ export class DayBook {
     const { tasks } = this.hub.save.meta;
     const free = tasks.ids.length === TASKS_A_DAY;
     return tasks.ids.slice(0, TASKS_A_DAY).flatMap((id, i) => {
-      const def = taskOf(id), done = has(tasks.done, i);
-      return def ? [{ def, done, have: done ? def.n : Math.min(def.n, tasks.prog[i] ?? 0), worth: worth(id), swap: free && !done && i >= 2 }] : [];
+      const def = taskOf(id), done = has(tasks.done, i), swap = free && !done && i >= 2;
+      const stuck = swap && this.draw.instead(this.hub.save, tasks.day, tasks.ids, id) === null;
+      return def ? [{ def, done, have: done ? def.n : Math.min(def.n, tasks.prog[i] ?? 0), worth: worth(id), swap, stuck }] : [];
     });
   }
 

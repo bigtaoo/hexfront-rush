@@ -1,6 +1,7 @@
 // Every achievement with what it pays: those that wait to be taken, those under way, the taken.
 
 import { T } from '../../i18n';
+import { bigName } from '../arena/tierFace';
 import type { MetaDeps } from '../core/metaDeps';
 import type { Reward } from '../core/reward';
 import { el, text } from '../ui/el';
@@ -19,7 +20,7 @@ const STEPS = ['', ' I', ' II', ' III', ' IV'];
 export function achWords(a: Ach): { name: string; asks: string } {
   if (a.old !== null) return { name: T(`ach_${a.old}`), asks: T(`ach_${a.old}_d`) };
   const name = `${M(`tasks.ach.${a.feat}`)}${STEPS[a.step]}`;
-  return { name, asks: M(`tasks.ach.${a.feat}_d`, a.feat === 'tier' ? { name: M(`tasks.tier.${a.n}`) } : { n: a.n }) };
+  return { name, asks: M(`tasks.ach.${a.feat}_d`, a.feat === 'tier' ? { name: bigName(a.n) } : { n: a.n }) };
 }
 
 export class AchievementsPanel implements MetaPanel {

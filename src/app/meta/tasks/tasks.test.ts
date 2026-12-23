@@ -7,6 +7,7 @@ import { DAY, grownSave, metaRig, NOON } from '../../../test/metaRig';
 import { TASKS_ECONOMY as T } from '../core/economy/tasks';
 import { xpAt } from '../core/economy/commander';
 import type { MetaEvents } from '../core/metaBus';
+import type { MetaGate } from '../core/metaGate';
 import { META_STATE } from '../core/metaState';
 import { LateNote } from './LateNote';
 import { TaskDraw } from './TaskDraw';
@@ -59,6 +60,34 @@ describe('the draw', () => {
     for (let day = 0; day < 300; day++) for (const id of draw.ids(r.save, day)) seen.add(taskOf(id)!.key);
     for (const k of ['arena', 'exped', 'unitUp', 'buildUp', 'ad']) expect(seen.has(k), k).toBe(false);
     expect(seen.size).toBe(2 + 7);
+  });
+
+  it('has one task a day at most that asks for goods or an ad, with only the first systems open', () => {
+    const first = new Set(['units', 'city', 'recruit', 'idle']);
+    const gate = { open: (s: string) => first.has(s) } as unknown as MetaGate;
+    const needs = (draw: TaskDraw, day: number): number => draw.ids(save, day).filter((id) => taskOf(id)!.group === 'need').length;
+    const save = grownSave(), whole = new TaskDraw(gate, () => true);
+    // too few others to fill the day: it stays short, and no second one of these comes in
+    const small = new TaskDraw(gate, () => true, TASK_POOL.filter((t) => t.group === 'need' || t.key === 'win' || t.key === 'pull'));
+    for (let day = 0; day < 1000; day++) {
+      expect(needs(whole, day)).toBeLessThanOrEqual(1);
+      expect(needs(small, day)).toBe(1);
+    }
+  });
+
+  it('has enough in the pool that is always there for a full day and a swap', () => {
+    const always = TASK_POOL.filter((t) => !t.system && t.group !== 'need');
+    expect(always.length).toBeGreaterThan(T.activity.drawnN);
+  });
+
+  it('never has the ad where the platform plays none', () => {
+    const r = rig(); // no adsPlay, as on a platform without ads
+    for (let i = 0; i < 200; i++, r.at += DAY) {
+      r.hub.look();
+      const { day } = own(r), ids = day.tasks().map((t) => t.def.id);
+      day.swap(ids[2 + (i % 4)]!);
+      expect(day.tasks().map((t) => t.def.key)).not.toContain('ad');
+    }
   });
 
   it('asks the hub about ads as it draws', () => {

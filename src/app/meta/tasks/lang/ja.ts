@@ -9,6 +9,7 @@ export default {
   'tasks.at': "活躍度 {n} で獲得：",
   'tasks.swap': "この任務を入れ替える",
   'tasks.swapHint': "任務は1日1つ入れ替えられます。",
+  'tasks.swapNone': "今日は入れ替えられる任務がほかにありません。",
   'tasks.swapped': "新しい任務：{name}",
   'tasks.late': "開け忘れていた宝箱を開けておきました：",
   'tasks.do.login': "ゲームを開く",
@@ -54,7 +55,4 @@ export default {
   'tasks.ach.commander_d': "指揮官レベル{n}に到達する",
   'tasks.ach.checkins': "常連",
   'tasks.ach.checkins_d': "デイリーギフトを{n}日受け取る",
-  'tasks.tier.3': "シルバー",
-  'tasks.tier.6': "ゴールド",
-  'tasks.tier.15': "キング",
 };

@@ -9,6 +9,7 @@ export default {
   'tasks.at': "Przy aktywności {n}:",
   'tasks.swap': "Wymień to zadanie",
   'tasks.swapHint': "Możesz wymienić jedno zadanie dziennie.",
+  'tasks.swapNone': "Dziś nie ma innego zadania na wymianę.",
   'tasks.swapped': "Nowe zadanie: {name}",
   'tasks.late': "Pełne skrzynie, których nie otwarto, otworzyły się same:",
   'tasks.do.login': "Otwórz grę",
@@ -54,7 +55,4 @@ export default {
   'tasks.ach.commander_d': "Osiągnij {n}. poziom dowódcy",
   'tasks.ach.checkins': "Stały bywalec",
   'tasks.ach.checkins_d': "Odebrane codzienne prezenty: {n}",
-  'tasks.tier.3': "Srebro",
-  'tasks.tier.6': "Złoto",
-  'tasks.tier.15': "Król",
 };
