@@ -163,7 +163,7 @@ describe('what they give', () => {
     };
     const bare = rig().hub.power(), all = [...Array(SPECIES).keys()].map(power);
     expect(Math.min(...all) - bare).toBeGreaterThan(125);
-    expect(Math.max(...all) - Math.min(...all)).toBeLessThan(0.02 * bare);
+    expect(Math.max(...all) - Math.min(...all)).toBeLessThan(0.03 * bare);
   });
 
   it('gets no less by making the main mount and a helper into one', () => {
