@@ -36,6 +36,25 @@ export const BUILDS: Record<string, Build> = {
   raider: (t) => ({ unitHp: all(1 + 0.5 * t), unitAtk: all(1 + t), raze: cap(1 + t, 200) }),
 };
 
+/** Breakthroughs the way levels bring them, one troop a little after another: at +16%, +36% and
+ *  +56% (levels 5, 10 and 15 at 4% a level). */
+const broken = (t: number): number[] => UNIT_KEYS.map((_, i) => [0.16, 0.36, 0.56].filter((at) => t >= at + 0.015 * (i - 4.5)).length);
+/** All thirty breakthroughs, one after another, by t = 0.3. */
+const early = (t: number): number[] => UNIT_KEYS.map((_, i) => [0, 1, 2].filter((n) => t >= 0.01 * (10 * n + i + 1)).length);
+const banner = (lv: number): Side => (lv >= 1 ? { relic: 1, relicLv: Math.min(10, Math.floor(lv)) } : {});
+
+/** Ways with traits and relics in them (engine 44), next to the ones without. */
+export const GROWN: Record<string, Build> = {
+  ...BUILDS,
+  /** Troops with their breakthroughs; and everything a player has, with them and the banner. */
+  levels: (t) => ({ ...BUILDS.troops!(t), trait: broken(t) }),
+  whole: (t) => ({ ...BUILDS.player!(t), trait: broken(t), ...banner(1 + 12 * t) }),
+  /** The traits before anything else, then troops; the banner likewise; both. */
+  traits: (t) => ({ ...BUILDS.troops!(Math.max(0, t - 0.3)), trait: early(t) }),
+  banner: (t) => ({ ...BUILDS.troops!(Math.max(0, t - 0.1)), ...banner(100 * t) }),
+  both: (t) => ({ ...BUILDS.troops!(Math.max(0, t - 0.4)), trait: early(t - 0.1), ...banner(100 * t) }),
+};
+
 /** The side of `build` whose power by `f` is `power`, to the nearest percent the channel can say,
  *  and then a percent on one troop after another until the number is met. */
 export function sideOf(f: Formula, build: Build, power: number): Side {

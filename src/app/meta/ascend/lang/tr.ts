@@ -22,7 +22,7 @@ export default {
   'ascend.s.adept': "Kürenin patlama alanı {n} genişler.",
   'ascend.s.breaker': "Koçbaşı kırılınca içinden {n} canla bir milis çıkar.",
   'ascend.s.colossus': "Düşerken çevresindeki düşmanlara {n} hasar verir.",
-  'ascend.s.drake': "İlk düşüşünde {n} canla yeniden ayağa kalkar.",
+  'ascend.s.drake': "İlk düşüşünde {n} canla yeniden ayağa kalkar ve çevresindeki düşmanları yakar.",
   // a troop without a trait: what its breakthroughs add
   'ascend.plain': "Her atılım can ve hasar ekler, şimdilik {p}.",
   // the button was tapped before the troop has the level

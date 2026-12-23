@@ -41,10 +41,17 @@ export interface SideLoadout {
   guard?: number;
   /** What everything of this side does to buildings, percent, on top of the troop's own. */
   raze?: number;
-  /** The relic brought along (0: none) and its level. Kept and hashed, read by nothing yet: the
-   *  config's shape is settled here so that the relics do not change it again. */
+  /** How many breakthroughs each troop has had, 0 to 3; the same order. Each makes the troop's trait
+   *  (traits.ts, D480) stronger, and 0 is a troop without it. */
+  trait?: number[];
+  /** The relic brought along (0: none) and its level. The engine plays only number 1, the banner
+   *  (traits.ts BANNER, D481); the others work through the fields above and SideSetup's. */
   relic?: number;
   relicLv?: number;
+  /** Tiles this side may lead by without its rival's comeback outlets counting them (D485), on top
+   *  of BEHIND_SLACK (economy.behindBy). Without it gold or a barracks at the start costs matches:
+   *  the early ground they win is paid back to the rival in income and luck. */
+  lead?: number;
 }
 
 export interface SideConfig extends SideSetup, SideLoadout {}
@@ -130,12 +137,15 @@ const SIDE_LATER: readonly (keyof SideSetup)[] = ['luck'];
 export const UNIT_COUNT = 10;
 /** The first engine version whose configs may carry a loadout. */
 export const LOADOUT_SINCE = 43;
-type LoadoutList = 'unitHp' | 'unitAtk';
+/** The first engine version that plays traits, the banner and `lead`. */
+export const TRAITS_SINCE = 44;
+type LoadoutList = 'unitHp' | 'unitAtk' | 'trait';
 type LoadoutNum = Exclude<keyof SideLoadout, LoadoutList>;
 /** Each loadout field's standard value and its allowed range; a list's are each entry's. */
 const LIST_RANGE: Record<LoadoutList, readonly [number, number, number]> = {
   unitHp: [100, 100, 400],
   unitAtk: [100, 100, 400],
+  trait: [0, 0, 3],
 };
 const NUM_RANGE: Record<LoadoutNum, readonly [number, number, number]> = {
   tower: [100, 100, 400],
@@ -143,9 +153,10 @@ const NUM_RANGE: Record<LoadoutNum, readonly [number, number, number]> = {
   raze: [100, 100, 200],
   relic: [0, 0, 999],
   relicLv: [0, 0, 100],
+  lead: [0, 0, 20],
 };
-const LIST_KEYS: readonly LoadoutList[] = ['unitHp', 'unitAtk'];
-const NUM_KEYS: readonly LoadoutNum[] = ['tower', 'guard', 'raze', 'relic', 'relicLv'];
+const LIST_KEYS: readonly LoadoutList[] = ['unitHp', 'unitAtk', 'trait'];
+const NUM_KEYS: readonly LoadoutNum[] = ['tower', 'guard', 'raze', 'relic', 'relicLv', 'lead'];
 
 const clampInt = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.trunc(v)));
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -214,6 +225,10 @@ function loadoutOk(o: Record<string, unknown>): boolean {
 /** Whether either side of `c` brings a loadout that is not all standard. */
 export const hasLoadout = (c: EngineConfig): boolean =>
   [c.blue, c.red].some((s) => [...LIST_KEYS, ...NUM_KEYS].some((k) => s[k] !== undefined));
+
+/** Whether either side of `c` brings what only an engine since TRAITS_SINCE plays: a trait, the
+ *  banner (relic 1; the engine reads no other relic) or a `lead`. */
+export const hasTraits = (c: EngineConfig): boolean => [c.blue, c.red].some((s) => s.trait !== undefined || s.relic === 1 || s.lead !== undefined);
 
 /** A stored config, checked strictly (a replay from outside): a field out of range is a refusal;
  *  a setup left out entirely is the standard one. */

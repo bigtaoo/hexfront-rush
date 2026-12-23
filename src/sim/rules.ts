@@ -7,10 +7,10 @@ import { TILE } from './hex';
 import { LIMIT_MAX } from './setup';
 
 /** Bump when a rules change alters the outcome of a replay, or when a config may say something the
- *  engine before could not play (43: the loadout, D370). */
-export const ENGINE_VERSION = 43;
+ *  engine before could not play (43: the loadout, D370; 44: the traits and the banner, D480). */
+export const ENGINE_VERSION = 44;
 /** The oldest engine whose replays this one plays tick for tick (43 changed nothing for a match
- *  without a loadout). A bump that does change play sets it to the new version. */
+ *  without a loadout, 44 nothing for one without a trait or the banner). A bump that does change play sets it to the new version. */
 export const OLDEST_PLAYED = 42;
 /** Whether this engine plays a replay from engine version `v` as it was played. Its hashes were
  *  taken by that version: compare them with Engine.hash(v). */

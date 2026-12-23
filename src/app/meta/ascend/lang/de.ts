@@ -22,7 +22,7 @@ export default {
   'ascend.s.adept': "Die Kugel explodiert mit {n} mehr Umkreis.",
   'ascend.s.breaker': "Geht der Rammbock kaputt, steigt ein Milizionär mit {n} Leben aus.",
   'ascend.s.colossus': "Beim Fallen erleiden Gegner im Umkreis {n} Schaden.",
-  'ascend.s.drake': "Fällt er zum ersten Mal, steht er mit {n} Leben wieder auf.",
+  'ascend.s.drake': "Fällt er zum ersten Mal, steht er mit {n} Leben wieder auf und verbrennt Gegner im Umkreis.",
   // a troop without a trait: what its breakthroughs add
   'ascend.plain': "Jeder Durchbruch bringt Leben und Schaden, bisher {p}.",
   // the button was tapped before the troop has the level

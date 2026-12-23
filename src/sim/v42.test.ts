@@ -30,7 +30,7 @@ describe('engine v42 replays on this engine', () => {
 
   it('a loadout written out at its standard values is the same match as none', () => {
     const m = V42['human 42']!, std = new Array<number>(UNIT_COUNT).fill(100);
-    const side = { unitHp: std, unitAtk: std, tower: 100, guard: 100, raze: 100, relic: 0, relicLv: 0 };
+    const side = { unitHp: std, unitAtk: std, tower: 100, guard: 100, raze: 100, trait: std.map(() => 0), relic: 0, relicLv: 0 };
     const c = m.replay.config;
     const spelt = { ...c, blue: { ...c.blue, ...side }, red: { ...c.red, ...side } };
     expect(walk(m, spelt)).toEqual({ parts: 0, ticks: m.replay.endTick, end: m.replay.hash });

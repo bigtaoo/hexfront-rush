@@ -36,9 +36,6 @@ export interface ClassState {
   of: number;
 }
 
-/** The draft of an engine that knows the traits (v44); on an older one the method is not there. */
-type TraitDraft = LoadoutDraft & { trait?(i: number, lv: number): unknown };
-
 export class AscendSystem implements MetaSystem {
   readonly id = 'ascend';
 
@@ -132,7 +129,7 @@ export class AscendSystem implements MetaSystem {
     UNIT_KEYS.forEach((key, u) => {
       const n = this.done(u, save), plain = (ASCEND_ECONOMY.plain as readonly string[]).includes(key);
       draft.unit(u, pct.get(classOf(u))! + (plain ? n * ASCEND_ECONOMY.worth : 0));
-      if (n && !plain) (draft as TraitDraft).trait?.(u, n);
+      if (n && !plain) draft.trait(u, n);
     });
   }
 

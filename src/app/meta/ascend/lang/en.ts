@@ -22,7 +22,7 @@ export default {
   'ascend.s.adept': "The orb bursts {n} wider.",
   'ascend.s.breaker': "When the ram breaks, a militia climbs out with {n} health.",
   'ascend.s.colossus': "When it falls, it deals {n} damage to the enemy troops around it.",
-  'ascend.s.drake': "The first time it falls, it rises again with {n} health.",
+  'ascend.s.drake': "The first time it falls, it rises again with {n} health and burns the enemy troops around it.",
   // a troop without a trait: what its breakthroughs add
   'ascend.plain': "Each breakthrough adds health and damage: {p} so far.",
   // the button was tapped before the troop has the level

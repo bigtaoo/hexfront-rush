@@ -22,7 +22,7 @@ export default {
   'ascend.s.adept': "Радиус взрыва шара больше на {n}.",
   'ascend.s.breaker': "Когда таран ломается, из него выходит ополченец, здоровье: {n}.",
   'ascend.s.colossus': "Падая, наносит врагам вокруг урон: {n}.",
-  'ascend.s.drake': "Упав в первый раз, встаёт снова, здоровье: {n}.",
+  'ascend.s.drake': "Упав в первый раз, встаёт снова (здоровье: {n}) и обжигает врагов вокруг.",
   // a troop without a trait: what its breakthroughs add
   'ascend.plain': "Каждый прорыв добавляет здоровье и урон, сейчас {p}.",
   // the button was tapped before the troop has the level

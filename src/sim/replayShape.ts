@@ -5,7 +5,7 @@
 
 import type { Replay } from './replay';
 import type { EndReason } from './types';
-import { hasLoadout, LIMIT_MAX, LOADOUT_SINCE, parseConfig } from './setup.ts';
+import { hasLoadout, hasTraits, LIMIT_MAX, LOADOUT_SINCE, parseConfig, TRAITS_SINCE } from './setup.ts';
 
 /** Ticks in one replay, at most: the longest time limit a config may set, plus a minute for the
  *  intro and the end, at 30 Hz. A match is usually over in minutes, but one that runs to its clock
@@ -32,6 +32,8 @@ export function parseReplay(x: unknown): Replay | null {
   const config = parseConfig(x.config);
   // an engine from before the loadout never played one, so such a replay was not made by any
   if (!config || (x.v < LOADOUT_SINCE && hasLoadout(config))) return null;
+  // and one from before the traits took no notice of them: played now, it would play another match
+  if (x.v < TRAITS_SINCE && hasTraits(config)) return null;
   const endTick = x.endTick;
   if (!Array.isArray(x.log) || x.log.length > MAX_REPLAY_CMDS) return null;
   const log: number[][] = [];

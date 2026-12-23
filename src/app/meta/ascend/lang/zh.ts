@@ -22,7 +22,7 @@ export default {
   'ascend.s.adept': "雷球爆开的范围扩大 {n}。",
   'ascend.s.breaker': "被打坏时，跳出一个 {n} 生命的民兵。",
   'ascend.s.colossus': "倒下时砸伤周围的敌兵，造成 {n} 点伤害。",
-  'ascend.s.drake': "第一次倒下后，带着 {n} 生命重新站起来。",
+  'ascend.s.drake': "第一次倒下后，带着 {n} 生命重新站起来，火焰烧伤身边的敌兵。",
   // a troop without a trait: what its breakthroughs add
   'ascend.plain': "每次突破都加生命和伤害，现在共 {p}。",
   // the button was tapped before the troop has the level

@@ -165,7 +165,7 @@ describe('the words', () => {
 
   it('take their number from the table, and promise nothing without one', () => {
     for (const k of UNIT_KEYS) {
-      const has = new TraitText(k, table), none = new TraitText(k, undefined as never);
+      const has = new TraitText(k, table), none = new TraitText(k, {});
       expect(has.says(3)).toContain('4');
       expect(has.value(1)).toContain('2');
       if (!none.known) expect([none.name(), none.value(1), none.says(1)]).toEqual(['', '', '']);

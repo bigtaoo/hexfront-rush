@@ -11,7 +11,7 @@ import { ReplayRun } from './replayRun';
 // change it only together with an ENGINE_VERSION bump after an intended rules change
 // (UPDATE_GOLDEN=1 npx vitest run src/sim/golden.test.ts prints the new values). The version is part
 // of the hashed state, so a bump changes all six even when play does not: v42.test.ts is what shows
-// that 43's are 42's matches.
+// that 43's and 44's are 42's matches.
 
 const SEEDS = [1, 42, 9001] as const;
 

@@ -1,13 +1,14 @@
 // What a relic does at a level, read off its table (core/economy/relics.ts). The match is set up from
 // here and the pages read it here, so they cannot promise what a match does not get.
 
+import { bannerCount, bannerHp } from '../../../sim/traits';
 import { RELICS_ECONOMY as E, type RelicStat } from '../core/economy/relics';
 import type { LoadoutDraft } from '../core/loadoutDraft';
 
 /** The relics there are, by number: the pool, the collection and the save's table go by these. */
 export const RELIC_IDS: readonly number[] = Array.from({ length: E.n }, (_, i) => i + 1);
 /** The one the engine plays itself. */
-export const BANNER = 1;
+export { BANNER } from '../../../sim/traits';
 
 export const isRelic = (id: number): boolean => RELIC_IDS.includes(id);
 
@@ -33,9 +34,6 @@ export const APPLY: Readonly<Record<Exclude<RelicStat, 'camp'>, (d: LoadoutDraft
   hp: (d, n) => void d.all(n, 0),
 };
 
-/** The banner's squad, as the engine plays it: so many ordinary troops beside the castle, with so much
- *  more hp in percent. */
-export const squad = (lv: number): { n: number; hp: number } => {
-  const at = relicLevel(lv);
-  return at ? { n: 3 + Math.floor((at - 1) / 3), hp: 5 * (at - 1) } : { n: 0, hp: 0 };
-};
+/** The banner's squad, as the engine plays it: so many ordinary troops from the castle with every full
+ *  minute, with so much more hp in percent. */
+export const squad = (lv: number): { n: number; hp: number } => ({ n: bannerCount(lv), hp: bannerHp(lv) - 100 });

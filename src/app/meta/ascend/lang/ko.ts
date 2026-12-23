@@ -22,7 +22,7 @@ export default {
   'ascend.s.adept': "번개 구슬의 폭발 범위가 {n} 넓어집니다.",
   'ascend.s.breaker': "부서지면 체력 {n}의 민병 한 명이 나옵니다.",
   'ascend.s.colossus': "쓰러질 때 주변 적 병력에게 피해를 {n} 줍니다.",
-  'ascend.s.drake': "처음 쓰러지면 체력 {n}로 다시 일어섭니다.",
+  'ascend.s.drake': "처음 쓰러지면 체력 {n}로 다시 일어서며 주변 적 병력을 불태웁니다.",
   // a troop without a trait: what its breakthroughs add
   'ascend.plain': "돌파할 때마다 체력과 피해가 늘어납니다. 현재 {p}.",
   // the button was tapped before the troop has the level

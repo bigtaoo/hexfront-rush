@@ -5,6 +5,7 @@
 import { createHash } from 'node:crypto';
 import { ENGINE_VERSION } from '../../../src/sim/rules';
 import { checked, type Side } from '../loadoutArg';
+import { RULES } from './rulesPrint';
 
 export interface Case {
   /** What the report calls it. */
@@ -47,14 +48,16 @@ export const VERSION = ENGINE_VERSION;
 /** The seeds `npm run balance` plays, so a pair here is a match that report can show. */
 export const seedOf = (i: number): number => (1000 + i * 7919) >>> 0;
 
-/** Two fixed sides. */
+/** Two fixed sides. With a trait, the banner or a `lead` on either, the engine's code is part of the case: their
+ *  rules change within a version. Without them a match is the last version's, which the tests hold to. */
 export function versus(name: string, a: Side, b: Side = {}): Case {
   const pair = { a: checked(a), b: checked(b) };
-  const id = createHash('sha1').update(JSON.stringify([sorted(a), sorted(b)])).digest('hex').slice(0, 12);
+  const id = createHash('sha1').update(JSON.stringify([sorted(a), sorted(b), ...(grown(a) || grown(b) ? [RULES] : [])])).digest('hex').slice(0, 12);
   return { name, id, sides: () => pair };
 }
 
 /** Sides that differ from pair to pair; `id` names the rule that makes them and must change with it. */
 export const drawn = (name: string, id: string, sides: Case['sides']): Case => ({ name, id, sides });
 
+const grown = (s: Side): boolean => !!(s.trait || s.relic || s.lead);
 const sorted = (s: Side): [string, unknown][] => Object.entries(s).sort(([x], [y]) => (x < y ? -1 : 1));

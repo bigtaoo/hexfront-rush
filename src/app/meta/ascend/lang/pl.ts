@@ -22,7 +22,7 @@ export default {
   'ascend.s.adept': "Kula wybucha w promieniu większym o {n}.",
   'ascend.s.breaker': "Gdy taran się rozpada, wychodzi z niego ochotnik z {n} życia.",
   'ascend.s.colossus': "Upadając, zadaje pobliskim wrogom obrażenia: {n}.",
-  'ascend.s.drake': "Gdy padnie pierwszy raz, wstaje z {n} życia.",
+  'ascend.s.drake': "Gdy padnie pierwszy raz, wstaje z {n} życia i parzy pobliskich wrogów.",
   // a troop without a trait: what its breakthroughs add
   'ascend.plain': "Każdy przełom dodaje życie i obrażenia, na razie {p}.",
   // the button was tapped before the troop has the level

@@ -22,7 +22,7 @@ export default {
   'ascend.s.adept': "L’orbe éclate {n} plus large.",
   'ascend.s.breaker': "Quand le bélier se brise, un milicien en sort avec {n} de vie.",
   'ascend.s.colossus': "En tombant, il inflige {n} points de dégâts aux ennemis autour de lui.",
-  'ascend.s.drake': "À sa première chute, il se relève avec {n} de vie.",
+  'ascend.s.drake': "À sa première chute, il se relève avec {n} de vie et brûle les ennemis autour de lui.",
   // a troop without a trait: what its breakthroughs add
   'ascend.plain': "Chaque éveil ajoute vie et dégâts : {p} pour l’instant.",
   // the button was tapped before the troop has the level

@@ -22,7 +22,7 @@ export default {
   'ascend.s.adept': "雷球の爆発範囲が {n} 広がります。",
   'ascend.s.breaker': "壊れると、体力 {n} の民兵が 1 人出てきます。",
   'ascend.s.colossus': "倒れるとき、周りの敵兵に {n} ダメージを与えます。",
-  'ascend.s.drake': "最初に倒れたとき、体力 {n} で立ち上がります。",
+  'ascend.s.drake': "最初に倒れたとき、体力 {n} で立ち上がり、炎で周りの敵兵を焼きます。",
   // a troop without a trait: what its breakthroughs add
   'ascend.plain': "突破するたびに体力とダメージが上がります。現在 {p}。",
   // the button was tapped before the troop has the level

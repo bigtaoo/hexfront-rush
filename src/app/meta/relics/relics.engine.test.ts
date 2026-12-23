@@ -4,14 +4,17 @@
 
 import { describe, expect, it } from 'vitest';
 import { Engine } from '../../../sim/engine';
-import { GUARD, TEAM_BLUE, TEAM_RED } from '../../../sim/rules';
+import { ticks } from '../../../sim/fixed';
+import { GUARD, TEAM_BLUE, TEAM_RED, UNITS } from '../../../sim/rules';
 import { makeConfig } from '../../../sim/setup';
 import { pctOf } from '../../../sim/sidePower';
+import { BANNER_EVERY } from '../../../sim/traits';
 import { DAY, metaRig } from '../../../test/metaRig';
 import { matchConfig, type MatchKind } from '../../campaignUi';
 import type { Game } from '../../game';
 import { MatchLaunch } from '../../matchLaunch';
 import { RELICS_ECONOMY as E } from '../core/economy/relics';
+import { squad } from './effects';
 import { RelicsSystem } from './relics';
 
 const QUICK: MatchKind = { kind: 'quick' };
@@ -40,6 +43,18 @@ const board = (id: number): Engine => {
 const plain = new Engine(rig().config(QUICK)), last = E.lvMax - 1;
 
 describe('a relic at the top, in a match', () => {
+  it('banner: the troops the page promises, with every full minute', () => {
+    const e = board(1), { n, hp } = squad(E.lvMax);
+    expect(BANNER_EVERY).toBe(ticks(60));
+    const own = () => e.units.filter((u) => u.team === TEAM_BLUE);
+    for (let i = 0; i < 2 * BANNER_EVERY && e.playT < BANNER_EVERY; i++) {
+      expect(own()).toEqual([]);
+      e.step([]);
+    }
+    expect(own().map((u) => u.maxhp)).toEqual(own().map((u) => pctOf(UNITS[u.type].hp, 100 + hp)));
+    expect(own().length).toBe(n);
+  });
+
   it('cup: the gold in hand and the income', () => {
     const e = board(2), { gold, income } = E.gives[2]!;
     expect([e.team[TEAM_BLUE]!.gold, e.config.blue.income]).toEqual([plain.team[TEAM_BLUE]!.gold + gold![last]!, 100 + income![last]!]);

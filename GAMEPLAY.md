@@ -127,6 +127,8 @@ Events stand on the map from the start, face up for both players: the one thing 
 - **Targets:** units stop to fight enemy units and the castle guard within aggro range, then hit enemy buildings.
 - **Destroyed buildings:** they leave rubble, and the tile goes to the attacker.
 - **Health bars:** a troop's bar shows only while it is being hit: it stays 2 s after the last hit, then fades in 0.4 s (D313). Troops of one kind on one tile stand as a squad with a `×n` tag, and the leader's bar is the whole squad's health added up (D312).
+- **Breakthrough traits** (`src/sim/traits.ts`, D480; campaign and quick matches only): a troop that has broken through (troop level 5, 10, 15) has a trait, stronger with each breakthrough. It works by itself; there is nothing to press. Every few militia a barracks trains bring one more; a slinger's stone bounces to a second enemy; a shield bearer stops the first blows whole; every few shots a bowman looses two arrows; each cast of a healer mends more than one friend; an ogre's blow sweeps the enemies beside its target; an adept's splash is wider; a broken siege ram's crew jumps out as a militia; a falling colossus hurts the enemies around it; a drake gets up again once, in flames that burn the enemies around it.
+- **The banner** (relic 1, D481): with every full minute of play a squad of common troops sets off from the castle, for as long as it stands: 3 at level 1 and 6 at level 10, each level a little tougher. Never at the start: early ground only pays the rival its comeback income.
 
 ## HUD
 - **Top:**

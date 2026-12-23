@@ -61,6 +61,13 @@ export interface Unit {
   casts: number;
   /** As a guard's: hundredths its last blow or cast left over. */
   part?: number;
+  /** The counters of the traits (traitWork.ts), each only on a troop whose side has that trait:
+   *  the blows a shield still stops; a bowman's shots since its last pair of arrows, or the
+   *  hundredths a slinger's bounces have saved up; and 1 once a drake has got up again, 2 when
+   *  its flames have burnt. */
+  block?: number;
+  shots?: number;
+  risen?: number;
 }
 
 export interface Building {
@@ -86,6 +93,9 @@ export interface Building {
   part?: number;
   /** Hundredths left over of the damage done TO it by a side with `raze` in its loadout. */
   razePart?: number;
+  /** Troops a militia barracks has trained since the last that brought one along; only with the
+   *  militia's trait. */
+  trained?: number;
 }
 
 export type Entity = Guard | Unit | Building;
@@ -105,6 +115,8 @@ export interface Projectile {
   tx: number;
   ty: number;
   life: number;
+  /** The damage a slinger's stone does on its bounce; only with that trait. */
+  bounce?: number;
 }
 
 export interface TeamState {

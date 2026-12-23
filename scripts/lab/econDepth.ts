@@ -163,7 +163,7 @@ export class Depth {
     if (p.open('relics')) {
       const [one = 0, two = 0] = [...this.relics].sort((a, b) => b - a);
       if (one) d.relic(1, one);
-      if (two) d.all(1.4 * two); // the second one worn: as much power as the first (POWER.relic / units)
+      if (two) d.all(1.4 * two); // the second one worn: as much power as the first
     }
     if (p.open('gear')) d.all(this.gear.reduce((sum, s) => sum + (s.grade < 0 ? 0 : T.gear.grade[s.grade]! + s.lv * T.gear.perLevel), 0));
     if (p.open('mounts')) {

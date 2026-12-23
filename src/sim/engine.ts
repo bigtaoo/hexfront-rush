@@ -35,6 +35,7 @@ import { baseTile, generateMap, type ThemeKey, type Tile } from './map';
 import { Prng, streamSeed } from './prng';
 import { makeConfig, type ConfigInput, type SideConfig } from './setup';
 import { SidePower } from './sidePower';
+import { Traits } from './traitWork';
 import { Muster } from './muster';
 import {
   BLD_RADIUS, BUILD, ENGINE_VERSION, enemyOf, GUARD, INTRO_TICKS, SIEGE, siegeLevel,
@@ -138,6 +139,7 @@ export class Engine {
   readonly economy = new Economy(this);
   readonly fortune = new Fortune(this);
   readonly power = new SidePower(this);
+  readonly traits = new Traits(this);
   readonly combat = new Combat(this);
   readonly castleGuard = new CastleGuard(this);
   readonly troops = new Troops(this);
@@ -403,6 +405,7 @@ export class Engine {
       else {
         if (this.config.hold) this.holdOver = true;
         this.playT++;
+        this.muster.banners();
         if (this.playT >= this.siegeAt && (this.playT - this.siegeAt) % SIEGE.every === 0) this.emit('siege', { n: this.siegeLevel() });
       }
       this.economy.update();

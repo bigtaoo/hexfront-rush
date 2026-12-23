@@ -1,8 +1,8 @@
-// The breakthroughs on their way into the match, and the texts' numbers out of the match's table. Needs the
-// engine that knows the traits (v44, docs/meta/engine-2.md); on an older one it is skipped.
+// The breakthroughs on their way into the match, and the texts' numbers out of the match's table
+// (src/sim/traits.ts, docs/meta/engine-2.md).
 
 import { beforeAll, describe, expect, it } from 'vitest';
-import { ENGINE_VERSION, UNIT_KEYS } from '../../../sim/rules';
+import { UNIT_KEYS } from '../../../sim/rules';
 import { grownSave, metaRig } from '../../../test/metaRig';
 import { metaLang } from '../ui/MetaLang';
 import { AscendSystem, TIERS } from './ascend';
@@ -14,7 +14,7 @@ const rig = () => metaRig({ save: grownSave(), makers: { ascend: (h) => new Asce
 /** A side without any trait does not carry the field at all. */
 const traits = (side: object): number[] => (side as { trait?: number[] }).trait ?? UNIT_KEYS.map(() => 0);
 
-describe.skipIf(ENGINE_VERSION < 44)('the traits in the loadout', () => {
+describe('the traits in the loadout', () => {
   it('are the breakthroughs made, troop by troop', () => {
     const r = rig(), want = UNIT_KEYS.map((_, u) => u % (TIERS + 1));
     want.forEach((n, u) => (r.save.meta.ascend[u] = AscendSystem.bits(n)));

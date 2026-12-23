@@ -260,6 +260,15 @@ export const FX = {
     { tex: ['streak'], layer: 'air', n: [2, 3], life: [0.14, 0.22], speed: [1.5, 2.4], gravity: 6, drag: 3,
       size: [0.08, 0.09], colors: SPARK, align: true, fadeIn: 0.01, fade: 0.6 },
   ],
+  /** A shield stops a blow whole (D480): a flash the size of the shield, and splinters off its boards. */
+  hitBlock: [
+    { tex: ['ring'], layer: 'glow', n: 1, life: [0.22, 0.22], speed: [0, 0], size: [0.45, 0.45], grow: 1.5, alpha: 0.9,
+      fadeIn: 0.01, fade: 0.8, colors: ['#fff7e0'] },
+    { tex: ['star'], layer: 'glow', n: 1, life: [0.2, 0.2], speed: [0, 0], size: [0.5, 0.5], grow: 1.2, alpha: 0.9,
+      fadeIn: 0.01, fade: 0.8, colors: ['#fde68a'] },
+    { tex: ['chip0', 'chip1'], layer: 'air', n: 3, life: [0.3, 0.45], speed: [0.8, 1.4], up: [0.8, 1.4], gravity: 7.5,
+      size: [0.07, 0.1], colors: WOODC, spin: [5, 12], angle: [0, TAU], fade: 0.25, fadeIn: 0.01 },
+  ],
   /** A sling stone: it raises the ground's dust and some grit, and gives off no light. */
   hitStone: [
     { tex: ['puff0', 'puff1', 'puff2'], layer: 'air', n: 2, life: [0.35, 0.5], speed: [0.2, 0.5], drag: 3,
@@ -330,6 +339,35 @@ export const FX = {
     { tex: ['hexglow'], layer: 'ground', n: 1, life: [0.6, 0.6], speed: [0, 0], size: [1, 1], alpha: 0.3,
       fadeIn: 0.05, fade: 0.8, colors: ['#f59e0b'], flat: true },
   ],
+  /** An ogre's sweep (D480): the ring of its reach and streaks thrown out flat, with the ground's dust. */
+  splashSweep: [
+    { tex: ['ring'], layer: 'ground', n: 1, life: [0.28, 0.28], speed: [0, 0], size: [0.8, 0.8], grow: 1.45, alpha: 0.5,
+      fadeIn: 0.01, fade: 0.9, colors: ['#fff7e0'], flat: true },
+    { tex: ['streak'], layer: 'air', n: 6, life: [0.18, 0.26], speed: [2.2, 3], outward: true, radius: [0.2, 0.3], drag: 4,
+      size: [0.1, 0.12], colors: ['#fff7e0', '#fde68a'], align: true, fadeIn: 0.01, fade: 0.7 },
+    dustRing(4, 0.4, [0.3, 0.6], [0.14, 0.2], 0.4, [0.3, 0.45]),
+  ],
+  /** A colossus comes down (D480): a ring of dust as wide as what it hurts, and broken stone. */
+  splashFall: [
+    { tex: ['ring'], layer: 'ground', n: 1, life: [0.45, 0.45], speed: [0, 0], size: [0.8, 0.8], grow: 1.45, alpha: 0.7,
+      fadeIn: 0.01, fade: 0.9, colors: ['#8f6f45'], flat: true },
+    dustRing(9, 0.42, [0.4, 0.8], [0.26, 0.38], 0.6, [0.5, 0.8]),
+    { tex: ['chip0', 'chip1'], layer: 'air', n: 7, life: [0.45, 0.65], speed: [0.8, 1.7], up: [1.4, 2.2], gravity: 7.5,
+      radius: [0, 0.3], size: [0.1, 0.15], colors: ['#a8a29e', '#8f877d', '#d6d3d1'], spin: [5, 12],
+      angle: [0, TAU], fade: 0.25, fadeIn: 0.01 },
+  ],
+  /** A drake gets up in flames (D480). Once in its life, so it may be loud: a deep red ring that reads on
+   *  sand too, the ground alight, embers going up. */
+  splashRise: [
+    { tex: ['ring'], layer: 'ground', n: 1, life: [0.6, 0.6], speed: [0, 0], size: [0.8, 0.8], grow: 1.45, alpha: 0.95,
+      fadeIn: 0.01, fade: 0.7, colors: ['#dc2626'], flat: true },
+    { tex: ['hexglow'], layer: 'ground', n: 1, life: [0.9, 0.9], speed: [0, 0], size: [1.2, 1.2], alpha: 0.75,
+      fadeIn: 0.05, fade: 0.7, colors: ['#ea580c'], flat: true },
+    { tex: ['glow'], layer: 'glow', n: 1, life: [0.5, 0.5], speed: [0, 0], size: [1.4, 1.4], grow: 1.2, alpha: 0.7,
+      fadeIn: 0.05, fade: 0.8, colors: ['#f97316'] },
+    { tex: ['dot'], layer: 'air', n: 14, life: [0.6, 1], speed: [0.1, 0.5], up: [0.9, 1.7], drag: 1.2, gravity: -0.4,
+      size: [0.1, 0.16], colors: ['#dc2626', '#f97316', '#fbbf24'], twinkle: 16, radius: [0.1, 0.45] },
+  ],
   /** A shot leaves: the guard's or a tower's crossbow (`dir` points it along the shot). */
   muzzle: [
     { tex: ['glow'], layer: 'glow', n: 1, life: [0.1, 0.1], speed: [0, 0], size: [0.4, 0.4], alpha: 0.5,
@@ -394,7 +432,7 @@ export type FxName = keyof typeof FX;
 /** The fight's effects: they stop at the quality level's `minor` share of the layer, so a melee of
  *  forty troops can never use up the room a flip or a landing needs. */
 export const MINOR: ReadonlySet<FxName> = new Set<FxName>([
-  'melee', 'meleeBld', 'hitSpark', 'hitTower', 'hitStone', 'hitOrb', 'hitFire', 'hitZap', 'heal', 'muzzle', 'muzzleFire', 'muzzleOrb',
+  'melee', 'meleeBld', 'hitSpark', 'hitTower', 'hitStone', 'hitOrb', 'hitFire', 'hitZap', 'hitBlock', 'heal', 'muzzle', 'muzzleFire', 'muzzleOrb',
   'trailFire', 'trailOrb', 'trailBolt',
 ]);
 

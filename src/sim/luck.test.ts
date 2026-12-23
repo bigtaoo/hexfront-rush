@@ -10,7 +10,7 @@ import { WHY_BEHIND, WHY_FIRST, WHY_PITY, WHY_RESCUE, WHY_TILT } from './fortune
 import { hexDist, NTILES } from './hex';
 import { LayoutTilt } from './layoutTilt';
 import { baseTile, generateMap } from './map';
-import { CARD_LAYOUT, COMEBACK_END, LUCK, LUCK_MAX, MYSTERY, OF_BAR1, OF_BAR2, OF_MINE, OFFER_LIST, PHASE_END, TEAM_BLUE, TEAM_RED } from './rules';
+import { BEHIND_SLACK, CARD_LAYOUT, COMEBACK_END, LUCK, LUCK_MAX, MYSTERY, OF_BAR1, OF_BAR2, OF_MINE, OFFER_LIST, PHASE_END, TEAM_BLUE, TEAM_RED } from './rules';
 import { parseConfig, sideSetup } from './setup';
 
 const SEEDS = Array.from({ length: 40 }, (_, k) => 23 + k * 7919);
@@ -161,6 +161,12 @@ describe('the mystery with luck', () => {
     expect(early.why).toBe(WHY_BEHIND);
     expect(empty(early.w)).toBe(Math.max(LUCK.emptyFloor, MYSTERY[0]!.w + LUCK.mysteryTilt[0]! * 3 - LUCK.behindMax));
     expect(empty(early.w)).toBeGreaterThanOrEqual(LUCK.emptyFloor);
+    // the tiles the rival may lead by do not count (SideLoadout.lead)
+    const l = new Engine({ seed: 3, aiBlue: false, aiRed: false, red: { lead: 5 } });
+    l.team[TEAM_RED]!.tiles = l.team[TEAM_BLUE]!.tiles + BEHIND_SLACK + 5;
+    expect(l.fortune.mysteryWeights(TEAM_BLUE).why).not.toBe(WHY_BEHIND);
+    l.team[TEAM_RED]!.tiles++;
+    expect(l.fortune.mysteryWeights(TEAM_BLUE).why).toBe(WHY_BEHIND);
     // and it fades out with the other outlets (comebackPct)
     e.playT = COMEBACK_END;
     expect(e.fortune.mysteryWeights(TEAM_BLUE).why).toBe(WHY_TILT);

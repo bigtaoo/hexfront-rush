@@ -5,27 +5,27 @@
 import { createHash } from 'node:crypto';
 import { SKIRMISH } from '../../../src/app/campaign';
 import { Prng } from '../../../src/sim/prng';
-import { BUILDS, sideOf, type Formula } from './builds';
+import { BUILDS, GROWN, sideOf, type Build, type Formula } from './builds';
 import { checked, type Side } from '../loadoutArg';
 import { drawn, versus, type Case } from './calibCase';
 import { LEAN, rivalOf } from './rivalTrial';
 
 /** A formula's fingerprint: what it says of a few sides. A case kept for it is not another's. */
-const print = (f: Formula): string => createHash('sha1')
-  .update(JSON.stringify([LEAN, ...Object.values(BUILDS).flatMap((b) => [f(b(0.3)), f(b(0.9))]), f({ gold: 90, towers: 1, barracks: 2 })])).digest('hex').slice(0, 8);
+const print = (f: Formula, builds = BUILDS): string => createHash('sha1')
+  .update(JSON.stringify([LEAN, ...Object.values(builds).flatMap((b) => [f(b(0.3)), f(b(0.9))]), f({ gold: 90, towers: 1, barracks: 2 })])).digest('hex').slice(0, 8);
 
 const names = Object.keys(BUILDS);
 
 /** Both sides from ways drawn at random, `ratio` apart, side a the stronger. */
-const apart = (f: Formula, ratio: number, at: number, id: string): Case => {
+const apart = (f: Formula, builds: Record<string, Build>, ratio: number, at: number, id: string): Case => {
   const kept = new Map<string, Side>();
   const side = (b: string, p: number): Side => {
     const key = b + p;
-    if (!kept.has(key)) kept.set(key, checked(sideOf(f, BUILDS[b]!, p)));
+    if (!kept.has(key)) kept.set(key, checked(sideOf(f, builds[b]!, p)));
     return kept.get(key)!;
   };
   // a way that runs into the channel's 400% before it gets there is not one for this power
-  const ways = names.filter((n) => f(side(n, 1000 * at * ratio)) > 995 * at * ratio);
+  const ways = Object.keys(builds).filter((n) => f(side(n, 1000 * at * ratio)) > 995 * at * ratio);
   return drawn(`power x${ratio} at ${at}`, `acc-${id}-${ratio}-${at}`, (i) => {
     const rng = new Prng(500 + i), a = ways[rng.int(ways.length)]!, b = ways[rng.int(ways.length)]!;
     return { a: side(a, 1000 * at * ratio), b: side(b, 1000 * at) };
@@ -33,7 +33,11 @@ const apart = (f: Formula, ratio: number, at: number, id: string): Case => {
 };
 
 export const acceptance = (f: Formula): Case[] =>
-  [1, 1.05, 1.2].flatMap((r) => [1.1, 1.5, 2].map((at) => apart(f, r, at, print(f))));
+  [1, 1.05, 1.2].flatMap((r) => [1.1, 1.5, 2].map((at) => apart(f, BUILDS, r, at, print(f))));
+
+/** The same lines with breakthroughs and the banner among the ways to grow; `rules` as in grownSides.ts. */
+export const acceptGrown = (f: Formula, rules: string): Case[] =>
+  [1, 1.05, 1.2].flatMap((r) => [1.1, 1.5, 2].map((at) => apart(f, GROWN, r, at, `${rules}-${print(f, GROWN)}`)));
 
 /** Each way to grow against plain troops of the same power. */
 export const sources = (f: Formula, at: number): Case[] =>

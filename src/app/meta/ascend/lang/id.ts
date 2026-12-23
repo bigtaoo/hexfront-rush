@@ -22,7 +22,7 @@ export default {
   'ascend.s.adept': "Ledakan bola petir {n} lebih lebar.",
   'ascend.s.breaker': "Saat pendobrak hancur, keluar seorang milisi dengan {n} nyawa.",
   'ascend.s.colossus': "Saat tumbang, musuh di sekitarnya terkena {n} serangan.",
-  'ascend.s.drake': "Saat pertama kali tumbang, ia bangkit dengan {n} nyawa.",
+  'ascend.s.drake': "Saat pertama kali tumbang, ia bangkit dengan {n} nyawa dan membakar musuh di sekitarnya.",
   // a troop without a trait: what its breakthroughs add
   'ascend.plain': "Setiap terobosan menambah nyawa dan serangan, sejauh ini {p}.",
   // the button was tapped before the troop has the level

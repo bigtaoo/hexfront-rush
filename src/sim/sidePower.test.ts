@@ -73,8 +73,9 @@ describe('each field moves its own number, on its own side', () => {
     expect(n['hp militia']).toBe(std['hp militia']);
   });
 
-  it('the relic moves nothing yet, but it is part of the state', () => {
+  it('a relic moves no number, the banner neither, but it is part of the state', () => {
     expect(moved({ relic: 7, relicLv: 9 })).toEqual({ blue: [], red: [] });
+    expect(moved({ relic: 1, relicLv: 9 })).toEqual({ blue: [], red: [] });
     expect(world({ relic: 7 }).hash()).not.toBe(world().hash());
   });
 });
@@ -207,7 +208,7 @@ describe('the AI reads the enemy as strong as it is', () => {
 });
 
 describe('a match with a loadout', () => {
-  const lo: SideLoadout = { unitHp: UNIT_KEYS.map((_, i) => 107 + 9 * i), unitAtk: UNIT_KEYS.map((_, i) => 203 - 7 * i), tower: 133, guard: 171, raze: 113, relic: 3, relicLv: 12 };
+  const lo: SideLoadout = { unitHp: UNIT_KEYS.map((_, i) => 107 + 9 * i), unitAtk: UNIT_KEYS.map((_, i) => 203 - 7 * i), tower: 133, guard: 171, raze: 113, relic: 3, relicLv: 12, lead: 3 };
   const plain = playMatch(77), m = playMatch(77, { blue: lo, red: { unitAtk: only('militia', 119) } });
   const rep = m.engine.makeReplay(m.log);
 

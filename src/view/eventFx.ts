@@ -35,10 +35,14 @@ const BURST_COL: Record<BurstKind, ((team: number) => string) | null> = {
 const HIT_FX: Record<string, FxName> = {
   arrow: 'hitSpark', bolt: 'hitSpark', tower: 'hitTower', stone: 'hitStone', orb: 'hitOrb', fire: 'hitFire',
   zap: 'hitZap', // the healer's cast (D261): no missile, so the sim names it itself
+  block: 'hitBlock', // a shield stopped the blow whole (D480)
 };
 
-/** The splash ring by what made it: the drake's fire, a tower's bolt (D271), else the adept's gold. */
-const RING_FX: Record<string, FxName> = { fire: 'splashFire', tower: 'splashTower' };
+/** The splash ring by what made it: the drake's fire, a tower's bolt (D271), a trait (D480: the ogre's
+ *  sweep, the colossus' fall, the flames a drake gets up in), else the adept's gold. */
+const RING_FX: Record<string, FxName> = {
+  fire: 'splashFire', tower: 'splashTower', sweep: 'splashSweep', fall: 'splashFall', rise: 'splashRise',
+};
 
 /** How much gold one flying coin stands for, and the most a single payout ever sends. Seven mines
  *  used to send a coin each; the stream now carries the weight of the whole tick instead. */

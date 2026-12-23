@@ -3,7 +3,9 @@
 
 import type { Engine } from './engine';
 import { baseTile } from './map';
-import { enemyOf, UNITS, UNITS_BY_RARITY, type UnitKey } from './rules';
+import { enemyOf, TEAMS, UNITS, UNITS_BY_RARITY, type UnitKey } from './rules';
+import { pctOf } from './sidePower';
+import { BANNER, BANNER_EVERY, bannerCount, bannerHp } from './traits';
 
 /** The draws (Engine.muster). It keeps no state of its own: the rolls come off the engine's loot
  *  stream, so a replay and both ends of an online match draw the same troops. */
@@ -52,6 +54,31 @@ export class Muster {
     for (let k = 0; k < S.towers; k++) {
       const ti = spot();
       if (ti >= 0) e.addBuilding(team, 'tower', ti, null);
+    }
+  }
+
+  /** The banner relic (D481): with every full minute of play a squad sets off from each castle that
+   *  has it and still stands, on top of the troop cap, as a mystery's squad is. */
+  banners(): void {
+    if (this.e.playT % BANNER_EVERY === 0) for (const t of TEAMS) if (this.e.remnants.castleOf(t)) this.bannerSquad(t);
+  }
+
+  /** Common troops of one kind, on the open tiles about the castle, those nearest the enemy first. */
+  private bannerSquad(team: number): void {
+    const e = this.e;
+    const S = e.setupOf(team);
+    const n = S.relic === BANNER ? bannerCount(S.relicLv ?? 0) : 0;
+    if (!n) return;
+    const home = e.tiles[baseTile(team)];
+    const foe = e.flow[enemyOf(team)]!;
+    // a stable sort of the neighbours, whose order is the map's: ties fall the same way everywhere
+    const spots = home.nb.filter((i) => !e.tiles[i].obst && !e.tiles[i].bld).sort((a, b) => foe[a] - foe[b]);
+    if (!spots.length) spots.push(home.i);
+    const type = this.pickUnit(0);
+    for (let k = 0; k < n; k++) {
+      const t = e.tiles[spots[k % spots.length]!];
+      const u = e.spawnUnit(team, type, t.x, t.y, 0);
+      u.hp = u.maxhp = pctOf(u.maxhp, bannerHp(S.relicLv ?? 0));
     }
   }
 }

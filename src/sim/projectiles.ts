@@ -49,6 +49,7 @@ export class Projectiles {
           }
           e.emit('ring', { x: cx, y: cy, r: p.splash, kind: p.kind });
         }
+        if (p.bounce) e.traits.bounce(p, tg, p.tx, p.ty + PROJ.aimDy);
         // where and with what it landed is for the view's impact (fx); nothing in the sim reads events
         e.emit('hit', { team: p.team, victim: tg ? tg.team : 0, x: p.tx, y: p.ty, kind: p.kind });
       } else {
