@@ -1,6 +1,7 @@
 // The nests: an egg lies in one for some hours, then a mount comes out. Which egg it is shows as it
-// is laid in, which mount only as it hatches; both are drawn from the save's own number and how many
-// were drawn before (`mounts.n`), so coming back does not draw again. The rules alone, over one save.
+// is laid in, which mount only as it hatches; both are drawn from the save's own number and one of the
+// count `mounts.n`, so coming back does not draw again. The egg keeps the number it was laid in with:
+// what is in it does not change by laying or hatching another. The rules alone, over one save.
 //
 // Only when an egg was laid in is saved. A clock put back brings that down to the present (MetaClock
 // and the save's own checks), which costs the time already sat and never gives any.
@@ -58,14 +59,14 @@ export class Nests {
     let egg = FIRST;
     if (first >= 1 && first <= E.first) seen[FIRST_KEY] = first + 1;
     else egg = KIND + Nests.kind(new Prng(seedOf(salt, 'mount_egg', mounts.n)));
-    mounts.nests[i] = { egg, at: Math.max(1, now), n: mounts.n };
-    mounts.n++;
+    mounts.nests[i] = { egg, at: Math.max(1, now), n: ++mounts.n }; // counted first: 0 is no number
   }
 
-  /** What comes out of nest `i` when it does. */
+  /** What comes out of nest `i` when it does. An egg without a number is from before they were kept
+   *  (0.12.1) and hatches as it did then, by the count of the moment. */
   inside(i: number, now: number): Mount {
     const { mounts, salt } = this.meta;
-    const id = new Prng(seedOf(salt, 'mount_hatch', mounts.n)).int(SPECIES);
+    const id = new Prng(seedOf(salt, 'mount_hatch', mounts.nests[i]?.n || mounts.n)).int(SPECIES);
     return { id, grade: E.eggs[Math.max(0, this.at(i, now).egg)]!.grade };
   }
 

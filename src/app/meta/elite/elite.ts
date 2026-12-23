@@ -57,10 +57,13 @@ export class EliteSystem implements MetaSystem {
   }
 
   /** A won stage: the goals met for the first time, and the day's repeat. What is owed is read from
-   *  the notes of what was paid, not from the stars, which the campaign has written already. */
+   *  the notes of what was paid, not from the stars, which the campaign has written already:
+   *  so what is won before the elite stages are open is still owed when they are. */
   private pay(e: MatchDone): void {
     if (e.kind.kind !== 'elite' || !e.won) return;
-    const { hub } = this, { id } = e.kind, pay = new ElitePay(hub.save), { day } = hub.clock.moment();
+    const { hub } = this, { id } = e.kind;
+    if (!hub.gate.open('elite')) return;
+    const { day } = hub.clock.moment(), pay = new ElitePay(hub.save);
     const first = !(pay.paid(id) & GOAL_WIN), again = pay.again(id, day), owed = pay.goals(id, e.goals);
     if (owed.rewards.length) hub.wallet.grant(owed.rewards, 'elite', owed.mark);
     if (again) hub.wallet.grant(eliteDaily(id), 'elite_daily', () => pay.markDay(day));

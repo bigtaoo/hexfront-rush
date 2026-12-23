@@ -12,8 +12,8 @@ import type { Gift } from '../core/gift';
 import type { Reward } from '../core/reward';
 
 const GOALS = [GOAL_WIN, GOAL_EVENTS, GOAL_PAR];
-/** The note of the day the repeat was last paid on, in `meta.seen`. */
-const DAY = 'elite.day';
+/** Where the day of the repeat was noted before `meta.elite.day` (0.12.1), in `meta.seen`. */
+const OLD_DAY = 'elite.day';
 
 /** Whose breakthrough cards the stage gives (UNIT_KEYS index): all ten within any ten stages. */
 export const eliteTroop = (id: number): number => id % UNIT_KEYS.length;
@@ -51,8 +51,7 @@ export class ElitePay {
     };
   }
 
-  /** The day's repeat waits on this stage: it was cleared before, and none was paid today. A clock
-   *  put back is another day too, so it never locks anything. */
+  /** The day's repeat waits on this stage: it was cleared before, and none was paid today. */
   again(id: number, day: number): boolean {
     return !!(this.paid(id) & GOAL_WIN) && this.fresh(day);
   }
@@ -68,10 +67,13 @@ export class ElitePay {
   }
 
   markDay(day: number): void {
-    this.save.meta.seen[DAY] = day;
+    this.save.meta.elite.day = day;
+    delete this.save.meta.seen[OLD_DAY];
   }
 
+  /** None was paid on `day`. The old note still speaks for the day of the update. */
   private fresh(day: number): boolean {
-    return this.save.meta.seen[DAY] !== day;
+    const { elite, seen } = this.save.meta;
+    return elite.day !== day && seen[OLD_DAY] !== day;
   }
 }
