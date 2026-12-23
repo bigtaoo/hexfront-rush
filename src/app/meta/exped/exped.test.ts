@@ -1,7 +1,7 @@
 // The expedition: a run from fight to fight, what is carried and paid, the cards, how it ends, the
 // day's change, and the shop (exped.ts, buffs.ts, ExpedShop.ts).
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { UNIT_KEYS, UNITS } from '../../../sim/rules';
 import { DAY, grownSave, metaRig, type RigOptions } from '../../../test/metaRig';
 import type { MatchKind } from '../../campaignUi';
@@ -70,14 +70,34 @@ describe('a run', () => {
     expect(r.sent.filter(([name]) => name === 'exped_step')).toHaveLength(STEPS);
   });
 
-  it('meets five rivals of different styles, near the strength the table says', () => {
+  it('meets five rivals of different styles, near the strength of the player\'s own small tier (D555)', () => {
     const r = rig();
-    r.hub.save.meta.arena.rank = 8;
-    const foes = E.rivals.map((_, i) => r.exped.foe(i));
-    expect(new Set(foes.map((f) => f.style)).size).toBe(Math.min(STEPS, RIVAL_STYLES));
-    const base = r.hub.gate.open('arena') ? tierOf(6).base : tierOf(0).base;
-    foes.forEach((f, i) => expect(Math.abs(f.power - (base * E.rivals[i]!) / 100)).toBeLessThan(base * 0.03));
+    for (const rank of [6, 8]) {
+      r.hub.save.meta.arena.rank = rank;
+      const foes = E.rivals.map((_, i) => r.exped.foe(i)), { base } = tierOf(rank);
+      expect(new Set(foes.map((f) => f.style)).size).toBe(Math.min(STEPS, RIVAL_STYLES));
+      foes.forEach((f, i) => expect(Math.abs(f.power - (base * E.rivals[i]!) / 100)).toBeLessThan(base * 0.03));
+    }
     expect(r.exped.foe(2)).toEqual(r.reopen().exped.foe(2));
+  });
+
+  it('whoever is stronger than their tier meets rivals that go by their own power (D555)', () => {
+    const r = rig(), { meta } = r.hub.save;
+    meta.unitLv.fill(12);
+    const own = Power.of(r.hub.loadout.compile(r.hub.save, 'exped')), base = (own * E.own) / 100;
+    expect(base).toBeGreaterThan(tierOf(0).base * 1.1);
+    const foes = (): number[] => E.rivals.map((_, i) => r.exped.foe(i).power);
+    foes().forEach((p, i) => expect(Math.abs(p - (base * E.rivals[i]!) / 100)).toBeLessThan(base * 0.03));
+    // what a run brings, a hurt castle or a buff, is the player's gain or loss: the rivals stay as they are
+    const was = foes();
+    r.go();
+    r.end(true, 50);
+    r.exped.pick(r.exped.hand()!.findIndex((b) => BUFFS[b] !== 'heal'));
+    expect(foes()).toEqual(was);
+    // and with the arena's tier above that, the tier has it
+    meta.arena.rank = 11;
+    expect(tierOf(11).base).toBeGreaterThan(base);
+    expect(Math.abs(r.exped.foe(0).power - (tierOf(11).base * E.rivals[0]!) / 100)).toBeLessThan(tierOf(11).base * 0.03);
   });
 
   it('a fight lost ends it; what was won stays, and there is no second try today', () => {
@@ -122,6 +142,22 @@ describe('a run', () => {
     r.end(true, 0); // the castle in rubble, the match won all the same
     expect(r.hub.save.meta.exped.castle).toBe(E.castleMin);
   });
+});
+
+describe('a castle whose percent and what is left of it come to exactly 100 (D554)', () => {
+  for (const [percent, left] of [[125, 80], [200, 50]] as const) {
+    it(`${percent}% with ${left}% left goes in with 100, not with ${percent}`, () => {
+      const r = rig();
+      const compile = r.hub.loadout.compile.bind(r.hub.loadout);
+      vi.spyOn(r.hub.loadout, 'compile').mockImplementation((save, mode) => ({ ...compile(save, mode), castle: percent }));
+      r.go();
+      expect(r.played[0]!.mine.castle).toBe(percent);
+      r.end(true, left);
+      r.exped.pick(r.exped.hand()!.findIndex((b) => BUFFS[b] !== 'heal'));
+      r.go();
+      expect(r.played[1]!.mine.castle).toBe(100);
+    });
+  }
 });
 
 describe('a fight that was left', () => {
@@ -303,6 +339,23 @@ describe('the shop', () => {
     expect(r.shop.buy('common', epic)).toBeNull();
     expect(r.shop.buy('epic')).toBeNull();
     expect(r.hub.save.meta.medals).toBe(1000 - 18);
+  });
+
+  it('is never saved paid for and not delivered (D556)', () => {
+    const r = rig(), { meta } = r.hub.save, shots: Array<{ medals: number; plans: number; n: number }> = [];
+    meta.medals = 100;
+    const was = { medals: meta.medals, plans: meta.plans };
+    // every write of the save, as a page closed right after it would find it
+    Object.defineProperty(r, 'disk', {
+      set: (v: string) => {
+        const m = (JSON.parse(v) as Save).meta;
+        shots.push({ medals: m.medals, plans: m.plans, n: m.exped.bought.plans ?? 0 });
+      },
+    });
+    expect(r.exped.shop.buy('plans')).toEqual([{ k: 'plans', n: E.shop.plans.n }]);
+    const { price, n } = E.shop.plans;
+    expect(shots.length).toBeGreaterThan(0);
+    for (const s of shots) expect(s).toEqual({ medals: was.medals - price, plans: was.plans + n, n: 1 });
   });
 
   it('too poor: nothing sold, nothing counted', () => {

@@ -22,6 +22,8 @@ export interface ShellOpts {
   sound?: (cue: Cue, vol?: number) => void;
   /** A page was turned to. */
   onPage?: (page: PageId) => void;
+  /** A panel came up over the page or went. */
+  onOver?: () => void;
 }
 
 export class MetaShell {
@@ -56,7 +58,10 @@ export class MetaShell {
       sound: o.sound,
       byKey: () => this.keys.byKey,
       turn: (id) => this.toPage(id),
-      onChange: (depth, covered) => this.under(depth, covered),
+      onChange: (depth, covered) => {
+        this.under(depth, covered);
+        o.onOver?.();
+      },
     });
     this.shell = el('div', 'm-shell hidden', this.top.el, this.stage, this.bar.el);
     host.classList.add('m-root', 'hidden');

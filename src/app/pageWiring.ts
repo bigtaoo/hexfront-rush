@@ -27,7 +27,10 @@ export class PageWiring {
     document.addEventListener('visibilitychange', () => {
       g.pause.setHidden(document.hidden);
       if (document.hidden) platform.flush();
+      else g.otherTab.look();
     });
+    // two windows side by side are both in sight: the one the player turns to
+    window.addEventListener('focus', () => g.otherTab.look());
     g.pause.setHidden(document.hidden);
     S.preload();
     S.installUnlock();

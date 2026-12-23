@@ -24,5 +24,5 @@ export default {
   // the upgrade button was tapped without the price for it: how many of what are missing
   'city.short': "{name}: ne mancano {n}",
   // where building plans come from
-  'city.source': "I progetti escono dalle carte dopo una vittoria, nella campagna, per le sue stelle e sulla via del comandante.",
+  'city.source': "I progetti escono dalle carte dopo una vittoria, dal carrello, nella campagna, per le sue stelle e sulla via del comandante.",
 };

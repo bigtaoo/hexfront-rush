@@ -16,6 +16,8 @@ export class Haul {
   hand: FlipHand | null = null;
   /** Why the match paid less than it might have. */
   less: Less | null = null;
+  /** The free places in the bag, when the match dropped a piece of gear and few are left; else null. */
+  bag: number | null = null;
   /** The match is over and said so: without it there are no results to show this on. */
   over = false;
   /** The experience once all of it was in. */

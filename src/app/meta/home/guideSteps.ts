@@ -29,7 +29,8 @@ const entry = (id: PanelId) => (host: HTMLElement): HTMLElement | null => host.q
 const opened = (sys: SystemId) => ({ hub }: GuideFacts): boolean => hub.gate.open(sys);
 
 export const GUIDE_STEPS: readonly GuideStep[] = [
-  { key: 'home.units', on: 'home', due: opened('units'), find: page('units'), say: () => M('home.guideUnits') },
+  // not before there is a troop to raise: it led to a page with nothing to do
+  { key: 'home.units', on: 'home', due: ({ unit }) => unit >= 0, find: page('units'), say: () => M('home.guideUnits') },
   { key: 'home.city', on: 'home', due: opened('city'), find: page('city'), say: () => M('home.guideCity') },
   { key: 'home.idle', on: 'home', due: opened('idle'), find: entry('idle'), say: () => M('home.guideIdle') },
   { key: 'home.recruit', on: 'home', due: opened('recruit'), find: entry('recruit'), say: () => M('home.guideRecruit') },

@@ -37,11 +37,12 @@ export class HomeScreen {
   static async make(g: Game, touch: () => void, host: HTMLElement = document.getElementById('meta')!): Promise<HomeScreen> {
     const book = PanelBook.found(g);
     const door = new HomeDoor(g);
-    let turned: (page: PageId) => void = () => {};
+    let turned: (page: PageId) => void = () => {}, over = (): void => {};
     HomeScreen.pages(book, g.hub, door);
-    const shell = await MetaShell.mount(host, { book, sound: (cue, vol) => g.sound.play(cue, vol), onPage: (p) => turned(p) });
+    const shell = await MetaShell.mount(host, { book, sound: (cue, vol) => g.sound.play(cue, vol), onPage: (p) => turned(p), onOver: () => over() });
     const home = new HomeScreen(shell, book, g.hub, host, touch);
     turned = (p) => home.turned(p);
+    over = () => home.guide.over();
     return home;
   }
 

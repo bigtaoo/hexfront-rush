@@ -24,5 +24,5 @@ export default {
   // the upgrade button was tapped without the price for it: how many of what are missing
   'city.short': "{name} que faltam: {n}",
   // where building plans come from
-  'city.source': "As plantas aparecem nas cartas depois de uma vitória, na campanha, pelas estrelas dela e na rota do comandante.",
+  'city.source': "As plantas aparecem nas cartas depois de uma vitória, no vagonete, na campanha, pelas estrelas dela e na rota do comandante.",
 };

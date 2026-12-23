@@ -59,7 +59,8 @@ import type { ReplayUpload } from './replayUpload';
 import { ResultPanel } from './result';
 import { Screens } from './screens';
 import { bossBanner, isBoss } from './rival';
-import { loadSave, persist, type Save } from './save';
+import { OtherTab } from './otherTab';
+import { loadSave, persist, SAVE_KEY, type Save } from './save';
 import { StepLoop } from './stepLoop';
 import { simPace } from './tickLoop';
 import { AudioTiming } from './audioTiming';
@@ -250,10 +251,21 @@ export class Game {
     const auto = this.state === 'match' && this.mode === 'solo' && this.tut !== null;
     if (auto || (this.state !== 'match' && this.state !== 'result' && this.state !== 'online' && this.state !== 'boot')) this.toMenu();
   }
-  /** The late save read in place of the session's: the same object, so every holder of g.save sees it. */
   private takeLateSave(): void {
     this.lateSave = false;
-    if (!this.platform.adoptLateSave?.()) return;
+    if (this.platform.adoptLateSave?.()) this.readSave();
+  }
+  /** What another tab of the player went on with takes the place of this one's, on the menu alone. */
+  readonly otherTab = new OtherTab({
+    rev: () => this.save.rev, stored: () => this.platform.stored(SAVE_KEY), free: () => this.state === 'menu',
+    take: (text) => {
+      this.platform.storage.setItem(SAVE_KEY, text);
+      this.readSave();
+      this.toMenu();
+    },
+  });
+  /** The stored save read in place of the session's: the same object, so every holder of g.save sees it. */
+  private readSave(): void {
     Object.assign(this.save, loadSave(this.platform.storage));
     this.hub.reopen();
     // the labels' flag was read from the save the session began on
