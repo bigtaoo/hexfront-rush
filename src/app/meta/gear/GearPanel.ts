@@ -39,7 +39,7 @@ export class GearPanel implements MetaPanel {
 
   build(ctx: PanelCtx): void {
     const { hub } = this.deps, gear = hub.registry.get('gear'), { bag } = gear;
-    const stones = new CurrencyPill('rw_forge', 0, M('ui.good.forge')), crowns = new CurrencyPill('rw_crowns', 0, M('ui.good.crowns'));
+    const stones = new CurrencyPill('rw_forge', 0, M('ui.good.forge'));
     const tapped = (t: GearTile): void => (t.it ? ctx.open('gear.forge', t.it.uid) : this.empty(ctx, t.slot));
     const wornAt = el('div', 'm-gear-worn'), grid = el('div', 'm-grid m-gear-bag');
     const worn = new KeyedList<GearTile>(wornAt, (t) => new GearCell(t, tapped));
@@ -55,7 +55,6 @@ export class GearPanel implements MetaPanel {
     const draw = (): void => {
       const better = bag.better(), up = new Set(better.map((it) => it.uid)), slots = new Set(better.map((it) => gearSlot(it.id)));
       stones.set(hub.wallet.count('forge'));
-      crowns.set(hub.wallet.count('crowns'));
       worn.sync(E.does.map((_, slot): GearTile => {
         const it = bag.worn(slot);
         return { key: String(slot), slot, it, better: slots.has(slot), dot: !!it && (gear.forge.ready(slot) || !!waiting(it)) };
@@ -75,16 +74,26 @@ export class GearPanel implements MetaPanel {
     draw();
     // a bag that is filling up is what the player has to do something about: the way out lies open
     if (bag.near) bar.show(true);
-    ctx.head.append(stones.el, crowns.el);
+    ctx.head.append(stones.el);
     ctx.body.append(el(
       'div', 'm-gear-split',
       el('div', 'm-sec m-gear-me', wornAt, power.el, best.el),
       el('div', 'm-sec m-gear-have', el('div', 'm-gear-top', title, clear.el), warn, bar.el, tabs.el, grid, none),
     ));
+    // one tap can be six pieces put on, or a price and what it bought: the page is drawn once for all of it
     const { bus } = hub;
+    let due = false;
+    const soon = (): void => {
+      if (due) return;
+      due = true;
+      queueMicrotask(() => {
+        due = false;
+        if (this.off.length) draw();
+      });
+    };
     this.off = [
-      bus.on('open', draw), bus.on('grant', draw), bus.on('spend', draw), bus.on('gearWorn', draw),
-      bus.on('forged', draw), bus.on('salvaged', draw), bag.onTouch(draw),
+      bus.on('open', soon), bus.on('grant', soon), bus.on('spend', soon), bus.on('gearWorn', soon),
+      bus.on('forged', soon), bus.on('salvaged', soon), bag.onTouch(soon),
     ];
   }
 

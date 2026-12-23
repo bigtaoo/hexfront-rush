@@ -25,11 +25,11 @@ export const GEAR_ECONOMY = {
   double: [0, 5, 10, 20],
   /** What an affix adds, in percent; the double sort twice that. By troop in UNIT_KEYS order, about the
    *  same worth each (percent x the troop's say in economy/power.ts). 0: never rolled, the matches
-   *  did not show that it does anything (docs/meta/calib.md 4.2). */
+   *  did not show that it does anything (docs/meta/gear.md 3). */
   affix: {
-    hp: [2, 1, 3, 2, 2, 4, 0, 3, 6, 0],
-    atk: [2, 1, 0, 2, 2, 0, 6, 3, 6, 8],
-    tower: 2, raze: 6, castle: 4, guard: 0,
+    hp: [2, 1, 3, 2, 2, 4, 6, 3, 6, 8],
+    atk: [2, 1, 3, 2, 2, 0, 6, 3, 0, 8],
+    tower: 2, raze: 6, castle: 0, guard: 0,
   },
 
   /** Forging: each level gives the next pair of troops 1% more of what the slot raises, so five levels

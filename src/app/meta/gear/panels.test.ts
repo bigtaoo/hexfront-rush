@@ -7,7 +7,7 @@ import { metaRig } from '../../../test/metaRig';
 import { LANGS } from '../../i18n';
 import { GEAR_ECONOMY as E } from '../core/economy/gear';
 import type { MetaDeps } from '../core/metaDeps';
-import { GEAR_MAX, type GearItem } from '../core/metaState';
+import { GEAR_MAX, UNITS_N, type GearItem } from '../core/metaState';
 import { gearId } from '../core/reward';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { M, metaLang } from '../ui/MetaLang';
@@ -77,7 +77,7 @@ describe('the gear page', () => {
     expect(p.toast).toHaveBeenCalledWith(M('gear.source'), 'in_gear');
   });
 
-  it('puts the best on with one press, and shows what that comes to beforehand', () => {
+  it('puts the best on with one press, and shows what that comes to beforehand', async () => {
     const r = rig();
     r.add(ARMOR, 0);
     const good = r.add(ARMOR, 3), arm = r.add(WEAPON, 1), p = r.open('gear');
@@ -86,6 +86,7 @@ describe('the gear page', () => {
     expect(nums()).toContain(String(now));
     button(p.body, M('gear.wearBest')).click();
     expect([r.gear.bag.worn(ARMOR), r.gear.bag.worn(WEAPON)]).toEqual([good, arm]);
+    await tick();
     expect(r.hub.power()).toBeGreaterThan(now);
     expect(nums()).toContain(String(r.hub.power()));
     expect(cells(p.body, 'bag').length).toBe(1);
@@ -99,17 +100,19 @@ describe('the gear page', () => {
     expect(p.open.mock.calls).toEqual([['gear.forge', it.uid], ['gear.forge', it.uid]]);
   });
 
-  it('draws a lock set on top of it, and hears nothing once closed', () => {
+  it('draws a lock set on top of it, and hears nothing once closed', async () => {
     const r = rig(), it = r.add(ARMOR, 1), p = r.open('gear'), locked = () => !!cells(p.body, 'bag')[0]!.querySelector('.m-mark');
     expect(locked()).toBe(false);
     r.gear.bag.lock(it.uid, true);
+    await tick();
     expect(locked()).toBe(true);
-    p.panel.drop!();
     r.gear.bag.lock(it.uid, false);
+    p.panel.drop!(); // closed before what it heard was drawn
+    await tick();
     expect(locked()).toBe(true);
   });
 
-  it('with two hundred pieces keeps the cells it has and touches only what changed', () => {
+  it('with two hundred pieces keeps the cells it has and touches only what changed', async () => {
     const r = rig();
     for (let i = 0; i < GEAR_MAX; i++) r.add(i % 6, i % 4);
     r.gear.bag.wearBest();
@@ -118,6 +121,7 @@ describe('the gear page', () => {
     expect(p.body.querySelector('.m-gear-warn')!.textContent).toBe(M('gear.full', { n: 5 }));
     const [gone] = r.gear.salvage.spare(0);
     r.gear.salvage.take([gone!.uid]);
+    await tick();
     const now = cells(p.body, 'bag');
     expect(now.length).toBe(was.length - 1);
     expect(now.every((c) => pics.includes(c.children[0]))).toBe(true);
@@ -207,6 +211,17 @@ describe('rolling again', () => {
     expect(rows().length).toBe(0);
     button(p.foot, M('gear.keepOld')).click();
     expect([codesOf(it), waiting(it), rows().length]).toEqual([was, null, 3]);
+  });
+
+  it('puts the green button on the stronger row', () => {
+    const r = rig(), it = r.add(WEAPON, 3);
+    r.save.meta.gear.worn[WEAPON] = it.uid;
+    const row = [0, 1, 2].map((i) => 10 * (UNITS_N + i + 1)), one = row.map((c) => c + 1), two = row.map((c) => c + 2);
+    for (const [aff, green] of [[[...one, ...two], 'gear.takeNew'], [[...two, ...one], 'gear.keepOld']] as const) {
+      it.aff = [...aff];
+      const { foot } = r.open('gear.reroll', it.uid);
+      expect(foot.querySelectorAll('.mbtn').filter((b) => seen(b) && !b.classList.contains('wood')).map((b) => b.textContent)).toEqual([M(green)]);
+    }
   });
 
   it('says what is missing, and has nothing for a piece without affixes', () => {

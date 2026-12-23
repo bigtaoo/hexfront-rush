@@ -23,8 +23,9 @@ export class RerollPanel implements MetaPanel {
 
   constructor(private readonly deps: Pick<MetaDeps, 'hub'>) {}
 
+  /** Not the word on the button: beside two counts there is no room for it in Russian or Japanese. */
   title(): string {
-    return M('gear.reroll');
+    return M('gear.affixes');
   }
 
   /** `arg`: the piece's uid. A piece without affixes, or none, has nothing here. */
@@ -57,8 +58,11 @@ export class RerollPanel implements MetaPanel {
       gems.set(hub.wallet.count('gems'));
       if (news) {
         const [was, will] = [now, news].map((row) => powerWith(row.map((a) => a.code))) as [number, number];
-        old.set({ title: M('gear.old'), rows: now, power: was, best: was > will });
-        fresh.set({ title: M('gear.new'), rows: news, power: will, best: will > was });
+        old.set({ title: M('gear.old'), rows: now, power: was, best: was > will, small: true });
+        fresh.set({ title: M('gear.new'), rows: news, power: will, best: will > was, small: true });
+        // The green button is the one that makes the player stronger: a quick tap must not lose power.
+        keep.set({ kind: was > will ? 'go' : 'wood' });
+        take.set({ kind: was > will ? 'wood' : 'go' });
         hint.textContent = M('gear.choose');
       } else {
         old.set({
@@ -69,7 +73,7 @@ export class RerollPanel implements MetaPanel {
             old.el.querySelectorAll('button')[at]?.focus();
           },
         });
-        hint.textContent = now.length < 2 ? M('gear.safe') : `${M('gear.safe')} ${M('gear.holdHint', { n: E.hold })}`;
+        fill(hint, M('gear.safe'), now.length > 1 && el('br'), now.length > 1 && M('gear.holdHint', { n: E.hold }));
       }
       const price = reroll.price(it, held.size);
       fill(cost, ...price.map((c) => el('span', `m-gear-gets${hub.wallet.has([c]) ? '' : ' lacking'}`, icon(rewardIcon(c)), el('b', '', short(c.n)))));
@@ -80,8 +84,8 @@ export class RerollPanel implements MetaPanel {
     };
     draw();
     ctx.head.append(stones.el, gems.el);
-    ctx.body.append(el('div', 'm-gear-one roll', hero.el, el('div', 'm-sec m-gear-nums', el('div', 'm-gear-cards', old.el, fresh.el), hint, cost)));
-    ctx.foot.append(go.el, keep.el, take.el);
+    ctx.body.append(el('div', 'm-gear-one roll', hero.el, el('div', 'm-sec m-gear-nums', el('div', 'm-gear-cards', old.el, fresh.el), hint)));
+    ctx.foot.append(cost, go.el, keep.el, take.el);
     const { bus } = hub;
     this.off = [bus.on('open', draw), bus.on('grant', draw), bus.on('spend', draw), bag.onTouch(draw)];
   }

@@ -10,6 +10,7 @@ import { CurrencyPill } from '../ui/CurrencyPill';
 import { el, text } from '../ui/el';
 import { HeroHead } from '../ui/HeroHead';
 import { MetaButton } from '../ui/MetaButton';
+import { icon } from '../ui/MetaIcon';
 import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { ProgressBar } from '../ui/ProgressBar';
@@ -42,6 +43,7 @@ export class ForgePanel implements MetaPanel {
     const power = new CompareBlock([]), strip = new TroopStrip(), moves = el('p', 'm-hint m-gear-hint');
     const stones = new ProgressBar(0, 1);
     stones.el.setAttribute('aria-label', M('ui.good.forge'));
+    const bar = el('div', 'm-gear-stones', icon('rw_forge'), stones.el);
     const mine = new AffixCard({ title: '', rows: [] }), other = new AffixCard({ title: '', rows: [] });
     const cards = el('div', 'm-gear-cards', mine.el, other.el);
     const small = (label: string, onTap: () => void | Promise<unknown>): MetaButton => new MetaButton({ label, kind: 'wood', size: 's', onTap });
@@ -68,8 +70,8 @@ export class ForgePanel implements MetaPanel {
       strip.set(on ? lv : takes);
       if (step) stones.set(held.stones, step.stones);
       else stones.set(1, 1, M('ui.max'));
-      mine.set({ title: M(on || !worn ? 'gear.affixes' : 'gear.this'), rows: affixesOf(it) });
-      if (!on && worn) other.set({ title: M('gear.worn'), rows: affixesOf(worn) });
+      mine.set({ title: M(on || !worn ? 'gear.affixes' : 'gear.this'), rows: affixesOf(it), small: !on && !!worn });
+      if (!on && worn) other.set({ title: M('gear.worn'), rows: affixesOf(worn), small: true });
       lock.set({ label: M(it.lock ? 'gear.unlock' : 'gear.lock'), off: !open });
       roll.set({ dot: !!waiting(it), off: !open });
       apart.set({ off: !gear.salvage.can(it) || !open });
@@ -81,7 +83,7 @@ export class ForgePanel implements MetaPanel {
       });
       // last: a button's set() writes its classes afresh
       for (const [e, there] of [
-        [stones.el, on], [other.el, !on && !!worn], [cards, affixCount(it) > 0 || (!on && !!worn)], [away.el, on], [apart.el, !on],
+        [bar, on], [other.el, !on && !!worn], [cards, affixCount(it) > 0 || (!on && !!worn)], [away.el, on], [apart.el, !on],
         [roll.el, affixCount(it) > 0], [wear.el, !on], [up.el, on],
       ] as const) e.classList.toggle('hidden', !there);
     };
@@ -89,7 +91,7 @@ export class ForgePanel implements MetaPanel {
     ctx.head.append(crowns.el);
     ctx.body.append(el(
       'div', 'm-gear-one', stage,
-      el('div', 'm-sec m-gear-nums', power.el, stones.el, strip.el, moves, cards),
+      el('div', 'm-sec m-gear-nums', power.el, bar, strip.el, moves, cards),
       el('div', 'm-line m-gear-acts', lock.el, roll.el, away.el, apart.el),
     ));
     ctx.foot.append(wear.el, up.el);

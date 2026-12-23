@@ -92,8 +92,8 @@ describe('what a slot gives', () => {
     expect(mainOf(E.lvMax)).toEqual({ all: E.main + E.lvMax / E.pairs.length * E.pairPct, more: [] });
   });
 
-  it('reaches the match and the power, and the city through the affixes', () => {
-    const r = rig(), was = r.hub.power(), a = affixOf(10 * (2 * UNITS_N + 2) + 11);
+  it('reaches the match and the power, and the buildings through the affixes', () => {
+    const r = rig(), was = r.hub.power(), a = affixOf(10 * (2 * UNITS_N + 1) + 11);
     const it = r.add(ARMOR, 1, { aff: [a!.code] });
     expect(r.hub.power()).toBe(was);
     const plain = r.side();

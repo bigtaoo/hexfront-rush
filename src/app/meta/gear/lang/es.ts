@@ -12,9 +12,9 @@ export default {
   // The same for its damage.
   'gear.unitAtk': "{name}: daño",
   // Heading over the extra bonuses that a piece of gear carries.
-  'gear.affixes': "Bonificaciones",
+  'gear.affixes': "Bonos",
   // In place of those bonuses, on an ordinary piece that has none.
-  'gear.plain': "Sin bonificaciones",
+  'gear.plain': "Sin bonos",
   // Under the word "Gear" on its card in the city.
   'gear.entry': "Refuerza todo tu ejército",
   // Title of the page about one piece of gear.
@@ -67,7 +67,7 @@ export default {
   // Button and title: draws the bonuses of a piece anew.
   'gear.reroll': "Cambiar bonos",
   // On that page: the player sees the new ones before giving up the old.
-  'gear.safe': "Primero ves las nuevas bonificaciones y luego eliges. Las antiguas no se pierden.",
+  'gear.safe': "Primero ves los nuevos bonos y luego eliges. Los antiguos no se pierden.",
   // After it, where a tap on a bonus keeps it as it is. {n}: gems for each one kept.
   'gear.holdHint': "Toca una para conservarla. Gemas por cada una: {n}.",
   // Read out after a bonus that can be kept that way.
