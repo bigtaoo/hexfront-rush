@@ -573,7 +573,7 @@
 | `skins.from.passNext` | 다음 시즌 고급 패스의 마지막 단계입니다. | 다음 시즌 고급 패스의 마지막 레벨입니다. | 战令里叫 레벨 |
 | `skins.from.passLater` | 이후 시즌 고급 패스의 마지막 단계입니다. | 이후 시즌 고급 패스의 마지막 레벨입니다. | 战令里叫 레벨 |
 
-### 意大利语 it（23 条）
+### 意大利语 it（24 条）
 
 另有 5 条直撇号改成 ’（外围其余 30 条都是 ’）。旧文案用直撇号，没动。
 
@@ -602,6 +602,7 @@
 | `home.dailyWins` | Sfide del giorno vinte | Sfide giornaliere vinte | 每日挑战旧文案叫 sfida giornaliera |
 | `home.guideAdventure` | Qui trovi la sfida del giorno e le partite veloci. | Qui trovi la sfida giornaliera e le partite veloci. | 每日挑战旧文案叫 sfida giornaliera |
 | `arena.promo` | Partita promozione | Partita di promozione | 原句缺介词，不成话 |
+| `rewards.xp` | +{n} esperienza | +{n} EXP | 与 ui.good.xp 的 EXP 同词，结算条上也短一截 |
 
 ### 波兰语 pl（41 条）
 
@@ -695,25 +696,82 @@
 
 ## 4. 交给 `ui-audit` 量的
 
-按字符估宽，比英文和德文里长的那个还长出一截、又放在按钮、页签、入口或小标签里的。估宽不等于溢出，按钮和页签会自动缩字，要看的是缩到多小。
+按字符加权估宽，“基准”是英文和德文里长的那个；下面列的都比基准长四分之一以上，又放在窄地方。估宽不等于溢出，按钮会自动缩字，要看的是缩到多小、页签和标签折不折行。“位置”是大致归类，以界面为准。
 
-| 位置 | 键 | 重点语言 |
-|---|---|---|
-| 战令页签 | `pass.tab.offers` | ru、pl |
-| 战令三档标题 | `pass.free`、`pass.gold`、`pass.king` | ru、pl |
-| 入口和侧栏名 | `ui.sys.pass`（ru、es、pt、pl）、`ui.sys.idle`（tr、id）、`ui.sys.relics`（tr）、`ui.sys.gear`（it）、`ui.sys.mounts`（it、pl、id）、`ui.sys.skins`（fr、tr） | 见左 |
-| 主页入口 | `home.first`、`home.firstWin` | ru、pt、pl、id |
-| 主按钮 | `relics.find`（fr、ru）、`relics.wear`（ru）、`mounts.best`（ru）、`exped.draw`（ru、tr、pl）、`exped.fightNone`（fr、id）、`skins.star`（ru、fr、pt、pl） | 见左 |
-| 小按钮 | `ui.more`（ru、es、fr、pl）、`recruit.odds`（es、tr）、`mounts.lay`（es、fr、tr）、`gear.lock`（ru） | 见左 |
-| 洗炼两个按钮 | `gear.keepOld`、`gear.takeNew` | fr（两条都改了词） |
-| 招募、商店的倒计时 | `recruit.again`、`shop.tradeNew`、`exped.restock` | ru、fr、tr |
-| 任务倒计时 | `tasks.left`、`tasks.next` | ru、fr |
-| 坐骑位的标题 | `mounts.main` | it、pl |
-| 欢迎面板的行 | `commander.events`、`commander.par` | ru、fr、pl |
-| 战场名和下一个战场 | `arena.groundNext`、`arena.road` | ru、pt |
-| 收益行 | `city.step.mine`、`talent.gold`、`talent.idle` | ru、tr、ja、es |
-| 卡名（最长的词 `kitFit` 量过，要看折几行） | `ui.good.shard`、`ui.good.egg`、`ui.good.medal`、`ui.good.piece` | es、pt、it、tr |
-| 空格变成不换行后换行位置会变 | 冒号、百分号多的长句 | fr、de |
+| 位置 | 键 | 英文 | 明显长的语言（估宽，单位是字号） |
+|---|---|---|---|
+| 战令页签和三档标题 | `pass.tab.offers` | Passes & funds（基准 7.1） | pl Przepustki i fundusze 10.4 |
+| 战令页签和三档标题 | `pass.free` | Free pass（基准 5.9） | pl Darmowa przepustka 10.1；ru Бесплатный пропуск 9.5 |
+| 战令页签和三档标题 | `pass.gold` | Advanced pass（基准 6.8） | pl Ulepszona przepustka 10.3；ru Улучшенный пропуск 9.8 |
+| 战令页签和三档标题 | `pass.king` | Supreme pass（基准 6.6） | pl Najwyższa przepustka 10.8 |
+| 入口、侧栏、页签名 | `ui.sys.pass` | Season pass（基准 5.8） | pt Passe de temporada 9.5；es Pase de temporada 9.0；pl Przepustka sezonu 8.9；ru Сезонный пропуск 8.4；fr Passe de saison 7.4；it Pass stagionale 7.4 |
+| 入口、侧栏、页签名 | `ui.sys.idle` | Mine cart（基准 4.6） | id Kereta tambang 7.7；tr Maden vagonu 6.5 |
+| 入口、侧栏、页签名 | `ui.sys.relics` | Relics（基准 3.4） | tr Kutsal eşyalar 6.9 |
+| 入口、侧栏、页签名 | `ui.sys.gear` | Gear（基准 5.5） | it Equipaggiamento 8.0 |
+| 入口、侧栏、页签名 | `home.first` | First pack（基准 5.5） | pt Primeiro pacote 7.7；pl Pierwszy pakiet 7.7；ru Первая покупка 7.3 |
+| 入口、侧栏、页签名 | `home.firstWin` | First win（基准 5.7） | pl Pierwsza wygrana 8.8；es Primera victoria 8.0；id Menang pertama 7.8；pt Primeira vitória 7.8 |
+| 入口、侧栏、页签名 | `arena.board` | Leaderboard（基准 6.0） | ru Таблица лидеров 7.9；id Papan peringkat 7.6 |
+| 入口、侧栏、页签名 | `tasks.week` | This week（基准 5.8） | it Questa settimana 8.5 |
+| 按钮 | `ui.claimAll` | Claim all（基准 6.1） | pl Odbierz wszystko 8.5 |
+| 按钮 | `ui.more` | Get more（基准 5.2） | pl Zdobądź więcej 7.4；fr En obtenir plus 7.2；es Conseguir más 6.9；ru Получить ещё 6.6 |
+| 按钮 | `relics.find` | Find relics（基准 6.9） | fr Chercher des reliques 10.4 |
+| 按钮 | `exped.draw` | Draw a buff（基准 6.1） | es Sacar una mejora 8.5；pt Tirar um reforço 8.3；pl Weź wzmocnienie 8.2；tr Güçlendirme çek 7.7 |
+| 按钮 | `exped.fight` | Fight {n}（基准 4.5） | id Pertarungan {n} 7.3 |
+| 按钮 | `exped.fightNone` | Done for today（基准 7.9） | id Selesai untuk hari ini 10.0 |
+| 按钮 | `mounts.lay` | Lay egg（基准 3.7） | fr Placer un œuf 6.4；tr Yumurta koy 6.1；es Poner huevo 5.8；id Taruh telur 5.5；it Metti uovo 5.2 |
+| 按钮 | `skins.star` | Add a star（基准 5.2） | fr Ajouter une étoile 8.8；pt Mais uma estrela 8.2；ru Добавить звезду 7.9；id Tambah bintang 7.4；pl Dodaj gwiazdkę 7.4；es Añadir estrella 7.2；it Aggiungi stella 7.0 |
+| 按钮 | `skins.full` | All stars（基准 5.4） | es Todas las estrellas 9.1；pl Komplet gwiazdek 8.6；fr Toutes les étoiles 8.5；pt Todas as estrelas 8.5；it Tutte le stelle 7.0 |
+| 按钮 | `skins.noFlag` | No flag（基准 6.0） | it Nessuna bandiera 8.2 |
+| 按钮 | `idle.rush` | Quick haul（基准 6.1） | fr Livraison express 8.5 |
+| 按钮 | `recruit.odds` | Odds（基准 3.9） | es Probabilidades 6.9；tr Olasılıklar 5.3；it Probabilità 5.3 |
+| 按钮 | `shop.month` | Month card（基准 6.2） | pl Karta miesięczna 8.3；es Tarjeta mensual 8.0；fr Carte mensuelle 7.7 |
+| 倒计时小字 | `recruit.again` | Free again in {t}（基准 9.0） | fr De nouveau gratuit dans {t} 12.8；ru Снова бесплатно через {t} 12.2 |
+| 倒计时小字 | `shop.tradeNew` | New in {t}（基准 4.5） | ru Обновление через {t} 9.8；fr Renouvelé dans {t} 8.5；pl Odnowienie za {t} 8.0；it Si rinnova tra {t} 8.0；es Se renueva en {t} 7.9；id Baru dalam {t} 6.7；tr Yenilenme: {t} 6.4；pt Renova em {t} 6.4 |
+| 倒计时小字 | `shop.ends` | Ends in {t}（基准 5.3） | id Berakhir dalam {t} 8.6；pt Termina em {t} 7.0 |
+| 倒计时小字 | `shop.tradeLeft` | Left today: {n}（基准 6.9） | fr Reste aujourd’hui : {n} 10.4；ru Осталось сегодня: {n} 10.1 |
+| 倒计时小字 | `exped.restock` | New goods in {t}（基准 7.5） | fr Nouveaux articles dans {t} 12.2；es Nuevos artículos en {t} 10.9；id Barang baru dalam {t} 10.2；ru Новый товар через {t} 10.1 |
+| 倒计时小字 | `exped.left` | Left today: {n}（基准 6.9） | fr Reste aujourd’hui : {n} 10.4；ru Осталось сегодня: {n} 10.1 |
+| 倒计时小字 | `tasks.left` | New tasks in {t}（基准 9.5） | fr Nouvelles missions dans {t} 12.6 |
+| 倒计时小字 | `tasks.weekLeft` | Ends in {t}（基准 5.3） | id Berakhir dalam {t} 8.6；ru Конец через {t} 7.1；pt Termina em {t} 7.0 |
+| 倒计时小字 | `tasks.next` | Next reward in {t}（基准 11.3） | fr Prochaine récompense dans {t} 14.4 |
+| 倒计时小字 | `idle.fullIn` | Full in {t}（基准 4.3） | id Penuh dalam {t} 7.2；ru Полна через {t} 7.1；tr Dolmasına {t} 6.4；fr Plein dans {t} 6.1；ko {t} 후 가득 참 6.0；it Pieno tra {t} 5.8 |
+| 倒计时小字 | `pass.ends` | Ends in {t}（基准 5.3） | id Berakhir dalam {t} 8.6；pt Termina em {t} 7.0 |
+| 倒计时小字 | `arena.groundNext` | {t} opens {s}（基准 5.7） | ru {t} откроет поле «{s}» 9.9；tr {t} ile açılır: {s} 7.4；zh 升到{t}，解锁{s} 7.1 |
+| 小标签和标题 | `arena.road` | Tier road（基准 4.5） | pt Caminho dos ranques 9.8；es Camino de rangos 8.3；it Strada dei ranghi 8.2；fr Route des rangs 7.6；id Jalur peringkat 7.4；ja ランクロード 6.0 |
+| 小标签和标题 | `arena.roadWait` | {n} to claim（基准 5.9） | ru Можно забрать: {n} 9.0；ja 受け取り可能：{n} 8.1；pt {n} para resgatar 8.0；pl Do odebrania: {n} 7.7 |
+| 小标签和标题 | `arena.roadDone` | All claimed（基准 6.7） | id Semua sudah diambil 9.7；pl Wszystko odebrane 9.1；ja すべて受け取り済み 9.0；fr Tout est récupéré 8.7 |
+| 小标签和标题 | `arena.promo` | Promotion match（基准 8.3） | it Partita di promozione 10.4 |
+| 小标签和标题 | `mounts.main` | Main mount（基准 6.6） | it Cavalcatura principale 10.7；pl Główny wierzchowiec 10.5；fr Monture principale 8.9；id Tunggangan utama 8.7；pt Montaria principal 8.7；es Montura principal 8.4 |
+| 小标签和标题 | `mounts.helper` | Helper, {n}%（基准 5.6） | id Pendamping, {n}% 7.7；ru Помощник, {n}% 7.2 |
+| 小标签和标题 | `city.miles` | Milestones（基准 6.0） | tr Dönüm noktaları 8.0；pl Kamienie milowe 7.9 |
+| 小标签和标题 | `city.short` | {name} missing: {n}（基准 7.2） | ja {name}があと {n} 必要です 9.7；fr {name} : il en manque {n} 9.1 |
+| 小标签和标题 | `units.short` | Cards missing: {n}（基准 9.5） | ja カードがあと {n} 枚必要です 12.7 |
+| 小标签和标题 | `idle.full` | The cart is full（基准 7.7） | es La vagoneta está llena 10.7；id Kereta tambang penuh 10.6；fr Le wagonnet est plein 10.5；pt O vagonete está cheio 10.4 |
+| 小标签和标题 | `idle.mine` | Gold mine, Lv. {n}（基准 8.0） | pl Kopalnia złota, poz. {n} 10.7；id Tambang emas, Lv. {n} 10.4 |
+| 小标签和标题 | `ui.after` | Upgraded（基准 4.4） | pl Po ulepszeniu 6.4 |
+| 小标签和标题 | `ui.empty` | Nothing here yet（基准 7.9） | ko 아직 아무것도 없습니다 10.6；pl Na razie nic tu nie ma 10.3 |
+| 小标签和标题 | `shop.noadsOn` | Ads are off（基准 7.6） | fr Publicités désactivées 10.7；it Pubblicità disattivata 10.4；ko 광고가 제거되었습니다 10.3；pt Anúncios desativados 10.1；ru Реклама отключена 9.6 |
+| 小标签和标题 | `shop.offer_supply` | Supply pack（基准 7.6） | it Pacchetto rifornimenti 11.2；pt Pacote de suprimentos 10.9；fr Pack de ravitaillement 10.7；es Pack de suministros 9.6；pl Pakiet zaopatrzenia 9.5 |
+| 小标签和标题 | `shop.offer_tier` | Promotion pack（基准 7.4） | it Pacchetto promozione 10.6；ru Набор за повышение 9.5；pt Pacote de promoção 9.5 |
+| 小标签和标题 | `commander.events` | Event stars: {n}（基准 8.8） | pl Gwiazdki za wydarzenia: {n} 13.0；fr Étoiles d’événements : {n} 12.1；es Estrellas de eventos: {n} 11.5；pt Estrelas de eventos: {n} 11.2 |
+| 小标签和标题 | `commander.par` | Time stars: {n}（基准 7.0） | es Estrellas de tiempo: {n} 11.0；pt Estrelas de tempo: {n} 10.4；fr Étoiles de temps : {n} 10.0；pl Gwiazdki za czas: {n} 9.7；ru Звёзды за время: {n} 9.6；tr Süre yıldızları: {n} 9.1 |
+| 小标签和标题 | `rewards.board` | Battle report（基准 6.6） | it Rapporto di battaglia 10.1；pt Relatório da batalha 9.6；fr Rapport de bataille 9.1；es Informe de batalla 8.7 |
+| 小标签和标题 | `relics.raze` | Damage to buildings（基准 9.9） | pl Obrażenia przeciw budynkom 13.6 |
+| 小标签和标题 | `talent.raze` | Damage to buildings（基准 9.9） | pl Obrażenia przeciw budynkom 13.6 |
+| 小标签和标题 | `talent.all` | All troops（基准 6.0） | fr Toutes les troupes 9.0；pl Wszystkie wojska 8.7；es Todas las tropas 7.9；pt Todas as tropas 7.6 |
+| 小标签和标题 | `tasks.ach.commander` | High Command（基准 6.8） | fr Haut commandement 9.9；pl Naczelne dowództwo 9.9；ru Верховный командир 9.8；id Panglima Tertinggi 9.0 |
+| 小标签和标题 | `tasks.ach.idle` | Mine Boss（基准 4.9） | it Boss della miniera 8.6；fr Patron de la mine 8.3；ru Хозяин рудника 7.3；es Jefe de la mina 7.3；tr Maden patronu 7.0；pt Chefe da mina 6.7 |
+| 任务行 | `tasks.do.mine` | Build {n} gold mines（基准 9.1） | ru Построить золотых рудников: {n} 15.1；pl Zbudowane kopalnie złota: {n} 13.9；it Costruisci {n} miniere d’oro 12.9；pt Construir {n} minas de ouro 12.9；es Construir {n} minas de oro 12.3；fr Construire {n} mines d’or 11.8；id Bangun {n} tambang emas 11.8 |
+| 物品名 | `ui.good.ticket` | Recruit ticket（基准 7.1） | es Vale de reclutamiento 10.4；pt Vale de recrutamento 10.4；fr Bon de recrutement 9.6；it Buono reclutamento 9.5 |
+| 物品名 | `ui.good.medal` | Expedition medal（基准 8.0） | it Medaglia di spedizione 10.4；es Medalla de expedición 10.1 |
+| 物品名 | `ui.good.shard` | Relic shard（基准 6.7） | pt Fragmento de relíquia 10.7；it Frammento di reliquia 10.5；es Fragmento de reliquia 10.5；tr Kutsal eşya parçası 9.5；ru Осколок реликвии 8.4 |
+| 物品名 | `ui.good.egg` | Mount egg（基准 5.4） | it Uovo di cavalcatura 9.3；pl Jajo wierzchowca 8.8；es Huevo de montura 8.5；id Telur tunggangan 8.2；tr Binek yumurtası 8.0；pt Ovo de montaria 7.7；fr Œuf de monture 7.4 |
+| 物品名 | `ui.good.piece` | Collectible（基准 6.4） | fr Objet de collection 9.1；it Pezzo da collezione 9.1；tr Koleksiyon parçası 9.0；es Pieza de colección 8.5 |
+
+另外两件：
+
+- fr、de 的空格改成不换行以后，带冒号、百分号的长句换行位置会变。
+- fr `gear.keepOld`、`gear.takeNew`（洗炼的两个按钮）改了词，看一眼。
 
 ## 5. 代码和文档的问题（没动手）
 
