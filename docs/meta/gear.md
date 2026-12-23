@@ -11,7 +11,7 @@
 - **锻造等级跟部位走**：换上新的一件，它接过这个部位最高的等级，旧的拿走它原来的。所以换装不亏，也不用先想好。分解时锻造花的石头和王冠全额退还。
 - **洗练**：10、15、25 石（精良、史诗、传说），锁住的词条每条加 20 宝石，至少留一条不锁。新旧并排放着让玩家选，不选就一直留着，退出、重载都在；绿色按钮在战力高的那一边。洗出来的不会和原来完全一样。普通件没有词条，不能洗。
 - **分解**：2、5、14、50 石。单件，或按品质批量，都要确认。穿着的、锁住的不能分解；批量还会留下比身上好的那几件。
-- **背包** 200 件，穿着的也算。剩 20 格以内提示快满，并自动展开分解栏；满了红字写明新掉的会变成 5 锻造石。
+- **背包** 200 件，穿着的也算。剩 20 格以内提示快满，并自动展开分解栏；满了红字写明新掉的会直接分解，按品质得 2–50 个锻造石（2 / 5 / 14 / 50，和自己分解一样）。余位由钱包数（`Wallet.gearRoom()`），面板和发放用同一个数。
 - **红点**：每个有更好的可换的部位一个，再加一个“穿着的能锻造”。
 
 | 文件（`src/app/meta/gear/`） | 内容 |
@@ -125,7 +125,7 @@
 |---|---|---|---|---|
 | 装备 → `gear` | 王城页底部，坐骑下面，`GearEntry` | 自己判断 `gate.open('gear')`（指挥官 15 级、第 5 期） | `in_gear` | 自己画；底栏用 `hub.dots('gear')` |
 
-卡片右边写穿了几件（“3/6”），背包满了副标题会变。
+卡片右边写穿了几件（“3/6”），背包剩不到 10 格时副标题写还能放几件，满了写“背包满了”。
 
 ## 7. D 条目草稿
 
@@ -147,11 +147,11 @@
 
 ### D514 第一次赢必掉一件，背包满了变锻造石（2026-12-23）
 
-刚解锁时六个部位全空，等一个 12% 的概率会让人以为没有这回事。背包满时掉落不丢，变成 5 锻造石，页面提前 20 格就开始提醒，并把分解栏打开。
+刚解锁时六个部位全空，等一个 12% 的概率会让人以为没有这回事。背包满时掉落不丢，按品质折成锻造石（见 D564），页面提前 20 格就开始提醒，并把分解栏打开。
 
 ## 8. `GAMEPLAY.md` 要加的
 
-> - **Gear** (`src/app/meta/gear`, D510–D514): from commander level 15. Six slots; helmet, armor and boots raise every troop's health by 1%, gloves, weapon and ring every troop's damage. The grade says how many affixes a piece has (none to three): one troop's health or damage, the towers' damage, damage to buildings, the guards' health and damage; some are double. Pieces drop from won matches in the arena (12%) and on the expedition (40%); the first win always drops one. Each slot is forged to level 10 with forging stones and crowns, and the level stays with the slot when another piece goes on. Rolling the affixes again costs stones, and gems for each affix held; the player then keeps the old or takes the new. Taking a piece apart gives stones and returns all that was forged into it. The bag holds 200; beyond that a drop becomes 5 stones.
+> - **Gear** (`src/app/meta/gear`, D510–D514): from commander level 15. Six slots; helmet, armor and boots raise every troop's health by 1%, gloves, weapon and ring every troop's damage. The grade says how many affixes a piece has (none to three): one troop's health or damage, the towers' damage, damage to buildings, the guards' health and damage; some are double. Pieces drop from won matches in the arena (12%) and on the expedition (40%); the first win always drops one. Each slot is forged to level 10 with forging stones and crowns, and the level stays with the slot when another piece goes on. Rolling the affixes again costs stones, and gems for each affix held; the player then keeps the old or takes the new. Taking a piece apart gives stones and returns all that was forged into it. The bag holds 200; beyond that a drop becomes the stones it would be taken apart for (2, 5, 14 or 50 by grade).
 
 ## 9. 验证过的
 
