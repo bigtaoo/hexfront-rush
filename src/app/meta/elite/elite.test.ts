@@ -74,6 +74,37 @@ describe('what an elite stage pays', () => {
     expect(m.shards).toBeGreaterThan(0);
   });
 
+  it('keeps the day of the repeat as a day: written with it, and carried along by a clock put back', () => {
+    const r = rig(), m = r.save.meta, today = r.hub.clock.dayKey;
+    m.paid.elite = ids.map(() => GOAL_WIN);
+    expect(r.over(0, GOAL_WIN)).toEqual(['elite_daily']);
+    expect([m.elite.day, JSON.parse(r.disk).meta.elite.day, m.seen['elite.day']]).toEqual([today, today, undefined]);
+    r.at = NOON - 40 * DAY; // far back: today's stays used, tomorrow's comes
+    expect(r.over(0, GOAL_WIN)).toEqual([]);
+    r.at += DAY;
+    expect(r.over(0, GOAL_WIN)).toEqual(['elite_daily']);
+  });
+
+  it('is not paid twice on the day of the update, to who was paid under the old note', () => {
+    const r = rig(), m = r.save.meta;
+    m.paid.elite = ids.map(() => GOAL_WIN);
+    m.seen['elite.day'] = r.hub.clock.dayKey;
+    expect(r.over(0, GOAL_WIN)).toEqual([]);
+    r.at += DAY;
+    expect(r.over(0, GOAL_WIN)).toEqual(['elite_daily']);
+    expect(m.seen['elite.day']).toBeUndefined();
+  });
+
+  it('pays nothing before the elite stages are open, and keeps no note of it', () => {
+    const r = rig(), m = r.save.meta;
+    m.paid.elite = [GOAL_WIN];
+    r.save.stages = [1];
+    expect(r.hub.gate.open('elite')).toBe(false);
+    expect([r.over(0, GOAL_ALL), r.clears, m.paid.elite, m.elite.day]).toEqual([[], [], [GOAL_WIN], -1]);
+    r.save.stages = ids.map(() => 1);
+    expect(r.over(0, GOAL_ALL)).toEqual(['elite', 'elite_daily']);
+  });
+
   it('pays nothing for a loss, for another campaign\'s stage, or while the phase is off', () => {
     const r = rig();
     r.over(0, GOAL_WIN);

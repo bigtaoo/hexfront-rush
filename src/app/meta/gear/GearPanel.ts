@@ -1,7 +1,7 @@
 // The gear: the six places, the power they are part of, one button for the best of everything, and the bag.
 // A tap on a piece opens its own page (ForgePanel.ts), where it stands beside the one worn.
 
-import { GEAR_ECONOMY as E, GEAR_FULL_FORGE } from '../core/economy/gear';
+import { GEAR_ECONOMY as E } from '../core/economy/gear';
 import type { MetaDeps } from '../core/metaDeps';
 import { GEAR_MAX, type GearItem } from '../core/metaState';
 import { gearSlot } from '../core/reward';
@@ -23,6 +23,8 @@ import './gear.css';
 
 const SORTS = ['best', 'fresh', 'slot'] as const;
 type Sort = (typeof SORTS)[number];
+/** What a piece comes to once the bag is full, from the plainest to the best: what taking it apart brings. */
+const STONES = `${E.salvage[0]}–${E.salvage.at(-1)}`;
 
 /** The pieces in the order asked for; what is alike goes by the newest first. */
 function sorted(items: readonly GearItem[], by: Sort): GearItem[] {
@@ -65,7 +67,7 @@ export class GearPanel implements MetaPanel {
       const items = sorted(bag.items().filter((it) => !bag.isWorn(it)), tabs.current as Sort);
       list.sync(items.map((it) => ({ key: String(it.uid), slot: gearSlot(it.id), it, better: up.has(it.uid), dot: !!waiting(it) })));
       text(title, `${M('gear.bag')} ${bag.used}/${GEAR_MAX}`);
-      text(warn, bag.full ? M('gear.full', { n: GEAR_FULL_FORGE }) : bag.near ? M('gear.near', { n: GEAR_MAX - bag.used }) : '');
+      text(warn, bag.full ? M('gear.full', { n: STONES }) : bag.near ? M('gear.near', { n: bag.room }) : '');
       warn.classList.toggle('full', bag.full);
       for (const [e, there] of [[none, !items.length], [tabs.el, items.length > 1], [clear.el, items.length > 0]] as const) e.classList.toggle('hidden', !there);
       if (!items.length) bar.show(false);

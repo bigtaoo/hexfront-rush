@@ -25,8 +25,8 @@ export default {
   'gear.bagFull': "La bolsa está llena",
   // Above the bag when it is nearly full.
   'gear.near': "Espacios libres en la bolsa: {n}",
-  // Above the bag when it is full. {n}: the forge stones got in place of each new piece.
-  'gear.full': "La bolsa está llena. Cada pieza nueva se convierte en piedras de forja: {n}.",
+  // Above the bag when it is full. {n}: from the fewest to the most forge stones a piece comes to, "2–50".
+  'gear.full': "La bolsa está llena. Cada pieza nueva se desmonta al momento. Piedras de forja según su calidad: {n}.",
   // Where gear comes from: under an empty bag, and on a tap on an empty place.
   'gear.source': "Gana en la arena o en la expedición para encontrar equipo.",
   // How the bag is ordered, three tabs: the best first, the newest first, by place on the body. Short.

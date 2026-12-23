@@ -25,8 +25,8 @@ export default {
   'gear.bagFull': "가방이 가득 찼어요",
   // Above the bag when it is nearly full.
   'gear.near': "가방 빈자리: {n}",
-  // Above the bag when it is full. {n}: the forge stones got in place of each new piece.
-  'gear.full': "가방이 가득 찼어요. 새 장비는 단조석 {n}개로 바뀌어요.",
+  // Above the bag when it is full. {n}: from the fewest to the most forge stones a piece comes to, "2–50".
+  'gear.full': "가방이 가득 찼어요. 새 장비는 바로 분해되고, 등급에 따라 단조석 {n}개가 됩니다.",
   // Where gear comes from: under an empty bag, and on a tap on an empty place.
   'gear.source': "투기장이나 원정에서 이기면 장비를 얻을 수 있어요.",
   // How the bag is ordered, three tabs: the best first, the newest first, by place on the body. Short.

@@ -118,7 +118,7 @@ describe('the gear page', () => {
     r.gear.bag.wearBest();
     const p = r.open('gear'), was = cells(p.body, 'bag'), pics = was.map((c) => c.children[0]);
     expect(was.length).toBe(GEAR_MAX - 6);
-    expect(p.body.querySelector('.m-gear-warn')!.textContent).toBe(M('gear.full', { n: 5 }));
+    expect(p.body.querySelector('.m-gear-warn')!.textContent).toBe(M('gear.full', { n: '2–50' }));
     const [gone] = r.gear.salvage.spare(0);
     r.gear.salvage.take([gone!.uid]);
     await tick();
@@ -244,6 +244,15 @@ describe('the way in', () => {
     expect(at().textContent).toContain('1/6');
     at().click();
     expect(onTap).toHaveBeenCalled();
+    for (let i = 0; i < GEAR_MAX - 11; i++) r.add(ARMOR, 0);
+    card.draw();
+    expect(at().textContent).toContain(M('gear.entry')); // ten places
+    r.add(ARMOR, 0);
+    card.draw();
+    expect(at().textContent).toContain(M('gear.near', { n: 9 }));
+    for (let i = 0; i < 9; i++) r.add(ARMOR, 0);
+    card.draw();
+    expect(at().textContent).toContain(M('gear.bagFull'));
     expect(seen(node(new GearEntry(rig(4).hub, onTap).el))).toBe(false);
   });
 });

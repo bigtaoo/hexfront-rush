@@ -25,8 +25,8 @@ export default {
   'gear.bagFull': "Tas penuh",
   // Above the bag when it is nearly full.
   'gear.near': "Tempat kosong di tas: {n}",
-  // Above the bag when it is full. {n}: the forge stones got in place of each new piece.
-  'gear.full': "Tas penuh. Setiap barang baru menjadi batu tempa: {n}.",
+  // Above the bag when it is full. {n}: from the fewest to the most forge stones a piece comes to, "2–50".
+  'gear.full': "Tas penuh. Setiap barang baru langsung dibongkar. Batu tempa sesuai kualitasnya: {n}.",
   // Where gear comes from: under an empty bag, and on a tap on an empty place.
   'gear.source': "Menang di arena atau ekspedisi untuk menemukan perlengkapan.",
   // How the bag is ordered, three tabs: the best first, the newest first, by place on the body. Short.

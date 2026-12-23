@@ -63,10 +63,51 @@ describe('affixes', () => {
 
   it('fall back to the seed where what is stored makes no sense', () => {
     const it = piece(gearId(0, 3), 5), own = codesOf(it), [a, b] = own as [number, number];
-    for (const aff of [[a], [a, a, b], [a, b, 7], [...own, a], [9999, a, b]]) {
+    for (const aff of [[a], [a, b], [...own, a]]) {
       expect(codesOf({ ...it, aff })).toEqual(own);
       expect(waiting({ ...it, aff })).toBeNull();
     }
+  });
+
+  it('lose only the one that is no longer given: it alone is made up for, always by the same', () => {
+    const it = piece(gearId(0, 3), 5, { rolls: 4 }), [a, b, c] = codesOf(piece(gearId(0, 3), 77)) as [number, number, number];
+    const castle = 10 * (2 * UNITS_N + 3) + 1; // in the numbering, but the table gives nothing for it
+    expect(affixOf(castle)).toBeNull();
+    for (const [aff, at] of [[[castle, b, c], 0], [[a, 7, c], 1], [[a, b, 9999], 2], [[a, b, a], 2]] as const) {
+      const now = codesOf({ ...it, aff: [...aff] });
+      now.forEach((code, i) => i !== at && expect(code).toBe(aff[i]));
+      expect(affixOf(now[at]!)).not.toBeNull();
+      expect(new Set(now.map((x) => Math.floor(x / 10))).size).toBe(3);
+      expect(codesOf({ ...it, aff: [...aff] })).toEqual(now);
+    }
+  });
+
+  it('keep an open choice open when one of its six goes, held ones the same on both sides', () => {
+    const r = rig(), it = r.add(WEAPON, 3), castle = 10 * (2 * UNITS_N + 3) + 1;
+    const [a, b, c] = codesOf(piece(gearId(0, 3), 77)) as [number, number, number];
+    it.aff = [castle, b, c, castle, b, a];
+    const was = codesOf(it), news = waiting(it)!.map((x) => x.code);
+    expect([was.slice(1), news.slice(1)]).toEqual([[b, c], [b, a]]);
+    expect(r.gear.reroll.take(it.uid, true)).toBe(true);
+    expect([codesOf(it), it.aff]).toEqual([news, news]);
+  });
+
+  it('survive a change of the table: one kind taken out of it takes out one affix', async () => {
+    const it = piece(gearId(0, 3), 5), own = codesOf(it), gone = affixOf(own[1]!)!;
+    vi.resetModules();
+    vi.doMock('../core/economy/gear', async (real) => {
+      const m = await real<typeof import('../core/economy/gear')>(), affix = structuredClone(m.GEAR_ECONOMY.affix) as unknown as Record<string, number | number[]>;
+      if (gone.unit === undefined) affix[gone.stat] = 0;
+      else (affix[gone.stat] as number[])[gone.unit] = 0;
+      return { ...m, GEAR_ECONOMY: { ...m.GEAR_ECONOMY, affix } };
+    });
+    const after = await import('./affixes');
+    vi.doUnmock('../core/economy/gear');
+    vi.resetModules();
+    expect(after.affixOf(own[1]!)).toBeNull();
+    const now = after.codesOf({ ...it, rolls: 1, aff: own });
+    expect([now[0], now[2]]).toEqual([own[0], own[2]]);
+    expect(after.affixOf(now[1]!)).not.toBeNull();
   });
 
   it('rolled again keep what is held and always bring something else', () => {
@@ -168,11 +209,22 @@ describe('the bag', () => {
     for (let i = 0; i < GEAR_MAX - 21; i++) r.add(ARMOR, 0);
     expect(r.gear.bag.near).toBe(false);
     r.add(ARMOR, 0);
-    expect([r.gear.bag.near, r.gear.bag.full]).toEqual([true, false]);
-    for (let i = 0; i < 20; i++) r.add(ARMOR, 0);
+    expect([r.gear.bag.near, r.gear.bag.low, r.gear.bag.full]).toEqual([true, false, false]);
+    for (let i = 0; i < 10; i++) r.add(ARMOR, 0);
+    expect([r.gear.bag.room, r.gear.bag.low]).toEqual([10, false]);
+    r.add(ARMOR, 0);
+    expect([r.gear.bag.room, r.gear.bag.low]).toEqual([9, true]);
+    for (let i = 0; i < 9; i++) r.add(ARMOR, 0);
     expect(r.gear.bag.full).toBe(true);
     expect(r.hub.wallet.grant([{ k: 'gear', n: 1, id: gearId(ARMOR, 3) }], 'test')[0]!.k).toBe('forge');
     expect(r.gear.bag.used).toBe(GEAR_MAX);
+  });
+
+  it('counts its places as the wallet does: what is no piece takes none', () => {
+    const r = rig();
+    for (let i = 0; i < 3; i++) r.add(ARMOR, 0);
+    r.save.meta.gear.items.push({ ...r.add(ARMOR, 0), uid: 900, id: 99 }); // the fourth, and no piece
+    expect([r.gear.bag.used, r.gear.bag.room, r.hub.wallet.gearRoom()]).toEqual([4, GEAR_MAX - 4, GEAR_MAX - 4]);
   });
 });
 

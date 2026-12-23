@@ -13,8 +13,10 @@ import { forgeLevel, isGear, pieceWorth } from './pieces';
 
 /** Worth so much more (in thousandths of power) and a piece is called better: less is a matter of taste. */
 const BETTER = 1;
-/** So many places left, and the page says that the bag is filling up. */
+/** So many places left, and the gear's page says that the bag is filling up. */
 const NEAR = 20;
+/** Fewer than so many, and it is said where the player is not looking at the bag, too. */
+const LOW = 10;
 
 type GearState = Save['meta']['gear'];
 
@@ -51,15 +53,21 @@ export class GearBag {
     return this.worn(gearSlot(it.id), save)?.uid === it.uid;
   }
 
-  /** Places taken, as the wallet counts them when a piece is given. */
+  /** Places left: the wallet's own count, by which it gives a piece or its stones. */
+  get room(): number {
+    return this.hub.wallet.gearRoom();
+  }
   get used(): number {
-    return this.hub.save.meta.gear.items.length;
+    return GEAR_MAX - this.room;
   }
   get full(): boolean {
-    return this.used >= GEAR_MAX;
+    return !this.room;
   }
   get near(): boolean {
-    return this.used >= GEAR_MAX - NEAR;
+    return this.room <= NEAR;
+  }
+  get low(): boolean {
+    return this.room < LOW;
   }
 
   /** Whether `it` is clearly better than what its slot wears; anything is better than nothing. */

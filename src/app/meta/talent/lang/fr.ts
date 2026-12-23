@@ -27,6 +27,8 @@ export default {
   // under a node that is locked, and where there are no points left
   'talent.shut': "Points manquants dans cette branche : {n}",
   'talent.none': "Chaque niveau de commandant donne un point.",
+  // under a node that pays outside the matches (crowns, the mine cart): the points just put in wait for the next UTC day
+  'talent.later': "Ici, les nouveaux points comptent dès demain (UTC).",
   // takes every point back: its button, and what is asked first
   'talent.reset': "Réinitialiser",
   'talent.ask': "Reprendre tous les points ?",

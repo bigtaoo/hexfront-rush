@@ -25,8 +25,8 @@ export default {
   'gear.bagFull': "背包满了",
   // Above the bag when it is nearly full.
   'gear.near': "背包还能放 {n} 件",
-  // Above the bag when it is full. {n}: the forge stones got in place of each new piece.
-  'gear.full': "背包满了，新得到的装备会变成 {n} 个锻造石。",
+  // Above the bag when it is full. {n}: from the fewest to the most forge stones a piece comes to, "2–50".
+  'gear.full': "背包满了，新得到的装备会直接分解，按品质得到 {n} 个锻造石。",
   // Where gear comes from: under an empty bag, and on a tap on an empty place.
   'gear.source': "在竞技场或远征中获胜就有机会得到装备。",
   // How the bag is ordered, three tabs: the best first, the newest first, by place on the body. Short.
