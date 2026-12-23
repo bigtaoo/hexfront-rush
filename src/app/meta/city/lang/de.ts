@@ -2,7 +2,7 @@
 
 export default {
   // a share more, as the language writes one
-  'city.pct': "+{n} %",
+  'city.pct': "+{n} %",
   // what every level raises, a building each
   'city.level.castle': "Leben der Burg",
   'city.level.mine': "Goldeinkommen",

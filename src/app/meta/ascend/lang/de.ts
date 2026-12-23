@@ -30,7 +30,7 @@ export default {
   // ... without the cards for it
   'ascend.short': "Fehlende Durchbruchkarten: {n}",
   // where the breakthrough cards come from
-  'ascend.source': "Gewinne eine Etappe der Elite-Kampagne zum ersten Mal oder spiele täglich eine noch einmal.",
+  'ascend.source': "Gewinne eine Stufe der Elite-Kampagne zum ersten Mal oder spiele täglich eine noch einmal.",
   // under a troop that has made all three: what a card of its is worth from then on
   'ascend.spare': "Alle drei Durchbrüche geschafft. Jede weitere Karte wird zu {n} Kronen.",
   // the class bonuses on the troops' page: heading, then the rule ({lv}: "5 / 10 / 15", {p}: "+4% / +8% / +12%")
@@ -40,7 +40,7 @@ export default {
   'ascend.c.melee': "Nahkampf",
   'ascend.c.ranged': "Fernkampf",
   'ascend.c.heavy': "Schwer",
-  'ascend.c.support': "Hilfe",
+  'ascend.c.support': "Support",
   // a class tapped: {who} its troops, {have} of {of} are at level {lv} already; then the top step reached
   'ascend.classNext': "{who}. Auf Stufe {lv}: {have} von {of}. Sind es alle, bekommt die Klasse {p} Leben und Schaden.",
   'ascend.classFull': "{who}. Höchster Bonus erreicht: {p} Leben und Schaden.",

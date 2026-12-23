@@ -26,7 +26,7 @@ export default {
   'tasks.do.pull': "Einmal anwerben",
   'tasks.do.idle': "Die Minenlore leeren",
   'tasks.do.ad': "Eine Belohnungswerbung ansehen",
-  'tasks.checkin': "Tägliche Anmeldung",
+  'tasks.checkin': "Tagesbonus",
   'tasks.day': "Tag {n}",
   'tasks.checkinHint': "Verpasst du einen Tag, geht es danach einfach weiter.",
   'tasks.next': "Nächste Belohnung in {t}",
@@ -54,5 +54,5 @@ export default {
   'tasks.ach.commander': "Oberbefehl",
   'tasks.ach.commander_d': "Erreiche Feldherrnstufe {n}",
   'tasks.ach.checkins': "Stammgast",
-  'tasks.ach.checkins_d': "Melde dich an {n} Tagen an",
+  'tasks.ach.checkins_d': "Hol dir an {n} Tagen den Tagesbonus",
 };

@@ -14,7 +14,7 @@ export default {
   'pass.has.paid': "Eine zweite Belohnung auf jeder der {n} Stufen. Insgesamt:",
   'pass.has.jump': "Sofort {n} Stufen weiter",
   'pass.has.top': "Zehn weitere Stufen, {a}–{b}. Insgesamt:",
-  'pass.has.frame': "Ein Avatarrahmen",
+  'pass.has.frame': "Ein Porträtrahmen",
   'pass.now': "Sofort abholbare Belohnungen: {n}",
   'pass.thisSeason': "Nur für diese Saison",
   'pass.hasKing': "Du hast den Königspass.",

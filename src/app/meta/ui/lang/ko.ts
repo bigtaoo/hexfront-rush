@@ -57,7 +57,7 @@ export default {
   'ui.unlockAt': "지휘관 레벨 {n}에 해제",
   'ui.lacking': "부족함: {name}",
   'ui.soldOut': "품절",
-  'ui.empty': "아직 아무것도 없어요",
+  'ui.empty': "아직 아무것도 없습니다",
   'ui.fresh': "신규",
   'ui.source': "획득처",
   'ui.owned': "보유: {n}",

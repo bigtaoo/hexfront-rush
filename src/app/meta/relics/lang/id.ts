@@ -24,7 +24,7 @@ export default {
   // the page while no relic is taken along: a title
   'relics.none': "Tidak ada relik dipakai",
   // and the line under it
-  'relics.one': "Satu relik bisa dibawa ke setiap pertandingan.",
+  'relics.one': "Satu relik bisa dibawa ke setiap laga.",
   // under the relics: what one found again is worth
   'relics.twice': "Relik yang sudah kamu punya berubah menjadi {n} pecahan.",
   // the button to the relics' pool

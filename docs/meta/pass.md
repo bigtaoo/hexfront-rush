@@ -116,5 +116,5 @@
 - `SHOP_ECONOMY.first` 的首充礼包写 `g('frame', 1)`，没有编号，钱包会丢掉它，玩家收不到头像框。归 `shop`。
 - 头像框的编号已统一（D538）：0 是默认框，图从 `rw_frame_1` 起，名字和编号都在 `core/frames.ts`。
 - 头像框 0.12.1 起能在指挥官页选（D547）；到手时戴不戴由 `core/frames.ts` 的 `wornAfter` 决定。
-- 段位名我自己写了一份（`pass.tier.*`），`arena` 应该也有一份，合并后可以只留一份。
+- 段位名只有一份，在 `arena/tierFace.ts`，战令引用它（D553）。
 - `HexfrontMeta` 没有发活跃度的命令。加一个 `activity(n)` 会方便测试。

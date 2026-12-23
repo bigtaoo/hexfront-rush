@@ -14,7 +14,7 @@ export default {
   'relics.what.4': "Twoje wojska biją mocniej, zwłaszcza w budynki.",
   'relics.what.5': "Lepsze koszary na start i wytrzymalsze wojska.",
   // what a relic gives, the names the city has none for: every troop's damage to buildings
-  'relics.raze': "Obrażenia budynków",
+  'relics.raze': "Obrażenia przeciw budynkom",
   // every troop's damage
   'relics.atk': "Obrażenia wszystkich wojsk",
   // the banner's: how many troops stand beside the castle at the start

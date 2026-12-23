@@ -33,7 +33,7 @@ export default {
   'mounts.egg.1': "Telur langka",
   'mounts.egg.2': "Telur epik",
   'mounts.eggs': "Telur tunggangan: {n}",
-  'mounts.source': "Telur didapat dari memenangkan pertempuran ketiga ekspedisi dan dari tiket musim.",
+  'mounts.source': "Telur didapat dari memenangkan pertarungan ketiga ekspedisi dan dari tiket musim.",
   'mounts.out': "Ia menunggu di kandang.",
   'mounts.odds': "Isi telur yang mungkin",
   'mounts.eggRow': "{h} jam · tingkat {n} · {p}%",

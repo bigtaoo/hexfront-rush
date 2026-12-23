@@ -12,7 +12,7 @@ export default {
   'idle.mine': "Goldmine, St. {n}",
   'idle.bonus': "Bonus",
   // the bonus itself, in percent
-  'idle.plus': "+{n} %",
+  'idle.plus': "+{n} %",
   // what comes besides the crowns; beside each the time until the next
   'idle.cardEvery': "Truppenkarte, alle {h} Std.",
   'idle.planEvery': "Bauplan, alle {h} Std.",

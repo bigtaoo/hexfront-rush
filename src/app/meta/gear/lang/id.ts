@@ -57,9 +57,9 @@ export default {
   // Button and title: takes pieces apart for forge stones.
   'gear.salvage': "Bongkar",
   // Question before it. {name}: the piece, such as "Boots, epic"; {n}: forge stones.
-  'gear.salvageOne': "{name}: kamu mendapat batu tempa, {n}. Barang ini hilang selamanya.",
+  'gear.salvageOne': "{name}: kamu mendapat {n} batu tempa. Barang ini hilang selamanya.",
   // The same for a piece that has been forged.
-  'gear.salvageForged': "{name}: kamu mendapat batu tempa, {n}, dan semua mahkota yang dipakai menempa. Barang ini hilang selamanya.",
+  'gear.salvageForged': "{name}: kamu mendapat {n} batu tempa dan semua mahkota yang dipakai menempa. Barang ini hilang selamanya.",
   // Question before many go at once. {n}: how many pieces.
   'gear.salvageMany': "Barang yang dibongkar: {n}. Semuanya hilang selamanya.",
   // Under the choice of what to take apart: what it never touches.

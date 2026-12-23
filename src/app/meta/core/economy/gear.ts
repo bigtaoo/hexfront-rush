@@ -5,10 +5,6 @@
 // Every percentage is whole, because the setup of a match is: +0.2% on every troop would be a level
 // that does nothing. What is small is therefore given to a few troops and not to all of them.
 
-/** Not what a full bag gives any more: a piece it has no room for comes as its `salvage` below, by
- *  grade (wallet.ts). Only GearPanel.ts still reads this; it goes once that does not. */
-export const GEAR_FULL_FORGE = 5;
-
 export const GEAR_ECONOMY = {
   slots: 6,
   /** Percent of the arena's and the expedition's won matches that drop a piece, and of which grade

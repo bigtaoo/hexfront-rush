@@ -16,19 +16,19 @@ export default {
   // In place of those bonuses, on an ordinary piece that has none.
   'gear.plain': "추가 효과 없음",
   // Under the word "Gear" on its card in the city.
-  'gear.entry': "모든 부대가 강해져요",
+  'gear.entry': "모든 부대가 강해집니다",
   // Title of the page about one piece of gear.
   'gear.piece': "장비 정보",
   // Heading over the pieces not worn; a count such as 12/200 follows.
   'gear.bag': "가방",
   // On the card in the city when the bag holds no more.
-  'gear.bagFull': "가방이 가득 찼어요",
+  'gear.bagFull': "가방이 가득 찼습니다",
   // Above the bag when it is nearly full.
   'gear.near': "가방 빈자리: {n}",
   // Above the bag when it is full. {n}: from the fewest to the most forge stones a piece comes to, "2–50".
-  'gear.full': "가방이 가득 찼어요. 새 장비는 바로 분해되고, 등급에 따라 단조석 {n}개가 됩니다.",
+  'gear.full': "가방이 가득 찼습니다. 새 장비는 바로 분해되고, 품질에 따라 단조석 {n}개가 됩니다.",
   // Where gear comes from: under an empty bag, and on a tap on an empty place.
-  'gear.source': "투기장이나 원정에서 이기면 장비를 얻을 수 있어요.",
+  'gear.source': "투기장이나 원정에서 이기면 장비를 얻을 수 있습니다.",
   // How the bag is ordered, three tabs: the best first, the newest first, by place on the body. Short.
   'gear.sort.best': "좋은 순",
   'gear.sort.fresh': "최신순",
@@ -46,7 +46,7 @@ export default {
   // Heading over the bonuses of the piece looked at, beside those of the one worn.
   'gear.this': "이 장비",
   // Under the comparison: the level forged into the worn piece goes over to the new one.
-  'gear.moves': "단조 레벨이 그대로 옮겨져요: 레벨 {n}",
+  'gear.moves': "단조 레벨이 그대로 옮겨집니다: 레벨 {n}",
   // Button: raises the level of a piece at the anvil.
   'gear.forge': "단조",
   // Small button: keeps a piece from being taken apart; the next one undoes it.
@@ -57,19 +57,19 @@ export default {
   // Button and title: takes pieces apart for forge stones.
   'gear.salvage': "분해",
   // Question before it. {name}: the piece, such as "Boots, epic"; {n}: forge stones.
-  'gear.salvageOne': "{name}: 분해하면 단조석 {n}개를 받아요. 장비는 되돌릴 수 없어요.",
+  'gear.salvageOne': "{name}: 분해하면 단조석 {n}개를 받습니다. 장비는 되돌릴 수 없습니다.",
   // The same for a piece that has been forged.
-  'gear.salvageForged': "{name}: 분해하면 단조석 {n}개와 단조에 쓴 왕관을 모두 돌려받아요. 장비는 되돌릴 수 없어요.",
+  'gear.salvageForged': "{name}: 분해하면 단조석 {n}개와 단조에 쓴 왕관을 모두 돌려받습니다. 장비는 되돌릴 수 없습니다.",
   // Question before many go at once. {n}: how many pieces.
-  'gear.salvageMany': "장비 {n}개를 분해해요. 되돌릴 수 없어요.",
+  'gear.salvageMany': "장비 {n}개를 분해합니다. 되돌릴 수 없습니다.",
   // Under the choice of what to take apart: what it never touches.
-  'gear.spared': "잠긴 장비와 착용 중인 것보다 좋은 장비는 분해되지 않아요.",
+  'gear.spared': "잠긴 장비와 착용 중인 것보다 좋은 장비는 분해되지 않습니다.",
   // Button and title: draws the bonuses of a piece anew.
   'gear.reroll': "재설정",
   // On that page: the player sees the new ones before giving up the old.
-  'gear.safe': "새 효과를 보고 나서 고를 수 있어요. 기존 효과는 사라지지 않아요.",
+  'gear.safe': "새 효과를 보고 나서 고를 수 있습니다. 기존 효과는 사라지지 않습니다.",
   // After it, where a tap on a bonus keeps it as it is. {n}: gems for each one kept.
-  'gear.holdHint': "효과를 누르면 그대로 남겨요. 하나당 보석 {n}개.",
+  'gear.holdHint': "효과를 누르면 그대로 남습니다. 하나당 보석 {n}개.",
   // Read out after a bonus that can be kept that way.
   'gear.hold': "유지",
   // Headings over the old and the new bonuses, beside each other.

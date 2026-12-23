@@ -63,7 +63,7 @@ export default {
   'ui.owned': "Você tem: {n}",
   'ui.good.crowns': "Coroas",
   'ui.good.gems': "Gemas",
-  'ui.good.ticket': "Vale de recruta",
+  'ui.good.ticket': "Vale de recrutamento",
   'ui.good.plans': "Plantas",
   'ui.good.card': "Carta de tropa",
   'ui.good.medal': "Medalha de expedição",

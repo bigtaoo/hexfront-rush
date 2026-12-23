@@ -8,10 +8,10 @@ export default {
   'relics.name.4': "Bélier",
   'relics.name.5': "Cor de guerre",
   // what each is good for, a sentence under its name
-  'relics.what.1': "Chaque minute, une escouade part de votre château.",
+  'relics.what.1': "Chaque minute, une escouade part de ton château.",
   'relics.what.2': "Plus d’or au départ et à chaque versement.",
   'relics.what.3': "Des gardes plus solides et des tours de guet plus puissantes.",
-  'relics.what.4': "Vos troupes frappent plus fort, surtout les bâtiments.",
+  'relics.what.4': "Tes troupes frappent plus fort, surtout les bâtiments.",
   'relics.what.5': "Une meilleure caserne au départ et des troupes plus solides.",
   // what a relic gives, the names the city has none for: every troop's damage to buildings
   'relics.raze': "Dégâts aux bâtiments",
@@ -24,19 +24,19 @@ export default {
   // the page while no relic is taken along: a title
   'relics.none': "Aucune relique en jeu",
   // and the line under it
-  'relics.one': "Une relique vous accompagne à chaque partie.",
+  'relics.one': "Une relique t’accompagne à chaque partie.",
   // under the relics: what one found again is worth
   'relics.twice': "Une relique déjà obtenue se change en {n} éclats.",
   // the button to the relics' pool
   'relics.find': "Chercher des reliques",
   // over the player's power now and with this relic taken along
-  'relics.along': "Si vous prenez celle-ci",
+  'relics.along': "Si tu prends celle-ci",
   // the button that takes the relic along
   'relics.wear': "Emporter",
   // the same button on the one that is
   'relics.worn': "En jeu",
   // over what a relic not found yet gives at its first level
-  'relics.unfound': "Pas encore trouvée. Au niveau 1, elle donne :",
+  'relics.unfound': "Pas encore trouvée. Au niveau 1, elle donne :",
   // where shards come from
   'relics.source': "Les éclats sortent avec les reliques. Une relique déjà obtenue se change en {n} éclats.",
   // the pool: how many pulls to the guaranteed relic
