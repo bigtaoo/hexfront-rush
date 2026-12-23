@@ -132,6 +132,18 @@ describe('the wallet: giving', () => {
     expect(r.save.meta.frames).toEqual([7]);
   });
 
+  it('gear, skins and pieces are numbered from 0, and there are only so many of each', () => {
+    const r = rig();
+    const firsts: Reward[] = [{ k: 'gear', id: 0, n: 1 }, { k: 'skin', id: 0, n: 2 }, { k: 'piece', id: 0, n: 1 }, { k: 'gear', id: 23, n: 1 }, { k: 'skin', id: 9, n: 1 }, { k: 'piece', id: 11, n: 1 }];
+    expect(r.wallet.grant(firsts, 't')).toEqual(firsts);
+    const m = r.save.meta;
+    expect([m.gear.items.map((i) => i.id), m.skins.stars, m.skins.spare, m.pieces]).toEqual([[0, 23], { 0: 1, 9: 1 }, { 0: 1 }, { 0: 1, 11: 1 }]);
+    expect(META_STATE.clean(JSON.parse(JSON.stringify(m)))).toEqual(m);
+    // 0 is no relic and the plain frame, which everybody has
+    const none: Reward[] = [{ k: 'gear', id: 24, n: 1 }, { k: 'skin', id: 10, n: 1 }, { k: 'piece', id: 12, n: 1 }, { k: 'gear', id: -1, n: 1 }, { k: 'piece', n: 1 }, { k: 'relic', id: 0, n: 1 }, { k: 'frame', id: 0, n: 1 }];
+    expect(r.wallet.grant(none, 't')).toEqual([]);
+  });
+
   it('gear past a full bag comes as forging stones', () => {
     const r = rig();
     r.wallet.grant({ k: 'gear', id: 1, n: GEAR_MAX }, 't');

@@ -14,7 +14,7 @@ import { RELIC_DUP_SHARDS } from './economy/relics';
 import { COUNT_MAX } from './fields';
 import type { MetaBus } from './metaBus';
 import { GEAR_MAX, UNITS_N, type MetaState } from './metaState';
-import { GOODS, type Cost, type Good, type Reward } from './reward';
+import { GEAR_N, GOODS, PIECES_N, SKINS_N, type Cost, type Good, type Reward } from './reward';
 import { seedOf } from './seed';
 
 export interface WalletDeps {
@@ -31,7 +31,10 @@ const PLAIN = { crowns: 'crowns', gems: 'gems', ticket: 'tickets', plans: 'plans
 const ROWS = { card: 'cards', breakcard: 'breakcards' } as const;
 
 const whole = (n: unknown): n is number => Number.isSafeInteger(n) && (n as number) > 0;
+/** A relic or a frame: numbered from 1. */
 const named = (id: number | undefined): id is number => whole(id);
+/** One of `n` things numbered from 0. */
+const among = (id: number | undefined, n: number): id is number => Number.isInteger(id) && id! >= 0 && id! < n;
 const isGood = (k: string): k is Good => (GOODS as readonly string[]).includes(k);
 const add = (a: number, n: number): number => Math.min(COUNT_MAX, a + n);
 
@@ -123,7 +126,7 @@ export class Wallet {
     const { k, id, n } = r;
     switch (k) {
       case 'card': case 'breakcard':
-        if (!Number.isInteger(id) || id! < 0 || id! >= UNITS_N) return null;
+        if (!among(id, UNITS_N)) return null;
         this.put(k, id, add(this.count(k, id), n));
         return { k, id, n };
       case 'xp':
@@ -138,7 +141,7 @@ export class Wallet {
         return fresh ? { k, id, n: 1 } : { k: 'shard', n: more * RELIC_DUP_SHARDS };
       }
       case 'skin': {
-        if (!named(id)) return null;
+        if (!among(id, SKINS_N)) return null;
         const fresh = !m.skins.stars[id];
         if (fresh) m.skins.stars[id] = 1;
         const more = fresh ? n - 1 : n;
@@ -146,7 +149,7 @@ export class Wallet {
         return { k, id, n };
       }
       case 'piece':
-        if (!named(id)) return null;
+        if (!among(id, PIECES_N)) return null;
         m.pieces[id] = add(m.pieces[id] ?? 0, n);
         return { k, id, n };
       case 'frame':
@@ -154,7 +157,7 @@ export class Wallet {
         m.frames.push(id);
         return { k, id, n: 1 };
       case 'gear':
-        return named(id) ? this.gear(id, n) : null;
+        return among(id, GEAR_N) ? this.gear(id, n) : null;
       default:
         if (!isGood(k)) return null;
         this.put(k, id, add(this.count(k), n));

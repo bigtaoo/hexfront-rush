@@ -18,6 +18,12 @@ export const gearId = (slot: number, grade: number): number => slot + 6 * grade;
 export const gearSlot = (id: number): number => id % 6;
 export const gearGrade = (id: number): 0 | 1 | 2 | 3 => Math.min(3, Math.floor(id / 6)) as 0 | 1 | 2 | 3;
 
+/** How many there are of the kinds numbered from 0: gear (six places by four grades), skins (six
+ *  castles, four flags), collection pieces (four sets of three). Relics and frames start at 1. */
+export const GEAR_N = 24;
+export const SKINS_N = 10;
+export const PIECES_N = 12;
+
 /** Things that are only ever given: experience, and single pieces kept for good (id: which one). */
 export const KEEPSAKES = ['xp', 'relic', 'gear', 'skin', 'piece', 'frame'] as const;
 export type Keepsake = (typeof KEEPSAKES)[number];
