@@ -4,7 +4,7 @@
 // up: every match runs to its own end, nothing is given, every step is a tap on the page's buttons.
 //
 //   node scripts/lab/verify/loop.mjs --root=<dist> --out=<folder> [--port=5223] [--debug=9460]
-//     [--skill=1] [--most=140] [--save=<save.json to go on from>]
+//     [--skill=1] [--most=140] [--save=<save.json to go on from>] [--stop=exped]
 //
 // Writes loop.json (every step with its numbers), loop-NN-*.png and save-<step>.json.
 
@@ -55,7 +55,8 @@ async function play(what, label) {
   if (label) await w.shot(`${label}-result`);
   let card = null;
   if (await w.has('.m-rewards-cards.ready')) {
-    await w.tap('.m-rewards-cards.ready');
+    // the cards lay themselves out over the results; put away or not come yet, the strip's button does it
+    if ((await top()) !== 'rewards.flip') await w.tap('.m-rewards-cards.ready');
     await w.until(`${STACK}.top?.id === "rewards.flip"`);
     card = await turn(label);
   }
@@ -63,7 +64,7 @@ async function play(what, label) {
   await w.tap('#menuBtn');
   await w.until('Hexfront.game.state === "menu"');
   await sleep(600);
-  return r;
+  return { ...r, ...set };
 }
 
 /** Back on the home with nothing over it; what had come up by itself is noted once each. */
@@ -82,6 +83,21 @@ async function home(page = 'battle') {
     await sleep(500);
   }
   await w.tap(`#meta .m-page[data-page="${page}"]`);
+  await guide();
+}
+
+/** The one-time guide, where one is still to come: what it says and what its ring is round, once each. */
+const told = new Set();
+async function guide() {
+  if ((await w.eval(`Object.keys(${HUB}.save.meta.seen).filter((k) => k.startsWith('home.')).length`)) >= 7 && told.size) return;
+  await sleep(900);
+  const g = await w.eval(`(() => { const s = document.querySelector('.m-home-say'), r = document.querySelector('.m-home-ring')?.getBoundingClientRect(); if (!s) return null;
+    const at = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2).map((e) => e.closest('button')).find(Boolean);
+    return { says: s.textContent, on: ${STACK}.top?.id ?? 'page', at: at?.textContent.trim() || at?.className || null }; })()`);
+  if (!g || told.has(g.says)) return;
+  told.add(g.says);
+  w.note('guide', { ...g, crowns: (await now()).crowns, dots: await w.eval(`[...document.querySelectorAll('#meta .m-page')].map((p) => p.textContent.trim())`) });
+  await w.shot(`guide-${told.size}`);
 }
 
 /** Raises every troop that can be raised, by its own panel; the first time with pictures. */
@@ -92,12 +108,13 @@ async function raise() {
   await home('units');
   for (let u = await ready(), i = 0; u >= 0 && i < 12; u = await ready(), i++) {
     const before = await now(), pics = raised++ === 0;
-    await w.eval(`HexPlayer.see('#meta .m-page.on .m-cell, #meta .m-cell')[${u}].click()`);
+    await w.press(`HexPlayer.see('#meta .m-stage .m-cell')[${u}]`, `troop ${u}`);
     await w.until(`${STACK}.top?.id === "units.page"`);
     await sleep(400);
     const says = await w.eval(`${STACK}.top.frame.el.querySelector('.m-units-nums').innerText.replace(/\\s+/g, ' ')`);
     if (pics) await w.shot('raise-before');
-    await w.eval(`[...${STACK}.top.frame.el.querySelectorAll('.m-foot .btn')].find((b) => !b.disabled).click()`);
+    await guide();
+    await w.press(`[...${STACK}.top.frame.el.querySelectorAll('.m-foot .btn')].find((b) => !b.disabled)`, 'raise');
     await sleep(900);
     if (pics) await w.shot('raise-after');
     const after = await now();
@@ -132,7 +149,7 @@ async function arena(label) {
   await sleep(500);
   const vs = await w.eval(`${STACK}.top.frame.el.querySelector('.m-arena-vs').innerText.replace(/\\s+/g, ' ')`);
   if (label) await w.shot(`${label}-versus`);
-  await w.eval(`${STACK}.top.frame.el.querySelector('.m-foot .btn').click()`);
+  await w.press(`${STACK}.top.frame.el.querySelector('.m-foot .btn')`, 'arena go');
   const r = await play('arena', label);
   const s = await now();
   w.note('arena after', { vs, ...s.arena, power: s.power, next: s.foe });
@@ -145,23 +162,29 @@ async function expedition() {
   for (let i = 0; i < 5; i++) {
     if ((await top()) !== 'exped') {
       await home('adventure');
-      await w.eval(`${STACK}.open('exped')`);
+      await w.tap('#meta .m-stage button', '远征');
+      await w.until(`${STACK}.top?.id?.startsWith('exped')`);
+    }
+    // the card a fight won brought lies over the panel, and comes up a moment after it
+    await sleep(900);
+    if ((await top()) === 'exped.buffs') {
+      const buff = await turn(`exped-${i}-buff`);
+      const kept = await w.eval(`structuredClone(${HUB}.save.meta.exped)`);
+      if (runs.length) Object.assign(runs.at(-1), { withBuff: kept.castle, buffs: kept.buffs });
+      w.note('buff', { buff, castle: kept.castle, buffs: kept.buffs });
       await w.until(`${STACK}.top?.id === "exped"`);
     }
     await sleep(500);
     const run = await w.eval(`structuredClone(${HUB}.registry.get('exped').run())`);
     if (run.over || run.step >= 5) break;
+    const panel = await w.eval(`(() => { const s = ${HUB}.registry.get('exped'), m = ${STACK}.top.frame.el.querySelector('.m-row.me')?.getBoundingClientRect(), foot = ${STACK}.top.frame.el.querySelector('.m-foot').getBoundingClientRect();
+      return { own: ${HUB}.power(), foe: s.foePower(${run.step}), next: m && [Math.round(m.top), Math.round(m.bottom)], foot: Math.round(foot.top) }; })()`);
     await w.shot(`exped-${i + 1}-panel`);
-    await w.eval(`${STACK}.top.frame.el.querySelector('.m-foot [data-main]').click()`);
+    await w.press(`${STACK}.top.frame.el.querySelector('.m-foot [data-main]')`, 'exped go');
     const r = await play(`expedition fight ${i + 1}`, `exped-${i + 1}`);
     const after = await w.eval(`structuredClone(${HUB}.save.meta.exped)`);
-    // a fight won lays its cards out by itself on the panel under the results
-    await sleep(900);
-    let buff = null;
-    if ((await top()) === 'exped.buffs') buff = await turn(`exped-${i + 1}-buff`);
-    const kept = await w.eval(`structuredClone(${HUB}.save.meta.exped)`);
-    runs.push({ before: run.castle, ended: r.castle, won: r.won, after: after.castle, withBuff: kept.castle, buffs: kept.buffs });
-    w.note('expedition after', { ...runs.at(-1), buff, top: await top() });
+    runs.push({ ...panel, before: run.castle, began: r.me.castle, ended: r.castle, won: r.won, after: after.castle, over: after.over });
+    w.note('expedition after', runs.at(-1));
     if (!r.won) break;
   }
   await w.shot('exped-end');
@@ -189,6 +212,7 @@ try {
       await expedition();
       done.exped = true;
       w.note('after the expedition', await now());
+      if (arg('stop') === 'exped') break;
     } else if (open.has('arena') && !done.arena) {
       await keep('arena');
       await w.shot('home-arena-open');

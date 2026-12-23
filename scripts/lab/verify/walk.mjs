@@ -53,11 +53,44 @@ export class Walk {
   }
 
   /** Waits for a button to be there and usable, then taps it. */
-  async tap(sel, says = '') {
-    await this.until(`HexPlayer.tap(${JSON.stringify(sel)}, ${JSON.stringify(says)})`, 15000).catch(() => {
-      throw new Error(`nothing to tap: ${sel} ${says}`);
-    });
+  tap(sel, says = '') {
+    return this.press(`HexPlayer.find(${JSON.stringify(sel)}, ${JSON.stringify(says)})`, `${sel} ${says}`);
+  }
+
+  /** Taps what `expr` gives, with the browser's own mouse: down, then up, on whatever is there. The
+   *  guide's words over it are noted and tapped away first, as a player would; anything else that
+   *  stays over it for three seconds is noted, and the button pressed by script. */
+  async press(expr, name = expr) {
+    const end = Date.now() + 15000;
+    let covered = 0;
+    for (;;) {
+      const at = await this.eval(`HexPlayer.at(${expr})`).catch(() => null);
+      if (at && !at.over) {
+        await this.finger(at);
+        break;
+      }
+      if (at?.over === 'guide') {
+        this.note('guide over a button', { name, says: await this.eval('document.querySelector(".m-home-say").textContent') });
+        await this.finger(at);
+      } else if (at) {
+        covered ||= Date.now();
+        if (Date.now() - covered > 3000) {
+          this.note('covered', { name, by: at.over });
+          await this.eval(`${expr}.click()`);
+          break;
+        }
+      }
+      if (Date.now() > end) throw new Error(`nothing to tap: ${name}`);
+      await sleep(100);
+    }
     await sleep(450);
+  }
+
+  async finger({ x, y }) {
+    const at = { x, y, button: 'left', clickCount: 1 };
+    await this.chrome.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+    await this.chrome.send('Input.dispatchMouseEvent', { type: 'mousePressed', ...at });
+    await this.chrome.send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...at });
   }
 
   has(sel, says = '') {

@@ -84,11 +84,23 @@ function install() {
     see(sel) {
       return [...document.querySelectorAll(sel)].filter((e) => e.checkVisibility({ opacityProperty: false, visibilityProperty: true }) && !e.closest('[inert]'));
     },
-    tap(sel, says) {
-      const e = this.see(sel).find((x) => !x.disabled && (!says || x.textContent.includes(says)));
-      if (!e) return false;
-      e.click();
-      return true;
+    find(sel, says) {
+      return this.see(sel).find((x) => !x.disabled && (!says || x.textContent.includes(says))) ?? null;
+    },
+    /** Where a finger would go down on `e`, and what lies over it there (null: nothing does). */
+    at(e) {
+      if (!e) return null;
+      const seen = () => {
+        const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+        return { x, y, r, hit: document.elementFromPoint(x, y) };
+      };
+      let s = seen();
+      if (!s.hit || !e.contains(s.hit)) {
+        e.scrollIntoView({ block: 'nearest' });
+        s = seen();
+      }
+      const over = s.hit && (e.contains(s.hit) || s.hit.contains(e)) ? null : s.hit;
+      return { x: s.x, y: s.y, over: over && (over.closest('.m-home-say') ? 'guide' : `${over.tagName}#${over.id}.${over.className}`) };
     },
     save: () => JSON.parse(localStorage.getItem('hexfront_save')),
   };
