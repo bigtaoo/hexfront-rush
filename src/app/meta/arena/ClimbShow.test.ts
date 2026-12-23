@@ -66,10 +66,41 @@ describe('the strip', () => {
 
   it('says a streak and what it adds, and a promotion match to come', async () => {
     const r = await rig();
-    await r.end(climb({ points: 20, more: 5, streak: 3, due: true, from: { rank: 2, pts: 45 }, to: { rank: 2, pts: 60 } }));
+    await r.end(climb({ points: 20, more: 5, streak: 3, due: true, from: { rank: 2, pts: 40 }, to: { rank: 2, pts: 60 } }));
     expect(r.says()).toContain(M('arena.streak', { n: 3 }));
     expect(r.says()).toContain(M('arena.streakMore', { n: '+5' }));
     expect(r.says()).toContain(M('arena.due', { s: `${M('arena.silver')} III` }));
+  });
+
+  it('runs over the end of a tier, or of two, and stops at what is left', async () => {
+    const r = await rig(), over = vi.fn();
+    const seen = async (c: Climb): Promise<string[]> => {
+      await r.end(c);
+      const out: string[] = [];
+      for (let t = 0; t < 4000; t += 20) {
+        const now = `${r.panel.querySelector('.m-arena-name')!.textContent} ${r.panel.querySelector('.m-barText')!.textContent}`;
+        if (out.at(-1) !== now) out.push(now);
+        await vi.advanceTimersByTimeAsync(20);
+      }
+      over(r.says());
+      return out;
+    };
+    const b = M('arena.bronze');
+    expect(await seen(climb({ points: 25, more: 10, streak: 5, from: { rank: 0, pts: 55 }, to: { rank: 1, pts: 20 } })))
+      .toEqual([`${b} III 55/60`, `${b} III 60/60`, `${b} II 0/60`, `${b} II 20/60`]);
+    expect(over.mock.lastCall![0]).toContain('+25');
+    expect(await seen(climb({ points: 130, from: { rank: 0, pts: 5 }, to: { rank: 2, pts: 15 } })))
+      .toEqual([`${b} III 5/60`, `${b} III 60/60`, `${b} II 0/60`, `${b} II 60/60`, `${b} I 0/60`, `${b} I 15/60`]);
+  });
+
+  it('says nothing of the streak\'s points where they did not go in', async () => {
+    const r = await rig();
+    await r.end(climb({ points: 5, more: 0, streak: 5, due: true, from: { rank: 2, pts: 55 }, to: { rank: 2, pts: 60 } }));
+    expect(r.says()).toContain('+5');
+    expect(r.says()).toContain(M('arena.streak', { n: 5 }));
+    expect(r.says()).not.toContain('+10');
+    await r.end(climb({ points: 17, more: 2, streak: 3, due: true, from: { rank: 2, pts: 43 }, to: { rank: 2, pts: 60 } }));
+    expect(r.says()).not.toContain('·');
   });
 
   it('a big tier comes with its ground; a promotion match lost with what is kept', async () => {

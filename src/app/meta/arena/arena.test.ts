@@ -2,6 +2,7 @@
 // it ended, the road's and the season's rewards once, rivals nobody can shop for.
 
 import { describe, expect, it } from 'vitest';
+import { Prng } from '../../../sim/prng';
 import { loadSave } from '../../save';
 import { DAY, grownSave, metaRig } from '../../../test/metaRig';
 import { ARENA_ECONOMY as T } from '../core/economy/arena';
@@ -10,7 +11,8 @@ import type { MatchDone } from '../core/metaBus';
 import { KING, tierOf } from '../core/tierTable';
 import { ON } from './arena';
 import { Ladder, ratingOf, roomOf } from './Ladder';
-import { NAMES } from './nameList';
+import { NAMES, UNNAMED } from './nameList';
+import { RatingBoard } from './RatingBoard';
 import { RivalNames } from './RivalNames';
 
 const done = (won: boolean): MatchDone => ({ kind: { kind: 'arena' }, mode: 'arena', won, secs: 90, goals: 0, flips: 3, units: {}, builds: {}, events: {} });
@@ -73,6 +75,65 @@ describe('the climb', () => {
     play(true);
     expect(a()).toMatchObject({ rank: 3, pts: 0, promo: false, peak: 3, best: 3 });
     expect(up).toEqual([{ rank: 3, big: true }]);
+  });
+
+  it('points over the end of a small tier go into the next one, and the player is told them all', () => {
+    const { a, arena, play } = rig();
+    Object.assign(a(), { rank: 0, pts: 55, streak: 4 });
+    const was = arena.rating;
+    play(true);
+    expect(a()).toMatchObject({ rank: 1, pts: 55 + 25 - roomOf(0) });
+    expect(arena.last).toMatchObject({ points: 25, more: 10, to: { rank: 1, pts: 20 } });
+    expect(arena.rating - was).toBe(25);
+  });
+
+  it('at the promotion match\'s door the points stop at full, and only those that went in are told', () => {
+    const { r, a, arena, play } = rig();
+    const said = r.hear('arena');
+    Object.assign(a(), { rank: 2, pts: 55, streak: 4, peak: 2, best: 2 });
+    const was = arena.rating;
+    play(true);
+    expect(a()).toMatchObject({ rank: 2, pts: roomOf(2), promo: true });
+    // 25 were won and 5 had room: the streak's went over first
+    expect(arena.last).toMatchObject({ points: 5, more: 0, due: true });
+    expect(arena.rating - was).toBe(5);
+    expect(said).toMatchObject([{ points: 5 }]);
+  });
+
+  it('enough points for two small tiers climb both, and never past the door', () => {
+    const win = T.win as unknown as number[], was = win[0]!;
+    try {
+      win[0] = 130;
+      const { r, a, arena, play } = rig();
+      const up = r.hear('promoted');
+      Object.assign(a(), { rank: 0, pts: 5 });
+      play(true);
+      expect(a()).toMatchObject({ rank: 2, pts: 135 - roomOf(0) - roomOf(1), promo: false, peak: 2, best: 2 });
+      expect(arena.last!.points).toBe(130);
+      expect(up).toEqual([{ rank: 2, big: false }]);
+      Object.assign(a(), { rank: 1, pts: 40, streak: 0 });
+      play(true);
+      expect(a()).toMatchObject({ rank: 2, pts: roomOf(2), promo: true });
+      expect(arena.last!.points).toBe(roomOf(1) - 40 + roomOf(2));
+    } finally {
+      win[0] = was;
+    }
+  });
+
+  it('what is told is what the climb moved by, wherever it stands and however it ends', () => {
+    for (let rank = 0; rank <= KING; rank++) {
+      for (const pts of [0, 3, 30, roomOf(rank) - 1]) {
+        for (const streak of [0, 2, 4]) {
+          for (const won of [true, false]) {
+            const { a } = rig();
+            Object.assign(a(), { rank, pts, streak, peak: rank, best: rank });
+            const was = ratingOf(a()), c = Ladder.count(a(), won);
+            expect([rank, pts, won, ratingOf(a()) - was]).toEqual([rank, pts, won, c.points]);
+            expect(c.more).toBeLessThanOrEqual(Math.max(0, c.points));
+          }
+        }
+      }
+    }
   });
 
   it('the king only counts points, and the rating grows all the way', () => {
@@ -251,6 +312,26 @@ describe('the season', () => {
     expect(a()).toMatchObject({ rank: 1, owed: 4 });
   });
 
+  it('one given unasked is noted for the player in the write that gives it, and told once', () => {
+    const { r, a, arena } = over();
+    nextMonth(r);
+    expect(a()).toMatchObject({ owed: 8, told: -1 });
+    r.hub.persist();
+    const notes: Array<[number, number]> = [];
+    r.hub.bus.on('grant', () => void notes.push([JSON.parse(r.disk).meta.arena.told, JSON.parse(r.disk).meta.arena.owed]));
+    const gems = r.save.meta.gems, says = arena.seasonPay(8);
+    nextMonth(r);
+    expect(notes[0]).toEqual([8, -1]);
+    expect(a()).toMatchObject({ told: 8, owed: 4 });
+    expect(r.save.meta.gems - gems).toBe(says.find((x) => x.k === 'gems')!.n);
+    arena.toldSeen();
+    expect(JSON.parse(r.disk).meta.arena).toMatchObject({ told: -1, owed: 4 });
+    // one the player took is nothing to tell of
+    arena.takeSeason();
+    nextMonth(r);
+    expect(a().told).toBe(-1);
+  });
+
   it('waits for the version that has seasons, and then counts what was climbed before', () => {
     const { r, a } = over(2);
     nextMonth(r, 3);
@@ -283,6 +364,66 @@ describe('the season', () => {
   });
 });
 
+describe('a month that ends under a match', () => {
+  /** The last second of November 2026 (UTC): as the match begins there is one second of it left. */
+  const LAST = Date.UTC(2026, 10, 30, 23, 59, 59);
+  const month = (level: number, how: 'match' | 'leave' | 'reload' | 'none') => {
+    const r = metaRig({ level, save: grownSave(), at: LAST }), arena = r.hub.registry.get('arena');
+    const sent: number[] = [];
+    const at = {
+      leaderboardReady: () => true, submitScore: (_: string, n: number) => void sent.push(n),
+      topScores: async () => [], monthScores: async () => [],
+    };
+    arena.board = new RatingBoard(at, r.hub);
+    r.hub.start();
+    const was = r.hub.clock.season;
+    Object.assign(r.save.meta.arena, { rank: 7, pts: 40, peak: 7, best: 7, wins: 9 });
+    arena.begin(arena.rival());
+    r.at += 5 * 60 * 1000;
+    if (how === 'match') r.hub.bus.emit('match', done(true));
+    if (how === 'leave') arena.leave();
+    if (how !== 'reload') return { r, arena, sent, was, a: r.save.meta.arena };
+    const next = metaRig({ level, save: stored(JSON.parse(r.disk)), at: r.at }), again = next.hub.registry.get('arena');
+    again.board = new RatingBoard(at, next.hub);
+    next.hub.start();
+    return { r: next, arena: again, sent, was, a: next.save.meta.arena };
+  };
+
+  it('its result is the old season\'s, and the new one\'s board gets the rating after the step back', () => {
+    for (const how of ['match', 'leave', 'reload'] as const) {
+      const { r, a, arena, sent, was } = month(3, how);
+      expect(r.hub.clock.season, how).toBe(was + 1);
+      expect(a, how).toMatchObject({ season: was + 1, rank: 4, pts: 0, owed: 7, wins: how === 'match' ? 10 : 9, losses: how === 'match' ? 0 : 1 });
+      expect(sent, how).toEqual([(was + 1) * 100000 + ratingOf({ rank: 4, pts: 0 })]);
+      expect(arena.rating, how).toBe(ratingOf({ rank: 4, pts: 0 }));
+    }
+  });
+
+  it('and never was turns the season all the same, and nobody is told a rating', () => {
+    const { arena, r, sent, a, was } = month(3, 'none');
+    arena.void();
+    expect(a).toMatchObject({ season: was + 1, rank: 4, owed: 7, wins: 9, losses: 0 });
+    expect(r.hub.save.meta.seen['arena.on']).toBeUndefined();
+    expect(sent).toEqual([]);
+  });
+
+  it('that lifts the peak lifts what the old season pays', () => {
+    const r = metaRig({ level: 3, save: grownSave(), at: LAST }), arena = r.hub.registry.get('arena');
+    r.hub.start();
+    Object.assign(r.save.meta.arena, { rank: 7, pts: roomOf(7) - 1, peak: 7, best: 7, wins: 9 });
+    arena.begin(arena.rival());
+    r.at += 5 * 60 * 1000;
+    r.hub.bus.emit('match', done(true));
+    expect(r.save.meta.arena).toMatchObject({ owed: 8, rank: 5, peak: 5 });
+  });
+
+  it('before there are seasons the board is told as ever', () => {
+    const { sent, was, a } = month(2, 'match');
+    expect(a).toMatchObject({ season: -1, rank: 7, pts: 55 });
+    expect(sent).toEqual([(was + 1) * 100000 + ratingOf({ rank: 7, pts: 55 })]);
+  });
+});
+
 describe('rivals', () => {
   it('stand near the player\'s tier, with a power of it, and play every way', () => {
     const { a, arena, play } = rig();
@@ -310,6 +451,78 @@ describe('rivals', () => {
     const names = new RivalNames();
     names.learn(['Player 3', 'You', '', '  ', 'A name far too long to show', 'Mirabel', 'Mirabel', null as unknown as string]);
     expect(names.learned).toBe(1);
+  });
+});
+
+describe('a rival\'s name', () => {
+  const READ = Array.from({ length: 400 }, (_, i) => `Board_${i}`);
+  /** Plays until the next rival is called by a name read off a board. */
+  const fromBoard = () => {
+    const x = rig();
+    x.arena.names.learn(READ);
+    for (let i = 0; i < 60 && !READ.includes(x.arena.rival().name); i++) x.play(i % 2 === 0);
+    expect(READ).toContain(x.arena.rival().name);
+    return x;
+  };
+
+  it('is the same after a reload that has read no board, and so is the rest of the rival', () => {
+    const { r, arena } = fromBoard(), was = arena.rival();
+    expect(rig(2, stored(JSON.parse(r.disk))).arena.rival()).toEqual(was);
+  });
+
+  it('stays through a match that never was, though it is among those met', () => {
+    const { r, arena } = rig(), was = arena.rival();
+    arena.begin(was);
+    arena.void();
+    expect(rig(2, stored(JSON.parse(r.disk))).arena.rival()).toEqual(was);
+  });
+
+  it('is not the player\'s own off the list written by hand either', () => {
+    const names = new RivalNames(), rng = new Prng(7);
+    names.notMe(NAMES[0]);
+    for (let i = 0; i < 6000; i++) expect(names.pick(rng, [])).not.toBe(NAMES[0]);
+  });
+
+  it('goes with its match: the next one is called something else, and one write keeps each', () => {
+    const { r, arena, play } = rig(), first = arena.rival().name, writes = r.writes;
+    for (let i = 0; i < 5; i++) arena.rival();
+    expect(r.writes).toBe(writes);
+    play(true);
+    const next = arena.rival().name;
+    expect(next).not.toBe(first);
+    expect(JSON.parse(r.disk).meta.arena.foe[1]).toBe(next);
+  });
+
+  it('of nobody\'s choice fits too, and one no name could be is made anew', () => {
+    const names = new RivalNames();
+    for (const { word, hex } of UNNAMED) expect(names.keeps(word + (hex ? 'a1b2c3' : '91000')), word).toBe(true);
+    const { r, arena } = rig(), was = arena.rival().name;
+    for (const bad of [[], ['x'], [r.save.meta.arena.foe[0]!, 'x'.repeat(150)], ['another key', 'Mirabel']]) {
+      const save = JSON.parse(r.disk);
+      save.meta.arena.foe = bad;
+      expect(rig(2, stored(save)).arena.rival().name).toBe(was);
+    }
+  });
+
+  it('is never the player\'s own on the boards, however late that is known', async () => {
+    const r = metaRig({ level: 2, save: grownSave() }), arena = r.hub.registry.get('arena');
+    let me: string | null = null;
+    const rows = [' mirabel ', 'Ada'].map((name, i) => ({ rank: i + 1, name, score: 9 - i }));
+    const board = (arena.board = new RatingBoard({
+      leaderboardReady: () => true, submitScore: () => undefined, topScores: async () => rows, monthScores: async () => rows, playerName: () => me,
+    }, r.hub));
+    r.hub.start();
+    await board.learn();
+    me = 'Mirabel';
+    await board.rows();
+    const met = new Set<string>();
+    for (let i = 0; i < 120; i++) {
+      met.add(arena.rival().name.trim().toLowerCase());
+      arena.begin(arena.rival());
+      r.hub.bus.emit('match', done(i % 2 === 0));
+    }
+    expect(met).toContain('ada');
+    expect(met).not.toContain('mirabel');
   });
 });
 

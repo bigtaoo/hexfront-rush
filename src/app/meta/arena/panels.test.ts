@@ -147,6 +147,49 @@ describe('the rewards', () => {
   });
 });
 
+describe('a season\'s reward given unasked', () => {
+  it('is shown on the way into the arena, once, with what it was and nothing to take', async () => {
+    const r = rig({ level: 5 });
+    Object.assign(r.a(), { rank: 5, best: 13, told: 13, owed: 7 });
+    const page = r.open('arena');
+    expect(page.open.mock.calls).toEqual([['arena.season', { told: true }]]);
+    const gems = r.save.meta.gems, p = r.open('arena.season', { told: true });
+    expect(p.body.textContent).toContain(`${M('arena.diamond')} II`);
+    expect(p.body.textContent).toContain(M('arena.seasonPaid'));
+    expect(p.body.querySelectorAll('.m-tile')).toHaveLength(r.arena.seasonPay(13).length);
+    expect(button(p.foot).textContent).toBe(M('ui.ok'));
+    await press(button(p.foot));
+    expect(p.close).toHaveBeenCalledTimes(1);
+    expect(p.gain).not.toHaveBeenCalled();
+    // the one that still waits is not touched, and has the page's row
+    expect([r.save.meta.gems - gems, r.a().told, r.a().owed]).toEqual([0, -1, 7]);
+    const again = r.open('arena');
+    expect(again.open).not.toHaveBeenCalled();
+    expect(again.body.textContent).toContain(`${M('arena.gold')} II`);
+  });
+
+  it('stays the same through a change of language', () => {
+    const r = rig({ level: 3 });
+    Object.assign(r.a(), { told: 7 });
+    const p = r.open('arena.season', { told: true });
+    const body = node(document.createElement('div')), foot = node(document.createElement('div'));
+    p.panel.build({ id: 'arena.season', body, foot, alive: true } as unknown as PanelCtx, { told: true });
+    expect(body.textContent).toBe(p.body.textContent);
+  });
+});
+
+it('a name read off a board is text wherever it stands, never markup', async () => {
+  const bad = '<img src=x>', r = rig();
+  r.arena.board = new RatingBoard(scores('month', [[bad, 900]]), r.hub);
+  const p = r.open('arena.board');
+  await vi.advanceTimersByTimeAsync(0);
+  const vs = r.open('arena.vs', { ...r.arena.rival(), name: bad });
+  for (const body of [p.body, vs.body]) {
+    expect(body.textContent).toContain(bad);
+    expect(body.querySelectorAll('img').filter((i) => i.getAttribute?.('src') === 'x')).toHaveLength(0);
+  }
+});
+
 describe('the board', () => {
   it('is spoken of only where the platform has one', () => {
     const r = rig();

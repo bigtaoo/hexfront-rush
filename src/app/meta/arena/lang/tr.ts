@@ -37,6 +37,7 @@ export default {
   'arena.seasonEnd': "Sezon bitti",
   'arena.seasonBest': "En iyi kademe: {s}",
   'arena.seasonNow': "Yeni sezona başladığın kademe: {s}.",
+  'arena.seasonPaid': "Ödülün otomatik olarak eklendi.",
   'arena.board': "Sıralama",
   'arena.boardSub': "Bu ayın en iyileri",
   'arena.boardEmpty': "Henüz kimse yok.",

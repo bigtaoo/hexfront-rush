@@ -37,6 +37,7 @@ export default {
   'arena.seasonEnd': "Saison beendet",
   'arena.seasonBest': "Bester Rang: {s}",
   'arena.seasonNow': "Du startest die neue Saison in {s}.",
+  'arena.seasonPaid': "Deine Belohnung wurde automatisch gutgeschrieben.",
   'arena.board': "Bestenliste",
   'arena.boardSub': "Die Besten des Monats",
   'arena.boardEmpty': "Noch niemand dabei.",
