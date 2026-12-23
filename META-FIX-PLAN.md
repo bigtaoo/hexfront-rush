@@ -12,6 +12,24 @@
 - **不推送、不发布、不写 Playgama 后台。** 这些等所有者点头。
 - 每个会话交付时：`npm run check` 全绿；每条修复有一条先红后绿的测试；改了面板的，在 360×640 竖屏和 640×360 横屏、中文和德文下实际打开看过。
 
+### 1.1 已经备好的公共部分（集成会话，在 `fix` 上）
+
+`core/metaState.ts`、`core/metaBus.ts` 归集成会话，下面这些已经加好，直接用，不要再改这两个文件；还缺字段就写进交付说明，并给集成会话发消息。
+
+| 字段或事件 | 给谁 | 含义 |
+|---|---|---|
+| `online {day, n}` | `fix-rewards` | 当天按全额付过的联机局数 |
+| `arena.foe` | `fix-arena` | `[键, 显示的名字]`：上次生成的对手 |
+| `arena.told` | `fix-arena` | 已自动发、还没给玩家看的上季最高段位，−1 是没有 |
+| `elite.day` | `fix-growth` | 每日重打上次付奖的那天（接替 `seen['elite.day']`） |
+| `talentDay {day, at[30]}` | `fix-growth` | `day` 那天开始时的点数 |
+| `mounts.nests[].n` | `fix-growth` | 放蛋时的 `mounts.n`，`lay` 已写入，`inside` 还没用；旧存档里的蛋是 0 |
+| 事件 `late {id, items}` | `fix-pay` 发、`fix-home` 听 | 早先付的钱现在才到货 |
+
+晋级特惠的待发不加字段，沿用 `offers.bought` 里 `TOP`、`LOSSES` 那种按名字记数的写法。
+
+先定死的两个名字：`Wallet.gearRoom(): number`（背包还剩几格，`fix-core` 写）；`Till.priced(id: string): boolean`（这个商品读到了价格，`fix-pay` 写，现有的私有字段 `priced` 改名让位）。
+
 ## 2. 第 1 波：十个会话，文件互不重叠
 
 D 号按块预留，用不完的作废。

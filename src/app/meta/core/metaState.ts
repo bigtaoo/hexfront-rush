@@ -81,6 +81,8 @@ export const META_STATE = shape({
   loots: count(),
   /** The modes that paid their first win of the day (adventure page badges). */
   firstWin: shape({ day: dayStamp(), modes: table(flag()) }),
+  /** Online matches that paid in full on `day`. */
+  online: shape({ day: dayStamp(), n: count() }),
   /** First-time guides, "new" marks and unlock notices already seen, by the owner's own names. */
   seen: table(count()),
 
@@ -100,6 +102,10 @@ export const META_STATE = shape({
     owed: int(-1, 15),
     /** The last opponents' name ids, so no name comes back at once. */
     names: list(12, count()),
+    /** The rival made last: what for (the arena's own key), then the name as it was shown. */
+    foe: texts(2),
+    /** The highest tier of a past season whose reward was given unasked and not shown yet; -1: none. */
+    told: int(-1, 15),
   }),
   exped: shape({
     day: dayStamp(),
@@ -159,17 +165,21 @@ export const META_STATE = shape({
   relics: shape({ lv: table(count()), worn: row(RELICS_WORN, count()) }),
   /** Points per node, three lines of ten. */
   talent: row(TALENT_NODES, int(0, 5)),
+  /** The points as they stood when `day` began (what a reset must not get round). */
+  talentDay: shape({ day: dayStamp(), at: row(TALENT_NODES, int(0, 5)) }),
   /** Per troop, breakthroughs opened: bit 0 at level 5, bit 1 at 10, bit 2 at 15. */
   ascend: row(UNITS_N, int(0, 7)),
-  elite: shape({ goals: perStage(int(0, 7)), best: perStage(count()) }),
+  elite: shape({ goals: perStage(int(0, 7)), best: perStage(count()),
+    /** The day the daily replay was last paid. */
+    day: dayStamp() }),
 
   // ---- phase 5 ----
   gear: shape({ next: count(), items: list(GEAR_MAX, gearItem), worn: row(GEAR_SLOTS, count()) }),
   mounts: shape({
     /** The merging grid: a mount's id and grade packed by the mounts system, 0 empty. */
     grid: row(MOUNT_GRID, count()),
-    /** The nests: when an egg was laid in (0 empty). */
-    nests: list(8, shape({ egg: count(), at: msStamp() })),
+    /** The nests: when an egg was laid in (0 empty), and `mounts.n` as it was then. */
+    nests: list(8, shape({ egg: count(), at: msStamp(), n: count() })),
     n: count(),
     /** The main mount and the two helpers. */
     worn: row(MOUNTS_WORN, count()),

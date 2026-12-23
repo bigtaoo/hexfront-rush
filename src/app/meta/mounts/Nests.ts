@@ -54,11 +54,11 @@ export class Nests {
   /** Lays an egg in; it must have been taken from the purse in the same write. */
   lay(i: number, now: number): void {
     const { mounts, seen, salt } = this.meta, first = seen[FIRST_KEY] ?? 0;
-    while (mounts.nests.length <= i) mounts.nests.push({ egg: 0, at: 0 });
+    while (mounts.nests.length <= i) mounts.nests.push({ egg: 0, at: 0, n: 0 });
     let egg = FIRST;
     if (first >= 1 && first <= E.first) seen[FIRST_KEY] = first + 1;
     else egg = KIND + Nests.kind(new Prng(seedOf(salt, 'mount_egg', mounts.n)));
-    mounts.nests[i] = { egg, at: Math.max(1, now) };
+    mounts.nests[i] = { egg, at: Math.max(1, now), n: mounts.n };
     mounts.n++;
   }
 
@@ -71,7 +71,7 @@ export class Nests {
 
   /** The nest is empty again, its egg hatched. */
   clear(i: number): void {
-    this.meta.mounts.nests[i] = { egg: 0, at: 0 };
+    this.meta.mounts.nests[i] = { egg: 0, at: 0, n: 0 };
     this.meta.mounts.n++;
   }
 

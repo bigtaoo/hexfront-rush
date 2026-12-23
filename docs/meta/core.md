@@ -332,9 +332,10 @@ units.hub.gate.level;
 | `welcomed` | commander | 老玩家补发做过了 |
 | `loots` | rewards | 发过奖的局数，掉落的种子 |
 | `firstWin {day, modes}` | rewards | 今天哪些模式付过首胜 |
+| `online {day, n}` | rewards | 当天按全额付过的联机局数（0.12.2） |
 | `seen` | 各系统 | 看过的指引和"新"标记，键用 `系统.名字` |
 | **第 2 期** | | |
-| `arena {season, rank, pts, peak, best, promo, streak, bestStreak, wins, losses, road, owed, names}` | arena | `rank` 0–15；`peak` 本季最高，`best` 历史最高；`promo` 该打晋级赛；`owed` 上季奖励没领时记段位，−1 是没有；`names` 最近 12 个对手名 |
+| `arena {season, rank, pts, peak, best, promo, streak, bestStreak, wins, losses, road, owed, names, foe, told}` | arena | `rank` 0–15；`peak` 本季最高，`best` 历史最高；`promo` 该打晋级赛；`owed` 上季奖励没领时记段位，−1 是没有；`names` 最近 12 个对手名；`foe` 上次生成的对手 [键, 显示的名字]；`told` 已自动发、还没给玩家看的上季最高段位，−1 是没有（后两个 0.12.2） |
 | `exped {day, step, over, castle, buffs, n, shopDay, bought}` | exped | `step` 今天赢了几场 0–5；`castle` 带进下一场的城堡血量 % |
 | `tasks {day, ids, prog, done, act, chests}` | tasks | 当天任务、进度、已领位、活跃度、宝箱位 |
 | `week {week, act, chests}` | tasks | 每周条 |
@@ -350,8 +351,9 @@ units.hub.gate.level;
 | `relicPull {n, pity, freeDay}` | relics | 神器池 |
 | `relics {lv, worn[2]}` | `lv` 首次获得由钱包写，升级归 relics | 编号 → 等级；带上场的两件 |
 | `talent[30]` | talent | 每点 0–5，三条线各十个 |
+| `talentDay {day, at[30]}` | talent | `day` 那天开始时的点数（0.12.2） |
 | `ascend[10]` | ascend | 位 0、1、2 对应 5、10、15 级的突破 |
-| `elite {goals, best}` | elite | 每关目标位、最好成绩 |
+| `elite {goals, best, day}` | elite | 每关目标位、最好成绩；每日重打上次付奖的那天（0.12.2） |
 | **第 5 期** | | |
 | `gear {next, items, worn[6]}` | `items` 新增由钱包写，其余归 gear | 每件 `{uid, id, lv, seed, rolls, aff, lock}` |
 | `mounts {grid[20], nests, n, worn[3]}` | mounts | 合成格、孵化窝、出战 |
