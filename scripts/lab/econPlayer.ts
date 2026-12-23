@@ -6,7 +6,7 @@ import type { Prng } from '../../src/sim/prng';
 import { STAGE_COUNT } from '../../src/app/campaign';
 import { freshSave } from '../../src/app/save';
 import { commanderLevel } from '../../src/app/meta/core/economy/commander';
-import { LoadoutDraft } from '../../src/app/meta/core/loadoutDraft';
+import { LoadoutDraft, type MetaSide } from '../../src/app/meta/core/loadoutDraft';
 import { BUILD_LV_MAX, UNIT_LV_MAX } from '../../src/app/meta/core/metaState';
 import { Power } from '../../src/app/meta/core/power';
 import type { SystemId } from '../../src/app/meta/core/systems';
@@ -231,6 +231,9 @@ export class Player {
   // ---------------- how strong ----------------
 
   get power(): number {
+    return Power.of(this.side);
+  }
+  get side(): MetaSide {
     const d = new LoadoutDraft(), c = T.city;
     const at = (lv: number, list: readonly number[], none: number): number => {
       const i = c.steps.filter((s) => lv >= s).length;
@@ -243,6 +246,6 @@ export class Player {
     d.more('tower', c.tower.dmg * (tower - 1)).towers(at(tower, c.tower.towers, 0));
     d.all(c.barracks.hp * (camp - 1), 0).barracks(at(camp, c.barracks.rarity, -1));
     this.depth.equip(d, this);
-    return Power.of(d.side());
+    return d.side();
   }
 }

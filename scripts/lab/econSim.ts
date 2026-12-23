@@ -9,6 +9,7 @@ import { REWARDS_ECONOMY } from '../../src/app/meta/core/economy/rewards';
 import { Prng } from '../../src/sim/prng';
 import { seedOf } from '../../src/app/meta/core/seed';
 import { QUICK_POWER, quickPower, STAR_CHASED, STAR_EVENTS, STAR_PAR, stagePower, winChance } from './econFacts';
+import { ExpedRun, LEFT } from './econExped';
 import { g } from './econGift';
 import type { Ledger } from './econLedger';
 import { againPay, type StageRef } from './econPay';
@@ -246,10 +247,10 @@ export class EconSim {
   }
 
   /** Plays one match against `theirs`: what every match pays, win or lose. `again`: the campaign
-   *  stage it was, when it had been won before. */
-  private fight(mode: Mode, theirs: number, pct: number, again?: StageRef): boolean {
+   *  stage it was, when it had been won before. `mine`: the player's power in it, if not their own. */
+  private fight(mode: Mode, theirs: number, pct: number, again?: StageRef, mine = this.p.power): boolean {
     const { p } = this, r = T.rewards;
-    const won = p.roll(winChance(p.power * this.opt.skill, theirs));
+    const won = p.roll(winChance(mine * this.opt.skill, theirs));
     this.matches++;
     const w = won ? r.win : r.lose;
     const crowns = 100 + p.depth.perks(p).crowns;
@@ -394,11 +395,12 @@ export class EconSim {
   private expedition(max: number): number {
     const { p } = this, e = T.exped;
     let n = 0;
-    const base = tierOf(p.rank).base;
+    const run = new ExpedRun(), base = tierOf(p.rank).base;
     for (; n < Math.min(max, e.steps.length); ) {
-      const won = this.fight('exped', (base * e.rivals[n]!) / 100, 100);
+      const won = this.fight('exped', run.foe(n, base, p.power), 100, undefined, run.power(p.side));
       n++;
       if (!won) break;
+      run.won(LEFT[p.pick(LEFT.map((x) => x[1]))]![0], n === e.steps.length, (w) => p.pick(w));
       p.gain('exped', e.steps[n - 1]!);
       if (p.open('gear') && this.rng.chance(T.gear.expedDrop, 100)) p.depth.drop();
       if (n === T.mounts.expedAt && p.open('mounts')) p.gain('exped', [g('egg', T.mounts.expedEggs)]);
