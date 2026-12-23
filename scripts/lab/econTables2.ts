@@ -45,6 +45,8 @@ export const EXPED_P = {
     rare: { price: 12, n: 3, daily: 2 },
     epic: { price: 18, n: 2, daily: 2 },
     legendary: { price: 30, n: 1, daily: 2 },
+    /** Relic shards, from the commander level the relics open at. */
+    shards: { price: 12, n: 2, daily: 1 },
     /** For crowns, not medals: without it crowns pile up from the second month on (econ.md 4.8). */
     plansForCrowns: { price: 400, n: 2, daily: 2 },
   },

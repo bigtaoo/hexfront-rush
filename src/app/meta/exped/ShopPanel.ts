@@ -9,7 +9,7 @@ import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { rewardIcon } from '../ui/MetaIcon';
 import { rewardName } from '../ui/words';
-import { SHOP_ROWS, type ShopRow } from './ExpedShop';
+import type { ShopRow } from './ExpedShop';
 import { ShopLine } from './ShopLine';
 import './exped.css';
 
@@ -27,7 +27,9 @@ export class ShopPanel implements MetaPanel {
   build(ctx: PanelCtx): void {
     const { hub } = this.deps;
     const medals = new CurrencyPill('rw_medal', 0, M('ui.good.medal')), crowns = new CurrencyPill('rw_crowns', 0, M('ui.good.crowns'));
-    const lines = SHOP_ROWS.map((row) => new ShopLine(hub, row, this.chosen(row), {
+    // the rows stay as they were when the shop was opened: nothing in it raises the commander's level
+    const rows = hub.registry.get('exped').shop.rows();
+    const lines = rows.map((row) => new ShopLine(hub, row, this.chosen(row), {
       choose: (u) => {
         this.troop[row] = u;
         draw();
@@ -38,7 +40,7 @@ export class ShopPanel implements MetaPanel {
     const draw = (): void => {
       medals.set(hub.wallet.count('medal'));
       crowns.set(hub.wallet.count('crowns'));
-      SHOP_ROWS.forEach((row, i) => lines[i]!.set(this.chosen(row)));
+      rows.forEach((row, i) => lines[i]!.set(this.chosen(row)));
       time.set({ until: hub.clock.now() + hub.clock.left('day') });
     };
     draw();

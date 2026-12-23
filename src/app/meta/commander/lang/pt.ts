@@ -13,4 +13,8 @@ export default {
   'commander.par': "Estrelas de tempo: {n}",
   'commander.tutorial': "Tutorial concluído",
   'commander.star': "Todas as suas estrelas: {n}",
+  'commander.framePlain': "Simples",
+  'commander.frameArena': "Alcance {s} na arena",
+  'commander.framePack': "Incluída em: {s}",
+  'commander.frameLv': "Alcance o nível {n} de comandante",
 };

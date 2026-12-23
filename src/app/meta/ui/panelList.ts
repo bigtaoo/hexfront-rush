@@ -20,6 +20,7 @@ const panels = {
   'rewards.flip': 'dialog', // the three cards after a match
   'rewards.board': 'dialog', // what each troop did in the match
   commander: 'full', // the profile: level, road, career
+  'commander.frames': 'dialog', // the avatar frames, one to wear
   'commander.welcome': 'dialog', // an old player's welcome with what their stars were worth
   home: 'page',
   'home.adventure': 'page',

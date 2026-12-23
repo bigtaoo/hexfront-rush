@@ -18,4 +18,10 @@ export default {
   'commander.par': "Time stars: {n}",
   'commander.tutorial': "Tutorial complete",
   'commander.star': "All your stars: {n}",
+  // the avatar frames: the one everybody has, then how to come by an arena tier's, a paid one (`s`: the
+  // pack or the pass) and the commander's
+  'commander.framePlain': "Plain",
+  'commander.frameArena': "Reach {s} in the arena",
+  'commander.framePack': "Comes with: {s}",
+  'commander.frameLv': "Reach commander level {n}",
 };

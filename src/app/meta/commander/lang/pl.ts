@@ -13,4 +13,8 @@ export default {
   'commander.par': "Gwiazdki za czas: {n}",
   'commander.tutorial': "Samouczek ukończony",
   'commander.star': "Wszystkie gwiazdki: {n}",
+  'commander.framePlain': "Zwykła",
+  'commander.frameArena': "Osiągnij rangę {s} na arenie",
+  'commander.framePack': "W zestawie: {s}",
+  'commander.frameLv': "Osiągnij {n}. poziom dowódcy",
 };

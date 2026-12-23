@@ -7,14 +7,15 @@ import { nextBig } from '../core/tierTable';
 import { commanderLevel } from '../core/economy/commander';
 import { T } from '../../i18n';
 import { el } from '../ui/el';
+import { Face } from '../ui/Face';
 import { MetaButton } from '../ui/MetaButton';
 import { icon } from '../ui/MetaIcon';
 import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { short } from '../ui/words';
-import { Face } from './Face';
 import { GroundTile } from './GroundTile';
 import { bigOf } from './Ladder';
+import { RivalFace } from './RivalFace';
 import { groundName, tierIcon, tierName } from './tierFace';
 import './arena.css';
 
@@ -35,7 +36,7 @@ export class VersusPanel implements MetaPanel {
         'div', 'm-arena-vs',
         this.side('me', new Face().me(meta.frame), T('you'), commanderLevel(meta.xp), a.rank, mine),
         el('b', 'm-arena-v', 'VS'),
-        this.side('foe', new Face().rival(rival.name, rival.frame), rival.name, rival.commander, rival.tier, rival.power),
+        this.side('foe', new RivalFace().rival(rival.name, rival.frame), rival.name, rival.commander, rival.tier, rival.power),
       ),
       el('div', 'm-arena-ground', new GroundTile(bigOf(a.rank)).el, el(
         'div', '', el('b', '', groundName(a.rank)),

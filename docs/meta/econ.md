@@ -174,7 +174,7 @@ welcomeXpPerStar: 6,                            // 老玩家补发：每颗已�
 
 ```ts
 export function road(lv: number): Gift[] {
-  if (lv % 10 === 0) return [g('gems', 60), g('ticket', 2), g('card', 2 + Math.floor(lv / 20), 3)];
+  if (lv % 10 === 0) return [g('gems', 60), g('ticket', 2), g('card', 2 + Math.floor(lv / 20), 3)];   // 30 级另给 8 号头像框（D547）
   if (lv % 5 === 0) return [g('gems', 40), g('ticket', 1), g('card', 3 + Math.floor(lv / 10), 2)];
   return lv % 2 ? [g('crowns', 30 + 8 * lv)] : [g('plans', 2 + Math.floor(lv / 4)), g('crowns', 10 + 2 * lv)];
 }
@@ -221,11 +221,14 @@ shop: {                                // 勋章商店：一次的价格、给�
   rare:      { price: 12, n: 3, daily: 2 },
   epic:      { price: 18, n: 2, daily: 2 },
   legendary: { price: 30, n: 1, daily: 2 },
+  shards:    { price: 12, n: 2, daily: 1 },         // 神器碎片，指挥官 10 级起（0.12.1，D548）
   plansForCrowns: { price: 400, n: 2, daily: 2 },   // 唯一一行收王冠的，见下
 },
 ```
 
 **`plansForCrowns` 方案里没有，建议加。** 不加的话，第 2、3 期第 90 天每个人手里都压着 9–20 天的王冠收入：建筑缺的一直是图纸，王冠没别的去处。加了以后降到 1–1.3 天。代价是第 2、3 期第 30 天的建筑略快（16.3、16.5，目标 15）。试过 300 换 3、300 换 2、500 换 3，结果差不多，这一档最慢。
+
+**`shards` 量过两种买法**（0.12.1，D548）。模拟玩家先买卡：勋章在卡上花光，一个碎片也买不到，结果和没有这一行时完全相同。先买碎片（`econPurse.ts` 的 `medalShop` 里把那一行提到最前）：十二项仍然全对上，免费玩家第 90 天兵种 12.1、建筑 25.0、钻石I；每天的传说卡从 2.1、2.8、2.4 张（免费、月卡、重氪）降到 2.0、2.6、2.2 张。
 
 ### 4.9 `tasks`（第 2 期）
 

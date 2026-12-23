@@ -12,6 +12,7 @@ import { commanderLevel } from './economy/commander';
 import { GEAR_FULL_FORGE } from './economy/gear';
 import { RELIC_DUP_SHARDS } from './economy/relics';
 import { COUNT_MAX } from './fields';
+import { wornAfter } from './frames';
 import type { MetaBus } from './metaBus';
 import { GEAR_MAX, UNITS_N, type MetaState } from './metaState';
 import { GEAR_N, GOODS, PIECES_N, SKINS_N, type Cost, type Good, type Reward } from './reward';
@@ -155,6 +156,7 @@ export class Wallet {
       case 'frame':
         if (!named(id) || m.frames.includes(id)) return null;
         m.frames.push(id);
+        m.frame = wornAfter(m.frame, id);
         return { k, id, n: 1 };
       case 'gear':
         return among(id, GEAR_N) ? this.gear(id, n) : null;

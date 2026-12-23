@@ -13,4 +13,8 @@ export default {
   'commander.par': "시간 별: {n}",
   'commander.tutorial': "튜토리얼 완료",
   'commander.star': "모은 별: {n}",
+  'commander.framePlain': "기본",
+  'commander.frameArena': "투기장에서 {s} 달성 시 획득",
+  'commander.framePack': "‘{s}’ 구매 시 획득",
+  'commander.frameLv': "지휘관 레벨 {n} 달성 시 획득",
 };

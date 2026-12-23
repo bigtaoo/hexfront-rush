@@ -1,7 +1,8 @@
 // The commander (META-PLAN.md 6.5, 7): the level's road and its rewards, the campaign's one-time
 // rewards, what a player from before the meta game is given for the stars they hold, and the last
 // quick match difficulty, whose rival keeps up with the player. The numbers are in
-// core/economy/commander.ts and core/economy/rewards.ts; the avatar frames have no source yet.
+// core/economy/commander.ts and core/economy/rewards.ts; the avatar
+// frames are FrameShelf.ts.
 
 import type { SideSetup } from '../../../sim/setup';
 import type { MatchKind } from '../../campaignUi';
@@ -18,6 +19,7 @@ import type { Reward } from '../core/reward';
 import { seedOf } from '../core/seed';
 import { SYSTEM_IDS, type SystemId } from '../core/systems';
 import { addUp } from './addUp';
+import { FrameShelf } from './FrameShelf';
 import { GoalPay, type GiftLine } from './GoalPay';
 import { topRival } from './topRival';
 import { WelcomeNote } from './WelcomeNote';
@@ -33,8 +35,11 @@ export interface PowerPart {
 
 export class CommanderSystem implements MetaSystem {
   readonly id = 'commander';
+  readonly frames: FrameShelf;
 
-  constructor(readonly hub: MetaHub) {}
+  constructor(readonly hub: MetaHub) {
+    this.frames = new FrameShelf(hub);
+  }
 
   start(): void {
     const { bus } = this.hub;

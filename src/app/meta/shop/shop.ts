@@ -5,7 +5,6 @@
 
 import type { Save } from '../../save';
 import { SHOP_ECONOMY } from '../core/economy/shop';
-import { FRAME } from '../core/frames';
 import { GiftDraw } from '../core/giftDraw';
 import type { Moment } from '../core/metaClock';
 import type { MetaHub } from '../core/metaHub';
@@ -112,7 +111,7 @@ export class ShopSystem implements MetaSystem {
 
   private stock(): void {
     const { first, gems, card, noAds } = SHOP_ECONOMY, save = () => this.hub.save.meta;
-    this.sell('first_pack', first.cents, () => this.firstGift(), () => this.firstBought(), () => save().pay.first);
+    this.sell('first_pack', first.cents, () => this.firstGift(), () => void (save().pay.first = true), () => save().pay.first);
     this.sell('no_ads', noAds.cents, () => [], () => void (save().pay.noAds = true), () => save().pay.noAds);
     this.sell('month_card', card.cents, () => [{ k: 'gems', n: card.now }], () => this.card.extend());
     gems.forEach(({ cents }, i) => {
@@ -120,14 +119,6 @@ export class ShopSystem implements MetaSystem {
       this.sell(id, cents, () => [{ k: 'gems', n: this.packGems(i) }], () => void (save().pay.doubled[id] = true));
     });
     for (const o of OFFERS) this.offer(o);
-  }
-
-  /** The frame is worn at once, unless another is: there is nowhere to pick one, and a frame nobody
-   *  sees is no frame (as the pass does it, D467). */
-  private firstBought(): void {
-    const { meta } = this.hub.save;
-    meta.pay.first = true;
-    if (!meta.frame && meta.frames.includes(FRAME.first)) meta.frame = FRAME.first;
   }
 
   private offer(o: Offer): void {

@@ -6,7 +6,8 @@ import { DAY, grownSave, metaRig } from '../../../test/metaRig';
 import { GOAL_ALL, GOAL_PAR, GOAL_WIN, SKIRMISH, STAGE_COUNT, STAGES_PER_CHAPTER, totalStars } from '../../campaign';
 import type { MatchKind } from '../../campaignUi';
 import { freshSave, loadSave, SAVE_KEY, type Save } from '../../save';
-import { COMMANDER_ECONOMY, COMMANDER_MAX, xpAt } from '../core/economy/commander';
+import { COMMANDER_ECONOMY, COMMANDER_MAX, FRAME_LV, xpAt } from '../core/economy/commander';
+import { FRAME } from '../core/frames';
 import { REWARDS_ECONOMY as R } from '../core/economy/rewards';
 import type { Gift } from '../core/gift';
 import type { MatchDone } from '../core/metaBus';
@@ -64,7 +65,8 @@ describe('the road', () => {
       for (const x of gifts) expect(Number.isInteger(x.n) && x.n > 0).toBe(true);
       all = [...all, ...gifts];
     }
-    expect(sums(all)).toEqual({ crowns: 8122, plans: 222, gems: 600, ticket: 18, card: 54 });
+    expect(sums(all)).toEqual({ crowns: 8122, plans: 222, gems: 600, ticket: 18, card: 54, frame: 1 });
+    expect(COMMANDER_ECONOMY.road(FRAME_LV).find((x) => x.k === 'frame')?.id).toBe(FRAME.commander);
   });
 
   it('takes all that waits, lowest first, once, in one write', () => {

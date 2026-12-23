@@ -9,6 +9,7 @@ import { freshSave, loadSave, SAVE_KEY, type Save } from '../../save';
 import { EXPED_ECONOMY as E } from '../core/economy/exped';
 import type { MetaSide } from '../core/loadoutDraft';
 import type { MatchDone } from '../core/metaBus';
+import { META_LEVEL_MAX } from '../core/metaGate';
 import type { MetaRival } from '../core/metaRival';
 import { MetaHub } from '../core/metaHub';
 import { Power } from '../core/power';
@@ -259,8 +260,8 @@ describe('the buffs', () => {
 });
 
 describe('the shop', () => {
-  const rich = () => {
-    const r = rig();
+  const rich = (level = META_LEVEL_MAX) => {
+    const r = rig({ level });
     Object.assign(r.hub.save.meta, { medals: 1000, crowns: 5000 });
     return { ...r, shop: r.exped.shop, meta: r.hub.save.meta };
   };
@@ -273,6 +274,14 @@ describe('the shop', () => {
       expect(r.shop.left(row)).toBe(0);
       expect(r.shop.buy(row, troop)).toBeNull();
     }
+  });
+
+  it('has relic shards once there are relics, and not before', () => {
+    const r = rich(), none = rich(2);
+    expect([none.shop.rows().includes('shards'), none.shop.buy('shards'), none.meta.medals]).toEqual([false, null, 1000]);
+    expect(r.shop.rows()).toEqual(SHOP_ROWS);
+    expect(r.shop.buy('shards')).toEqual([{ k: 'shard', n: E.shop.shards.n }]);
+    expect([r.meta.shards, r.meta.medals]).toEqual([E.shop.shards.n, 1000 - E.shop.shards.price]);
   });
 
   it('counts anew on another day', () => {

@@ -58,7 +58,7 @@ export class HomeScreen {
     this.bars = new HomeBars(shell, hub);
     this.guide = new HomeGuide(host, shell, hub);
     const { bus } = hub, again = (): void => this.look();
-    for (const e of ['open', 'day', 'grant', 'spend', 'level', 'unitUp', 'buildUp'] as const) bus.on(e, again);
+    for (const e of ['open', 'day', 'grant', 'spend', 'level', 'unitUp', 'buildUp', 'frameWorn'] as const) bus.on(e, again);
     bus.on('open', () => this.greet());
     metaLang.watch(again);
   }

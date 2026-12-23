@@ -10,6 +10,8 @@ import { rarityName, short, type Rarity } from './words';
 
 export interface HeroOpts {
   icon: IconName;
+  /** In the picture's place: a portrait in its frame, say. Read once. */
+  art?: HTMLElement;
   name: string;
   lv?: number;
   rarity?: Rarity;
@@ -28,7 +30,7 @@ export class HeroHead {
 
   constructor(private o: HeroOpts) {
     this.pic = new MetaIcon(o.icon, 'xl');
-    this.el = el('div', 'm-hero', el('div', 'm-stand', this.pic.el), el('div', 'm-heroText', this.title, this.facts, this.sub));
+    this.el = el('div', 'm-hero', el('div', 'm-stand', o.art ?? this.pic.el), el('div', 'm-heroText', this.title, this.facts, this.sub));
     this.set(o);
   }
 

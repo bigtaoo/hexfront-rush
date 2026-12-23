@@ -13,4 +13,8 @@ export default {
   'commander.par': "时限星：{n}",
   'commander.tutorial': "完成教程",
   'commander.star': "全部星星：{n}",
+  'commander.framePlain': "默认",
+  'commander.frameArena': "竞技场升到{s}段位获得",
+  'commander.framePack': "随「{s}」获得",
+  'commander.frameLv': "指挥官升到 {n} 级获得",
 };

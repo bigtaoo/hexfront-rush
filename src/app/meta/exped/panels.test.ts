@@ -184,7 +184,7 @@ describe('the shop', () => {
     const r = rig();
     r.hub.save.meta.medals = 1000;
     const p = r.open('exped.shop'), was = r.hub.save.meta.plans;
-    expect(rows(p.body)).toHaveLength(SHOP_ROWS.length);
+    expect(rows(p.body)).toHaveLength(SHOP_ROWS.length - 1); // no relics yet, so no shards
     const i = SHOP_ROWS.indexOf('plans');
     for (let k = 0; k <= E.shop.plans.daily; k++) buy(p, i).click();
     expect(r.hub.save.meta.plans - was).toBe(E.shop.plans.daily * E.shop.plans.n);

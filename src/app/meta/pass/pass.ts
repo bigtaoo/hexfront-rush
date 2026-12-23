@@ -13,7 +13,7 @@ import type { PanelId } from '../ui/panelList';
 import { FUND_IDS, Funds } from './Funds';
 import { LastSeason, type Ended } from './LastSeason';
 import { FREE, KING, PassBook, TRACKS, type Step, type Track } from './PassBook';
-import { PASS_FRAME, PassDeal } from './PassDeal';
+import { PassDeal } from './PassDeal';
 
 export class PassSystem implements MetaSystem {
   readonly id = 'pass';
@@ -105,8 +105,6 @@ export class PassSystem implements MetaSystem {
     if (tier === KING && pass.tier < KING) {
       this.from = this.book().level;
       pass.xp = Math.min(pass.xp, P.levels * P.activity) + P.jump * P.activity;
-      // it is worn at once: a frame nobody sees is no frame. The commander's panel shows it
-      if (meta.frames.includes(PASS_FRAME)) meta.frame = PASS_FRAME;
     }
     pass.tier = Math.max(pass.tier, tier);
   }

@@ -13,4 +13,8 @@ export default {
   'commander.par': "Süre yıldızları: {n}",
   'commander.tutorial': "Eğitim tamamlandı",
   'commander.star': "Tüm yıldızların: {n}",
+  'commander.framePlain': "Sade",
+  'commander.frameArena': "Arenada {s} kademesine ulaş",
+  'commander.framePack': "Şununla gelir: {s}",
+  'commander.frameLv': "Komutan seviyesi {n} olunca kazanılır",
 };

@@ -37,7 +37,7 @@ export class HomeBars {
       lv,
       xp: lv >= COMMANDER_MAX ? { value: 1, max: 1 } : { value: xp - xpAt(lv), max: xpStep(lv) },
       power: hub.power(),
-      avatar: 'avatar',
+      frame: hub.save.meta.frame,
       dot: hub.dots('commander') > 0,
       pills: [
         { icon: 'rw_crowns', value: hub.wallet.count('crowns'), name: M('ui.good.crowns') },

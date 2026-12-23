@@ -119,6 +119,8 @@ export class Purse {
     };
     cards(3, s.legendary);
     for (let i = 0; i < s.plans.daily; i++) if (p.pay('medalShop', { medals: s.plans.price })) p.gain('medalShop', [g('plans', s.plans.n)]);
+    // cards come first here, and take all the medals there are: move this up to measure the shards (econ.md 4.8)
+    if (p.open('relics')) for (let i = 0; i < s.shards.daily; i++) if (p.pay('medalShop', { medals: s.shards.price })) p.gain('medalShop', [g('shard', s.shards.n)]);
     // crowns for plans, only while a building waits for plans alone
     const c = s.plansForCrowns;
     for (let i = 0; i < c.daily; i++) if (p.waitsFor('plans') && p.pay('medalShop', { crowns: c.price })) p.gain('medalShop', [g('plans', c.n)]);

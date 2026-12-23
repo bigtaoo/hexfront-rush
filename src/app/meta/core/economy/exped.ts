@@ -22,6 +22,8 @@ export const EXPED_ECONOMY = {
     rare: { price: 12, n: 3, daily: 2 },
     epic: { price: 18, n: 2, daily: 2 },
     legendary: { price: 30, n: 1, daily: 2 },
+    /** Relic shards, once there are relics to raise with them. */
+    shards: { price: 12, n: 2, daily: 1 },
     /** The only row paid in crowns. */
     plansForCrowns: { price: 400, n: 2, daily: 2 },
   },

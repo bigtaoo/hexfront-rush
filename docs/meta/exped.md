@@ -13,7 +13,7 @@
 - **每赢一局**：立刻发王冠、勋章、图纸，再翻一张增益牌。第五局之后没有牌。
 - **增益牌**：六种里盖着放三张，只翻一张，效果到本次远征结束，同一种能叠加。城堡满血时不会出「修缮」。
 - **输一局就结束**，已经拿到的都留着。中途离开、关页面、刷新都算输。
-- **远征商店**：勋章换图纸、换指定兵种的卡，另有一行用王冠买图纸；每行每天限购，UTC 零点补货。远征打完也能买。
+- **远征商店**：勋章换图纸、换指定兵种的卡、换神器碎片（神器开了才有这一行，D548），另有一行用王冠买图纸；每行每天限购，UTC 零点补货。远征打完也能买。
 
 | 文件 | 内容 |
 |---|---|
@@ -86,6 +86,8 @@
 
 ### D439 勋章只在远征商店花，卡片指定兵种（2026-12-22）
 
+0.12.1 起多一行神器碎片，见 D548。
+
 商店的四行卡片让玩家自己点兵种，和招募的随机互补。每行每天限购，攒着勋章不会一天买空。满级兵种的卡照通例换成王冠，按钮旁直接写明会得到什么。
 
 ## 5. `GAMEPLAY.md` 要加的段落
@@ -94,7 +96,7 @@
 > - The castle goes into each fight with the percentage of hp the last one left it, 10 percent at least; everything else starts anew.
 > - A fight won pays crowns, medals and blueprints at once. After the first four, one of three face-down buff cards is turned; it lasts for the rest of the run: +30 starting gold, +10% troop damage, 20% castle hp back at once, +25% guard and tower strength, +20% damage to buildings, +10% income. The same buff adds up.
 > - The first fight lost ends the run; what it paid is kept. A fight left through the menu, a reload or a closed page counts as lost. There is no restart and no head-start ad.
-> - **Expedition shop:** medals for blueprints and for cards of a troop the player names, and one row of blueprints for crowns. Each row has a daily limit and restocks at midnight UTC.
+> - **Expedition shop:** medals for blueprints and for cards of a troop the player names, for relic shards once relics are open, and one row of blueprints for crowns. Each row has a daily limit and restocks at midnight UTC.
 > - Numbers: `src/app/meta/core/economy/exped.ts`.
 
 ## 6. 验证过的

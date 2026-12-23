@@ -13,4 +13,8 @@ export default {
   'commander.par': "Zeitsterne: {n}",
   'commander.tutorial': "Tutorial geschafft",
   'commander.star': "Alle deine Sterne: {n}",
+  'commander.framePlain': "Schlicht",
+  'commander.frameArena': "Erreiche {s} in der Arena",
+  'commander.framePack': "Enthalten in: {s}",
+  'commander.frameLv': "Erreiche Feldherrnstufe {n}",
 };

@@ -2,6 +2,7 @@
 
 import { CurrencyPill } from './CurrencyPill';
 import { el, fill, text } from './el';
+import { Face } from './Face';
 import type { IconName } from './iconList';
 import { LevelBadge } from './LevelBadge';
 import { MetaIcon } from './MetaIcon';
@@ -22,14 +23,15 @@ export interface TopState {
   lv: number;
   xp: { value: number; max: number };
   power: number;
-  avatar: IconName;
+  /** The avatar frame worn (core/frames.ts). */
+  frame: number;
   dot: boolean;
   pills: readonly TopPill[];
 }
 
 export class TopBar {
   readonly el: HTMLElement;
-  private readonly face = new MetaIcon('avatar');
+  private readonly face = new Face();
   private readonly lv = new LevelBadge(1);
   private readonly xp = new ProgressBar(0, 1, '', 'gold');
   private readonly power = el('b', 'm-powerN');
@@ -37,21 +39,21 @@ export class TopBar {
   private readonly who = el('button', 'm-who');
   private readonly purse = el('div', 'm-purse');
   private pills: CurrencyPill[] = [];
-  private s: TopState = { lv: 1, xp: { value: 0, max: 1 }, power: 0, avatar: 'avatar', dot: false, pills: [] };
+  private s: TopState = { lv: 1, xp: { value: 0, max: 1 }, power: 0, frame: 0, dot: false, pills: [] };
 
   constructor(onWho: () => void) {
     this.who.type = 'button';
     this.who.addEventListener('click', onWho);
     const fist = new MetaIcon('st_power').el;
-    this.who.append(el('span', 'm-faceBox', this.face.el), el('span', 'm-whoText', el('span', 'm-whoTop', this.lv.el, el('span', 'm-powerBox', fist, this.power)), this.xp.el), this.dot.el);
+    this.who.append(this.face.el, el('span', 'm-whoText', el('span', 'm-whoTop', this.lv.el, el('span', 'm-powerBox', fist, this.power)), this.xp.el), this.dot.el);
     this.el = el('header', 'm-top', this.who, this.purse);
   }
 
   set(s: Partial<TopState>): void {
     const had = this.s.pills;
     this.s = { ...this.s, ...s };
-    const { lv, xp, power, avatar, dot, pills } = this.s;
-    this.face.set(avatar);
+    const { lv, xp, power, frame, dot, pills } = this.s;
+    this.face.me(frame);
     this.lv.set(lv);
     this.xp.set(xp.value, xp.max, '');
     text(this.power, short(power));

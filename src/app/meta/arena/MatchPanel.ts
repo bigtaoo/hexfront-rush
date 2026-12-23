@@ -10,8 +10,8 @@ import { MetaButton } from '../ui/MetaButton';
 import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { motion } from '../../../view/motion';
-import { Face } from './Face';
 import { NAMES } from './nameList';
+import { RivalFace } from './RivalFace';
 import './arena.css';
 
 /** The search takes this long, ms, and a second is spent looking at who it is. */
@@ -33,7 +33,7 @@ export class MatchPanel implements MetaPanel {
 
   build(ctx: PanelCtx): void {
     this.till ||= performance.now() + FROM + Math.random() * (TO - FROM);
-    const face = new Face(), name = el('b', 'm-arena-name'), says = el('p', 'm-arena-says', M('arena.search'));
+    const face = new RivalFace(), name = el('b', 'm-arena-name'), says = el('p', 'm-arena-says', M('arena.search'));
     says.setAttribute('role', 'status');
     const reel = el('div', 'm-arena-reel', face.el, name);
     ctx.body.append(el('div', 'm-arena-seek', el('span', 'm-arena-ring'), reel, says));

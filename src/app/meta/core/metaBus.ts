@@ -59,6 +59,8 @@ export interface MetaEvents {
   /** The reward cards turned over after a match. */
   cardFlip: { n: number; paid: 'free' | 'ad' | 'gems' };
   roadClaim: { lv: number };
+  /** Another avatar frame was picked; 0: the plain one. */
+  frameWorn: { frame: number };
 
   // ---- phase 2 ----
   /** After the arena's own books are done: the small tier now, the points won or lost. */

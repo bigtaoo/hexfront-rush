@@ -26,6 +26,16 @@
 .m-stats { display: flex; flex-direction: column; gap: 4px; }
 .m-stats dd { text-align: right; color: var(--ink-2); }
 
+/* a portrait in its frame */
+.m-portrait { --face: 92px; position: relative; flex: none; display: block; width: var(--face); height: var(--face); }
+.m-portraitHead { position: absolute; inset: 15%; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 12%; background: var(--paper-lo); }
+.m-portraitHead > .m-ico { --ico: 100%; }
+/* the figure keeps its own shape: stretched to a square, its box shows the neighbours on the atlas */
+.m-portraitHead > svg { width: auto; height: auto; max-width: 84%; max-height: 84%; }
+.m-portraitRim { position: absolute; inset: 0; pointer-events: none; }
+.m-portraitRim > .m-ico { --ico: 100%; display: block; width: 100%; height: 100%; }
+.m-portrait:not(.drawn) > .m-portraitRim { inset: 10%; box-sizing: border-box; border: calc(var(--face) * .055) solid var(--gold); border-radius: 16%; }
+
 /* things on a shelf */
 .m-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--cell, 78px), 1fr)); gap: 10px 8px; }
 .m-root .m-cell { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-width: 0; text-align: center; font-size: var(--fs-s); }

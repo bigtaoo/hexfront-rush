@@ -7,6 +7,7 @@ import { STAGES_PER_CHAPTER } from '../../campaign';
 import { showBrief, showChapter } from '../../campaignUi';
 import { freshSave, type Save } from '../../save';
 import { COMMANDER_MAX, xpAt } from '../core/economy/commander';
+import { FRAME } from '../core/frames';
 import type { MetaDeps } from '../core/metaDeps';
 import { Power } from '../core/power';
 import { metaLang } from '../ui/MetaLang';
@@ -31,9 +32,9 @@ function settled(): Save {
 function rig(o: RigOptions = {}) {
   const r = metaRig({ save: settled(), ...o });
   const deps = { hub: r.hub } as unknown as MetaDeps;
-  const open = (id: 'commander' | 'commander.welcome') => {
+  const open = (id: 'commander' | 'commander.frames' | 'commander.welcome') => {
     const [body, foot, head] = [0, 1, 2].map(() => node(document.createElement('div'))) as [FakeNode, FakeNode, FakeNode];
-    const said = { open: vi.fn(), gain: vi.fn(), close: vi.fn() };
+    const said = { open: vi.fn(), gain: vi.fn(), close: vi.fn(), sound: vi.fn() };
     const panel = panels(deps)[id]!() as MetaPanel;
     const build = (): void => panel.build({ id, body, foot, head, alive: true, ...said } as unknown as PanelCtx, undefined);
     build();
@@ -43,6 +44,7 @@ function rig(o: RigOptions = {}) {
 }
 const buttons = (n: FakeNode): FakeNode[] => n.querySelectorAll('button');
 const dot = (n: FakeNode): boolean => !n.querySelector('.m-dot')!.classList.contains('off');
+const portrait = (n: FakeNode): string | undefined => n.querySelector('.m-portrait')!.dataset.frame;
 const last = (n: FakeNode): FakeNode => buttons(n).at(-1)!;
 
 describe('the commander\'s panel', () => {
@@ -88,20 +90,50 @@ describe('the commander\'s panel', () => {
 
   it('says where the power comes from, and shows the frame worn', () => {
     const r = rig();
-    expect(r.open('commander').body.querySelector('.m-commander-framed')).toBeNull();
+    expect(portrait(r.open('commander').body)).toBe('0');
     r.save.meta.unitLv.fill(10);
-    r.save.meta.frame = 2;
+    Object.assign(r.save.meta, { frames: [2], frame: 2 });
     const { body } = r.open('commander'), parts = r.hub.registry.get('commander').powerParts();
     expect(parts.length).toBeGreaterThan(0);
     expect(Power.STANDARD + parts.reduce((a, p) => a + p.n, 0)).toBe(r.hub.power());
     for (const p of parts) expect(body.textContent).toContain(`+${p.n}`);
-    expect(body.querySelector('.m-commander-framed')).not.toBeNull();
+    expect(portrait(body)).toBe('2');
   });
 
   it('stands at the last level', () => {
     const r = rig();
     r.save.meta.xp = xpAt(COMMANDER_MAX) + 500;
     expect(() => r.open('commander')).not.toThrow();
+  });
+});
+
+describe('the avatar frames', () => {
+  const cells = (n: FakeNode): FakeNode[] => n.querySelectorAll('.m-cell');
+  const state = (n: FakeNode): string[] => cells(n).map((c) => ['on', 'locked'].find((x) => c.classList.contains(x)) ?? '');
+
+  it('opens from the portrait', () => {
+    const p = rig().open('commander');
+    p.body.querySelector('.m-commander-face')!.click();
+    expect(p.open).toHaveBeenCalledWith('commander.frames');
+  });
+
+  it('a tap puts on one of the player\'s own, and the commander\'s panel behind follows', () => {
+    const r = rig();
+    Object.assign(r.save.meta, { frames: [FRAME.silver, FRAME.gold], frame: FRAME.gold });
+    const under = r.open('commander'), p = r.open('commander.frames');
+    expect(state(p.body).slice(0, 4)).toEqual(['', '', 'on', 'locked']);
+    cells(p.body)[1]!.click();
+    expect([r.save.meta.frame, portrait(p.body), portrait(under.body)]).toEqual([FRAME.silver, '1', '1']);
+    expect(p.sound).toHaveBeenLastCalledWith('build');
+    cells(p.body)[0]!.click();
+    expect([r.save.meta.frame, portrait(under.body)]).toEqual([0, '0']);
+  });
+
+  it('a tap on another shows it and how to come by it, and puts nothing on', () => {
+    const r = rig(), p = r.open('commander.frames'), was = r.writes;
+    cells(p.body)[3]!.click();
+    expect([r.save.meta.frame, r.writes, portrait(p.body)]).toEqual([0, was, '3']);
+    expect(p.body.querySelector('.m-hint')!.textContent).toContain('Platinum');
   });
 });
 

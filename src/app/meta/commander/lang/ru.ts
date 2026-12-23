@@ -13,4 +13,8 @@ export default {
   'commander.par': "Звёзды за время: {n}",
   'commander.tutorial': "Обучение пройдено",
   'commander.star': "Всего звёзд: {n}",
+  'commander.framePlain': "Простая",
+  'commander.frameArena': "Достигните ранга «{s}» на арене",
+  'commander.framePack': "Входит в набор: {s}",
+  'commander.frameLv': "Достигните {n}-го уровня командира",
 };

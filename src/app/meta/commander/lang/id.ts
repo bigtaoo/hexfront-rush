@@ -13,4 +13,8 @@ export default {
   'commander.par': "Bintang waktu: {n}",
   'commander.tutorial': "Tutorial selesai",
   'commander.star': "Semua bintangmu: {n}",
+  'commander.framePlain': "Polos",
+  'commander.frameArena': "Capai {s} di arena",
+  'commander.framePack': "Didapat dari: {s}",
+  'commander.frameLv': "Capai level komandan {n}",
 };
