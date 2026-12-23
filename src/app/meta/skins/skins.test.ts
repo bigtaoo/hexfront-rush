@@ -1,7 +1,8 @@
 // The skins and the pieces: what each gives and costs, wearing, stars, the drops, the sets, what the
 // arena owes who took its road before, and that nothing of it is there where the system is not open.
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { castles } from '../../../view/castleSkins';
 import { grownSave, metaRig } from '../../../test/metaRig';
 import { ARENA_ECONOMY } from '../core/economy/arena';
 import { SKINS_ECONOMY as E } from '../core/economy/skins';
@@ -94,6 +95,15 @@ describe('wearing', () => {
     expect(t.skins.bare('castle')).toBe(true);
     expect(t.skins.bare('castle')).toBe(false);
     expect([skins.castle, skins.flag, t.skins.castle()]).toEqual([0, WOLF + 1, null]);
+  });
+
+  it('dresses the player\'s own side of the board, online on either one, and nobody\'s in a replay', () => {
+    const t = rig(), dress = vi.spyOn(castles, 'dress').mockImplementation(() => undefined);
+    t.save.meta.skins.stars[AUTUMN] = 1;
+    t.skins.wear(AUTUMN);
+    for (const [mode, team] of [['solo', 0], ['online', 0], ['online', 1], ['watch', 0], ['demo', 1]] as const) t.skins.board(mode, team);
+    expect(dress.mock.calls).toEqual([['autumn', 0], ['autumn', 0], ['autumn', 1], [null, 0], [null, 1]]);
+    dress.mockRestore();
   });
 
   it('a save that wears what it does not own, or a flag for a castle, stands in the plain one', () => {

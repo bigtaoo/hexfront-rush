@@ -77,15 +77,15 @@
 
 ## 3. 要集成会话改的
 
-补丁在共享目录 `skins-shared.patch`，在本地用着它跑过全部测试和浏览器。只含别人的文件，我的分支里没有它。
+补丁在共享笔记目录：`side-session-notes/local_442b7a23-ec6e-487d-819b-2142fe6d03fa/skins-shared.patch`，10 个文件。已确认能直接 `git apply` 到 `meta` 的 `9234cc5` 上，合进本分支之后也能；在本地用着它跑过全部测试和浏览器。只含别人的文件，我的分支里没有它。
 
 1. **战令认得皮肤**，`pass/pass.ts` 的 `book()`：`new PassBook(save, this.hub.gate.built('skins'))`。不接的话 30 级一直给宝石。
    **会和 `mounts` 冲突**：它的补丁给同一个构造函数的同一个位置加了 `mounts`。两个都要，顺序定成 `constructor(save, skins = false, mounts = false)`，`book()` 里写 `new PassBook(save, this.hub.gate.built('skins'), this.hub.gate.open('mounts', save))`。它的测试里如果写了 `new PassBook(save, true)`，要改成 `new PassBook(save, false, true)`。它改 `reward()` 的第一行，我改最后一行（`PassBook.real` 变成了 `this.real`），两处都留。
-2. **竞技场在第 5 期之前不给皮肤**，`arena/arena.ts` 的 `road()` 和 `seasonPay()`。第 5 期开的那天，走过的段位由 `skins.ts` 的 `catchUp` 补发，不用迁移。赛季奖励里的皮肤不补。`arena.test.ts` 跟着改一条、加一条（第 4 期没有皮肤，第 5 期有）。
+2. **竞技场在第 5 期之前不给皮肤**，`arena/arena.ts` 的 `road()` 和 `seasonPay()`。第 5 期开的那天，走过的段位由 `skins.ts` 的 `catchUp` 补发，不用迁移。赛季奖励里的皮肤不补。`arena.test.ts` 改一条、加三条：第 5 期前每一格和原来的表逐项相同；第 4 期走到王者、第 5 期打开时补三件，再打开不重复；赛季奖励第 4 期没有皮肤，第 5 期有。
 3. **棋盘换图**，`game.ts` 的 `setupEngine`：在 `renderer.reset()` 和 `renderer.setView()` 之间加 `this.hub.registry.get('skins').board(this.mode, local)`。必须在画面建起来之前。
 4. **提前下载穿着的那一张**，`boot.ts` 的 `lateArt()` 之后加 `prepare()`。不接也能用，只是第一局开头会先看到默认城堡。
 5. **入口**，`city/CityPage.ts` 放 `SkinsEntry`，在天赋旁边；底栏红点 `home/HomeBars.ts` 的 `ON_PAGE.city` 加 `'skins'`。`mounts` 的补丁也改这两处，两边都留。
-6. **一个测试的上限**，`core/econGuard.test.ts` 的 `CAP` 加 `skin: 3`。**不改的话 `npm run check` 只红这个文件的两条。**
+6. **一个测试的上限**，`core/econGuard.test.ts` 的 `CAP` 加 `skin: 3`。补发的就是段位路上这三件，没有另算一份。**不改的话 `npm run check` 只红这个文件的两条。**
 7. **样板页**，`ui/showcase/demoPanels.ts:183` 拿 `skins.sets` 当故意坏掉的例子。要把真的皮肤面板放进样板页，那一行得先换个名字；不放就不用管。
 8. **登记三个遥测事件**，`src/app/telemetry.ts` 顶上的清单和 `docs/meta/core.md` 的表各加一行。
 
@@ -142,7 +142,7 @@
   - 空存档 `?meta=5`：没解锁，没有红点，没有报错。
 - **尺寸**：13 种语言，360×640 和 640×360，共 312 个画面。只有日文、韩文的单字标签太窄（38 像素），改成至少 56 像素后，中、英、日、韩的 16 个画面重新量过，0 处问题。俄、德、中的截图看过。
 - **首屏**：`index.html` 不变（94.95 kB），里面没有皮肤的地址。`boot` +9.0 kB（gzip +2.9），是规则和表；主界面的代码 +8.8 kB（gzip +2.9），样式 +2.0 kB（gzip +0.3）；每种语言约 +2.3 kB（gzip +0.8）。六张城堡图各自成文件，28–35 kB，穿了才下载。
-- **测试**：带着补丁，`tsc`、`check:filelength`、`check:classes` 都过，整套测试 258 个文件、2913 条全过。不带补丁时只有 `econGuard.test.ts` 的 2 条红，原因见第 3 节。
+- **测试**：带着补丁，`tsc`、`check:filelength`、`check:classes` 都过，整套测试 258 个文件、2916 条全过。不带补丁时只有 `econGuard.test.ts` 的 2 条红，原因见第 3 节。
 
 ## 8. 没做、没验证的
 
