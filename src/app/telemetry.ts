@@ -52,6 +52,7 @@
 //   offer_show / offer_buy  a limited offer came up / was taken
 //   talent_up / talent_reset  a point went into a talent / all were taken back
 //   skin_worn / skin_up / set_done  a skin went on or off / got a star / a set of pieces is whole
+//   mount_merge / mount_hatch  two mounts were made one / one came out of its egg
 //
 // With it on, match_end also says the player's commander level, power, small tier and whether
 // they ever paid (MetaHub.facts).

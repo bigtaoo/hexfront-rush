@@ -157,6 +157,7 @@ The hosted replay collector, if it is ever turned on:
 | [docs/meta/engine-2.md](docs/meta/engine-2.md) | Engine 44: the troop traits, the banner, `lead`; what each is worth in matches, the power weights, what they look like. | current |
 | [docs/meta/econ.md](docs/meta/econ.md) | The meta game's economy: the simulator (`npm run econ`), suggested tables for all five phases, the caps the tests hold. | current |
 | [docs/meta/skins.md](docs/meta/skins.md) | Castle skins, city flags and the collection: what each gives and comes from, the castle on the board, the panels. | current |
+| [docs/meta/mounts.md](docs/meta/mounts.md) | The mounts: how two are made one, who rides, the eggs, what the eight are worth in matches. | current |
 | [COUNTERPLAY.md](COUNTERPLAY.md) | The fairness and counterplay proposal (v3.2–v4.2, 2026-11-12 to 11-14). | **archived**: numbers from engine 14 |
 | [UI-AUDIT.md](UI-AUDIT.md) | The UI audit of 2026-11-15, with notes to 2026-11-24. | **archived**: the screens have changed since |
 | [UI-FIX-PLAN.md](UI-FIX-PLAN.md) | The plan of the whole-UI fix of 2026-12-03, in three workstreams (D163). | **archived**: done, D163 says what shipped |

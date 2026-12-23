@@ -23,8 +23,9 @@ export interface Step {
 }
 
 export class PassBook {
-  /** `skins`: whether this version has skins to put on (the gate's word, pass.ts). */
-  constructor(private readonly save: Save, private readonly skins = false) {}
+  /** `skins`: whether this version has skins to put on (the gate's word, pass.ts).
+   *  `mounts`: whether the player has them, so that the rows' eggs stand (economy/pass.ts). */
+  constructor(private readonly save: Save, private readonly skins = false, private readonly mounts = false) {}
 
   get tier(): number {
     return this.save.meta.pass.tier;
@@ -62,7 +63,8 @@ export class PassBook {
   /** What a level pays, its cards' troops drawn: the same for the same save and season however
    *  often asked, so the track shows what the button gives. */
   reward(track: Track, lv: number): Reward[] {
-    const list = track === 'free' ? P.free(lv) : track === 'paid' ? P.paid(lv) : P.free(lv - P.levels);
+    const { mounts } = this;
+    const list = track === 'free' ? P.free(lv, mounts) : track === 'paid' ? P.paid(lv, mounts) : P.free(lv - P.levels, mounts);
     const { salt, pass } = this.save.meta;
     return new GiftDraw(seedOf(salt, `pass_${track}`, Math.max(0, pass.season) * 100 + lv)).out(list.map((x) => this.real(x)));
   }

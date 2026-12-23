@@ -37,11 +37,11 @@ const DEFAULT_ENTRY = '/src/main.ts';
 const PORTAL_ENTRY = '/src/main.playgama.ts';
 
 /** One interstitial placement, after a match, no closer than a minute to the last; the rewarded
- *  ones are the head start's and the meta game's three (src/app/meta/core/economy/ads.ts). */
+ *  ones are the head start's and the meta game's four (src/app/meta/core/economy/ads.ts). */
 export const BRIDGE_CONFIG = {
   advertisement: {
     interstitial: { placementFallback: 'match_end', placements: [{ id: 'match_end' }], minimumDelayBetweenInterstitial: 60 },
-    rewarded: { placementFallback: 'head_start', placements: [{ id: 'head_start' }, { id: 'flip_all' }, { id: 'idle_rush' }, { id: 'free_pull' }] },
+    rewarded: { placementFallback: 'head_start', placements: [{ id: 'head_start' }, { id: 'flip_all' }, { id: 'idle_rush' }, { id: 'free_pull' }, { id: 'hatch_rush' }] },
   },
   // what is sold for money: the ids alone, from the game's one list. Names and prices are the
   // console's (docs/meta/pay.md), and the game shows only prices the console gave

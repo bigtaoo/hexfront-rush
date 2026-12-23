@@ -133,6 +133,16 @@ describe('rewards', () => {
     expect(skins[3]!.id).toBe(skins[0]!.id);
   });
 
+  it('gives eggs in place of crowns to who has mounts, on every row, and to nobody else', () => {
+    const { save } = start();
+    for (const [track, lv] of [['free', 4], ['paid', 9], ['top', P.levels + 4]] as const) {
+      const kinds = (mounts: boolean) => new PassBook(save, false, mounts).reward(track, lv).map((r) => r.k);
+      expect(kinds(false)).not.toContain('egg');
+      expect(kinds(true)).toContain('egg');
+      expect(kinds(true).length).toBe(kinds(false).length);
+    }
+  });
+
   it('and gems again once no star is left for one more copy', () => {
     const { save } = start(), [r] = new PassBook(save, true).reward('paid', 30).filter((x) => x.k === 'skin');
     save.meta.skins.stars[r!.id!] = 1;

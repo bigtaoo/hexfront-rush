@@ -23,7 +23,9 @@ export class Depth {
   private readonly rng: Prng;
   shards = 0;
   forge = 0;
-  eggs = 0;
+  /** All mounts made into as few as can be, counted in ones of grade 1: two of a grade make the next. */
+  herd = 0;
+  private nested = false;
   /** Relic levels, 0: not owned. */
   readonly relics: number[] = new Array<number>(T.relics.n).fill(0);
   private relicPity = 0;
@@ -44,7 +46,7 @@ export class Depth {
   gain(k: RewardKind, n: number, _id: number | undefined, unitLv: readonly number[]): void {
     if (k === 'shard') this.shards += n;
     else if (k === 'forge') this.forge += n;
-    else if (k === 'egg') this.eggs += n;
+    else if (k === 'egg') this.hatch(n);
     else if (k === 'breakcard') {
       // the elite stage's troop is known beforehand: the player goes for the one furthest on
       for (let i = 0; i < n; i++) this.breakcards[this.nextBreak(unitLv)]!++;
@@ -74,6 +76,17 @@ export class Depth {
       if (slot.grade >= 0) this.forge += T.gear.salvage[slot.grade]!;
       slot.grade = grade; // the forged level goes with the slot (its stones come back in full, 5.7)
     } else this.forge += T.gear.salvage[grade]!;
+  }
+
+  /** Eggs come out: which grade is drawn as in the game. The nests (three, four hours) never hold up
+   *  the one or two eggs a day there are. */
+  private hatch(n: number): void {
+    for (; n > 0; n--) {
+      const { eggs } = T.mounts;
+      let at = this.rng.int(eggs.reduce((a, e) => a + e.odds, 0)), i = 0;
+      while (at >= eggs[i]!.odds) at -= eggs[i++]!.odds;
+      this.herd += 2 ** (eggs[i]!.grade - 1);
+    }
   }
 
   /** The relic pool takes the next pile of gems (turn about with the troops' one). */
@@ -119,6 +132,10 @@ export class Depth {
   }
 
   dayEnd(p: Owner): void {
+    if (p.open('mounts') && !this.nested) {
+      this.nested = true;
+      this.herd += T.mounts.first; // all of grade 1
+    }
     if (p.open('skins')) this.skins.dayEnd((gems) => p.pay('skins', { gems }));
   }
 
@@ -134,8 +151,16 @@ export class Depth {
     else this.relics[i] = 1;
   }
 
-  get mountGrade(): number {
-    return this.eggs < 1 ? 0 : Math.min(T.mounts.gradeMax, 1 + Math.floor(Math.log2(this.eggs)));
+  /** The grades of the three that ride, the best first; 0: nobody. */
+  get team(): number[] {
+    const { gradeMax } = T.mounts, out: number[] = [];
+    let left = this.herd;
+    for (let i = 0; i < 3; i++) {
+      const g = left < 1 ? 0 : Math.min(gradeMax, 1 + Math.floor(Math.log2(left)));
+      out.push(g);
+      left -= g ? 2 ** (g - 1) : 0;
+    }
+    return out;
   }
 
   /** Talent points in each of the three lines: spread evenly, as much as they hold. */
@@ -171,8 +196,8 @@ export class Depth {
     }
     if (p.open('gear')) d.all(this.gear.reduce((sum, s) => sum + (s.grade < 0 ? 0 : T.gear.grade[s.grade]! + s.lv * T.gear.perLevel), 0));
     if (p.open('mounts')) {
-      const g = this.mountGrade, m = T.mounts;
-      if (g) d.all(m.perGrade * (g + (2 * Math.max(0, g - 2) * m.helper) / 100));
+      const m = T.mounts;
+      d.all(this.team.reduce((sum, g, i) => sum + (g ? (m.full * m.curve[g - 1]! * (i ? m.helper : 100)) / 1e4 : 0), 0));
     }
     if (p.open('skins')) this.skins.equip(d);
   }

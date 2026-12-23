@@ -1,5 +1,5 @@
 // The meta game's rewarded placements (META-PLAN.md section 9), each with its uses a day. The ids
-// are the Bridge's too: vite.playgama.config.js names the same three (adPlacements.test.ts).
+// are the Bridge's too: vite.playgama.config.js names the same four (adPlacements.test.ts).
 
 export const META_ADS = {
   /** Turns over the rest of the reward cards after a match. */
@@ -8,6 +8,8 @@ export const META_ADS = {
   idle_rush: 3,
   /** One more pull. */
   free_pull: 1,
+  /** Two hours less for an egg in its nest (economy/mounts.ts). */
+  hatch_rush: 3,
 } as const;
 export type MetaAd = keyof typeof META_ADS;
 export const META_AD_IDS = Object.keys(META_ADS) as MetaAd[];

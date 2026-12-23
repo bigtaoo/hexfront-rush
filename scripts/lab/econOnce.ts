@@ -28,6 +28,7 @@ export const POTS: readonly Pot[] = [
   { key: 'tierRoad', name: '段位首达', system: 'arena', gifts: upTo(1, KING, T.arena.road) },
   { key: 'achieve', name: '成就', system: 'tasks', gifts: T.tasks.achievements.flatMap((a) => Array.from({ length: a.n }, () => a.gift).flat()) },
   { key: 'elite', name: '战役精英', system: 'elite', gifts: stages(T.elite) },
+  { key: 'eggs', name: '坐骑开放时的蛋', system: 'mounts', gifts: [{ k: 'egg', n: T.mounts.first }] },
 ];
 
 /** What can be bought once, all of it: the first pack, the two funds, each pack's doubled first. */
