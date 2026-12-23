@@ -188,6 +188,11 @@ export class PlaygamaPlatform extends WebPlatform implements Platform {
     this.saves?.flush();
   }
 
+  /** Past the cache, which is this tab's own; nothing while the host has not answered at all. */
+  override stored(key: string): string | null | Promise<string | null> {
+    return this.saves && !this.saves.held ? this.saves.fresh(key) : null;
+  }
+
   onLateSave(listener: () => void): void {
     this.saves?.onLate(listener);
   }

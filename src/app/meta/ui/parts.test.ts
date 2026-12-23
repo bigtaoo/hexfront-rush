@@ -338,9 +338,11 @@ describe('tiles, cells and rows', () => {
     expect([node(t.el).classList.contains('taken'), !!node(t.el).querySelector('.m-mark.taken')]).toEqual([true, true]);
   });
 
-  it('counts a red dot to 99', () => {
-    const d = new RedDot(120);
-    expect([node(d.el).textContent, node(d.el).classList.contains('off')]).toEqual(['99', false]);
+  it('counts a red dot to nine, and says that there are more', () => {
+    const d = new RedDot(9);
+    expect(node(d.el).textContent).toBe('9');
+    d.set(10);
+    expect([node(d.el).textContent, node(d.el).classList.contains('off')]).toEqual(['9+', false]);
     d.set(0);
     expect(node(d.el).classList.contains('off')).toBe(true);
   });

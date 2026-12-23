@@ -24,7 +24,7 @@ describe('save', () => {
       stages: [7, 1, 3], best: [95, 0, 210], skirmish: 2, dailyDay: 20400, dailyGoals: 5, streak: 3, streakDay: 20400,
       dailyWins: 9, hints: 5, ach: 0x41, hard: [1, 7], hardBest: [140, 0], quality: 2, vibrate: false,
       sfxVol: 65, musicVol: 0, lossStage: 4, lossRun: 3, sessions: 12, firstDay: 20390, lang: 'de', calm: true, hudSeen: 5,
-      slump: 3, winRun: 1, fastLoss: true, lastDay: 20399,
+      slump: 3, winRun: 1, fastLoss: true, lastDay: 20399, rev: 41,
       metaV: META_V, codex: { units: { militia: 4, guard: 6 }, builds: { base: 6, mine: 2 }, events: { chest: 1 } }, starsSeen: 9, boardTheme: 'desert', banner: 1,
       title: 2, paint: 3, meta: { ...META_STATE.fresh(), crowns: 120, gems: 40 },
     };

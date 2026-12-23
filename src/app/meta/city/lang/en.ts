@@ -24,5 +24,5 @@ export default {
   // the upgrade button was tapped without the price for it: how many of what are missing
   'city.short': "{name} missing: {n}",
   // where building plans come from
-  'city.source': "Building plans turn up on the cards after a victory, in the campaign, for its stars and on the commander road.",
+  'city.source': "Building plans turn up on the cards after a victory, in the mine cart, in the campaign, for its stars and on the commander road.",
 };

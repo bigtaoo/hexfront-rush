@@ -119,5 +119,9 @@ export class WebPlatform implements Platform {
   onHostMute(_listener: (muted: boolean) => void): void {}
   onHostPause(_listener: (paused: boolean) => void): void {}
   dropHostPause(): void {}
+  /** The browser's storage is shared as it is. */
+  stored(key: string): string | null | Promise<string | null> {
+    return this.storage.getItem(key);
+  }
   flush(): void {}
 }

@@ -24,5 +24,5 @@ export default {
   // the upgrade button was tapped without the price for it: how many of what are missing
   'city.short': "{name} que faltan: {n}",
   // where building plans come from
-  'city.source': "Los planos salen en las cartas tras una victoria, en la campaña, por sus estrellas y en la ruta del comandante.",
+  'city.source': "Los planos salen en las cartas tras una victoria, en la vagoneta, en la campaña, por sus estrellas y en la ruta del comandante.",
 };

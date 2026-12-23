@@ -131,6 +131,33 @@ describe('the strip', () => {
     expect(r.panel.querySelectorAll('.m-rewards-why')).toHaveLength(0);
   });
 
+  it('says that the bag is full, or nearly, when the match dropped a piece, and nothing when it did not', async () => {
+    const r = await rig(), bag = { full: false, low: false, room: 40 };
+    const get = r.hub.registry.get.bind(r.hub.registry);
+    vi.spyOn(r.hub.registry, 'get').mockImplementation(((id: 'gear') => ((id as string) === 'gear' ? { bag } : get(id))) as never);
+    const drop = r.hub.bus.on('match', () => r.hub.bus.emit('grant', { items: [{ k: 'gear', n: 1 }], from: 'gear_drop' } as never));
+    vi.spyOn(r.hub, 'power').mockReturnValue(600);
+    const says = async (): Promise<string[]> => {
+      await r.end();
+      const got = r.panel.querySelectorAll('.m-rewards-why').map((p) => p.textContent);
+      r.results.leave();
+      return got;
+    };
+    expect(await says()).toEqual([]);
+    Object.assign(bag, { low: true, room: 3 });
+    expect(await says()).toEqual(['Free places left in the bag: 3']);
+    Object.assign(bag, { full: true, room: 0 });
+    expect(await says()).toEqual(['The bag is full']);
+    // a match that paid less as well says both, in one paragraph
+    vi.spyOn(r.hub, 'power').mockReturnValue(1000);
+    const [both, ...more] = await says();
+    expect(more).toEqual([]);
+    expect(both).toMatch(/40%.*The bag is full$/);
+    vi.spyOn(r.hub, 'power').mockReturnValue(600);
+    drop();
+    expect(await says()).toEqual([]);
+  });
+
   it('has no buttons without a shell, and the card is given all the same', async () => {
     const r = await rig(5, false);
     await r.end();

@@ -17,7 +17,9 @@ const trained = (s: Save): boolean => s.tutorialDone;
 const past = (stage: number) => (s: Save): boolean => (s.stages[stage] ?? 0) > 0;
 const commander = (lv: number) => (s: Save): boolean => commanderLevel(s.meta.xp) >= lv;
 const chapter1 = past(STAGES_PER_CHAPTER - 1);
-const stage13 = past(2);
+/** The stage whose win opens the city, the mine cart and the shop: 1-3. */
+export const CITY_STAGE = 2;
+const stage13 = past(CITY_STAGE);
 
 const UNLOCK: Readonly<Record<SystemId, (s: Save) => boolean>> = {
   // from the first screen on: the tutorial's own reward has to land somewhere

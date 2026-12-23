@@ -24,5 +24,5 @@ export default {
   // the upgrade button was tapped without the price for it: how many of what are missing
   'city.short': "부족한 {name}: {n}",
   // where building plans come from
-  'city.source': "설계도는 승리 후 카드, 캠페인 첫 클리어와 별, 지휘관의 길에서 얻습니다.",
+  'city.source': "설계도는 승리 후 카드, 광차, 캠페인 첫 클리어와 별, 지휘관의 길에서 얻습니다.",
 };

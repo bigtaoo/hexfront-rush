@@ -22,6 +22,8 @@ const MANY = 3;
 
 export class HomeGuide implements GuideFacts {
   private up: GuideMark | null = null;
+  /** What the one that is up was noted down as. */
+  private noted: string[] = [];
   /** The home's one guide for this time was shown. */
   private spent = false;
   private timer: ReturnType<typeof setTimeout> | null = null;
@@ -50,6 +52,14 @@ export class HomeGuide implements GuideFacts {
   turned(): void {
     this.drop();
     this.later(TURN_MS);
+  }
+
+  /** A panel came or went. One that came by itself lies over what the guide points at: the guide gives
+   *  way, and as the player had no say in it, it may come again. */
+  over(): void {
+    if (!this.shell.shown) return;
+    if (this.up && !this.up.place()) this.unsay();
+    if (!this.up) this.later(TURN_MS);
   }
 
   /** The pages have gone. */
@@ -90,9 +100,17 @@ export class HomeGuide implements GuideFacts {
       this.up = mark;
       this.spent ||= home;
       const old = home && due.length > MANY && !!this.hub.save.stages[STAGES_PER_CHAPTER - 1];
-      for (const s of old ? due : [step]) this.hub.save.meta.seen[s.key] = 1;
+      this.noted = (old ? due : [step]).map((s) => s.key);
+      for (const key of this.noted) this.hub.save.meta.seen[key] = 1;
       return this.hub.persist();
     }
+  }
+
+  private unsay(): void {
+    this.drop();
+    this.spent = false;
+    for (const key of this.noted) delete this.hub.save.meta.seen[key];
+    this.hub.persist();
   }
 
   private saw(key: string): boolean {

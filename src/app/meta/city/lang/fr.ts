@@ -24,5 +24,5 @@ export default {
   // the upgrade button was tapped without the price for it: how many of what are missing
   'city.short': "{name} : il en manque {n}",
   // where building plans come from
-  'city.source': "Les plans se trouvent sous les cartes après une victoire, dans la campagne, pour ses étoiles et sur la route du commandant.",
+  'city.source': "Les plans se trouvent sous les cartes après une victoire, dans le wagonnet, dans la campagne, pour ses étoiles et sur la route du commandant.",
 };
