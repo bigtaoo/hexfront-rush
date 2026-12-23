@@ -1,4 +1,4 @@
-// The daily expedition (META-PLAN.md 6.2, D435-D439): once a UTC day, five fights in a row, each rival
+// The daily expedition (META-PLAN.md 6.2, D435-D439, D554-D557): once a UTC day, five fights in a row, each rival
 // stronger than the last, the castle going into the next one with the hp the last one left it. A fight
 // won pays and lays out three cards, one of which is turned: a buff for the rest of the run. The first
 // fight lost ends the day's run.
@@ -93,11 +93,12 @@ export class ExpedSystem implements MetaSystem {
     return got;
   }
 
-  /** The player's side for the next fight: their build, the castle as it is, the buffs. */
+  /** The player's side for the next fight: their build, the castle as it is, the buffs. The castle's
+   *  percent is written whatever it comes to: 100 can be what is left of a larger one (D554). */
   side(run: ExpedRun = this.run()): MetaSide {
     const mine = this.hub.loadout.compile(this.hub.save, 'exped');
     const castle = Math.max(E.castleMin, Math.round(((mine.castle ?? FULL) * run.castle) / FULL));
-    return buffed(castle === FULL ? mine : { ...mine, castle }, run.buffs);
+    return buffed({ ...mine, castle }, run.buffs);
   }
 
   /** How the rival of fight `step` (from 0) plays, an ai.ts AI_STYLES index: the five of a run are
@@ -186,8 +187,12 @@ export class ExpedSystem implements MetaSystem {
     this.hub.bus.emit('expedStep', { step, won });
   }
 
+  /** The rivals go by the player's small tier or by most of the player's own power, whichever is more
+   *  (D555): by the tier alone, one who never climbs would have it easy for ever. The power is the
+   *  build's: a hurt castle or a buff is this run's, and changes nothing about whom it meets. */
   private foePower(step: number): number {
     const { hub } = this, rank = hub.gate.open('arena') ? hub.save.meta.arena.rank : 0;
-    return Math.round((tierOf(3 * Math.floor(rank / 3)).base * (E.rivals[step] ?? E.rivals[0])) / 100);
+    const own = (Power.of(hub.loadout.compile(hub.save, 'exped')) * E.own) / 100;
+    return Math.round((Math.max(tierOf(rank).base, own) * (E.rivals[step] ?? E.rivals[0])) / 100);
   }
 }

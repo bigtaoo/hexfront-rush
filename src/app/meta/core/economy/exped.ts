@@ -6,8 +6,10 @@
 import { g } from '../gift';
 
 export const EXPED_ECONOMY = {
-  /** Each rival's power, percent of the base of the player's big arena tier (tierTable.ts). */
+  /** Each rival's power, percent of the run's base: the base of the player's small arena tier
+   *  (tierTable.ts) or `own` percent of the player's own power, whichever is more (D555). */
   rivals: [90, 100, 110, 120, 130],
+  own: 85,
   steps: [
     [g('crowns', 25), g('medal', 8)],
     [g('crowns', 30), g('medal', 10), g('plans', 1)],
