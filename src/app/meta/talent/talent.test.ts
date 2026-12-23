@@ -232,7 +232,7 @@ describe('what the nodes give', () => {
     const [attack, defence, economy] = [of(0), of(1), of(2)] as const;
     expect(Object.keys(attack!.side).sort()).toEqual(['raze', 'unitAtk']);
     expect(Object.keys(defence!.side).sort()).toEqual(['castle', 'guard', 'tower', 'unitHp']);
-    expect(Object.keys(economy!.side).sort()).toEqual(['gold', 'income']);
+    expect(Object.keys(economy!.side).sort()).toEqual(['gold', 'income', 'lead']);
     expect([attack!.perks, defence!.perks]).toEqual([freshPerks(), freshPerks()]);
     expect(Math.min(...Object.values(economy!.perks))).toBeGreaterThan(0);
     // The two fighting lines are worth the same to the versus screen, the economy half of it.

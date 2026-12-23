@@ -29,7 +29,7 @@ describe('the loadout', () => {
     for (const m of MODES) {
       expect(r.hub.loadout.compile(r.save, m)).toEqual({
         unitHp: all(184).map((v, i) => (i === 2 ? 196 : v)), unitAtk: all(184).map((v, i) => (i === 2 ? 196 : v)),
-        castle: 190, income: 112, gold: 110, towers: 2, barracks: 1, relic: 3, relicLv: 4,
+        castle: 190, income: 112, gold: 110, towers: 2, barracks: 1, lead: 10, relic: 3, relicLv: 4,
       });
     }
   });
@@ -73,8 +73,15 @@ describe('the draft', () => {
 
   it('keeps to the channel\'s bounds and to whole numbers', () => {
     const s = new LoadoutDraft().all(9999, 0.4).more('raze', 500).more('castle', 5000).more('income', -500).gold(1e9).towers(9).barracks(7).side();
-    expect(s).toEqual({ unitHp: all(400), raze: 200, castle: 1000, income: 10, gold: 5000, towers: 3, barracks: 3 });
+    expect(s).toEqual({ unitHp: all(400), raze: 200, castle: 1000, income: 10, gold: 5000, towers: 3, barracks: 3, lead: 10 });
     expect(new LoadoutDraft().all(-50).more('guard', -10).towers(-2).gold(-999).side()).toEqual({ gold: 0 });
+  });
+
+  it('lets a side lead by the tiles its gifts bring: some for gold, more for a barracks, none for towers', () => {
+    const lead = (d: LoadoutDraft): number | undefined => d.side().lead;
+    expect([1, 15, 30, 50, 500].map((n) => lead(new LoadoutDraft().gold(n)))).toEqual([1, 3, 5, 8, 8]);
+    expect(lead(new LoadoutDraft().gold(50).barracks(0))).toBe(10);
+    expect(lead(new LoadoutDraft().towers(2))).toBeUndefined();
   });
 
   it('a troop there is none of is nobody', () => {

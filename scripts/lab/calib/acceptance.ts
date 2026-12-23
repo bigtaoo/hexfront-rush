@@ -10,9 +10,9 @@ import { checked, type Side } from '../loadoutArg';
 import { drawn, versus, type Case } from './calibCase';
 import { LEAN, rivalOf } from './rivalTrial';
 
-/** A formula's fingerprint: what it says of a few sides. A case kept for it is not another's. */
+/** A formula's fingerprint: what it says of a few sides, and the lead they start with. A case kept for it is not another's. */
 const print = (f: Formula, builds = BUILDS): string => createHash('sha1')
-  .update(JSON.stringify([LEAN, ...Object.values(builds).flatMap((b) => [f(b(0.3)), f(b(0.9))]), f({ gold: 90, towers: 1, barracks: 2 })])).digest('hex').slice(0, 8);
+  .update(JSON.stringify([LEAN, ...Object.values(builds).flatMap((b) => [f(b(0.3)), f(b(0.9)), b(0.9).lead ?? 0]), f({ gold: 90, towers: 1, barracks: 2 })])).digest('hex').slice(0, 8);
 
 const names = Object.keys(BUILDS);
 

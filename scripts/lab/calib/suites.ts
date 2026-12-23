@@ -5,6 +5,7 @@ import { parseSide, units } from '../loadoutArg';
 import { versus, type Case } from './calibCase';
 import { acceptance, acceptGrown, rivals, sources, topQuick } from './acceptance';
 import { FORMULAS } from './formulas';
+import { gifts } from './gifts';
 import { HIGH, LOW, randomCase } from './drawnSides';
 import { grownCase } from './grownSides';
 import { RULES } from './rulesPrint';
@@ -41,12 +42,14 @@ export const SUITES: Record<string, () => Case[]> = {
     versus(`${k} trait, legendary barracks (${RULES})`, { barracks: 3, trait: UNIT_KEYS.map((u) => (u === k ? 3 : 0)) }, { barracks: 3 })),
   /** The fields the other relics work through, each alone against the standard side at its last level. */
   relicfields: () => ['gold=120', 'gold=240', 'guard=200', 'raze=150', 'barracks=1', 'barracks=2', 'barracks=3'].map((t) => versus(t, parseSide(t))),
-  /** The cup at levels 1, 3, 5 and 7 and the horn at 1 and 5, as core/economy/relics.ts has them: a little
+  /** The cup at levels 1, 3, 5 and 7 and the horn at 1 and 5, as they were first set, without `lead` (D543; `gifts` has them as they are): a little
    *  gold or a common barracks from the start costs matches, so a low level might be worse than none. */
   lowrelics: () => ['gold=100,income=102', 'gold=130,income=102', 'gold=160,income=103', 'gold=190,income=104', 'hp=104,barracks=0', 'hp=108,barracks=0']
     .map((t) => versus(t, parseSide(t))),
   /** What some tiles of `lead` do for the two things that cost matches at the start (D485). */
   lead: () => ['gold=120', 'barracks=1'].flatMap((t) => [0, 4, 8, 20].map((n) => `${t},lead=${n}`)).map((t) => versus(t, parseSide(t))),
+  /** What the city and the two relics give from the start, as the game puts it together. */
+  gifts,
   /** The acceptance lines by the game's own formula and by the one to take its place. */
   draft: () => acceptance(FORMULAS.draft!),
   final: () => acceptance(FORMULAS.final!),

@@ -3,6 +3,7 @@
 // power formula gives it the number asked for. Equal power out of different builds is how a
 // formula is put to the test: if its weights are right, they meet at 50:50.
 
+import { LoadoutDraft } from '../../../src/app/meta/core/loadoutDraft';
 import { UNIT_KEYS, UNITS } from '../../../src/sim/rules';
 import type { Side } from '../loadoutArg';
 
@@ -13,6 +14,12 @@ const cap = (v: number, hi: number): number => Math.min(hi, Math.round(100 * v))
 const all = (v: number): number[] => UNIT_KEYS.map(() => cap(v, 400));
 /** The troops with a true flag at `v`, the rest standard. */
 const some = (v: number, on: (i: number) => boolean): number[] => UNIT_KEYS.map((_, i) => (on(i) ? cap(v, 400) : 100));
+
+/** Gold at the start, with the lead the game gives for it. */
+const start = (more: number): Side => {
+  const gold = 60 + Math.round(more), lead = LoadoutDraft.lead(gold);
+  return lead > 0 ? { gold, lead } : { gold };
+};
 
 const rarity = (i: number): number => UNITS[UNIT_KEYS[i]!].rarity;
 const common = (i: number): boolean => rarity(i) === 0;
@@ -29,9 +36,9 @@ export const BUILDS: Record<string, Build> = {
   /** Troops and every building together, the way the plan's four buildings and fifteen levels go. */
   player: (t) => ({
     unitHp: all(1 + 1.1 * t), unitAtk: all(1 + t), castle: cap(1 + t, 1000), income: cap(1 + 0.13 * t, 1000),
-    tower: cap(1 + t, 400), guard: cap(1 + t, 400), gold: 60 + Math.round(50 * Math.min(1.2, t)),
+    tower: cap(1 + t, 400), guard: cap(1 + t, 400), ...start(50 * Math.min(1.2, t)),
   }),
-  miner: (t) => ({ unitHp: all(1 + 0.6 * t), unitAtk: all(1 + 0.6 * t), income: cap(1 + 0.4 * t, 1000), gold: 60 + Math.round(100 * Math.min(1, t)) }),
+  miner: (t) => ({ unitHp: all(1 + 0.6 * t), unitAtk: all(1 + 0.6 * t), income: cap(1 + 0.4 * t, 1000), ...start(100 * Math.min(1, t)) }),
   turtle: (t) => ({ unitHp: all(1 + 0.6 * t), unitAtk: all(1 + 0.4 * t), castle: cap(1 + 2 * t, 1000), tower: cap(1 + 2 * t, 400), guard: cap(1 + 2 * t, 400) }),
   raider: (t) => ({ unitHp: all(1 + 0.5 * t), unitAtk: all(1 + t), raze: cap(1 + t, 200) }),
 };

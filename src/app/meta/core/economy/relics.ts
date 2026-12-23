@@ -24,8 +24,8 @@ const GIVES: Readonly<Record<number, RelicGives>> = {
   /** The banner. Its squad is the engine's (sim/traits.ts, from engine 44) and is worth about 5 points at the
    *  top by itself; the damage brings it level with the others. */
   1: { atk: [1, 2, 2, 3, 4, 4, 5, 6, 6, 7] },
-  /** The golden cup. */
-  2: { gold: [40, 55, 70, 85, 100, 115, 130, 145, 160, 180], income: [2, 2, 2, 3, 3, 3, 4, 4, 5, 5] },
+  /** The golden cup. Not more gold: from about +120 a match turns on it alone and is over early (D543). */
+  2: { gold: [20, 28, 36, 45, 54, 63, 72, 81, 90, 100], income: [2, 2, 2, 3, 3, 3, 4, 4, 5, 5] },
   /** The guardian stone. */
   3: { guard: [30, 38, 46, 54, 62, 70, 78, 86, 93, 100], tower: [6, 9, 12, 15, 18, 21, 24, 27, 31, 35] },
   /** The battering ram. */

@@ -17,8 +17,11 @@ export const POWER = {
   hpShare: 0.45,
   castle: 0.05, income: 1, tower: 0.12, guard: 0.02, raze: 0.03,
   /** Things there from the start, each a share of the whole: per 10 gold, per watchtower, for a
-   *  barracks of each rarity. */
-  gold10: 0.001, towers: 0.005, barracks: [0.002, 0.004, 0.008, 0.012],
+   *  barracks of each rarity. Gold and barracks come with the `lead` LoadoutDraft gives them, and
+   *  were measured with it (`calib gifts`, D543), so it is counted here and not on its own: alone
+   *  the gifts are worth a little more than this, in a top city a little less. No build reaches
+   *  the last rarity; it is a guess. */
+  gold10: 0.0035, towers: 0.005, barracks: [0.01, 0.012, 0.04, 0.055],
   /** Shares of the whole too, measured on engine 44 (docs/meta/engine-2.md, 6,000 matches a round):
    *  one breakthrough of each troop, in UNIT_KEYS order; the banner itself, and each level of it
    *  past the first. The other relics work through the fields above and count there. */

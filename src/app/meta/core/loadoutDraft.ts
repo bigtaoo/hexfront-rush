@@ -13,6 +13,10 @@ export type MetaSide = Partial<SideSetup> & LoadoutSide;
 
 export const STD_GOLD = 60;
 const STRONG = 400, RAZE = 200;
+/** Tiles of `lead` a side gets for what it starts with (D485, D543): gold and a barracks turn into early
+ *  tiles, and the rival's comeback would pay for those tiles with more than the gift is worth. The
+ *  barracks' share, one tile for so much gold on top, and the most that gold brings. */
+const LEAD = { camp: 10, gold: 6.5, goldMax: 8 } as const;
 
 const pct = (add: number, hi: number, lo = 100): number => Math.max(lo, Math.min(hi, Math.round(100 + add)));
 
@@ -77,6 +81,11 @@ export class LoadoutDraft {
     return this;
   }
 
+  /** The tiles of `lead` that come with this much gold and a barracks of this rarity (-1: none). */
+  static lead(gold: number, camp = -1): number {
+    return Math.max(camp >= 0 ? LEAD.camp : 0, Math.min(LEAD.goldMax, Math.ceil((gold - STD_GOLD) / LEAD.gold)));
+  }
+
   /** The finished side, within the channel's bounds (loadoutSide.ts), whole numbers, and with
    *  everything that is standard left out: a player with nothing gets the empty object. */
   side(): MetaSide {
@@ -99,6 +108,8 @@ export class LoadoutDraft {
     const towers = Math.max(0, Math.min(3, Math.floor(add.towers)));
     if (towers) out.towers = towers;
     if (this.camp >= 0) out.barracks = Math.min(3, Math.floor(this.camp));
+    const lead = LoadoutDraft.lead(gold, this.camp);
+    if (lead > 0) out.lead = lead;
     if (this.worn && this.worn.id > 0) {
       out.relic = this.worn.id;
       out.relicLv = this.worn.lv;

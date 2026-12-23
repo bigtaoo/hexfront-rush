@@ -262,10 +262,10 @@ export const FX = {
   ],
   /** A shield stops a blow whole (D480): a flash the size of the shield, and splinters off its boards. */
   hitBlock: [
-    { tex: ['ring'], layer: 'glow', n: 1, life: [0.22, 0.22], speed: [0, 0], size: [0.45, 0.45], grow: 1.5, alpha: 0.9,
-      fadeIn: 0.01, fade: 0.8, colors: ['#fff7e0'] },
-    { tex: ['star'], layer: 'glow', n: 1, life: [0.2, 0.2], speed: [0, 0], size: [0.5, 0.5], grow: 1.2, alpha: 0.9,
-      fadeIn: 0.01, fade: 0.8, colors: ['#fde68a'] },
+    { tex: ['ring'], layer: 'air', n: 1, life: [0.26, 0.26], speed: [0, 0], size: [0.5, 0.5], grow: 1.5, alpha: 0.95,
+      fadeIn: 0.01, fade: 0.8, colors: ['#b45309'] },
+    { tex: ['star'], layer: 'air', n: 1, life: [0.24, 0.24], speed: [0, 0], size: [0.6, 0.6], grow: 1.2, alpha: 0.95,
+      fadeIn: 0.01, fade: 0.7, colors: ['#fbbf24'] },
     { tex: ['chip0', 'chip1'], layer: 'air', n: 3, life: [0.3, 0.45], speed: [0.8, 1.4], up: [0.8, 1.4], gravity: 7.5,
       size: [0.07, 0.1], colors: WOODC, spin: [5, 12], angle: [0, TAU], fade: 0.25, fadeIn: 0.01 },
   ],
@@ -339,12 +339,13 @@ export const FX = {
     { tex: ['hexglow'], layer: 'ground', n: 1, life: [0.6, 0.6], speed: [0, 0], size: [1, 1], alpha: 0.3,
       fadeIn: 0.05, fade: 0.8, colors: ['#f59e0b'], flat: true },
   ],
-  /** An ogre's sweep (D480): the ring of its reach and streaks thrown out flat, with the ground's dust. */
+  /** An ogre's sweep (D480): the ring of its reach and streaks thrown out flat, with the ground's dust. Deep
+   *  amber: anything lighter is gone on snow, and on sand. */
   splashSweep: [
-    { tex: ['ring'], layer: 'ground', n: 1, life: [0.28, 0.28], speed: [0, 0], size: [0.8, 0.8], grow: 1.45, alpha: 0.5,
-      fadeIn: 0.01, fade: 0.9, colors: ['#fff7e0'], flat: true },
-    { tex: ['streak'], layer: 'air', n: 6, life: [0.18, 0.26], speed: [2.2, 3], outward: true, radius: [0.2, 0.3], drag: 4,
-      size: [0.1, 0.12], colors: ['#fff7e0', '#fde68a'], align: true, fadeIn: 0.01, fade: 0.7 },
+    { tex: ['ring'], layer: 'ground', n: 1, life: [0.28, 0.28], speed: [0, 0], size: [0.8, 0.8], grow: 1.45, alpha: 0.8,
+      fadeIn: 0.01, fade: 0.9, colors: ['#b45309'], flat: true },
+    { tex: ['streak'], layer: 'air', n: 7, life: [0.2, 0.3], speed: [2.2, 3], outward: true, radius: [0.2, 0.3], drag: 4,
+      size: [0.12, 0.15], colors: ['#d97706', '#f59e0b'], align: true, fadeIn: 0.01, fade: 0.7 },
     dustRing(4, 0.4, [0.3, 0.6], [0.14, 0.2], 0.4, [0.3, 0.45]),
   ],
   /** A colossus comes down (D480): a ring of dust as wide as what it hurts, and broken stone. */
