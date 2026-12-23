@@ -34,7 +34,7 @@ export default {
   'mounts.egg.1': "Rare egg",
   'mounts.egg.2': "Epic egg",
   'mounts.eggs': "Mount eggs: {n}", // n: how many eggs the player has
-  'mounts.source': "Eggs come from winning an expedition’s third match and from the season pass.", // where eggs come from
+  'mounts.source': "Eggs come from winning an expedition's third fight and from the season pass.", // where eggs come from
   'mounts.out': "It is waiting on the grid.", // under the mount that just hatched
   'mounts.odds': "What an egg can be", // title over the three kinds of egg
   'mounts.eggRow': "{h} h · grade {n} · {p}%", // h: hours to hatch; n: the grade that comes out; p: how often it is this kind, percent

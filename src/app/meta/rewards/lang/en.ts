@@ -4,7 +4,7 @@ export default {
   // the panel of the three face-down cards after a win: its title
   'rewards.flip': "Reward cards",
   // under the three cards, before one is turned
-  'rewards.flipHint': "One card is yours. All three are the same chance.",
+  'rewards.flipHint': "One card is yours. All three have the same chance.",
   // the button after it: the other two cards as well (for an ad, or free with the month card)
   'rewards.flipRest': "Take the other two",
   // in the experience bar on the results: a level gained

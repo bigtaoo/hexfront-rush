@@ -39,18 +39,18 @@ export default {
   // a tier of the arena; {tier} is its name
   'skins.from.arena': "Récompense du rang {tier} dans l’arène.",
   // the pass: this season, the next one, one after that
-  'skins.from.passNow': "Dernier palier du passe avancé de cette saison.",
-  'skins.from.passNext': "Dernier palier du passe avancé de la saison prochaine.",
-  'skins.from.passLater': "Dernier palier du passe avancé d’une saison à venir.",
+  'skins.from.passNow': "Dernier niveau du passe avancé de cette saison.",
+  'skins.from.passNext': "Dernier niveau du passe avancé de la saison prochaine.",
+  'skins.from.passLater': "Dernier niveau du passe avancé d’une saison à venir.",
   // where a piece comes from
   'skins.from.piece': "Un objet de collection toutes les {n} victoires.",
   // the two tabs; the flags must not be called what the record calls the star-unlocked ones (cx_banners)
   'skins.tab.castle': "Châteaux",
   'skins.tab.flag': "Drapeaux",
   // under the castles: every skin counts by being owned
-  'skins.own': "Chaque apparence que vous avez compte, portée ou non.",
+  'skins.own': "Chaque apparence que tu as compte, portée ou non.",
   // under the flags: the same, and that these are not the ones unlocked with stars
-  'skins.flagNote': "Chaque drapeau que vous avez compte, hissé ou non. Les drapeaux ne se voient que dans les menus, et ce ne sont pas les bannières débloquées avec les étoiles.",
+  'skins.flagNote': "Chaque drapeau que tu as compte, hissé ou non. Les drapeaux ne se voient que dans les menus, et ce ne sont pas les bannières débloquées avec les étoiles.",
   // the cabinet with the pieces
   'skins.sets': "Collection",
   // to a skin's own panel
@@ -60,11 +60,11 @@ export default {
   'skins.wear': "Mettre",
   'skins.off': "Retirer",
   // copies lying ready, each worth a star
-  'skins.spare': "Exemplaires en double : {n}. Chacun donne une étoile.",
+  'skins.spare': "Exemplaires en double : {n}. Chacun donne une étoile.",
   // what the pass gives once a skin has all its stars
   'skins.dup': "Toutes les étoiles sont là. Le prochain exemplaire du passe se change en {n} gemmes.",
   // on a skin's panel: its gift needs no wearing
-  'skins.owning': "Compte dès que vous l’avez, en place ou non.",
+  'skins.owning': "Compte dès que tu l’as, en place ou non.",
   // all stars there; the button for one more
   'skins.full': "Toutes les étoiles",
   'skins.star': "Ajouter une étoile",
@@ -73,16 +73,16 @@ export default {
   // a whole set gives its bonus
   'skins.active': "Actif",
   // pieces had twice, and what they are good for: a missing piece, or crowns once none is missing
-  'skins.spares': "Objets en double : {n}.",
-  'skins.sparesTrade': "Échangez-en {n} contre un objet manquant.",
+  'skins.spares': "Objets en double : {n}.",
+  'skins.sparesTrade': "Échange-en {n} contre un objet manquant.",
   'skins.sparesSell': "Chacun vaut {n} couronnes.",
   // the button that turns all of them into crowns
-  'skins.sell': "Vendre les doubles : {n}",
+  'skins.sell': "Vendre les doubles : {n}",
   // on a piece's card: {gift} is a line like "Castle health +3%"
-  'skins.setFor': "Fait partie de la série « {set} ». La série complète donne : {gift}.",
+  'skins.setFor': "Fait partie de la série « {set} ». La série complète donne : {gift}.",
   // asked before spare pieces are given for a missing one, and its button
-  'skins.trade': "Échanger {n} objets en double contre celui-ci ?",
+  'skins.trade': "Échanger {n} objets en double contre celui-ci ?",
   'skins.tradeOk': "Échanger",
   // on the entry while nothing is worn
-  'skins.none': "Un nouveau visage pour votre château",
+  'skins.none': "Un nouveau visage pour ton château",
 };

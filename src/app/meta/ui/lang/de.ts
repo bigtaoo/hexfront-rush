@@ -63,7 +63,7 @@ export default {
   'ui.owned': "Im Besitz: {n}",
   'ui.good.crowns': "Kronen",
   'ui.good.gems': "Edelsteine",
-  'ui.good.ticket': "Werbeschein",
+  'ui.good.ticket': "Anwerbeschein",
   'ui.good.plans': "Baupläne",
   'ui.good.card': "Truppenkarte",
   'ui.good.medal': "Feldzugsmedaille",

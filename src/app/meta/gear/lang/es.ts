@@ -69,7 +69,7 @@ export default {
   // On that page: the player sees the new ones before giving up the old.
   'gear.safe': "Primero ves los nuevos bonos y luego eliges. Los antiguos no se pierden.",
   // After it, where a tap on a bonus keeps it as it is. {n}: gems for each one kept.
-  'gear.holdHint': "Toca una para conservarla. Gemas por cada una: {n}.",
+  'gear.holdHint': "Toca uno para conservarlo. Gemas por cada uno: {n}.",
   // Read out after a bonus that can be kept that way.
   'gear.hold': "Conservar",
   // Headings over the old and the new bonuses, beside each other.
@@ -78,6 +78,6 @@ export default {
   // Under the two: one of them is to be taken.
   'gear.choose': "¿Con cuáles te quedas?",
   // The two buttons for that.
-  'gear.keepOld': "Las de antes",
-  'gear.takeNew': "Las nuevas",
+  'gear.keepOld': "Los de antes",
+  'gear.takeNew': "Los nuevos",
 };

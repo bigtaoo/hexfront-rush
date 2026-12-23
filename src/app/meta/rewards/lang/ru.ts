@@ -4,7 +4,7 @@ export default {
   // the panel of the three face-down cards after a win: its title
   'rewards.flip': "Карты наград",
   // under the three cards, before one is turned
-  'rewards.flipHint': "Одна карта ваша. Шансы у всех трёх равны.",
+  'rewards.flipHint': "Одна карта твоя. Шансы у всех трёх равны.",
   // the button after it: the other two cards as well (for an ad, or free with the month card)
   'rewards.flipRest': "Забрать две другие",
   // in the experience bar on the results: a level gained
@@ -13,7 +13,7 @@ export default {
   'rewards.xp': "+{n} опыта",
   // on the results, one line: a campaign stage won before and far below one's power was played again and
   // paid less. need: the stage's recommended power, mine: the player's, pct: percent of the usual crowns
-  'rewards.lessStage': "Повтор лёгкого этапа (сила {need}, ваша {mine}): короны {pct}%, карты: {cards}",
+  'rewards.lessStage': "Повтор лёгкого этапа (сила {need}, твоя {mine}): короны {pct}%, карты: {cards}",
   // on the results, one line: the day's online matches that pay in full (n) are used up
   'rewards.lessOnline': "Полная награда за онлайн-бои: {n} в день. Дальше только опыт.",
   // the panel with what each of the player's troops did: its title

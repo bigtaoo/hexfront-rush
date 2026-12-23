@@ -20,7 +20,7 @@ export default {
   'tasks.do.event': "拿下 {n} 个宝箱或营地",
   'tasks.do.epic': "派出 {n} 个史诗或传说兵",
   'tasks.do.arena': "打一场竞技场",
-  'tasks.do.exped': "打一场远征战斗",
+  'tasks.do.exped': "打一局远征",
   'tasks.do.unitUp': "升级一次兵种",
   'tasks.do.buildUp': "升级一次建筑",
   'tasks.do.pull': "招募一次",

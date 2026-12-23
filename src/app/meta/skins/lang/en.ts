@@ -39,9 +39,9 @@ export default {
   // a tier of the arena; {tier} is its name
   'skins.from.arena': "Reward for reaching {tier} in the arena.",
   // the pass: this season, the next one, one after that
-  'skins.from.passNow': "Last step of this season’s advanced pass.",
-  'skins.from.passNext': "Last step of next season’s advanced pass.",
-  'skins.from.passLater': "Last step of the advanced pass in a later season.",
+  'skins.from.passNow': "Last level of this season's advanced pass.",
+  'skins.from.passNext': "Last level of next season's advanced pass.",
+  'skins.from.passLater': "Last level of the advanced pass in a later season.",
   // where a piece comes from
   'skins.from.piece': "One piece for every {n} matches won.",
   // the two tabs; the flags must not be called what the record calls the star-unlocked ones (cx_banners)

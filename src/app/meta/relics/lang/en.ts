@@ -20,7 +20,7 @@ export default {
   // the banner's: how many troops stand beside the castle at the start
   'relics.squad': "Troops every minute",
   // and how much more health those have
-  'relics.squadHp': "Squad’s health",
+  'relics.squadHp': "Squad's health",
   // the page while no relic is taken along: a title
   'relics.none': "No relic in use",
   // and the line under it

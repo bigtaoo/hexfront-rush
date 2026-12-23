@@ -2,7 +2,7 @@
 
 export default {
   // what a level brings, under the grid
-  'units.hint': "Każdy poziom: życie +{hp}%, obrażenia +{atk}%.",
+  'units.hint': "Każdy poziom: zdrowie +{hp}%, obrażenia +{atk}%.",
   // the upgrade button was tapped without the cards for it
   'units.short': "Brakujące karty: {n}",
   // where a troop's cards come from

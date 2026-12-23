@@ -18,12 +18,12 @@ export default {
   'talent.tower': "Schaden der Wachtürme",
   'talent.income': "Goldeinkommen",
   'talent.gold': "Startgold",
-  'talent.crowns': "Kronen pro Partie",
+  'talent.crowns': "Kronen pro Match",
   'talent.idle': "Ertrag der Minenlore",
   'talent.hours': "Laderaum der Minenlore",
   // what it brings: hours more, a share more
   'talent.h': "+{n} Std.",
-  'talent.pct': "+{n} %",
+  'talent.pct': "+{n} %",
   // under a node that is locked, and where there are no points left
   'talent.shut': "Diesem Zweig fehlen noch Punkte: {n}",
   'talent.none': "Jede Feldherrnstufe bringt einen Punkt.",

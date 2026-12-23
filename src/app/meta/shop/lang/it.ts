@@ -12,7 +12,7 @@ export default {
   'shop.monthDaily': "{n} gemme al giorno, per {d} giorni",
   'shop.monthIdle': "Il carrello tiene {h} ore in più",
   'shop.monthAds': "{a} e {b} senza pubblicità",
-  'shop.monthRule': "Il giorno non riscosso è perso. Se compri prima, i giorni si sommano.",
+  'shop.monthRule': "Le gemme di un giorno non ritirate sono perse. Se compri prima, i giorni si sommano.",
   'shop.monthFull': "Hai già i giorni di due carte.",
   'shop.monthLeft': "Giorni rimasti: {n}",
   'shop.monthReady': "Le gemme di oggi sono pronte",
@@ -28,7 +28,7 @@ export default {
   'shop.offer_supply': "Pacchetto rifornimenti",
   'shop.offer_cards': "Pacchetto carte truppa",
   'shop.why_week': "Una a settimana, nuova ogni lunedì.",
-  'shop.why_tier': "Hai raggiunto un nuovo grado!",
+  'shop.why_tier': "Hai raggiunto un nuovo rango!",
   'shop.why_supply': "Qualche sconfitta di fila? Fai scorta e riprova.",
   'shop.why_cards': "A una tua truppa manca poco per salire. Le carte sono qui.",
   // {x}: 2.8, against the gem pack of the same price. {t}: 23:59:10

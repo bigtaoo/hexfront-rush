@@ -1,7 +1,7 @@
 // The elite stages' own words (en.ts tells where each one stands).
 
 export default {
-  'elite.tab': "エリート",
+  'elite.tab': "精鋭",
   'elite.side': "相手の兵種・建物・城も強化されています",
   'elite.again': "今日もう一度クリアすると、カードとかけらを獲得",
   'elite.againDone': "今日の再戦報酬は受取済み。次は明日です",

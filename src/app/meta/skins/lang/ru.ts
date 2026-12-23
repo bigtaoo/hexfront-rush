@@ -39,18 +39,18 @@ export default {
   // a tier of the arena; {tier} is its name
   'skins.from.arena': "Награда за ранг на арене: {tier}.",
   // the pass: this season, the next one, one after that
-  'skins.from.passNow': "Последняя ступень улучшенного пропуска этого сезона.",
-  'skins.from.passNext': "Последняя ступень улучшенного пропуска следующего сезона.",
-  'skins.from.passLater': "Последняя ступень улучшенного пропуска в одном из будущих сезонов.",
+  'skins.from.passNow': "Последний уровень улучшенного пропуска этого сезона.",
+  'skins.from.passNext': "Последний уровень улучшенного пропуска следующего сезона.",
+  'skins.from.passLater': "Последний уровень улучшенного пропуска в одном из будущих сезонов.",
   // where a piece comes from
   'skins.from.piece': "Один экспонат за каждые {n} побед.",
   // the two tabs; the flags must not be called what the record calls the star-unlocked ones (cx_banners)
   'skins.tab.castle': "Замки",
   'skins.tab.flag': "Флаги",
   // under the castles: every skin counts by being owned
-  'skins.own': "Каждый ваш облик даёт бонус, даже если не надет.",
+  'skins.own': "Каждый твой облик даёт бонус, даже если не надет.",
   // under the flags: the same, and that these are not the ones unlocked with stars
-  'skins.flagNote': "Каждый ваш флаг даёт бонус, даже если не поднят. Флаги видны только в меню. Это не те знамёна, что открываются за звёзды.",
+  'skins.flagNote': "Каждый твой флаг даёт бонус, даже если не поднят. Флаги видны только в меню. Это не те знамёна, что открываются за звёзды.",
   // the cabinet with the pieces
   'skins.sets': "Коллекция",
   // to a skin's own panel
@@ -84,5 +84,5 @@ export default {
   'skins.trade': "Обменять лишние экспонаты ({n}) на этот?",
   'skins.tradeOk': "Обменять",
   // on the entry while nothing is worn
-  'skins.none': "Новый облик для вашего замка",
+  'skins.none': "Новый облик для твоего замка",
 };

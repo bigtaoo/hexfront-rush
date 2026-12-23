@@ -5,7 +5,7 @@ export default {
   'relics.name.1': "战旗",
   'relics.name.2': "金杯",
   'relics.name.3': "守护石",
-  'relics.name.4': "攻城锤",
+  'relics.name.4': "攻城槌",
   'relics.name.5': "号角",
   // what each is good for, a sentence under its name
   'relics.what.1': "每过一分钟，就有一队士兵从城堡出发。",

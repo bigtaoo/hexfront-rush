@@ -33,7 +33,7 @@ export default {
   'mounts.egg.1': "Uovo raro",
   'mounts.egg.2': "Uovo epico",
   'mounts.eggs': "Uova di cavalcatura: {n}",
-  'mounts.source': "Le uova si ottengono vincendo la terza battaglia di una spedizione e con il pass stagionale.",
+  'mounts.source': "Le uova si ottengono vincendo il terzo scontro di una spedizione e con il pass stagionale.",
   'mounts.out': "Ti aspetta nella stalla.",
   'mounts.odds': "Che uovo può essere",
   'mounts.eggRow': "{h} h · grado {n} · {p}%",

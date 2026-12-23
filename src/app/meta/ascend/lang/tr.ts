@@ -30,7 +30,7 @@ export default {
   // ... without the cards for it
   'ascend.short': "Eksik atılım kartı: {n}",
   // where the breakthrough cards come from
-  'ascend.source': "Seçkin seferin bir bölümünü ilk kez kazan ya da her gün birini yeniden oyna.",
+  'ascend.source': "Seçkin seferin bir aşamasını ilk kez kazan ya da her gün birini yeniden oyna.",
   // under a troop that has made all three: what a card of its is worth from then on
   'ascend.spare': "Üç atılım da tamam. Fazla her kart {n} taca dönüşür.",
   // the class bonuses on the troops' page: heading, then the rule ({lv}: "5 / 10 / 15", {p}: "+4% / +8% / +12%")
