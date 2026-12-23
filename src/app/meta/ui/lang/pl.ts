@@ -58,7 +58,6 @@ export default {
   'ui.lacking': "Za mało: {name}",
   'ui.soldOut': "Wyprzedane",
   'ui.empty': "Na razie nic tu nie ma",
-  'ui.fresh': "Nowe",
   'ui.source': "Skąd zdobyć",
   'ui.owned': "Posiadane: {n}",
   'ui.good.crowns': "Korony",
@@ -77,7 +76,5 @@ export default {
   'ui.good.skin': "Skórka",
   'ui.good.piece': "Eksponat",
   'ui.good.frame': "Ramka awatara",
-  'ui.nav': "Strony",
   'ui.career': "Twój profil",
-  'ui.ready': "Jest coś do odebrania",
 };

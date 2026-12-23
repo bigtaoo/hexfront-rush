@@ -4,6 +4,7 @@
 import type { MetaHub } from '../core/metaHub';
 import { BannerCard, type BannerOpts } from '../ui/BannerCard';
 import { M } from '../ui/MetaLang';
+import { dotted } from '../ui/words';
 import { lineName } from './nodeWords';
 import { LINES, TalentTree } from './talentTree';
 
@@ -31,7 +32,7 @@ export class TalentEntry {
       key: 'talent',
       icon: 'in_talent',
       title: M('ui.sys.talent'),
-      sub: free > 0 || !spent.length ? M('talent.free') : spent.map(({ line, n }) => `${lineName(line)} ${n}`).join(' · '),
+      sub: free > 0 || !spent.length ? M('talent.free') : dotted(spent.map(({ line, n }) => `${lineName(line)} ${n}`)),
       right: free > 0 ? String(free) : '',
       dot: this.hub.dots('talent') > 0,
     };

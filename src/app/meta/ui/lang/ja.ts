@@ -58,7 +58,6 @@ export default {
   'ui.lacking': "{name}が足りません",
   'ui.soldOut': "売り切れ",
   'ui.empty': "まだ何もありません",
-  'ui.fresh': "新着",
   'ui.source': "入手方法",
   'ui.owned': "所持：{n}",
   'ui.good.crowns': "クラウン",
@@ -77,7 +76,5 @@ export default {
   'ui.good.skin': "スキン",
   'ui.good.piece': "収集品",
   'ui.good.frame': "アイコン枠",
-  'ui.nav': "ページ",
   'ui.career': "プロフィール",
-  'ui.ready': "受け取れるものあり",
 };

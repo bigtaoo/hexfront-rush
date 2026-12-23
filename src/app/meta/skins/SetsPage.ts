@@ -11,6 +11,7 @@ import { MetaButton } from '../ui/MetaButton';
 import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { ProgressBar } from '../ui/ProgressBar';
+import { sentences } from '../ui/words';
 import { hasPiece, isWhole, PIECE_IDS, piecesOf, SET_IDS, setOf, sparePieces } from './skinBook';
 import { gift, pieceIcon, pieceName, pieceWhence, setName } from './skinText';
 import './skins.css';
@@ -49,7 +50,7 @@ export class SetsPage implements MetaPanel {
         text(got, whole ? M('skins.active') : `${pieces.filter((p) => hasPiece(save, p)).length}/${E.setSize}`);
         box.classList.toggle('whole', whole);
       }
-      text(spares, `${M('skins.spares', { n })} ${done ? M('skins.sparesSell', { n: E.spareCrowns }) : M('skins.sparesTrade', { n: E.sparesPerPiece })}`);
+      text(spares, sentences(M('skins.spares', { n }), done ? M('skins.sparesSell', { n: E.spareCrowns }) : M('skins.sparesTrade', { n: E.sparesPerPiece })));
       sell.set({ label: M('skins.sell', { n: crowns }) });
       sell.el.classList.toggle('hidden', !crowns);
     };

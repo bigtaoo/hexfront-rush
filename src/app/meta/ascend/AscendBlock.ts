@@ -107,7 +107,7 @@ export class AscendBlock {
     else ctx.toast(M('ui.lacking', { name: M('ui.good.crowns') }), 'rw_crowns');
   }
 
-  /** Where the cards come from. */
+  /** Where the cards come from: the elite stages, whose way in is on the adventure page. */
   private whence(): void {
     const { hub, ctx, card, u } = this;
     ctx.info({
@@ -116,7 +116,7 @@ export class AscendBlock {
       rarity: rewardRarity(card) ?? undefined,
       text: M('ascend.source'),
       owned: hub.wallet.count('breakcard', u),
-      onSource: hub.gate.open('elite') ? () => ctx.open('elite') : undefined,
+      onSource: hub.gate.open('elite') ? () => ctx.open('home.adventure') : undefined,
     });
   }
 }

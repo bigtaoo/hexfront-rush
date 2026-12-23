@@ -25,7 +25,7 @@ export default {
   'tasks.do.buildUp': "Ein Gebäude verbessern",
   'tasks.do.pull': "Einmal anwerben",
   'tasks.do.idle': "Die Minenlore leeren",
-  'tasks.do.ad': "Eine Belohnungswerbung ansehen",
+  'tasks.do.ad': "Ein Werbevideo ansehen",
   'tasks.checkin': "Tagesbonus",
   'tasks.day': "Tag {n}",
   'tasks.checkinHint': "Verpasst du einen Tag, geht es danach einfach weiter.",

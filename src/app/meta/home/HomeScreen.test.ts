@@ -8,7 +8,7 @@ import { iconUrl } from '../ui/MetaIcon';
 import { M } from '../ui/MetaLang';
 import { ENTER_MS, EXIT_MS } from '../ui/PanelStack';
 import { DAY, NOON, grownSave } from '../../../test/metaRig';
-import type { PanelId } from '../ui/panelList';
+import { PANEL_IDS, type PanelId } from '../ui/panelList';
 import { homeRig, played } from './test/homeRig';
 
 vi.mock('../ui/MetaFit', () => ({ MetaFit: class { start = vi.fn(); stop = vi.fn(); } }));
@@ -27,6 +27,12 @@ async function up(o: Parameters<typeof homeRig>[0] = {}) {
   await r.wait(SETTLE);
   return r;
 }
+
+// a button may name any id there is: it must not lead to the sign for a missing panel (ui/ComingSoon.ts)
+it('has a panel behind every id', async () => {
+  const { book } = await up();
+  expect(PANEL_IDS.filter((id) => !book.has(id))).toEqual([]);
+});
 
 describe('where the player stands', () => {
   it('opens on the battle page, with the board showing through it only', async () => {

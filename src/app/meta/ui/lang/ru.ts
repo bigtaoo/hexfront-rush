@@ -58,7 +58,6 @@ export default {
   'ui.lacking': "Не хватает: {name}",
   'ui.soldOut': "Распродано",
   'ui.empty': "Пока ничего нет",
-  'ui.fresh': "Новое",
   'ui.source': "Где получить",
   'ui.owned': "В наличии: {n}",
   'ui.good.crowns': "Короны",
@@ -77,7 +76,5 @@ export default {
   'ui.good.skin': "Облик",
   'ui.good.piece': "Экспонат",
   'ui.good.frame': "Рамка портрета",
-  'ui.nav': "Страницы",
   'ui.career': "Твой профиль",
-  'ui.ready': "Есть что забрать",
 };

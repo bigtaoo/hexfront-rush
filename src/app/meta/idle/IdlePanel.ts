@@ -12,13 +12,11 @@ import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { ProgressBar } from '../ui/ProgressBar';
 import { RewardRow } from '../ui/RewardRow';
-import { clockText } from '../ui/words';
+import { clockText, decimal } from '../ui/words';
 import { cartIcon } from './cartIcon';
 import './idle.css';
 
 const TICK_MS = 1000;
-/** A rate or a part of it: one place after the point, and that only where it has one. */
-const tenth = (n: number): string => String(Math.round(n * 10) / 10);
 
 /** A line of the table whose value moves on by itself; with '' for a value it is not there. */
 function line(cls = '') {
@@ -69,10 +67,10 @@ export class IdlePanel implements MetaPanel {
       if (this.fresh('goods', JSON.stringify(goods))) row.set(goods);
       none.classList.toggle('m-idle-none', goods.length > 0);
 
-      rate.set(M('idle.perHour'), tenth(r.milli / 1000));
-      base.set(M('idle.cart'), tenth(r.base));
-      mine.set(M('idle.mine', { n: r.mineLv }), `+${tenth(r.mine)}`);
-      arena.set(M('ui.sys.arena'), r.arena ? `+${tenth(r.arena)}` : '');
+      rate.set(M('idle.perHour'), decimal(r.milli / 1000));
+      base.set(M('idle.cart'), decimal(r.base));
+      mine.set(M('idle.mine', { n: r.mineLv }), `+${decimal(r.mine)}`);
+      arena.set(M('ui.sys.arena'), r.arena ? `+${decimal(r.arena)}` : '');
       bonus.set(M('idle.bonus'), r.pct ? M('idle.plus', { n: r.pct }) : '');
       // full before it comes: there is no next one to wait for
       const due = (at: number): string => (at ? clockText(at - now) : '');

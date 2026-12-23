@@ -191,7 +191,7 @@ describe('the way in from the city\'s page', () => {
     r.talent.raise(0, 3);
     r.talent.raise(20, 1);
     e.card.draw();
-    expect([e.at.textContent.includes(`${lineName(0)} 3 · ${lineName(2)} 1`), e.at.querySelector('.m-right'), e.dot()]).toEqual([true, null, false]);
+    expect([e.at.textContent.includes(`${lineName(0)} 3\u00a0· ${lineName(2)} 1`), e.at.querySelector('.m-right'), e.dot()]).toEqual([true, null, false]);
   });
 
   it('is not there before the talents are open', () => {

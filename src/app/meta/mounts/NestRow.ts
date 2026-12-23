@@ -27,7 +27,7 @@ export type NestAct = 'lay' | 'pay' | 'hatch' | 'rush';
 export class NestRow {
   readonly el: HTMLElement;
   private readonly pic = new MetaIcon('slot_empty', 'm');
-  private readonly name = el('span', 'm-rowTitle');
+  private readonly name = el('span', 'm-rowTitle m-fitWord');
   private readonly state = el('span', 'm-hint');
   private readonly bar = new ProgressBar(0, 1, '', 'gold');
   private readonly go: MetaButton;

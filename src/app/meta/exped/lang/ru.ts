@@ -39,7 +39,7 @@ export default {
   'exped.what.wreck': "+{n}% к урону по зданиям",
   'exped.what.income': "+{n}% к доходу золота",
   // the shop
-  'exped.shop': "Лавка экспедиции",
+  'exped.shop': "Лавка",
   'exped.left': "Осталось сегодня: {n}",
   'exped.restock': "Новый товар через {t}",
 };
