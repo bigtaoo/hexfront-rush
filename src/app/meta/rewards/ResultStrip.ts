@@ -37,7 +37,8 @@ export class ResultStrip {
   constructor(readonly haul: Haul, private readonly o: StripOpts) {
     this.report = o.open && tap('m-rewards-report', () => o.open?.('rewards.board'), M('rewards.board'), icon('in_record'));
     this.draw();
-    fill(this.el, this.goods, haul.less && el('p', 'm-rewards-why', this.why(haul.less)), haul.xp > 0 && this.road());
+    const says = this.says();
+    fill(this.el, this.goods, says && el('p', 'm-rewards-why', says), haul.xp > 0 && this.road());
   }
 
   /** The words are there (the kit's and this system's, in the game's language). */
@@ -68,6 +69,12 @@ export class ResultStrip {
 
   private flip(): FlipState {
     return this.o.open ? this.o.flip() : 'none';
+  }
+
+  /** The words under the goods, in one paragraph: a phone on its side has no room for two. */
+  private says(): string {
+    const { less, bag } = this.haul;
+    return [less && this.why(less), bag !== null && (bag ? M('gear.near', { n: bag }) : M('gear.bagFull'))].filter(Boolean).join(' · ');
   }
 
   /** The cut in the pay, with the numbers it goes by. */

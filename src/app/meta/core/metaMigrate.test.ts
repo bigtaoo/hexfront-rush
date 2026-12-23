@@ -12,9 +12,10 @@ const load = (raw: unknown): Save => {
   s.setItem(SAVE_KEY, typeof raw === 'string' ? raw : JSON.stringify(raw));
   return loadSave(s);
 };
+/** Written and read back; its count of the writes (save.ts rev) is not what is moved up. */
 const again = (save: Save): Save => {
   const s = new SafeStore(null);
-  persist(s, save);
+  persist(s, { ...save, rev: save.rev - 1 });
   return loadSave(s);
 };
 

@@ -79,6 +79,8 @@ export interface Save extends MetaSave {
   winRun: number;
   fastLoss: boolean;
   lastDay: number;
+  /** Grows with every write: of two saves of one player, the one further on (otherTab.ts). */
+  rev: number;
 }
 
 
@@ -88,7 +90,7 @@ export const freshSave = (): Save => ({
   stages: [], best: [], hard: [], hardBest: [], skirmish: SKIRMISH_STD, dailyDay: -1, dailyGoals: 0, streak: 0, streakDay: -1,
   dailyWins: 0, hints: 0, ach: 0, quality: 0, vibrate: true, sfxVol: 100, musicVol: 100,
   lossStage: -1, lossRun: 0, sessions: 0, firstDay: -1, lang: '', calm: false, hudSeen: 0,
-  slump: 0, winRun: 0, fastLoss: false, lastDay: -1,
+  slump: 0, winRun: 0, fastLoss: false, lastDay: -1, rev: 0,
 });
 
 const count = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
@@ -124,10 +126,11 @@ export function loadSave(store: KeyValueStore): Save {
     lossStage: intIn(r.lossStage, -1, STAGE_COUNT - 1, -1), lossRun: intIn(r.lossRun, 0, 1e6, 0),
     sessions: count(r.sessions), firstDay: intIn(r.firstDay, -2, 1e7, -1),
     lang: typeof r.lang === 'string' && (LANGS as readonly string[]).includes(r.lang) ? r.lang : '', calm: r.calm === true, hudSeen: bits(r.hudSeen),
-    slump: intIn(r.slump, 0, SLUMP_MAX, 0), winRun: intIn(r.winRun, 0, 1e6, 0), fastLoss: r.fastLoss === true, lastDay: intIn(r.lastDay, -1, 1e7, -1),
+    slump: intIn(r.slump, 0, SLUMP_MAX, 0), winRun: intIn(r.winRun, 0, 1e6, 0), fastLoss: r.fastLoss === true, lastDay: intIn(r.lastDay, -1, 1e7, -1), rev: count(r.rev),
   };
 }
 
 export function persist(store: KeyValueStore, save: Save): void {
+  save.rev++;
   store.setItem(SAVE_KEY, JSON.stringify(save));
 }

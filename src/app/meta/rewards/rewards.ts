@@ -43,7 +43,10 @@ export class RewardsSystem implements MetaSystem {
   start(): void {
     const { bus } = this.hub;
     bus.on('grant', ({ items, from }) => {
-      if (SHOWN.has(from)) this.gather().add(items);
+      if (!SHOWN.has(from)) return;
+      const h = this.gather();
+      h.add(items);
+      if (from === 'gear_drop') h.bag = this.places();
     });
     bus.on('match', (e) => this.match(e));
     bus.on('open', () => this.settleOld());
@@ -110,6 +113,12 @@ export class RewardsSystem implements MetaSystem {
       if (meta.firstWin.day !== day) meta.firstWin = { day, modes: {} };
       meta.firstWin.modes[mode] = true;
     });
+  }
+
+  /** The free places in the gear bag, once they are few enough to say so (D568). */
+  private places(): number | null {
+    const { bag } = this.hub.registry.get('gear');
+    return bag.full ? 0 : bag.low ? bag.room : null;
   }
 
   /** Gives cards of `hand`; the card it owed is settled in the same write. */
