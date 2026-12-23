@@ -2,6 +2,8 @@
 // open until the first phases' data is in. So these are only as deep as the pace needs: what comes in,
 // what a step costs, what it is worth. Each is to be moved to core/economy/<id>.ts.
 
+import { SKINS_ECONOMY } from '../../src/app/meta/core/economy/skins';
+
 // ---------------- economy/gear.ts (GEAR_ECONOMY, beside GEAR_FULL_FORGE) ----------------
 export const GEAR_P = {
   slots: 6,
@@ -27,9 +29,5 @@ export const MOUNTS_P = {
 };
 
 // ---------------- economy/skins.ts (SKINS_ECONOMY) ----------------
-export const SKINS_P = {
-  /** Percent for all troops of a skin worn, and per star (a spare copy each). */
-  pct: 1, perStar: 0.4, starMax: 5,
-  /** A collection set done, how many sets, and how many days of play one takes. */
-  sets: 6, setDays: 18, setPct: { castle: 1.5, tower: 1.5 },
-};
+/** The game's own table is filled, so there is nothing left to propose. */
+export const SKINS_P = { ...SKINS_ECONOMY };

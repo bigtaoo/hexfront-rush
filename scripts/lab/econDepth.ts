@@ -8,6 +8,7 @@ import type { LoadoutDraft } from '../../src/app/meta/core/loadoutDraft';
 import type { RewardKind } from '../../src/app/meta/core/reward';
 import type { SystemId } from '../../src/app/meta/core/systems';
 import { CLASS_OF } from './econTables4';
+import { SkinsSim } from './econSkins';
 import { T } from './econTables';
 
 /** What this needs of the player it belongs to. */
@@ -33,18 +34,17 @@ export class Depth {
   readonly ascended: number[] = UNIT_KEYS.map(() => 0);
   /** Per slot: the grade worn (-1 none) and its forged level. */
   readonly gear: { grade: number; lv: number }[] = Array.from({ length: T.gear.slots }, () => ({ grade: -1, lv: 0 }));
-  skins = 0;
-  skinDays = 0;
+  readonly skins: SkinsSim;
 
   constructor(rng: Prng) {
     this.rng = rng;
+    this.skins = new SkinsSim(rng);
   }
 
   gain(k: RewardKind, n: number, _id: number | undefined, unitLv: readonly number[]): void {
     if (k === 'shard') this.shards += n;
     else if (k === 'forge') this.forge += n;
     else if (k === 'egg') this.eggs += n;
-    else if (k === 'skin') this.skins += n;
     else if (k === 'breakcard') {
       // the elite stage's troop is known beforehand: the player goes for the one furthest on
       for (let i = 0; i < n; i++) this.breakcards[this.nextBreak(unitLv)]!++;
@@ -113,9 +113,13 @@ export class Depth {
     }
   }
 
-  /** Once a day: the collections' pieces come in by the day. */
+  /** A match won: what counts wins. */
+  win(p: Owner): void {
+    if (p.open('skins')) this.skins.win();
+  }
+
   dayEnd(p: Owner): void {
-    if (p.open('skins')) this.skinDays++;
+    if (p.open('skins')) this.skins.dayEnd((gems) => p.pay('skins', { gems }));
   }
 
   private pullRelic(): void {
@@ -170,10 +174,6 @@ export class Depth {
       const g = this.mountGrade, m = T.mounts;
       if (g) d.all(m.perGrade * (g + (2 * Math.max(0, g - 2) * m.helper) / 100));
     }
-    if (p.open('skins')) {
-      if (this.skins) d.all(T.skins.pct + T.skins.perStar * Math.min(T.skins.starMax, this.skins - 1));
-      const sets = Math.min(T.skins.sets, Math.floor(this.skinDays / T.skins.setDays));
-      d.more('castle', (sets / 2) * T.skins.setPct.castle).more('tower', (sets / 2) * T.skins.setPct.tower);
-    }
+    if (p.open('skins')) this.skins.equip(d);
   }
 }

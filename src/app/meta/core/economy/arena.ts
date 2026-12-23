@@ -4,12 +4,18 @@
 
 import { g, type Gift } from '../gift';
 
+/** One copy of a skin (economy/skins.ts); left out of a version that has none yet (ArenaSystem). */
+const skin = (id: number): Gift => ({ ...g('skin', 1), id });
+/** Reaching gold flies the wolf, diamond opens the dragon's castle, king the crown. */
+const SKIN_AT: Readonly<Record<number, number>> = { 6: 7, 12: 3, 15: 9 };
+
 /** Rank 0 is where everybody starts and pays nothing; the first small tier of a big one pays gems,
  *  tickets and the big tier's avatar frame (id 1 silver to 5 king) on top. */
 const road = (rank: number): Gift[] => [
   g('crowns', 60 + 30 * rank),
   g('plans', 3 + rank),
   ...(rank % 3 ? [] : [g('ticket', 2), g('gems', 60 + 15 * rank), { ...g('frame', 1), id: rank / 3 }]),
+  ...(rank in SKIN_AT ? [skin(SKIN_AT[rank]!)] : []),
 ];
 
 export const ARENA_ECONOMY = {
@@ -29,9 +35,9 @@ export const ARENA_ECONOMY = {
   season: [
     [g('crowns', 200), g('gems', 40)],
     [g('crowns', 400), g('gems', 80)],
-    [g('crowns', 700), g('gems', 120), g('ticket', 1)],
-    [g('crowns', 1100), g('gems', 160), g('ticket', 2)],
-    [g('crowns', 1600), g('gems', 220), g('ticket', 3)],
-    [g('crowns', 2200), g('gems', 300), g('ticket', 5)],
+    [g('crowns', 700), g('gems', 120), g('ticket', 1), skin(7)],
+    [g('crowns', 1100), g('gems', 160), g('ticket', 2), skin(7)],
+    [g('crowns', 1600), g('gems', 220), g('ticket', 3), skin(3)],
+    [g('crowns', 2200), g('gems', 300), g('ticket', 5), skin(9)],
   ],
 } as const;
