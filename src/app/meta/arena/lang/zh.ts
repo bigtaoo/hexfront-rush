@@ -76,5 +76,5 @@ export default {
   // nobody is on it yet
   'arena.boardEmpty': "还没有人上榜。",
   // while it is read
-  'arena.reading': "读取中…",
+  'arena.reading': "加载中…",
 };

@@ -12,10 +12,10 @@ export default {
   'shop.monthDaily': "{n} permata setiap hari selama {d} hari",
   'shop.monthIdle': "Kereta tambang memuat {h} jam lebih",
   'shop.monthAds': "{a} dan {b} tanpa iklan",
-  'shop.monthRule': "Hari yang tidak diklaim hangus. Beli lebih awal, harinya ditambahkan.",
+  'shop.monthRule': "Hari yang tidak diambil hangus. Beli lebih awal, harinya ditambahkan.",
   'shop.monthFull': "Kamu sudah punya hari dari dua kartu.",
   'shop.monthLeft': "Sisa hari: {n}",
-  'shop.monthReady': "Permata hari ini siap diklaim",
+  'shop.monthReady': "Permata hari ini siap diambil",
   // no more ads between the matches; those a player asks for stay
   'shop.noads': "Tanpa iklan",
   'shop.noadsSub': "Tidak ada iklan di antara pertempuran",
@@ -28,7 +28,7 @@ export default {
   'shop.offer_supply': "Paket perbekalan",
   'shop.offer_cards': "Paket kartu pasukan",
   'shop.why_week': "Satu per minggu, baru setiap Senin.",
-  'shop.why_tier': "Kamu mencapai tingkat baru!",
+  'shop.why_tier': "Kamu mencapai peringkat baru!",
   'shop.why_supply': "Kalah beberapa kali? Isi perbekalan dan coba lagi.",
   'shop.why_cards': "Salah satu pasukanmu hampir naik level. Kartu yang kurang ada di sini.",
   // {x}: 2.8, against the gem pack of the same price. {t}: 23:59:10

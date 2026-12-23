@@ -43,7 +43,7 @@ export default {
   'skins.from.passNext': "Letzte Stufe des Profi-Passes der nächsten Saison.",
   'skins.from.passLater': "Letzte Stufe des Profi-Passes in einer späteren Saison.",
   // where a piece comes from
-  'skins.from.piece': "Ein Sammelstück für je {n} gewonnene Spiele.",
+  'skins.from.piece': "Ein Sammelstück für je {n} gewonnene Matches.",
   // the two tabs; the flags must not be called what the record calls the star-unlocked ones (cx_banners)
   'skins.tab.castle': "Burgen",
   'skins.tab.flag': "Flaggen",

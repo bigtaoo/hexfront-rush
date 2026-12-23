@@ -36,7 +36,7 @@ export default {
   'exped.what.army': "+%{n} birlik hasarı",
   'exped.what.heal': "Kale canının %{n} kadarını hemen yeniler",
   'exped.what.guard': "+%{n} muhafız ve gözcü kulesi gücü",
-  'exped.what.wreck': "+%{n} binalara hasar",
+  'exped.what.wreck': "Binalara hasar +%{n}",
   'exped.what.income': "+%{n} altın geliri",
   // the shop
   'exped.shop': "Akın dükkânı",

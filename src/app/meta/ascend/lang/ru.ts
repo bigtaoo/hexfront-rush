@@ -26,11 +26,11 @@ export default {
   // a troop without a trait: what its breakthroughs add
   'ascend.plain': "Каждый прорыв добавляет здоровье и урон, сейчас {p}.",
   // the button was tapped before the troop has the level
-  'ascend.need': "Сначала доведите отряд до уровня {n}",
+  'ascend.need': "Сначала подними отряд до уровня {n}",
   // ... without the cards for it
   'ascend.short': "Не хватает карт прорыва: {n}",
   // where the breakthrough cards come from
-  'ascend.source': "Впервые пройдите этап элитной кампании или переигрывайте один этап в день.",
+  'ascend.source': "Впервые пройди этап элитной кампании или переигрывай один этап в день.",
   // under a troop that has made all three: what a card of its is worth from then on
   'ascend.spare': "Все три прорыва сделаны. Каждая новая карта превращается в короны: {n}.",
   // the class bonuses on the troops' page: heading, then the rule ({lv}: "5 / 10 / 15", {p}: "+4% / +8% / +12%")

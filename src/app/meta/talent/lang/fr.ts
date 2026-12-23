@@ -23,14 +23,14 @@ export default {
   'talent.hours': "Capacité du wagonnet",
   // what it brings: hours more, a share more
   'talent.h': "+{n} h",
-  'talent.pct': "+{n} %",
+  'talent.pct': "+{n} %",
   // under a node that is locked, and where there are no points left
-  'talent.shut': "Points manquants dans cette branche : {n}",
+  'talent.shut': "Points manquants dans cette branche : {n}",
   'talent.none': "Chaque niveau de commandant donne un point.",
   // under a node that pays outside the matches (crowns, the mine cart): the points just put in wait for the next UTC day
   'talent.later': "Ici, les nouveaux points comptent dès demain (UTC).",
   // takes every point back: its button, and what is asked first
   'talent.reset': "Réinitialiser",
-  'talent.ask': "Reprendre tous les points ?",
-  'talent.askText': "Points récupérés : {n}. Répartissez-les à nouveau. C’est gratuit, autant de fois que vous voulez.",
+  'talent.ask': "Reprendre tous les points ?",
+  'talent.askText': "Points récupérés : {n}. Répartis-les à nouveau. C’est gratuit, autant de fois que tu veux.",
 };

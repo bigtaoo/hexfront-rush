@@ -10,7 +10,7 @@ export default {
   // in the experience bar on the results: a level gained
   'rewards.levelUp': "Dowódca: poziom {n}!",
   // in the experience bar on the results: what the match brought
-  'rewards.xp': "+{n} dośw.",
+  'rewards.xp': "+{n} PD",
   // on the results, one line: a campaign stage won before and far below one's power was played again and
   // paid less. need: the stage's recommended power, mine: the player's, pct: percent of the usual crowns
   'rewards.lessStage': "Powtórka łatwego etapu (siła {need}, twoja {mine}): {pct}% koron, karty: {cards}",
@@ -23,7 +23,7 @@ export default {
   // rival troops it brought down
   'rewards.downs': "Pokonane",
   // damage to buildings, the castle and its guard
-  'rewards.wreck': "Obrażenia budynków i zamku",
+  'rewards.wreck': "Obrażenia zadane budynkom i zamkowi",
   // buildings it pulled down
   'rewards.razed': "Zburzone budynki",
   // health the healer gave back

@@ -10,7 +10,7 @@ export default {
   'exped.over': "Expedition over. Fights won: {n} of {max}",
   'exped.clear': "All five rivals beaten!",
   // how long today's run can still be played; then how long until the next ({t}: 3:12:05)
-  'exped.until': "Today’s expedition ends in {t}",
+  'exped.until': "Today's expedition ends in {t}",
   'exped.next': "Next expedition in {t}",
   // the button: the next fight, nothing left today, a card to turn first
   'exped.fight': "Fight {n}",

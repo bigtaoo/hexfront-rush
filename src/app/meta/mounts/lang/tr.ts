@@ -33,7 +33,7 @@ export default {
   'mounts.egg.1': "Nadir yumurta",
   'mounts.egg.2': "Destansı yumurta",
   'mounts.eggs': "Binek yumurtaları: {n}",
-  'mounts.source': "Yumurtalar akının üçüncü maçını kazanınca ve sezon biletinden gelir.",
+  'mounts.source': "Yumurtalar akının üçüncü savaşını kazanınca ve sezon biletinden gelir.",
   'mounts.out': "Ahırda seni bekliyor.",
   'mounts.odds': "Yumurtadan ne çıkabilir",
   'mounts.eggRow': "{h} sa · {n}. kademe · %{p}",

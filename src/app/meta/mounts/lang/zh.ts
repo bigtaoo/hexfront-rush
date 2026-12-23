@@ -33,7 +33,7 @@ export default {
   'mounts.egg.1': "稀有蛋",
   'mounts.egg.2': "史诗蛋",
   'mounts.eggs': "坐骑蛋：{n}",
-  'mounts.source': "赢下远征第三场和战令都会送蛋。",
+  'mounts.source': "赢下远征第三局和战令都会送蛋。",
   'mounts.out': "它在格子里等你。",
   'mounts.odds': "一颗蛋可能是",
   'mounts.eggRow': "{h} 小时 · {n} 品 · {p}%",

@@ -17,7 +17,7 @@ export default {
   'exped.fightNone': "Na dziś koniec",
   'exped.draw': "Weź wzmocnienie",
   // the player's power with the buffs and the castle as they are
-  'exped.mine': "Twoja moc",
+  'exped.mine': "Twoja siła",
   // percent as the language writes it, and a bonus
   'exped.share': "{n}%",
   'exped.plus': "+{n}%",
@@ -36,7 +36,7 @@ export default {
   'exped.what.army': "+{n}% obrażeń wojsk",
   'exped.what.heal': "Zamek od razu odzyskuje {n}% zdrowia",
   'exped.what.guard': "+{n}% siły strażnika i wież strażniczych",
-  'exped.what.wreck': "+{n}% obrażeń budynków",
+  'exped.what.wreck': "+{n}% obrażeń zadawanych budynkom",
   'exped.what.income': "+{n}% dochodu złota",
   // the shop
   'exped.shop': "Sklep wyprawy",

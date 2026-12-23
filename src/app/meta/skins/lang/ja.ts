@@ -8,7 +8,7 @@ export default {
   'skins.name.3': "竜の城",
   'skins.name.4': "廃墟の城",
   'skins.name.5': "王家の城",
-  'skins.name.6': "オークの旗",
+  'skins.name.6': "樫の旗",
   'skins.name.7': "狼の旗",
   'skins.name.8': "太陽の旗",
   'skins.name.9': "王冠の旗",
@@ -39,9 +39,9 @@ export default {
   // a tier of the arena; {tier} is its name
   'skins.from.arena': "アリーナで{tier}に到達した報酬。",
   // the pass: this season, the next one, one after that
-  'skins.from.passNow': "今シーズンの上級パスの最終段階。",
-  'skins.from.passNext': "次のシーズンの上級パスの最終段階。",
-  'skins.from.passLater': "この先のシーズンの上級パスの最終段階。",
+  'skins.from.passNow': "今シーズンの上級パスの最後のレベル。",
+  'skins.from.passNext': "次のシーズンの上級パスの最後のレベル。",
+  'skins.from.passLater': "この先のシーズンの上級パスの最後のレベル。",
   // where a piece comes from
   'skins.from.piece': "{n} 勝するごとに収集品が 1 つ。",
   // the two tabs; the flags must not be called what the record calls the star-unlocked ones (cx_banners)

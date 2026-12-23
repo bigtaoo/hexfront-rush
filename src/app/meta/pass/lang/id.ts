@@ -7,7 +7,7 @@ export default {
   'pass.season': "Musim",
   'pass.tab.track': "Hadiah",
   'pass.tab.offers': "Tiket & dana",
-  'pass.grow': "Keaktifan dari tugas menaikkan level tiket.",
+  'pass.grow': "Keaktifan dari misi menaikkan level tiket.",
   'pass.full': "Kamu sudah di level terakhir.",
   'pass.topName': "Tiket agung: level {a}–{b}",
   'pass.up': "Tingkatkan ke tiket agung",

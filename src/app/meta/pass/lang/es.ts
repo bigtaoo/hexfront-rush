@@ -7,7 +7,7 @@ export default {
   'pass.season': "Temporada",
   'pass.tab.track': "Premios",
   'pass.tab.offers': "Pases y fondos",
-  'pass.grow': "La actividad de tus tareas sube el pase.",
+  'pass.grow': "La actividad de tus misiones sube el pase.",
   'pass.full': "Has llegado al último nivel.",
   'pass.topName': "Pase supremo: niveles {a}–{b}",
   'pass.up': "Mejorar al pase supremo",

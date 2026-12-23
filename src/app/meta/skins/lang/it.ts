@@ -37,7 +37,7 @@ export default {
   // where a skin comes from: bought right here
   'skins.from.gems': "In vendita qui per {n} gemme.",
   // a tier of the arena; {tier} is its name
-  'skins.from.arena': "Ricompensa per il grado {tier} nell’arena.",
+  'skins.from.arena': "Ricompensa per il rango {tier} nell’arena.",
   // the pass: this season, the next one, one after that
   'skins.from.passNow': "Ultimo livello del pass avanzato di questa stagione.",
   'skins.from.passNext': "Ultimo livello del pass avanzato della prossima stagione.",
@@ -79,7 +79,7 @@ export default {
   // the button that turns all of them into crowns
   'skins.sell': "Vendi i doppi: {n}",
   // on a piece's card: {gift} is a line like "Castle health +3%"
-  'skins.setFor': "Fa parte della serie “{set}”. La serie completa dà: {gift}.",
+  'skins.setFor': "Fa parte della serie «{set}». La serie completa dà: {gift}.",
   // asked before spare pieces are given for a missing one, and its button
   'skins.trade': "Scambiare {n} pezzi doppi con questo?",
   'skins.tradeOk': "Scambia",
