@@ -8,6 +8,7 @@ import { FORMULAS } from './formulas';
 import { gifts } from './gifts';
 import { HIGH, LOW, randomCase } from './drawnSides';
 import { grownCase } from './grownSides';
+import { mounts } from './mounts';
 import { RULES } from './rulesPrint';
 
 /** Everything at the last level the plan has: troops 15, buildings 30 (META-PLAN.md 5.1, 5.2), at
@@ -50,6 +51,8 @@ export const SUITES: Record<string, () => Case[]> = {
   lead: () => ['gold=120', 'barracks=1'].flatMap((t) => [0, 4, 8, 20].map((n) => `${t},lead=${n}`)).map((t) => versus(t, parseSide(t))),
   /** What the city and the two relics give from the start, as the game puts it together. */
   gifts,
+  /** The eight mounts at the top grade, each on its own and three mixed. */
+  mounts,
   /** The acceptance lines by the game's own formula and by the one to take its place. */
   draft: () => acceptance(FORMULAS.draft!),
   final: () => acceptance(FORMULAS.final!),

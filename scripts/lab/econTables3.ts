@@ -29,7 +29,7 @@ export const SHOP_P = {
 
 // ---------------- economy/pass.ts (PASS_ECONOMY) ----------------
 /** The free track's reward at pass level `lv` (1 to 30). */
-const free = (lv: number): Gift[] => {
+const free = (lv: number, _mounts = false): Gift[] => {
   if (lv % 10 === 0) return [g('ticket', 2), g('gems', 50)];
   if (lv % 5 === 0) return [g('gems', 50)];
   return [[g('crowns', 100)], [g('plans', 4)], [g('card', 6, 1)], [g('card', 3, 2)], [g('crowns', 100)]][lv % 5]!;
@@ -41,5 +41,5 @@ export const PASS_P = {
   advanced: 499, supreme: 999,
   free,
   /** The paid track: as much again on top, so twice in all, and the season's castle skin at 30. */
-  paid: (lv: number): Gift[] => (lv === 30 ? [...free(lv), g('skin', 1)] : free(lv)),
+  paid: (lv: number, _mounts = false): Gift[] => (lv === 30 ? [...free(lv), g('skin', 1)] : free(lv)),
 };

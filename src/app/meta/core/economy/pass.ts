@@ -4,8 +4,10 @@
 
 import { g, type Gift } from '../gift';
 
-/** The free track's reward for reaching level `lv`. */
-const free = (lv: number): Gift[] => {
+/** The free track's reward for reaching level `lv`. With `mounts` (the player has them: phase 5) every
+ *  fifth level's crowns are eggs, twelve a season (the `mounts` session's; docs/meta/mounts.md). */
+const free = (lv: number, mounts = false): Gift[] => {
+  if (mounts && lv % 5 === 4) return [g('egg', 2)];
   if (lv % 10 === 0) return [g('ticket', 2), g('gems', 50)];
   if (lv % 5 === 0) return [g('gems', 50)];
   return [[g('crowns', 100)], [g('plans', 4)], [g('card', 6, 1)], [g('card', 3, 2)], [g('crowns', 100)]][lv % 5]!;
@@ -21,7 +23,7 @@ export const PASS_ECONOMY = {
   advanced: 499, supreme: 999,
   free,
   /** The paid track: as much again on top, so twice in all, and the season's castle skin at 30. */
-  paid: (lv: number): Gift[] => (lv === 30 ? [...free(lv), g('skin', 1)] : free(lv)),
+  paid: (lv: number, mounts = false): Gift[] => (lv === 30 ? [...free(lv), g('skin', 1)] : free(lv, mounts)),
   /** Gems in the place of that skin for as long as the game has none to put on (phase 5). */
   skinGems: 300,
   /** Gems in the place of the supreme pass's avatar frame, from a player's second one on. */

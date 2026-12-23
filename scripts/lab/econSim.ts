@@ -170,8 +170,7 @@ export class EconSim {
     if (!this.p.open('pass')) return;
     this.passXp += n;
     for (; this.passDone < Math.min(T.pass.levels, Math.floor(this.passXp / T.pass.activity)); this.passDone++) {
-      this.p.gain('pass', T.pass.free(this.passDone + 1));
-      if (this.passDone % 3 === 0 && this.p.open('mounts')) this.p.gain('pass', [g('egg', T.mounts.passEggs / 10)]);
+      this.p.gain('pass', T.pass.free(this.passDone + 1, this.p.open('mounts')));
       this.purse.passLevel(this.passDone + 1);
     }
   }
@@ -399,7 +398,7 @@ export class EconSim {
       if (!won) break;
       p.gain('exped', e.steps[n - 1]!);
       if (p.open('gear') && this.rng.chance(T.gear.expedDrop, 100)) p.depth.drop();
-      if (n === T.mounts.expedAt && p.open('mounts')) p.gain('exped', [g('egg', 1)]);
+      if (n === T.mounts.expedAt && p.open('mounts')) p.gain('exped', [g('egg', T.mounts.expedEggs)]);
     }
     this.purse.medalShop();
     return n;

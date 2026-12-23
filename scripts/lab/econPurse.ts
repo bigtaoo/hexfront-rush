@@ -103,8 +103,8 @@ export class Purse {
   passLevel(lv: number): void {
     const { p } = this;
     if (p.day > this.passTo) return;
-    p.gain('passPaid', T.pass.paid(lv));
-    if (lv <= T.pass.jump) p.gain('passPaid', T.pass.free(lv)); // worth as much as ten levels more
+    p.gain('passPaid', T.pass.paid(lv, p.open('mounts')));
+    if (lv <= T.pass.jump) p.gain('passPaid', T.pass.free(lv, p.open('mounts'))); // worth as much as ten levels more
   }
 
   /** The expedition's shop: the rarest cards first, the plans next, then the rest. */

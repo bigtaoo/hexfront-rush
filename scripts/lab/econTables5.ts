@@ -21,11 +21,13 @@ export const GEAR_P = {
 
 // ---------------- economy/mounts.ts (MOUNTS_ECONOMY) ----------------
 export const MOUNTS_P = {
-  /** Eggs: one for an expedition won to the end of this many matches, and from the pass a season. */
-  expedAt: 3, passEggs: 10,
-  /** Two of a grade make one of the next: a grade-n mount is 2^(n-1) eggs. The main one's worth in
-   *  percent for all troops per grade; each helper counts for this percent of its own. */
-  gradeMax: 9, perGrade: 0.7, helper: 30,
+  /** Eggs: so many for an expedition won to the end of this many matches; the pass's own are in its
+   *  table (free(lv, true)). The first ones as the mounts open. The grade an egg turns out, percent. */
+  expedAt: 3, expedEggs: 1, first: 3,
+  eggs: [{ grade: 1, odds: 84 }, { grade: 2, odds: 13 }, { grade: 3, odds: 3 }],
+  /** Two of a grade make one of the next. The main one's worth at the top in percent for all troops
+   *  (the stag's: the eight are worth the same), a grade's part of it, a helper's part of its own. */
+  gradeMax: 9, full: 6.3, curve: [10, 14, 19, 25, 33, 44, 58, 76, 100], helper: 30,
 };
 
 // ---------------- economy/skins.ts (SKINS_ECONOMY) ----------------

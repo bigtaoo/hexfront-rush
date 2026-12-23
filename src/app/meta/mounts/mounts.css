@@ -1,0 +1,67 @@
+/* The mounts (MountsPanel.ts, NestPanel.ts). On a phone lying down the grid stands right of the rest. */
+.m-mounts { position: relative; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.m-mounts-side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.m-mounts-team { --post: 84px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; max-width: 440px; width: 100%; margin: 0 auto; gap: 6px; }
+.m-mounts-team .m-cell { width: 100%; }
+.m-mounts-team .m-cell:first-child { --post: 108px; }
+.m-mounts-team .m-cellPic { width: var(--post); margin: 0 auto; }
+.m-mounts-post { line-height: 1.05; }
+.m-mounts-grid { display: grid; gap: 8px; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+
+/* one that is there is picked up by a finger; over an empty place the page still scrolls */
+.m-mounts-cell { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.m-mounts-cell.held { touch-action: none; cursor: grab; }
+.m-mounts-cell img, .m-mounts-ghost img { pointer-events: none; -webkit-user-drag: none; }
+.m-mounts-cell .m-cellPic { min-height: 0; }
+.m-mounts-cell:not(.held) .m-cellPic { background: var(--paper-lo); border-color: var(--wood-lo); }
+.m-mounts-cell.mate .m-cellPic { outline: 3px dashed var(--win); }
+.m-mounts-cell.over .m-cellPic { border-color: var(--gold); outline: 3px solid var(--gold-rim); }
+.m-mounts-cell.lifted .m-cellPic > * { opacity: .3; }
+.m-mounts-cell.hop .m-cellPic > .m-ico, .m-mounts-out .hop > .m-ico { animation: m-mounts-hop .42s ease-out; }
+@keyframes m-mounts-hop { 35% { transform: translateY(-9%) scale(1.14); } 70% { transform: scale(.96, 1.03); } }
+.m-mounts-ghost { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; will-change: transform; }
+
+/* as tall with one line as with three, so that the grid stays where the finger is */
+.m-mounts-card { display: flex; flex-direction: column; gap: 6px; min-height: 172px; box-sizing: border-box; padding: 10px 12px; border-radius: var(--r-m); border: 2px solid var(--wood-lo); background: var(--paper); text-align: center; }
+.m-mounts-card > .m-cmp { margin-top: auto; }
+.m-mounts-card > .m-cmp.down dd b { color: var(--brick); }
+.m-mounts-card > .m-cmp.down .m-arrow { border-left-color: var(--brick); }
+.m-mounts-title { font-size: var(--fs-l); line-height: 1.1; }
+.m-mounts-gifts { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; font-size: var(--fs-s); --ico: 22px; }
+.m-mounts-gifts:empty { display: none; }
+.m-mounts-gift { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+
+.m-mounts-out .m-mounts-gifts { justify-content: flex-start; }
+.m-mounts-nests { display: flex; flex-direction: column; gap: 8px; }
+.m-mounts-nest .m-prog { height: 12px; margin-top: 4px; }
+.m-mounts-acts { display: flex; flex-direction: column; gap: 6px; flex: 0 1 auto; max-width: 50%; }
+.m-mounts-acts:not(:has(> :not(.hidden))) { display: none; }
+.m-mounts-nest.ready { border-color: var(--gold-rim); background: var(--q3-lo); }
+.m-mounts-odds dt { display: flex; align-items: center; gap: 6px; min-width: 0; --ico: 26px; }
+.m-mounts-odds dd { text-align: right; }
+
+/* a short phone upright: more of the grid to be seen */
+@media (max-height: 700px) and (max-aspect-ratio: 5/4) {
+  .m-mounts { gap: 10px; }
+  .m-mounts-side { gap: 6px; }
+  .m-mounts-team { --post: 62px; }
+  .m-mounts-team .m-cell:first-child { --post: 76px; }
+  .m-mounts-card { gap: 4px; min-height: 164px; padding: 6px 10px; }
+  .m-mounts-grid { gap: 6px; }
+}
+@media (max-height: 560px) and (min-aspect-ratio: 5/4) {
+  .m-mounts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .m-mounts-side { gap: 6px; }
+  .m-mounts-team { --post: 54px; }
+  .m-mounts-team .m-cell:first-child { --post: 62px; }
+  .m-mounts-card { gap: 3px; min-height: 150px; padding: 5px 8px; }
+  .m-mounts-gifts { gap: 1px 10px; --ico: 18px; }
+  /* what it does to the power is seen whatever the lines above it take */
+  .m-mounts-card > .m-cmp { position: sticky; bottom: 0; z-index: 1; }
+  .m-mounts-card .m-cmpRow { min-height: 26px; padding-block: 1px; }
+  .m-mounts-grid { gap: 6px; }
+}
+.calm .m-mounts-cell.hop .m-cellPic > .m-ico, .calm .m-mounts-out .hop > .m-ico { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .m-mounts-cell.hop .m-cellPic > .m-ico, .m-mounts-out .hop > .m-ico { animation: none; }
+}
