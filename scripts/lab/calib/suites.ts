@@ -4,11 +4,13 @@ import { UNIT_KEYS } from '../../../src/sim/rules';
 import { parseSide, units } from '../loadoutArg';
 import { versus, type Case } from './calibCase';
 import { acceptance, acceptGrown, rivals, sources, topQuick } from './acceptance';
+import { factorCase } from './factorSides';
 import { FORMULAS } from './formulas';
 import { gifts } from './gifts';
 import { HIGH, LOW, randomCase } from './drawnSides';
 import { grownCase } from './grownSides';
 import { mounts } from './mounts';
+import { relicStack } from './relicStack';
 import { RULES } from './rulesPrint';
 import { stack } from './stack';
 
@@ -34,6 +36,8 @@ export const SUITES: Record<string, () => Case[]> = {
   random: () => [randomCase('low', LOW, 11), randomCase('high', HIGH, 23)],
   /** What the traits, the banner and the other relics' fields are fitted from (fitGrown.ts). */
   grown: () => [grownCase('low', 100, 31, RULES), grownCase('high', 170, 47, RULES)],
+  /** What phase 5 and the relics raise, drawn at random at two sizes of player (fitFactors.ts). */
+  factors: () => [factorCase(100, 61), factorCase(150, 83)],
   /** The banner against the standard side: its squads alone, and with the troop damage the relic
    *  gives on top (core/economy/relics.ts), percent. */
   banner: () => ([[1, 0], [10, 0], [10, 7]] as const).map(([lv, atk]) =>
@@ -56,6 +60,8 @@ export const SUITES: Record<string, () => Case[]> = {
   mounts,
   /** Gear, mounts and skins together, whole and half, at three sizes of player. */
   stack,
+  /** The stone and the ram alone, and a top relic with the talent line that goes its way. */
+  relicstack: relicStack,
   /** The acceptance lines by the game's own formula and by the one to take its place. */
   draft: () => acceptance(FORMULAS.draft!),
   final: () => acceptance(FORMULAS.final!),

@@ -4,6 +4,7 @@
 import { UNIT_KEYS, UNITS } from '../../src/sim/rules';
 import type { Prng } from '../../src/sim/prng';
 import { STAGE_COUNT } from '../../src/app/campaign';
+import { freshSave } from '../../src/app/save';
 import { commanderLevel } from '../../src/app/meta/core/economy/commander';
 import { LoadoutDraft } from '../../src/app/meta/core/loadoutDraft';
 import { BUILD_LV_MAX, UNIT_LV_MAX } from '../../src/app/meta/core/metaState';
@@ -37,8 +38,8 @@ export class Player {
   readonly normal = row(STAGE_COUNT);
   readonly hard = row(STAGE_COUNT);
   readonly elite = row(STAGE_COUNT);
-  rank = 0;
-  best = 0;
+  /** The climb, as the save keeps it: arena/Ladder.ts counts in it. */
+  readonly arena = freshSave().meta.arena;
   road = 0;
   private pity = 0;
 
@@ -51,6 +52,14 @@ export class Player {
 
   get commander(): number {
     return commanderLevel(this.xp);
+  }
+
+  /** The small tier now, and the highest ever. */
+  get rank(): number {
+    return this.arena.rank;
+  }
+  get best(): number {
+    return this.arena.best;
   }
 
   /** Troop `i`'s rarity. */
@@ -136,10 +145,10 @@ export class Player {
   }
 
   /** A match's cards: each is of one of the troops that were fielded. */
-  matchCards(n: number): void {
+  matchCards(n: number, src = 'match'): void {
     const out = RAR.map((r) => (this.roll(FIELDED[r]!) ? T.rewards.cardWeight[r]! : 0));
     if (!out.some((w) => w > 0)) out[0] = 1;
-    for (let i = 0; i < n; i++) this.card('match', this.pick(out), 1);
+    for (let i = 0; i < n; i++) this.card(src, this.pick(out), 1);
   }
 
   pull(src: string): void {

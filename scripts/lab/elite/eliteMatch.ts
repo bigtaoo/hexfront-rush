@@ -2,14 +2,17 @@
 // against the stage's rival. Everything follows from the job, so a job is the same match always.
 //
 // The player is `calib`'s "player" build (troops and buildings together, as growth goes) with troops
-// that stray from their average, no two alike, and the AI's five styles in turn: on a stage's own
-// map there is nothing else to tell one match from the next. Even jobs are played on the stage's own
+// that stray from their average, no two alike, the chapter's gear, mounts and skins on top (eliteKit.ts),
+// and the AI's five styles in turn: on a stage's own map there is nothing else to tell one match
+// from the next. Even jobs are played on the stage's own
 // map, which is the one the game plays, odd ones on others: the stand-in's luck with one map is
 // only partly the player's, so the map counts for half.
 
-import { eventsGoal, eliteStage } from '../../../src/app/campaign';
+import { createHash } from 'node:crypto';
+import { STAGES_PER_CHAPTER, eventsGoal, eliteStage } from '../../../src/app/campaign';
 import { Power } from '../../../src/app/meta/core/power';
 import { joinSide } from '../../../src/app/meta/core/sides';
+import { wearKit } from '../../../src/app/meta/elite/eliteKit';
 import { eliteSide } from '../../../src/app/meta/elite/eliteRival';
 import { Prng } from '../../../src/sim/prng';
 import { TEAM_BLUE, TEAM_NONE, TEAM_RED } from '../../../src/sim/rules';
@@ -42,21 +45,27 @@ export interface Row {
 /** How far a troop's hp and damage stray from the player's average, of what they have over 100. */
 const STRAY = 0.4;
 
-export function player(power: number, i: number): Side {
-  const rng = new Prng(77_000 + i);
+export function player(power: number, i: number, id: number): Side {
+  const style = styleOf(i), rng = new Prng(77_000 + i);
   const stray = Array.from({ length: 20 }, () => 1 + (STRAY * (rng.int(201) - 100)) / 100);
   const lean = (list: number[], from: number): number[] => list.map((v, k) => Math.min(400, Math.round(100 + (v - 100) * stray[from + k]!)));
   return sideOf((s) => Power.of(s), (t) => {
     const s = BUILDS.player!(t);
-    return { ...s, unitHp: lean(s.unitHp!, 0), unitAtk: lean(s.unitAtk!, 10) };
+    const grown = { ...s, unitHp: lean(s.unitHp!, 0), unitAtk: lean(s.unitAtk!, 10) };
+    return wearKit(grown, Math.floor(id / STAGES_PER_CHAPTER), style, 88_000 + 100 * i) as Side;
   }, power);
 }
+const styleOf = (i: number): number => (i >> 1) % 5;
+
+/** What the sides are made by, in a few letters: matches kept under another print were between others. */
+export const print = (): string => createHash('sha1')
+  .update(JSON.stringify([0, 9, 18, 27, 36, 41].map((id) => [eliteSide(id, 1500), player(1600, id, id)]))).digest('hex').slice(0, 8);
 
 export const ownMap = (i: number): boolean => i % 2 === 0;
 
 export function play(j: Job): Row {
   const st = eliteStage(j.id);
-  const blue = { ...joinSide(st.you, { ...player(j.mine, j.i), style: (j.i >> 1) % 5 }), skill: 3 };
+  const blue = { ...joinSide(st.you, { ...player(j.mine, j.i, j.id), style: styleOf(j.i) }), skill: 3 };
   const seed = ownMap(j.i) ? st.seed : (st.seed * 7 + j.i * 7919) >>> 0;
   const m = playBalanceMatch(seed, { blue, red: eliteSide(j.id, j.loadout), siege: st.siege, limit: st.limit });
   const taken = (t: number): number => Object.values(m.side[t]!.events).reduce((a, b) => a + b, 0);

@@ -18,7 +18,7 @@ import { checked, type Side } from '../loadoutArg';
 import { BUILDS, sideOf } from './builds';
 import { versus, type Case } from './calibCase';
 
-type Gives = (d: LoadoutDraft) => void;
+export type Gives = (d: LoadoutDraft) => void;
 /** How far along each of the three is: a piece's grade and level, the mounts' grade, stars on every skin. */
 interface Stage { name: string; grade: number; lv: number; mounts: number; stars: number }
 
@@ -45,7 +45,7 @@ const phase5 = (s: Stage): Gives => (d) => {
 };
 
 /** `base` with `gives` on top, and `more` percent on every troop with one more on the first `x`. */
-function side(base: Side, gives?: Gives, more = 0, x = 0): MetaSide {
+export function side(base: Side, gives?: Gives, more = 0, x = 0): MetaSide {
   const d = new LoadoutDraft();
   UNIT_KEYS.forEach((_, i) => {
     const on = more + (i < x ? 1 : 0) - 100;
@@ -58,7 +58,7 @@ function side(base: Side, gives?: Gives, more = 0, x = 0): MetaSide {
 }
 
 /** `base` with as much more on the troops as makes it `power`. */
-function upTo(base: Side, power: number): MetaSide {
+export function upTo(base: Side, power: number): MetaSide {
   let best = side(base);
   for (let more = 0; more < 300; more++) for (let x = 0; x < UNIT_KEYS.length; x++) {
     const s = side(base, undefined, more, x);
