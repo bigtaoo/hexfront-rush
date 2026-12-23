@@ -53,7 +53,7 @@ describe('what they give', () => {
     skins.stars[HARVEST] = 5;
     skins.stars[AUTUMN] = 5;
     skins.stars[OAK] = 1;
-    expect(t.side()).toEqual({ income: 102, castle: 104 });
+    expect(t.side()).toEqual({ income: 103, castle: 104 });
     const bare = t.side();
     expect(t.skins.wear(AUTUMN)).toBe(true);
     expect(t.side()).toEqual(bare);
@@ -74,7 +74,7 @@ describe('what they give', () => {
     for (const id of SKIN_IDS) t.save.meta.skins.stars[id] = 99;
     for (const id of PIECE_IDS) t.save.meta.pieces[id] = 1;
     const sum = sumOf(t.save);
-    expect((sum.hp ?? 0) + (sum.atk ?? 0)).toBeLessThanOrEqual(5);
+    expect((sum.hp ?? 0) + (sum.atk ?? 0)).toBeLessThanOrEqual(7);
     for (const n of Object.values(sum)) expect(n).toBeLessThanOrEqual(9);
   });
 });

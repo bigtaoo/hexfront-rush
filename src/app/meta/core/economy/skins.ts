@@ -15,29 +15,31 @@ export type SkinFrom =
 
 export interface SkinRow {
   readonly stat: SkinStat;
-  /** What it gives at one star to five, in percent. */
+  /** What it gives at one star to three, in percent. */
   readonly pct: readonly number[];
   readonly from: SkinFrom;
   /** Gems for one more copy of a skin already owned, whichever way it came: one copy is one star. */
   readonly again: number;
 }
 
-/** Troops and income carry a match, the rest hardly: those grow slower. */
-const STRONG = [1, 1, 1, 2, 2], LIGHT = [1, 1, 2, 2, 3];
+/** One percent a star, for every skin alike: the draft puts whole percents into a match, so a star worth
+ *  less would be paid for and not be there. Troops and income carry a match and the rest hardly: their
+ *  copies cost more instead. */
+const PCT = [1, 2, 3];
 
 const LIST: readonly SkinRow[] = [
   // the castles, 0 to 5: autumn, winter, harvest, dragon, ruins, royal
-  { stat: 'castle', pct: LIGHT, from: { by: 'gems', gems: 900 }, again: 300 },
-  { stat: 'tower', pct: LIGHT, from: { by: 'pass', turn: 0 }, again: 300 },
-  { stat: 'income', pct: STRONG, from: { by: 'pass', turn: 1 }, again: 500 },
-  { stat: 'atk', pct: STRONG, from: { by: 'arena', rank: 12 }, again: 500 },
-  { stat: 'raze', pct: LIGHT, from: { by: 'pass', turn: 2 }, again: 300 },
-  { stat: 'hp', pct: STRONG, from: { by: 'gems', gems: 2400 }, again: 500 },
+  { stat: 'castle', pct: PCT, from: { by: 'gems', gems: 900 }, again: 600 },
+  { stat: 'tower', pct: PCT, from: { by: 'pass', turn: 0 }, again: 600 },
+  { stat: 'income', pct: PCT, from: { by: 'pass', turn: 1 }, again: 1000 },
+  { stat: 'atk', pct: PCT, from: { by: 'arena', rank: 12 }, again: 1000 },
+  { stat: 'raze', pct: PCT, from: { by: 'pass', turn: 2 }, again: 600 },
+  { stat: 'hp', pct: PCT, from: { by: 'gems', gems: 2400 }, again: 1000 },
   // the flags, 6 to 9: oak, wolf, sun, crown
-  { stat: 'castle', pct: LIGHT, from: { by: 'gems', gems: 300 }, again: 150 },
-  { stat: 'raze', pct: LIGHT, from: { by: 'arena', rank: 6 }, again: 150 },
-  { stat: 'tower', pct: LIGHT, from: { by: 'gems', gems: 600 }, again: 150 },
-  { stat: 'guard', pct: LIGHT, from: { by: 'arena', rank: 15 }, again: 300 },
+  { stat: 'castle', pct: PCT, from: { by: 'gems', gems: 300 }, again: 300 },
+  { stat: 'raze', pct: PCT, from: { by: 'arena', rank: 6 }, again: 300 },
+  { stat: 'tower', pct: PCT, from: { by: 'gems', gems: 600 }, again: 300 },
+  { stat: 'guard', pct: PCT, from: { by: 'arena', rank: 15 }, again: 600 },
 ];
 
 /** The four sets of three pieces (0 to 11, in this order): masons, kitchen, stable, chapel. */
@@ -51,7 +53,7 @@ const SETS: readonly { readonly stat: SkinStat; readonly pct: number }[] = [
 export const SKINS_ECONOMY = {
   list: LIST,
   /** The most stars there are; the first copy is the first one, every further copy one more. */
-  starMax: 5,
+  starMax: 3,
   /** Castle skins the pass goes through, one a season. */
   passTurns: 3,
   /** What a copy comes as that no star is left for (from the pass or the arena), in gems. */

@@ -23,6 +23,7 @@ export type NextCopy = { readonly by: 'spare' } | { readonly by: 'gems'; readonl
 
 export class SkinsSystem implements MetaSystem {
   readonly id = 'skins';
+  private readonly looks = new Set<() => void>();
 
   constructor(readonly hub: MetaHub) {}
 
@@ -72,6 +73,17 @@ export class SkinsSystem implements MetaSystem {
     void castles.prepare(this.castle());
   }
 
+  /** Calls `draw` whenever something a panel of the skins shows may have changed; returns the way out. */
+  watch(draw: () => void): () => void {
+    const { bus } = this.hub;
+    const off = [bus.on('open', draw), bus.on('grant', draw), bus.on('spend', draw), bus.on('skinUp', draw), bus.on('match', draw)];
+    this.looks.add(draw);
+    return () => {
+      this.looks.delete(draw);
+      for (const stop of off.splice(0)) stop();
+    };
+  }
+
   private put(kind: SkinKind, id: number): boolean {
     const { hub } = this;
     if (!hub.gate.open(this.id) || this.worn(kind) === id) return false;
@@ -79,6 +91,7 @@ export class SkinsSystem implements MetaSystem {
     hub.persist();
     hub.track('skin_worn', { kind, id });
     if (kind === 'castle') this.prepare();
+    for (const draw of [...this.looks]) draw();
     return true;
   }
 

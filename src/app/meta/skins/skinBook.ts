@@ -40,6 +40,9 @@ export function passSkin(season: number): number {
   return E.list.findIndex(({ from }) => from.by === 'pass' && from.turn === turn);
 }
 
+/** In how many seasons from `season` on the pass ends in skin `id`; 0: in this one. */
+export const passIn = (id: number, season: number): number => upTo(E.passTurns).find((n) => passSkin(season + n) === id) ?? 0;
+
 /** Skins the arena's road gives, each with the small tier it is on. */
 export const ROAD: ReadonlyArray<{ readonly id: number; readonly rank: number }> = SKIN_IDS.flatMap((id) => {
   const from: SkinFrom = rowOf(id).from;

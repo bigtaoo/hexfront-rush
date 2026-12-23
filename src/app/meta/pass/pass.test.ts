@@ -135,7 +135,7 @@ describe('rewards', () => {
 
   it('and gems again once no star is left for one more copy', () => {
     const { save } = start(), [r] = new PassBook(save, true).reward('paid', 30).filter((x) => x.k === 'skin');
-    save.meta.skins.stars[r!.id!] = 3;
+    save.meta.skins.stars[r!.id!] = 1;
     save.meta.skins.spare[r!.id!] = 1;
     expect(new PassBook(save, true).reward('paid', 30).some((x) => x.k === 'skin')).toBe(true);
     save.meta.skins.spare[r!.id!] = 2;
