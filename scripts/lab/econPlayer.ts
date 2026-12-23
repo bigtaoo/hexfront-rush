@@ -78,7 +78,10 @@ export class Player {
       else if (x.k === 'plans') this.plans += n;
       else if (x.k === 'medal') this.medals += n;
       else if (x.k === 'xp') this.xp += n;
-      else if (x.k === 'card') {
+      else if (x.k === 'skin') {
+        const gems = this.depth.skins.gain(x.id);
+        if (gems) this.gain(src, [{ k: 'gems', n: gems }]);
+      } else if (x.k === 'card') {
         this.card(src, x.id ?? (x.rar === undefined ? this.anyTroop() : this.troopOf(x.rar)), n);
         continue;
       } else this.depth.gain(x.k, n, x.id, this.unitLv);

@@ -417,6 +417,7 @@ units.hub.gate.level;
 | `task_chest` | tasks | `span, i` |
 | `offer_show` / `offer_buy` | shop | `id` |
 | `talent_up` / `talent_reset` | talent | `node, lv, left` / `points` |
+| `skin_worn` / `skin_up` / `set_done` | skins | `kind, id` / `id, stars, by` / `id` |
 
 `match_end` 在外围打开时多四项：`commander, power, tier, payer`。core 只写死了 `reward_grant`、`spend`、`purchase` 和这四项；其余几行的字段是建议。
 

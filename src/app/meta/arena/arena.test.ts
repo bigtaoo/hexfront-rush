@@ -174,6 +174,26 @@ describe('the tier road', () => {
     expect(r.save.meta.frames).not.toContain(0);
   });
 
+  it('pays before the skins what it paid before there were any, to the last crown', () => {
+    const { arena } = rig(4);
+    for (let rank = 1; rank <= KING; rank++) {
+      const big = rank % 3 ? [] : [{ k: 'ticket', n: 2 }, { k: 'gems', n: 60 + 15 * rank }, { k: 'frame', id: rank / 3, n: 1 }];
+      expect(arena.road(rank)).toEqual([{ k: 'crowns', n: 60 + 30 * rank }, { k: 'plans', n: 3 + rank }, ...big]);
+      expect(rig(5).arena.road(rank).filter((x) => x.k !== 'skin')).toEqual(arena.road(rank));
+    }
+  });
+
+  it('walked to its end before the skins, it owes them the day they come, once', () => {
+    const { r, a, arena } = rig(4), given = (x: ReturnType<typeof rig>): unknown => x.r.save.meta.skins;
+    Object.assign(a(), { rank: KING, best: KING, peak: KING });
+    arena.takeRoad();
+    expect(a().road).toBe(KING);
+    expect(r.save.meta.skins).toMatchObject({ stars: {}, spare: {} });
+    const after = rig(5, stored(r.save));
+    expect(given(after)).toMatchObject({ stars: { 7: 1, 3: 1, 9: 1 }, spare: {} });
+    expect(given(rig(5, stored(after.r.save)))).toMatchObject({ stars: { 7: 1, 3: 1, 9: 1 }, spare: {} });
+  });
+
   it('gives a frame at each big tier and at no other', () => {
     for (let rank = 1; rank <= KING; rank++) expect(T.road(rank).filter((x) => x.k === 'frame').map((x) => x.id)).toEqual(rank % 3 ? [] : [rank / 3]);
   });
@@ -202,11 +222,23 @@ describe('the season', () => {
     arena.seasonSeen();
     expect(arena.greets(r.save, now)).toBeNull();
     const gems = r.save.meta.gems;
-    expect(arena.takeSeason().length).toBe(T.season[2]!.length);
+    expect(arena.takeSeason().map((x) => x.k)).toEqual(T.season[2]!.map((x) => x.k).filter((k) => k !== 'skin'));
     expect(r.save.meta.gems - gems).toBe(120);
     expect(arena.takeSeason()).toEqual([]);
     r.hub.look();
     expect(said.length).toBe(1);
+  });
+
+  it('leaves the skin out of the version before the skins, and only there', () => {
+    const at = (level: number): (number | undefined)[] => {
+      const { r, arena } = over(level);
+      nextMonth(r);
+      return arena.takeSeason().filter((x) => x.k === 'skin').map((x) => x.id);
+    };
+    const inTable = T.season[2]!.filter((x) => x.k === 'skin').map((x) => x.id);
+    expect(inTable.length).toBe(1);
+    expect(at(4)).toEqual([]);
+    expect(at(5)).toEqual(inTable);
   });
 
   it('several months away are one season\'s end; one never taken is given when the next ends', () => {

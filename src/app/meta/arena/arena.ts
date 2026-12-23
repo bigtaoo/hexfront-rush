@@ -105,7 +105,13 @@ export class ArenaSystem implements MetaSystem {
 
   /** What reaching the small tier `rank` gives. */
   road(rank: number): Reward[] {
-    return new GiftDraw(seedOf(this.hub.save.meta.salt, 'arena_road', rank)).out(ARENA_ECONOMY.road(rank));
+    return this.there(new GiftDraw(seedOf(this.hub.save.meta.salt, 'arena_road', rank)).out(ARENA_ECONOMY.road(rank)));
+  }
+
+  /** Without the skins, which a version before them has nowhere to show; the skins' own system makes up
+   *  for the road's on its first day (skins.ts `catchUp`). */
+  private there(items: Reward[]): Reward[] {
+    return this.hub.gate.built('skins') ? items : items.filter((x) => x.k !== 'skin');
   }
 
   /** Takes the road's rewards up to `rank`, every one before it with it: they are kept as one count. */
@@ -158,7 +164,7 @@ export class ArenaSystem implements MetaSystem {
   }
 
   private seasonPay(rank: number): Reward[] {
-    return new GiftDraw(seedOf(this.hub.save.meta.salt, 'arena_season', this.hub.save.meta.arena.season)).out(ARENA_ECONOMY.season[bigOf(rank)]!);
+    return this.there(new GiftDraw(seedOf(this.hub.save.meta.salt, 'arena_season', this.hub.save.meta.arena.season)).out(ARENA_ECONOMY.season[bigOf(rank)]!));
   }
 
   /** Counts the match in one write and tells everybody. */

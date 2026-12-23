@@ -1,0 +1,42 @@
+/* The skins (SkinsPage.ts, SkinPanel.ts, SetsPage.ts). On a phone lying down the picture stands left of
+   the rest. */
+/* one character is a whole word in some languages */
+.m-skins-tabs .tab { min-width: 56px; }
+.m-skins-split { display: grid; gap: 10px 12px; grid-template-columns: minmax(0, 1fr); margin-top: 8px; }
+.m-skins-split.one { margin-top: 0; }
+.m-skins-split > * { min-width: 0; }
+.m-skins-hint { text-align: center; text-wrap: balance; }
+
+/* a castle is taller than wide and gets the room for it */
+.m-stand.m-skins-stand { position: relative; --ico: clamp(120px, 34vmin, 230px); }
+.m-skins-stand > .m-skins-castle { position: relative; display: block; overflow: hidden; width: calc(var(--ico) * 210 / 303); height: var(--ico); }
+.m-skins-stand > .m-skins-castle > img { position: absolute; left: 0; top: 0; width: auto; max-width: none; height: 100%; }
+.m-skins-stand.unowned > .m-ico { opacity: .72; }
+.m-skins-stand > .m-skins-by { position: absolute; right: 10px; bottom: 8px; --ico: 56px; }
+
+.m-skins-shelf .m-grid { --cell: 84px; }
+
+/* the cabinet: a shelf for each set */
+.m-skins-next { margin-bottom: 12px; }
+.m-skins-sets { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); margin-bottom: 10px; }
+.m-skins-set { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 8px; padding: 8px 10px 10px; border-radius: var(--r-m); border: 3px solid var(--wood-lo); background: var(--paper-lo); }
+.m-skins-setName { font-size: var(--fs-l); line-height: 1.15; }
+.m-skins-gift { grid-column: 1; font-size: var(--fs-s); color: var(--ink-2); }
+.m-skins-got { grid-column: 2; grid-row: 1 / span 2; font-variant-numeric: tabular-nums; }
+.m-skins-set > .m-grid { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 6px; }
+.m-skins-set .m-cellPic { width: min(100%, 92px); margin: 0 auto; }
+.m-skins-set.whole { border-color: var(--gold); }
+.m-skins-set.whole :is(.m-skins-gift, .m-skins-got) { color: var(--win); }
+
+/* a star gained: the picture hops */
+.m-skins-stage.up .m-skins-stand > .m-ico { animation: m-skins-hop .42s ease-out; }
+@keyframes m-skins-hop { 35% { transform: translateY(-7%) scale(1.08); } 70% { transform: scale(.97, 1.02); } }
+
+@media (max-height: 560px) and (min-aspect-ratio: 5/4) {
+  .m-skins-split { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); align-items: start; }
+  .m-skins-split.one { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+.calm .m-skins-stage.up .m-skins-stand > .m-ico { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .m-skins-stage.up .m-skins-stand > .m-ico { animation: none; }
+}

@@ -16,7 +16,7 @@ import { SYSTEM_IDS } from './systems';
 const CAP: Record<string, number> = {
   crowns: 50000, gems: 5000, ticket: 30, plans: 1550,
   card0: 40, card1: 40, card2: 40, card3: 24, cardAny: 40,
-  shard: 420, breakcard: 52, frame: 6,
+  shard: 420, breakcard: 52, frame: 6, skin: 3,
 };
 /** And against what all troops and buildings cost to the top, percent. */
 const SHARE = { crowns: 25, plans: 40, cards: [3, 3, 3, 3] };

@@ -218,6 +218,7 @@ export class Game {
     this.pause.drop();
     this.controls.clear();
     this.renderer.reset();
+    this.hub.registry.get('skins').board(this.mode, local);
     this.renderer.setView(this.eng, local);
   }
 

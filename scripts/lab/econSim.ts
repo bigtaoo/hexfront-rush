@@ -233,6 +233,7 @@ export class EconSim {
     p.matchCards(w.cards);
     if (won) {
       this.wins++;
+      p.depth.win(p);
       if (!this.firsts.has(mode)) {
         this.firsts.add(mode);
         p.gain('firstWin', r.firstWin);

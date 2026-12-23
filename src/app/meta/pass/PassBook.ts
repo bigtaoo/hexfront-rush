@@ -9,6 +9,7 @@ import type { Gift } from '../core/gift';
 import { GiftDraw } from '../core/giftDraw';
 import type { Reward } from '../core/reward';
 import { seedOf } from '../core/seed';
+import { isFull, passSkin } from '../skins/skinBook';
 
 export type Track = 'free' | 'paid' | 'top';
 export const TRACKS: readonly Track[] = ['free', 'paid', 'top'];
@@ -22,7 +23,8 @@ export interface Step {
 }
 
 export class PassBook {
-  constructor(private readonly save: Save) {}
+  /** `skins`: whether this version has skins to put on (the gate's word, pass.ts). */
+  constructor(private readonly save: Save, private readonly skins = false) {}
 
   get tier(): number {
     return this.save.meta.pass.tier;
@@ -62,7 +64,7 @@ export class PassBook {
   reward(track: Track, lv: number): Reward[] {
     const list = track === 'free' ? P.free(lv) : track === 'paid' ? P.paid(lv) : P.free(lv - P.levels);
     const { salt, pass } = this.save.meta;
-    return new GiftDraw(seedOf(salt, `pass_${track}`, Math.max(0, pass.season) * 100 + lv)).out(list.map(PassBook.real));
+    return new GiftDraw(seedOf(salt, `pass_${track}`, Math.max(0, pass.season) * 100 + lv)).out(list.map((x) => this.real(x)));
   }
 
   /** Everything reached and not taken, by level. */
@@ -77,9 +79,11 @@ export class PassBook {
     return out;
   }
 
-  /** The table's castle skin as the game can give it: gems, for as long as no skin can be put on. The
-   *  `skins` session (phase 5) gives the season's own here once there is one to see. */
-  private static real(x: Gift): Gift {
-    return x.k === 'skin' ? { k: 'gems', n: P.skinGems * x.n } : x;
+  /** The table's castle skin as the player can have it: the season's own, one copy (the first is the
+   *  skin, the next ones stars); gems where no star is left for it, and in a version without skins. */
+  private real(x: Gift): Gift {
+    if (x.k !== 'skin') return x;
+    const id = passSkin(this.save.meta.pass.season);
+    return this.skins && !isFull(this.save, id) ? { ...x, id } : { k: 'gems', n: P.skinGems * x.n };
   }
 }

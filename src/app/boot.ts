@@ -190,7 +190,10 @@ export async function boot(
   marks.mark('ready');
   ready.arm();
   // behind the menu: the number glyphs (the menu's board shows a few prices), then the troops' pages
-  void lateArt().finally(() => game.meta.home.board.touch());
+  void lateArt().finally(() => {
+    game.meta.home.board.touch();
+    game.hub.registry.get('skins').prepare();
+  });
   // every match is recorded; on a local host the replay bar, the list and ?replay= (replayBar.ts)
   const rec = new Recordings(game, LOCAL_HOST.test(location.hostname), import.meta.env.DEV);
   const parse = (x: unknown): Replay => {
