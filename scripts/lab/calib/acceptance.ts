@@ -44,7 +44,7 @@ export const sources = (f: Formula, at: number): Case[] =>
   names.filter((n) => n !== 'troops').map((n) => versus(`${n} = troops at ${at}`, checked(sideOf(f, BUILDS[n]!, 1000 * at)), checked(sideOf(f, BUILDS.troops!, 1000 * at))));
 
 /** A player's side against the rivals the generator makes, of each style, at one power. */
-export const rivals = (f: Formula): Case[] => [0.95, 1, 1.3, 1.7, 2.1].flatMap((at) => LEAN.map((_, style) =>
+export const rivals = (f: Formula): Case[] => [0.95, 1, 1.3, 1.7, 2.1, 2.6, 3, 3.3].flatMap((at) => LEAN.map((_, style) =>
   drawn(`player v style ${style} at ${at}`, `riv-${print(f)}-${style}-${at}`, (i) => ({
     a: checked(sideOf(f, BUILDS.player!, 1000 * Math.max(1, at))), b: checked(rivalOf(f, 1000 * at, style, 9000 + i)),
   }))));

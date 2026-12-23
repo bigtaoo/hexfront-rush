@@ -10,6 +10,7 @@ import { HIGH, LOW, randomCase } from './drawnSides';
 import { grownCase } from './grownSides';
 import { mounts } from './mounts';
 import { RULES } from './rulesPrint';
+import { stack } from './stack';
 
 /** Everything at the last level the plan has: troops 15, buildings 30 (META-PLAN.md 5.1, 5.2), at
  *  the draft's percentages (troops +6% a level, barracks +1%) and at the ones to take their place. */
@@ -53,6 +54,8 @@ export const SUITES: Record<string, () => Case[]> = {
   gifts,
   /** The eight mounts at the top grade, each on its own and three mixed. */
   mounts,
+  /** Gear, mounts and skins together, whole and half, at three sizes of player. */
+  stack,
   /** The acceptance lines by the game's own formula and by the one to take its place. */
   draft: () => acceptance(FORMULAS.draft!),
   final: () => acceptance(FORMULAS.final!),

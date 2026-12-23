@@ -32,6 +32,10 @@ export class NestPanel implements MetaPanel {
 
   constructor(private readonly deps: Pick<MetaDeps, 'hub' | 'ads'>) {}
 
+  title(): string {
+    return M('mounts.nests');
+  }
+
   build(ctx: PanelCtx): void {
     const { hub } = this.deps;
     this.ctx = ctx;

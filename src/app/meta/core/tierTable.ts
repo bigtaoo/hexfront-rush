@@ -17,15 +17,17 @@ export interface Tier {
   base: number;
 }
 
-/** The base power over the standard side's, 6% from each small tier to the next: one tier up is
- *  about 8 points of win rate, one level more on every troop is about one tier (docs/meta/calib.md). */
+/** The base power over the standard side's. 6% from each small tier to the next up to gold, where
+ *  one tier up is about 8 points of win rate and one level more on every troop is about one tier;
+ *  from there 7 to 11%, since what a player grows by keeps coming (phases 4 and 5) and king is for
+ *  after the third month (docs/meta/calib.md 7). */
 const BASE: readonly number[] = [
   1.0, 1.06, 1.12, // bronze III II I
   1.19, 1.26, 1.34, // silver
-  1.42, 1.5, 1.59, // gold
-  1.69, 1.79, 1.9, // platinum
-  2.01, 2.13, 2.26, // diamond
-  2.4, // king
+  1.43, 1.53, 1.65, // gold
+  1.8, 1.98, 2.18, // platinum
+  2.42, 2.68, 2.98, // diamond
+  3.3, // king
 ];
 
 export const TIERS: readonly Tier[] = BASE.map((b, rank) => ({
