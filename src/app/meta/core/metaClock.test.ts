@@ -81,6 +81,26 @@ describe('the meta game\'s clock', () => {
     expect(given).toBe(1);
   });
 
+  it('put back: whoever took hold of a part of the save before reading the day still writes into the save', () => {
+    const r = rig();
+    const { day } = r.clock.moment(), m = r.save.meta;
+    m.tasks.day = day;
+    m.mounts.nests = [{ egg: 1, at: r.at, n: 0 }];
+    m.offers.shown = { week: day };
+    r.at -= 40 * DAY;
+    // as a claim does it: the objects first, the date after, then the changes
+    const { tasks, checkin, mounts, offers, talent } = m, nest = mounts.nests[0]!, { shown } = offers;
+    const now = r.clock.dayKey;
+    tasks.done |= 1;
+    checkin.day = now;
+    nest.egg = 2;
+    shown.pack = now;
+    talent[3] = 1;
+    expect(r.save.meta).toBe(m);
+    expect([m.tasks.day, m.tasks.done, m.checkin.day, m.talent[3]]).toEqual([now, 1, now, 1]);
+    expect([m.mounts.nests, m.offers.shown]).toEqual([[{ egg: 2, at: r.at, n: 0 }], { week: now, pack: now }]);
+  });
+
   it('a clock put forward is believed', () => {
     const r = rig();
     const { day } = r.clock.moment();

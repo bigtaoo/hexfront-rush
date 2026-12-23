@@ -46,7 +46,7 @@ export class MetaClock {
     const real = Math.floor(ms / DAY_MS);
     const day = real < seen && seen - real <= HOLD_DAYS ? seen : real;
     const now: Moment = { ms, day, week: weekOf(day), season: seasonOf(day) };
-    if (ms < at) Object.assign(meta, META_STATE.rewind!(meta, now));
+    if (ms < at) META_STATE.rewind!(meta, now); // in place: the caller may hold parts of the save already
     meta.clock.at = ms;
     meta.clock.day = day;
     return now;
