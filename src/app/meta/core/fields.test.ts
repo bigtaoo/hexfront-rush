@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { COUNT_MAX, bits, count, dayStamp, flag, ids, int, list, msStamp, row, shape, table, texts, untilDay, untilMs } from './fields';
+import { COUNT_MAX, bits, count, dayStamp, flag, ids, int, list, msStamp, row, seasonStamp, shape, table, texts, untilDay, untilMs, weekStamp } from './fields';
+import { META_STATE } from './metaState';
 
 const JUNK = [undefined, null, NaN, Infinity, -1, 1.5, '3', true, [], {}, 1e300];
 const TO = { ms: 1000, day: 10, week: 2, season: 1 };
@@ -7,11 +8,41 @@ const TO = { ms: 1000, day: 10, week: 2, season: 1 };
 describe('the save\'s building blocks', () => {
   it('take a good value as it is and anything else as the default', () => {
     expect(int(1, 15).clean(7)).toBe(7);
-    for (const v of [0, 16, ...JUNK]) expect(int(1, 15).clean(v)).toBe(1);
+    for (const v of [0, ...JUNK.filter((x) => x !== 1e300)]) expect(int(1, 15).clean(v)).toBe(1);
     expect(flag().clean(true)).toBe(true);
     for (const v of [1, 'true', {}]) expect(flag().clean(v)).toBe(false);
-    expect(bits().clean(5)).toBe(5);
-    expect(bits().clean(2 ** 31)).toBe(0);
+  });
+
+  it('a number above the most is the most, one below the least the default', () => {
+    expect([15, 16, 99, 1e300].map((v) => int(1, 15).clean(v))).toEqual([15, 15, 15, 15]);
+    // below, and what is no whole number, says nothing about what was meant
+    expect([-5, -1, 16.5, Infinity, NaN, '16'].map((v) => int(0, 1000, 100).clean(v))).toEqual([100, 100, 100, 100, 100, 100]);
+    expect([-2, -1, 16].map((v) => int(-1, 15).clean(v))).toEqual([-1, -1, 15]);
+  });
+
+  it('yes/no answers out of range are all no: the most would be yes to everything', () => {
+    expect([0, 5, 2 ** 30 - 1].map((v) => bits().clean(v))).toEqual([0, 5, 2 ** 30 - 1]);
+    for (const v of [2 ** 30, 2 ** 31, ...JUNK]) expect(bits().clean(v)).toBe(0);
+    // only as many as there are
+    expect([0, 5, 7, 8, 15, -1].map((v) => bits(3).clean(v))).toEqual([0, 5, 7, 0, 0, 0]);
+  });
+
+  it('a time out of range is none yet, never the furthest one there is', () => {
+    for (const f of [dayStamp(), weekStamp(), seasonStamp(), untilDay(60)]) for (const v of [1e7 + 1, ...JUNK]) expect(f.clean(v)).toBe(-1);
+    for (const f of [msStamp(), untilMs(500)]) for (const v of [2 ** 53, ...JUNK]) expect(f.clean(v)).toBe(0);
+    expect([dayStamp().clean(1e7), msStamp().clean(5)]).toEqual([1e7, 5]);
+  });
+
+  it('in the save itself: levels come down to the top, times and answers do not', () => {
+    const s = META_STATE.fresh();
+    const got = META_STATE.clean({
+      ...s, unitLv: s.unitLv.map(() => 16), build: [31, 1, 1, 1], arena: { ...s.arena, rank: 16, best: 99, owed: -7 }, exped: { ...s.exped, castle: -1, step: 6 },
+      talent: s.talent.map(() => 6), pass: { ...s.pass, tier: 3 }, pay: { ...s.pay, funds: 2 ** 30, card: 1e8, cardDay: 1e8 }, tasks: { ...s.tasks, day: 1e8, done: 2 ** 31, chests: 2 ** 31 },
+    });
+    expect([got.unitLv[3], got.build, got.arena.rank, got.arena.best, got.arena.owed]).toEqual([15, [30, 1, 1, 1], 15, 15, -1]);
+    expect([got.exped.castle, got.exped.step, got.talent[4], got.pass.tier]).toEqual([100, 5, 5, 2]);
+    // no month card for ever, no fund nobody paid for, no chest called opened
+    expect([got.pay.funds, got.pay.card, got.pay.cardDay, got.tasks]).toEqual([0, -1, -1, s.tasks]);
   });
 
   it('count: never below nothing, never past the most, whole', () => {
