@@ -152,7 +152,7 @@ const rows = await platform.monthScores('arena');    // { rank, name, score }[] 
 
 | 问题 | 源码里看到的 |
 |---|---|
-| 每一笔的单号叫什么 | `orderId`，可能没有 |
+| 每一笔的单号叫什么 | `orderId`，可能没有。QA 工具里每一笔的 `orderId` 都是同一个写死的值（2026-12-24 在 0.12.3 上看到），每笔不同的是 `externalId`；`getPurchases()` 只给 `id` 和 `purchaseToken`。游戏按 `orderId` 防重复，所以在 QA 工具里买第二样会付了钱不到账，消耗品的单子还会被消耗掉。正式环境是不是每笔不同，没有验证。还没修 |
 | `purchase()` 和 `getPurchases()` 的字段是否相同 | 没有保证 |
 | 取消和失败怎么区分 | 都是拒绝，没有统一的错误码 |
 | 付款窗口期间有没有暂停、静音事件 | 没看到，所以游戏自己做 |
