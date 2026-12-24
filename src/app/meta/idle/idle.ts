@@ -6,7 +6,10 @@
 //    is half full raises the whole load (D397). The panel shows what a claim gives.
 //  - The first time the system is there the cart is empty and starts then (begin); before that `at`
 //    is 0 and everything here reads as an empty cart.
-//  - A clock put back brings `at` down to the present by itself (MetaClock): nothing comes of it.
+//  - A clock put back brings `at` down to the present (MetaClock). The moment of the last claim is
+//    noted a second time where the clock does not reach (CLAIMED), and the cart loads from the later
+//    of the two: what was fetched with the clock put on is not loaded again when it comes back and
+//    goes on once more. A start that lies ahead is waited for (D626).
 //  - The quick haul is apart from all that: two hours' worth at once, whatever the cart holds.
 
 import type { Save } from '../../save';
@@ -46,6 +49,9 @@ export interface CartRate {
   milli: number;
 }
 
+/** save.meta.seen: the minute (since 1970: it holds no larger numbers) of the last claim. */
+const CLAIMED = 'idle.claimed';
+const MINUTE_MS = 60000;
 const MINE = BUILDINGS.indexOf('mine');
 
 export class IdleSystem implements MetaSystem {
@@ -58,13 +64,12 @@ export class IdleSystem implements MetaSystem {
     this.hub.bus.on('match', () => this.begin()); // the stage that opens it was won just now
   }
 
-  /** The cart's first departure, for a player who has just come to have one; nothing otherwise.
-   *  Also mends a start that lies ahead of the present, which would keep it empty until then. */
+  /** The cart's first departure, for a player who has just come to have one; nothing otherwise. */
   begin(): void {
     if (!this.hub.gate.open('idle')) return;
-    const now = this.hub.clock.now(), { idle } = this.hub.save.meta;
-    if (idle.at > 0 && idle.at <= now) return;
-    idle.at = Math.max(1, now);
+    const { idle } = this.hub.save.meta;
+    if (idle.at > 0) return;
+    idle.at = Math.max(1, this.hub.clock.now());
     this.hub.persist();
   }
 
@@ -72,9 +77,14 @@ export class IdleSystem implements MetaSystem {
     return this.load(save, now.ms).full ? 1 : 0;
   }
 
+  /** The moment it loads from; 0 before there is a cart. */
+  private since({ meta: { idle, seen } }: Save): number {
+    return idle.at > 0 ? Math.max(idle.at, (seen[CLAIMED] ?? 0) * MINUTE_MS) : 0;
+  }
+
   /** How far the cart is loaded: what the home page draws it by. */
   load(save: Save = this.hub.save, now: number = this.hub.clock.now()): CartLoad {
-    const { at } = save.meta.idle;
+    const at = this.since(save);
     const cap = (E.capHours + this.hub.registry.perks(save).idleHours) * HOUR_MS;
     const ms = at > 0 && this.hub.gate.open('idle', save) ? Math.min(cap, Math.max(0, now - at)) : 0;
     return { ms, cap, ratio: ms / cap, full: ms >= cap };
@@ -98,9 +108,9 @@ export class IdleSystem implements MetaSystem {
 
   /** When the next card or plan comes in; 0 if the cart is full before. */
   next(what: 'card' | 'plans', now: number = this.hub.clock.now()): number {
-    const { at } = this.hub.save.meta.idle, { cap, full } = this.load(this.hub.save, now);
+    const at = this.since(this.hub.save), { cap, full } = this.load(this.hub.save, now);
     const unit = (what === 'card' ? E.cardHours : E.planHours) * HOUR_MS;
-    const then = (Math.floor(now / unit) + 1) * unit;
+    const then = (Math.floor(Math.max(now, at) / unit) + 1) * unit;
     return at > 0 && !full && then <= at + cap ? then : 0;
   }
 
@@ -110,9 +120,10 @@ export class IdleSystem implements MetaSystem {
     const now = this.hub.clock.now(), { ms, full } = this.load(this.hub.save, now), goods = this.loaded(now);
     if (!goods.length) return [];
     const got = this.hub.wallet.grant(goods, 'idle', () => {
-      const { idle } = this.hub.save.meta;
+      const { idle, seen } = this.hub.save.meta;
       idle.at = now;
       idle.n++;
+      seen[CLAIMED] = Math.floor(now / MINUTE_MS);
     });
     const hours = Math.round((ms / HOUR_MS) * 10) / 10;
     this.hub.track('idle_claim', { hours, full });
@@ -137,7 +148,7 @@ export class IdleSystem implements MetaSystem {
   }
 
   private loaded(now: number): Reward[] {
-    const { meta } = this.hub.save, { at, n } = meta.idle;
+    const { meta } = this.hub.save, { n } = meta.idle, at = this.since(this.hub.save);
     return haul(at, at + this.load(this.hub.save, now).ms, this.rate().milli, seedOf(meta.salt, 'idle', n));
   }
 

@@ -4,6 +4,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { UNIT_KEYS, UNITS } from '../../../sim/rules';
 import { DAY, grownSave, metaRig, type RigOptions } from '../../../test/metaRig';
+import { midnight } from '../../../test/midnight';
 import type { MatchKind } from '../../campaignUi';
 import { freshSave, loadSave, SAVE_KEY, type Save } from '../../save';
 import { EXPED_ECONOMY as E } from '../core/economy/exped';
@@ -208,6 +209,17 @@ describe('a fight that was left', () => {
 });
 
 describe('the next day', () => {
+  it('that begins while a fight is being begun does not take the run away under it', () => {
+    const r = rig();
+    r.win();
+    const { day, n } = r.save.meta.exped, starts = r.hear('expedStart');
+    midnight(r);
+    expect(r.go()).toBe(true);
+    expect(r.save.meta.exped).toMatchObject({ day, n, step: 1 });
+    expect(r.save.meta.exped.buffs).toHaveLength(1);
+    expect([starts, r.played[1]!.m]).toEqual([[], { kind: 'exped', step: 1 }]);
+  });
+
   it('begins a new run with a whole castle, no buffs and other cards; reading alone changes nothing', () => {
     const r = rig();
     r.win(40);

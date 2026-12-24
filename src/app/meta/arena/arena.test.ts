@@ -341,6 +341,23 @@ describe('the season', () => {
   });
 });
 
+describe('a clock put back into the month before', () => {
+  it('neither ends a season nor steps the climb back a second time', () => {
+    const { r, a } = rig(3);
+    Object.assign(a(), { rank: 7, pts: 40, peak: 7, best: 7 });
+    r.at = Date.UTC(2026, 11, 3, 12);
+    r.hub.look();
+    expect(a()).toMatchObject({ rank: 4, owed: 7 });
+    const was = JSON.stringify(a());
+    for (const at of [Date.UTC(2026, 10, 18), Date.UTC(2026, 10, 30, 12), Date.UTC(2026, 11, 3, 12)]) {
+      r.at = at;
+      r.hub.look();
+      r.hub.bus.emit('open', { day: r.hub.clock.dayKey });
+      expect(JSON.stringify(a())).toBe(was);
+    }
+  });
+});
+
 describe('a month that ends under a match', () => {
   /** The last second of November 2026 (UTC): as the match begins there is one second of it left. */
   const LAST = Date.UTC(2026, 10, 30, 23, 59, 59);

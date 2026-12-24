@@ -6,8 +6,8 @@
 // Taking points back is free, so what pays by the hour or by the match outside of one (the cart, the
 // crowns: OUTSIDE) counts a point from the day after it was put in: else the economy line would be
 // filled for the minute the cart is emptied and taken out again for every fight. The save notes the
-// points as they stood before the day's first change (talentDay) and today pays by the smaller of the
-// two. No note of today means that nothing was changed today, so an old save, and the first look at a
+// least each node has held today (talentDay, D628), the morning's points to begin with, and today pays
+// by that: points taken out for a fight and put back after it wait for the next day as new ones do. No note of today means that nothing was changed today, so an old save, and the first look at a
 // new day, pay by the points as they are, and no timer is needed for a day that ends.
 
 import type { Save } from '../../save';
@@ -68,7 +68,7 @@ export class TalentSystem implements MetaSystem {
     if (!(add > 0) || !hub.gate.open(this.id)) return false;
     const points = this.points(), lv = points[at]! + add;
     points[at] = lv;
-    this.note();
+    this.note(points);
     hub.save.meta.talent = points;
     hub.persist();
     hub.bus.emit('talentUp', { node: at, lv });
@@ -80,8 +80,9 @@ export class TalentSystem implements MetaSystem {
   reset(): boolean {
     const { hub } = this, points = sum(this.points());
     if (!points || !hub.gate.open(this.id)) return false;
-    this.note();
-    hub.save.meta.talent = hub.save.meta.talent.map(() => 0);
+    const none = hub.save.meta.talent.map(() => 0);
+    this.note(none);
+    hub.save.meta.talent = none;
     hub.persist();
     hub.bus.emit('talentReset', { points });
     hub.track('talent_reset', { points });
@@ -111,16 +112,16 @@ export class TalentSystem implements MetaSystem {
     });
   }
 
-  /** The points as they stood when the save's day began. */
+  /** The least each node has held on the save's day. */
   private standing(save: Save = this.hub.save): readonly number[] {
     const { talentDay, clock } = save.meta;
     return talentDay.day >= 0 && talentDay.day === clock.day ? talentDay.at : this.points(save);
   }
 
-  /** Before a change: notes the points as the day began with them, once a day. */
-  private note(): void {
-    const { day } = this.hub.clock.moment(), { meta } = this.hub.save;
-    if (meta.talentDay.day !== day) meta.talentDay = { day, at: this.points() };
+  /** Before the points become `next`: brings today's note down to them where they are fewer. */
+  private note(next: readonly number[]): void {
+    const { day } = this.hub.clock.moment();
+    this.hub.save.meta.talentDay = { day, at: this.standing().map((lv, at) => Math.min(lv, next[at]!)) };
   }
 
   /** The points waiting to be spent; none once every one is. */

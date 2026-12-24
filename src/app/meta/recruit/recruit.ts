@@ -50,8 +50,8 @@ export class RecruitSystem implements MetaSystem {
 
   /** What `count` pulls are paid with now: the free one before a ticket, tickets before gems. Gems
    *  too when there are not enough of them; the price says so. Ten are never free. */
-  how(pool: Pool, count: PullCount): Exclude<PullHow, 'ad'> {
-    if (count === 1 && this.free(pool)) return 'free';
+  how(pool: Pool, count: PullCount, now?: Moment): Exclude<PullHow, 'ad'> {
+    if (count === 1 && this.free(pool, undefined, now)) return 'free';
     return this.tickets(pool) >= count ? 'ticket' : 'gems';
   }
 
@@ -63,24 +63,26 @@ export class RecruitSystem implements MetaSystem {
 
   /** Pulls and pays, both in one write; null, and nothing changed, when it cannot be paid. */
   pull(pool: Pool, count: PullCount = 1): Pulled[] | null {
-    return this.hub.gate.open(pool.system) ? this.take(pool, count, this.how(pool, count)) : null;
+    if (!this.hub.gate.open(pool.system)) return null;
+    const now = this.hub.clock.moment(); // one reading: a free pull is of the day it was found free on (D629)
+    return this.take(pool, count, this.how(pool, count, now), now);
   }
 
   /** One pull for watching an ad; `done` gets null when it was not watched to its end, and may never
    *  be called at all (ads.ts `watch`). The cards are the player's whether or not anyone still looks. */
   pullForAd(pool: Pool, ads: MetaDeps['ads'], done: (got: Pulled[] | null) => void): void {
     if (!pool.ad || !this.hub.gate.open(pool.system)) return done(null);
-    ads.watch(pool.ad, (earned) => done(earned ? this.take(pool, 1, 'ad') : null));
+    ads.watch(pool.ad, (earned) => done(earned ? this.take(pool, 1, 'ad', this.hub.clock.moment()) : null));
   }
 
-  private take(pool: Pool, count: PullCount, how: PullHow): Pulled[] | null {
+  private take(pool: Pool, count: PullCount, how: PullHow, now: Moment): Pulled[] | null {
     const { hub } = this, { list, pity } = roll(pool, hub.save.meta, count);
     let got: Reward[] = [];
     const paid = hub.wallet.spend(this.price(pool, count, how) ?? [], 'pull', () => {
       const own = hub.save.meta[pool.save];
       own.n += count;
       own.pity = pity;
-      if (how === 'free') own.freeDay = hub.clock.dayKey;
+      if (how === 'free') own.freeDay = now.day;
       got = hub.wallet.grant(list.map((r) => r.prize.give), 'pull');
     });
     if (!paid) return null;

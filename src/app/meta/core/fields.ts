@@ -4,7 +4,8 @@
 // the cleaning and the clock rule of a field are a single line there and can never disagree.
 // A cleaner never throws and is idempotent: cleaning a cleaned value gives the same value.
 
-/** The time a save is moved back to (metaClock.ts): every stamp later than this comes down to it. */
+/** The time a save is moved back to (metaClock.ts): every stamp later than this comes down to it,
+ *  but for the seasons. */
 export interface Rewind {
   ms: number;
   day: number;
@@ -60,9 +61,10 @@ export const bits = (n = 30): Field<number> => ({ fresh: () => 0, clean: (v) => 
 // month card for thousands of years, a day still to come that something was last done on.
 
 const DAY_MAX = 1e7;
+/** A time that does not come down with the clock. */
+const held = (hi: number, none: number): Field<number> => ({ fresh: () => none, clean: (v) => whole(v, none, hi, none) });
 const stamp = (hi: number, none: number, at: (to: Rewind) => number): Field<number> => ({
-  fresh: () => none,
-  clean: (v) => whole(v, none, hi, none),
+  ...held(hi, none),
   rewind: (v, to) => Math.min(v, at(to)),
 });
 /** A moment in ms since 1970. */
@@ -70,7 +72,10 @@ export const msStamp = (): Field<number> => stamp(Number.MAX_SAFE_INTEGER, 0, (t
 /** A day, week or season something last happened in (metaClock.ts dayKey, weekKey, season). */
 export const dayStamp = (): Field<number> => stamp(DAY_MAX, -1, (to) => to.day);
 export const weekStamp = (): Field<number> => stamp(DAY_MAX, -1, (to) => to.week);
-export const seasonStamp = (): Field<number> => stamp(DAY_MAX, -1, (to) => to.season);
+/** The season something is in. It only goes on, never back (D625): a season is ended once, and one
+ *  brought down to the month before would be ended again when the clock is right, with the pass
+ *  emptied and the climb stepped back a second time. */
+export const seasonStamp = (): Field<number> => held(DAY_MAX, -1);
 /** The last day of something that runs out. It lies ahead by nature, so it only comes down as far
  *  as `ahead` days from now, the furthest it can honestly be. */
 export const untilDay = (ahead: number): Field<number> => stamp(DAY_MAX, -1, (to) => to.day + ahead);

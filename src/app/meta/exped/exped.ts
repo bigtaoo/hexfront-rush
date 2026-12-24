@@ -122,10 +122,11 @@ export class ExpedSystem implements MetaSystem {
 
   /** Goes into the next fight; false when there is none to go into. */
   fight(launch: Pick<MetaDeps['launch'], 'meta'>, name: (style: number) => string): boolean {
-    const { hub } = this, run = this.run();
+    // one reading for all of it: a day that ends in between would take the run away (D629)
+    const { hub } = this, day = hub.clock.dayKey, run = this.run(hub.save, day);
     if (!hub.gate.open('exped') || hub.save.meta.seen[IN_FIGHT] || !this.todo(run) || this.hand(run)) return false;
     const { step, n } = run, foe = this.foe(step, name(this.style(step, run)), run), mine = this.side(run);
-    const day = hub.clock.dayKey, fresh = hub.save.meta.exped.day !== day;
+    const fresh = hub.save.meta.exped.day !== day;
     const m = (this.live = { kind: 'exped', step } as const);
     hub.wallet.grant([], 'exped', () => {
       const { meta } = hub.save;

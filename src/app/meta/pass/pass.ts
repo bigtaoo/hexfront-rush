@@ -116,8 +116,9 @@ export class PassSystem implements MetaSystem {
     // the clock first: one put back replaces parts of the save
     const { hub } = this, season = hub.clock.season, { save } = hub, { pass } = save.meta;
     const last = new LastSeason(save), ended = last.read();
-    if (pass.season === season) {
-      if (ended?.season === season) this.undo(ended);
+    // a season in the save that lies ahead stays as it is until the clock has caught up (D625)
+    if (pass.season >= season) {
+      if (ended?.season === season && this.untouched()) this.undo(ended);
       return;
     }
     const first = pass.season < 0, end: Ended = { season: pass.season, tier: pass.tier, xp: pass.xp };
@@ -134,14 +135,19 @@ export class PassSystem implements MetaSystem {
     for (const s of steps) hub.bus.emit('passClaim', s);
   }
 
+  /** The present pass has nothing in it that could be lost. */
+  private untouched(): boolean {
+    const { xp, tier, free, paid, top } = this.hub.save.meta.pass;
+    return !xp && tier === FREE && !free.length && !paid.length && !top.length;
+  }
+
   /** The clock had run ahead into another month and is back in the season that was closed then: the
-   *  pass is as it was, with everything it had reached taken (it was paid out at the turn). */
+   *  pass is as it was, with everything it had reached taken (it was paid out at the turn). Only
+   *  while nothing was done in the month ahead, which would go under. */
   private undo(e: Ended): void {
     const { save } = this.hub, { pass } = save.meta, last = new LastSeason(save);
-    const { tier, xp } = pass;
-    Object.assign(pass, { tier: e.tier, xp: e.xp });
+    Object.assign(pass, { season: e.season, tier: e.tier, xp: e.xp });
     this.markTaken(this.book().waits());
-    Object.assign(pass, { tier: Math.max(tier, e.tier), xp: Math.max(xp, e.xp) });
     last.forget();
     last.tell(e.season);
     this.hub.persist();

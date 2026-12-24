@@ -10,7 +10,12 @@
 //    a wrong clock put right, or a small cheat, finds everything as it left it;
 //  - a clock further back than that would lock the player out of their dailies for as long as the
 //    jump was wide, so there the save moves back with it: every stored day comes down to today,
-//    which leaves today's things used (nothing given again) and tomorrow's as they should be.
+//    which leaves today's things used (nothing given again) and tomorrow's as they should be. What
+//    was paid for a month at a time does not come down with it (fields.ts seasonStamp);
+//  - a clock that cannot be right (more than LOST_DAYS back, or before this build was made: a flat
+//    battery says 2020) is not believed at all (D624). Moving a save there would cost a month card
+//    its days, for good. The last good reading stands, and nothing is written, until the clock is
+//    credible again. A save that never saw a credible day knows no better and goes by the device.
 // A clock put forward is believed (META-PLAN.md 6.4): it cannot be told from a player coming back.
 
 import type { Save } from '../../save';
@@ -19,6 +24,10 @@ import { META_STATE } from './metaState';
 
 const DAY_MS = 86400000;
 const HOLD_DAYS = 2;
+/** The furthest back a clock is still followed: past a month, which a wrong date is easily off by. */
+const LOST_DAYS = 40;
+/** 1 October 2026: no copy of this build ran before it. */
+const BUILD_DAY = Date.UTC(2026, 9, 1) / DAY_MS;
 
 const weekOf = (day: number): number => Math.floor((day + 3) / 7);
 const weekStart = (week: number): number => week * 7 - 3;
@@ -40,16 +49,28 @@ export class MetaClock {
 
   /** The whole reading: use this one where more than one of them matters. */
   moment(): Moment {
-    const ms = Math.max(0, Math.floor(this.source() + this.offset));
-    const meta = this.save().meta;
-    const { at, day: seen } = meta.clock;
-    const real = Math.floor(ms / DAY_MS);
-    const day = real < seen && seen - real <= HOLD_DAYS ? seen : real;
-    const now: Moment = { ms, day, week: weekOf(day), season: seasonOf(day) };
-    if (ms < at) META_STATE.rewind!(meta, now); // in place: the caller may hold parts of the save already
-    meta.clock.at = ms;
-    meta.clock.day = day;
+    const now = this.read(), { meta } = this.save();
+    if (now.ms < meta.clock.at) META_STATE.rewind!(meta, now); // in place: the caller may hold parts of the save already
+    meta.clock.at = now.ms;
+    meta.clock.day = now.day;
     return now;
+  }
+
+  private read(): Moment {
+    const ms = Math.max(0, Math.floor(this.source() + this.offset));
+    const { at, day: seen } = this.save().meta.clock;
+    const real = Math.floor(ms / DAY_MS);
+    if (MetaClock.lost(real, seen)) return MetaClock.on(at, seen);
+    return MetaClock.on(ms, real < seen && seen - real <= HOLD_DAYS ? seen : real);
+  }
+
+  /** The device says `real`, which cannot be the day it is for a save last open on `seen`. */
+  private static lost(real: number, seen: number): boolean {
+    return seen >= BUILD_DAY && (real < BUILD_DAY || seen - real > LOST_DAYS);
+  }
+
+  private static on(ms: number, day: number): Moment {
+    return { ms, day, week: weekOf(day), season: seasonOf(day) };
   }
 
   /** The present, in ms. */

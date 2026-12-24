@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadSave, SAVE_KEY } from '../../save';
 import { DAY, NOON, metaRig, type RigOptions } from '../../../test/metaRig';
+import { midnight } from '../../../test/midnight';
 import { UNIT_KEYS } from '../../../sim/rules';
 import { REWARDS_ECONOMY as T } from '../core/economy/rewards';
 import { xpAt } from '../core/economy/commander';
@@ -241,6 +242,25 @@ it('gives militia cards for the tutorial, whatever the salt: the guide speaks of
     expect(got).toEqual([{ k: 'card', id: 0, n: 4 }, { k: 'crowns', n: 40 }]);
   }
   expect(UNIT_KEYS[0]).toBe('militia');
+});
+
+describe('a match that ends at midnight', () => {
+  it('has its first win on the day it was found open on', () => {
+    const r = rig(), { day } = r.hub.clock.moment();
+    r.save.meta.firstWin = { day: day - 1, modes: { stage: true } };
+    midnight(r);
+    r.play();
+    expect(r.save.meta.firstWin).toEqual({ day, modes: { stage: true } });
+    expect(r.sys.firstWinOpen('stage')).toBe(true);
+  });
+
+  it('counts an online match among those of the day before', () => {
+    const r = rig(), { day } = r.hub.clock.moment();
+    r.save.meta.online = { day, n: 1 };
+    midnight(r);
+    r.play({ mode: 'online', kind: { kind: 'online' } as never });
+    expect(r.save.meta.online).toEqual({ day, n: 2 });
+  });
 });
 
 describe('the first win of the day', () => {

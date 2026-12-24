@@ -11,8 +11,11 @@ export class AdQuota {
 
   /** Uses left today; 0 with the meta game off. */
   left(p: MetaAd): number {
-    if (!this.gate.on) return 0;
-    const day = this.clock.dayKey, { ads } = this.save().meta;
+    return this.gate.on ? this.leftOn(this.clock.dayKey, p) : 0;
+  }
+
+  private leftOn(day: number, p: MetaAd): number {
+    const { ads } = this.save().meta;
     return Math.max(0, META_ADS[p] - (ads.day === day ? (ads.used[p] ?? 0) : 0));
   }
 
@@ -24,8 +27,10 @@ export class AdQuota {
   /** Counts one use, and says whether there was one left. The save is written by whoever gives
    *  the bonus (Ads.watch). */
   use(p: MetaAd): boolean {
-    if (this.left(p) <= 0) return false;
+    if (!this.gate.on) return false;
+    // one reading for both: at midnight the use would be taken from the day after (D629)
     const day = this.clock.dayKey, { ads } = this.save().meta;
+    if (this.leftOn(day, p) <= 0) return false;
     if (ads.day !== day) {
       ads.day = day;
       ads.used = {};

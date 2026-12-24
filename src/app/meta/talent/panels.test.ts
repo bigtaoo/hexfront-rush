@@ -109,16 +109,15 @@ describe('the talents\' panel', () => {
     expect(hint(body)).toBe('');
   });
 
-  it('does not say it of points put back where they were this morning', () => {
+  it('says it of points put back where they were this morning as well', () => {
     const r = rig();
     r.save.meta.talent[20] = 2;
     const { body } = r.show(20);
+    expect(hint(body)).toBe(M('talent.later')); // a third would be a new one
     r.talent.reset();
-    expect(hint(body)).toBe('');
+    expect(hint(body)).toBe(M('talent.later'));
     buttons(body).one.click();
-    expect(hint(body)).toBe('');
-    buttons(body).one.click();
-    expect(hint(body)).toBe(M('talent.later')); // the third would be a new one
+    expect(hint(body)).toBe(M('talent.later'));
   });
 
   it('a full node says so and compares nothing', () => {

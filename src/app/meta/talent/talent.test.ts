@@ -234,14 +234,31 @@ describe('what pays outside a match counts from the next day on', () => {
     expect(paid(r)).toMatchObject({ crowns: 30, idle: 10, idleHours: 5 });
   });
 
-  it('points taken out stop paying at once, and pay again at once when they come back', () => {
+  it('points taken out stop paying at once, and pay again from the next day when they come back', () => {
     const r = rich(), full = paid(r);
     r.talent.reset();
     expect(paid(r)).toEqual(freshPerks());
     r.talent.raise(20, 3);
-    expect(paid(r).crowns).toBe(9);
+    expect([paid(r).crowns, r.talent.late(20), r.talent.waits(20)]).toEqual([0, 3, true]);
     for (const at of [20, 21, 22, 23, 24]) r.talent.raise(at, 5);
+    expect(paid(r)).toEqual(freshPerks());
+    r.at += DAY;
+    r.hub.clock.moment();
     expect(paid(r)).toEqual(full);
+  });
+
+  it('a day pays by the least each node held in it, however often the points are moved', () => {
+    const r = rich();
+    r.talent.reset();
+    r.talent.raise(0, 5); // the attack, for a fight
+    r.talent.reset();
+    for (const at of [20, 21, 22, 23, 24]) r.talent.raise(at, 5);
+    expect(paid(r)).toEqual(freshPerks());
+    // points put in on top take nothing from what stood there in the morning
+    const s = rig({ lv: 26 });
+    s.save.meta.talent[20] = 2;
+    s.talent.raise(20, 3);
+    expect([paid(s).crowns, s.talent.late(20)]).toEqual([6, 3]);
   });
 
   it('a new player\'s first points wait for the next day too', () => {
