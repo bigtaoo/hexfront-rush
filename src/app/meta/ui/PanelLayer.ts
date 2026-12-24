@@ -2,6 +2,8 @@
 // than its frame (a chunk of its own), the frame may be gone by then, and a language change builds it
 // again; all of that is here, so a panel only ever has to know how to fill a clean frame.
 
+import { faultReport } from '../../faultReport';
+import { faultDetail } from '../../faultText';
 import { M } from './MetaLang';
 import type { MetaPanel, PanelCtx, PanelHost, PanelMaker } from './panel';
 import { PanelFrame } from './PanelFrame';
@@ -18,6 +20,8 @@ export interface LayerOpts {
 export class PanelLayer {
   readonly frame: PanelFrame;
   readonly id: string;
+  /** What the panel's last build took (ms), the wait for its chunk left out. */
+  ms = 0;
   private panel: MetaPanel | null = null;
   private gone = false;
 
@@ -44,6 +48,7 @@ export class PanelLayer {
     } catch (err) {
       // one broken panel must not take the menu with it; the caller closes the frame and says so
       console.error(`[meta] panel ${this.id}`, err);
+      faultReport.report('panel', `${this.id}: ${faultDetail(err)}`);
       return false;
     }
   }
@@ -69,9 +74,11 @@ export class PanelLayer {
   }
 
   private build(): void {
+    const from = performance.now();
     this.frame.clear();
     this.frame.title(this.panel?.title?.() ?? this.o.title());
     this.panel!.build(this.ctx(), this.o.arg);
+    this.ms = performance.now() - from;
   }
 
   private ctx(): PanelCtx {

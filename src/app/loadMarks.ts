@@ -8,8 +8,17 @@ import type { TrackData } from '../platform/types';
 
 export type LoadStage = 'bridge' | 'code' | 'art' | 'ready';
 
+/** The browser's mark of the last stage, also there for its performance tools. */
+const READY = 'hexfront_ready';
+
 export class LoadMarks {
   private readonly done = new Set<LoadStage>();
+
+  /** When the start was over (ms on performance.now's clock); null: it is not yet. Asked by who has
+   *  no hand on boot's marks (meta/home/HomeTele.ts), so it is the browser's own mark. */
+  static readyAt(): number | null {
+    return performance.getEntriesByName(READY, 'mark')[0]?.startTime ?? null;
+  }
 
   constructor(
     private readonly emit: (name: string, data: TrackData) => void,
@@ -23,6 +32,7 @@ export class LoadMarks {
   mark(stage: LoadStage): void {
     if (this.done.has(stage)) return;
     this.done.add(stage);
+    if (stage === 'ready') performance.mark(READY);
     this.emit('load_stage', { stage, ms: Math.round(this.now()), net: this.net(), game_version: this.version });
   }
 }

@@ -19,19 +19,21 @@ const wait = (ms = 0) => vi.advanceTimersByTimeAsync(ms);
 
 function rig(fetch?: () => Promise<void>) {
   const { body } = homePage();
-  const screen = { show: vi.fn(), hide: vi.fn(), lesson: true, shell: { stack: { open: vi.fn() } } };
+  const screen = { show: vi.fn(), hide: vi.fn(), lesson: true, shell: { shown: true, current: 'battle', turned: null, stack: { open: vi.fn(), opened: null as ((o: object) => void) | null, top: null } } };
+  const sent: [string, object][] = [];
+  vi.stubGlobal('requestAnimationFrame', (f: () => void) => setTimeout(f, 16));
   const chunk = vi.fn(async () => {
     await fetch?.();
     return { HomeScreen: { make: async () => screen } };
   });
   const g = {
-    hub: { gate: { on: true } }, save: played(3), mode: 'demo', newDemo: vi.fn(),
+    hub: { gate: { on: true, opened: () => [] }, bus: { on: vi.fn() }, track: (n: string, d: object) => void sent.push([n, d]) }, state: 'menu', save: played(3), mode: 'demo', newDemo: vi.fn(),
     app: { canvas: Object.assign(new EventTarget(), { width: 360, height: 640 }) },
     renderer: { cam: { cam: { x: 1, y: 2 }, scale: 1 } },
   };
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   const home = new HomeLink(g as unknown as Game, chunk as unknown as Chunk);
-  return { g, home, chunk, screen, newHome: () => body.classList.contains('newHome') };
+  return { g, home, chunk, screen, sent, newHome: () => body.classList.contains('newHome') };
 }
 const never = () => new Promise<void>(() => {});
 
@@ -51,6 +53,25 @@ describe('the new home as the menu', () => {
     expect(r.screen.show).toHaveBeenCalledTimes(6);
     expect(r.chunk).toHaveBeenCalledTimes(1);
     expect(r.g.newDemo).not.toHaveBeenCalled();
+  });
+
+  it('has its telemetry told when the menu is come to, stands and is left', async () => {
+    const r = rig();
+    r.home.wire();
+    expect(r.home.where).toEqual({ page: '', panel: '' });
+    r.home.shown('menu');
+    await wait(5000);
+    r.screen.shell.stack.opened!({ id: 'recruit', from: '', ms: 2 });
+    expect(r.home.where).toEqual({ page: 'battle', panel: '' });
+    // shown again where it stands is no new visit
+    r.home.shown('menu');
+    await wait(1000);
+    r.home.shown('brief');
+    expect(r.sent).toEqual([
+      ['home_ready', { ms: expect.any(Number), fallback: false }],
+      ['panel_open', { id: 'recruit', via: 'battle', ms: 2 }],
+      ['home_leave', { to: 'brief', sec: 6, long: expect.any(Number), longest: expect.any(Number) }],
+    ]);
   });
 
   it('has the next stage\'s field behind it, no match, and stops drawing it', async () => {
@@ -90,6 +111,15 @@ describe('the new home as the menu', () => {
 });
 
 describe('the home that does not come', () => {
+  it('is told of as the old menu standing in', async () => {
+    const r = rig(never);
+    r.home.wire();
+    r.home.shown('menu');
+    await wait(WAIT_MS + 100);
+    r.home.shown('brief');
+    expect(r.sent).toEqual([['home_ready', { ms: WAIT_MS + 32, fallback: true }]]);
+  });
+
   it('failed: the old menu with its demo match, and another try the next time', async () => {
     let bad = true;
     const scenes: unknown[] = [];

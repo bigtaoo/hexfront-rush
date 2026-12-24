@@ -99,14 +99,14 @@ export class OfferBook {
 
   /** It is on the screen: it does not come up by itself again today. */
   seen(o: Offer): void {
-    const { hub } = this, now = hub.clock.moment(), id = offerId(o), { offers } = hub.save.meta;
-    if (this.due(now) === o) {
+    const { hub } = this, now = hub.clock.moment(), id = offerId(o), { offers } = hub.save.meta, auto = this.due(now) === o;
+    if (auto) {
       offers.pops = offers.day === now.day ? offers.pops + 1 : 1;
       offers.day = now.day;
     }
     offers.shown[id] = now.day;
     hub.persist();
-    hub.track('offer_show', { id });
+    hub.track('offer_show', { id, auto });
     hub.bus.emit('offer', { id, act: 'show' });
   }
 

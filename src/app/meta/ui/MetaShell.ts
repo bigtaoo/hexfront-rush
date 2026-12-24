@@ -27,6 +27,8 @@ export interface ShellOpts {
 export class MetaShell {
   /** The panels over the page; also usable with the pages hidden (over the results). */
   readonly stack: PanelStack;
+  /** Told of a page the player turned to, once it is in, with what its build took (ms). */
+  turned: ((page: PageId, ms: number) => void) | null = null;
   private readonly shell: HTMLElement;
   private readonly stage = el('main', 'm-stage');
   private readonly top = new TopBar(() => this.stack.open('commander'));
@@ -100,7 +102,7 @@ export class MetaShell {
     if (why) return this.stack.toast(why, 'slot_locked');
     if (page === this.page && this.layer) return;
     this.o.sound?.('tap');
-    this.turn(page);
+    this.turn(page, (ms) => this.turned?.(page, ms));
     this.o.onPage?.(page);
   }
 
@@ -145,7 +147,7 @@ export class MetaShell {
     if (!this.stack.close() && this.page !== 'battle') this.go('battle');
   }
 
-  private turn(page: PageId): void {
+  private turn(page: PageId, onIn?: (ms: number) => void): void {
     this.leave();
     this.page = page;
     this.bar.set(page);
@@ -161,7 +163,11 @@ export class MetaShell {
     this.layer = layer;
     const filled = layer.fill(this.o.book.maker(id));
     this.stage.replaceChildren(layer.frame.el);
-    void filled.then((ok) => (ok ? layer.shown() : this.layer === layer && this.stack.toast(M('ui.failed'))));
+    void filled.then((ok) => {
+      if (!ok) return this.layer === layer && this.stack.toast(M('ui.failed'));
+      layer.shown();
+      onIn?.(layer.ms);
+    });
   }
 
   private leave(): void {

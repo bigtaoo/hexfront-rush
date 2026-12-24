@@ -7,6 +7,7 @@
 // English table's keys and placeholders, so a lazy table is never a surprise.
 
 import en from './lang/en';
+import { lazy } from './lazy';
 
 export type Table = Record<string, string>;
 
@@ -71,7 +72,7 @@ export class I18n {
     }
     let table: Table = en;
     try {
-      table = (await load()).default;
+      table = (await lazy(load, `lang_${lang}`)).default;
     } catch {
       /* English, as at the start */
     }
@@ -82,11 +83,10 @@ export class I18n {
     return SYSTEM_FONT.includes(this.lang);
   }
 
-  /** The string for key in the current language, with {name} placeholders filled in. */
+  /** The string for key in the current language, with every {name} placeholder filled in. */
   t(key: string, vars?: Record<string, string | number>): string {
-    let s = this.table[key] ?? en[key] ?? key;
-    if (vars) for (const k of Object.keys(vars)) s = s.replace('{' + k + '}', String(vars[k]));
-    return s;
+    const s = this.table[key] ?? en[key] ?? key;
+    return vars ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in vars ? String(vars[k]) : all)) : s;
   }
 }
 

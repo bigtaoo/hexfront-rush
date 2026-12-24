@@ -6,6 +6,7 @@
 // the shell comes, and the shell waits for `load`.
 
 import { i18n, type I18n, type Lang } from '../../i18n';
+import { lazy } from '../../lazy';
 import type { MetaTable } from './metaTable';
 
 type Pack = () => Promise<{ default: MetaTable }>;
@@ -72,7 +73,7 @@ export class MetaLang {
 
   private async fetch(lang: string): Promise<MetaTable | null> {
     try {
-      return (await this.packs[lang]!()).default;
+      return (await lazy(this.packs[lang]!, `metaLang ${lang}`)).default;
     } catch {
       return null;
     }

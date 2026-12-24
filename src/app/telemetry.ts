@@ -28,7 +28,8 @@
 //   pause_stale         a host's or an ad's pause outlived what it was for and a press ended it
 //                       (pauseState.ts, D185); pause_hint: the words that say so came up (D347)
 //   page_hidden         the page went to the background: the exit event, with where it was (in a
-//                       match also its mode and the ground held)
+//                       match also its mode and the ground held; in the home its page and the panel
+//                       on top)
 //   page_back           the page came back after a page_hidden (D204): a page_hidden without one
 //                       is a player who never came back
 //   first_flip/first_win  a new player's first card flipped and first match won (milestones.ts, D205)
@@ -39,7 +40,9 @@
 //                       which one, by stars or mastery, and at how many (one event each)
 //
 // The meta game's (meta/core, META-DEV-PLAN.md section 4.3; none while META_LEVEL is 0), sent by
-// the core or by the system each is about, always through metaEvent:
+// the core or by the system each is about, always through metaEvent, which adds to each what is known
+// of the player: session, days, commander, payer (playerFacts.ts, D654). The whole table of them, with
+// the fields and how many go in a session, is docs/meta/fix/0.12.5/telemetry.md:
 //
 //   reward_grant / spend  goods given and paid, {from | to, per kind how much} (wallet.ts)
 //   purchase              paid for and given, {id, cents, first} (till.ts)
@@ -53,6 +56,10 @@
 //   talent_up / talent_reset  a point went into a talent / all were taken back
 //   skin_worn / skin_up / set_done  a skin went on or off / got a star / a set of pieces is whole
 //   mount_merge / mount_hatch  two mounts were made one / one came out of its egg
+//   panel_open / page_turn  a panel opened, a page of the home turned to (home/PanelTele.ts, D647)
+//   guide_show / guide_end  a pointing hand came up / what became of it (home/HomeGuide.ts, D653)
+//   system_unlock / commander_up  a system opened / the commander's level (home/GateTele.ts, D649)
+//   home_ready / home_leave  the home's first draw / the end of a visit to it (home/HomeTele.ts, D650)
 //
 // With it on, match_end also says the player's commander level, power, small tier and whether
 // they ever paid (MetaHub.facts).
@@ -68,7 +75,8 @@
 // and at most MAX_PROGRESS of them go in one match.
 //
 // Event names are fixed; what varies goes in the data, short values only. Nothing in it names or
-// traces a player: no id, no URL, no stack, no free text. The frame times go out separately
+// traces a player: no id, no URL, no stack, no free text. js_error (faultTele.ts, D648) is the one that
+// carries words, those of an error, with whatever could be the player's taken out (faultText.ts). The frame times go out separately
 // (perfSample.ts, performance_sample). The page's own listeners (first_tap, page_hidden, the faults
 // for performance_sample) are wired by PageTelemetry (pageTelemetry.ts).
 
@@ -80,9 +88,10 @@ import type { Save } from './save';
 import type { ConfigInput } from '../sim/setup';
 import { matchDims, tileSplit } from './funnel';
 import type { Milestones } from './milestones';
+import { BEFORE_COUNT, daysSince } from './playerFacts';
 import { GAME_VERSION } from './version';
 
-export { GAME_VERSION };
+export { BEFORE_COUNT, GAME_VERSION };
 
 /** What each tutorial step asks for, by its index (tutorial.ts). */
 export const TUTORIAL_STEPS = ['mine', 'barracks', 'event', 'win'] as const;
@@ -94,6 +103,8 @@ export const MATCH_CAP = 40;
 export const MAX_PROGRESS = 4;
 /** At most this many menu_click a page's life. */
 export const MAX_MENU = 40;
+/** At most this many meta events wait for the player's facts while the page starts. */
+export const MAX_EARLY = 20;
 
 /** How a match was left before its end: the menu, a restart (pause menu), a replay opened over it,
  *  the fault guard sending the game to the menu, an online match the relay dropped. */
@@ -127,7 +138,7 @@ export function matchFacts(m: MatchKind, save: Save, config: ConfigInput, headSt
     relief: reliefSteps(save, m),
     luck: config.blue?.luck ?? -1,
     session: save.sessions,
-    days: save.firstDay === BEFORE_COUNT ? -1 : save.firstDay < 0 ? 0 : Math.max(0, dayNumber(now) - save.firstDay),
+    days: daysSince(save, now),
   };
 }
 
@@ -136,10 +147,6 @@ export function matchStars(m: MatchKind, stats: { taken(team: number): number; e
   const st = stageOf(m);
   return (won) => (st ? starCount(goalsMet(won, stats.taken(me), stats.eventsTotal, secs(), st.par)) : 0);
 }
-
-/** firstDay of a player who had played before the game began counting sessions (0.5.3): their
- *  first day is not known, and their matches say days -1, never 0 as a new player's would. */
-export const BEFORE_COUNT = -2;
 
 /** Counts this page's life as a session of the player's, and their first day if it is one (a save
  *  that already holds play but no session is a player from before the count: BEFORE_COUNT). */
@@ -189,6 +196,8 @@ export class Telemetry {
   private menus = 0;
   /** The tiles the player and their rival hold now (PageTelemetry sets it), for the ground fields. */
   tiles: (() => [number, number] | null) | null = null;
+  private facts: (() => TrackData) | null = null;
+  private readonly early: Array<readonly [string, TrackData]> = [];
   /** The new player's firsts (PageTelemetry sets it once the save is there). */
   milestones: Milestones | null = null;
 
@@ -331,8 +340,9 @@ export class Telemetry {
     this.emit('pause_stale', { source, held_sec: heldSec, match_sec: this.secs(), sec: this.sec() });
   }
 
-  /** The page went to the background, on `screen`; `tutorialStep` -1 outside the tutorial. */
-  hidden(screen: string, tutorialStep: number): void {
+  /** The page went to the background, on `screen`; `tutorialStep` -1 outside the tutorial; `home`: the
+   *  home's page that is up and the panel on top, '' for none (D650). */
+  hidden(screen: string, tutorialStep: number, home = { page: '', panel: '' }): void {
     if (this.hides >= MAX_HIDDEN || this.away >= 0) return;
     this.hides++;
     this.away = this.clock();
@@ -346,6 +356,8 @@ export class Telemetry {
       tutorial_step: tutorialStep,
       tapped: this.tapped,
       sec: this.sec(),
+      page: home.page,
+      panel: home.panel,
     });
   }
 
@@ -365,9 +377,18 @@ export class Telemetry {
     this.emit(name, { ...data, game_version: GAME_VERSION });
   }
 
-  /** One of the meta game's events (the header's list), within the open match's budget. */
+  /** One of the meta game's events (the header's list), within the open match's budget, with the
+   *  player's facts. Until they are known it waits: a purchase restored as the page starts. */
   metaEvent(name: string, data: TrackData): void {
-    this.emit(name, { ...data, game_version: GAME_VERSION });
+    if (this.facts) this.emit(name, { ...this.facts(), ...data, game_version: GAME_VERSION });
+    else if (this.early.length < MAX_EARLY) this.early.push([name, data]);
+  }
+
+  /** The player's facts (playerFacts.ts), set by PageTelemetry once this session is counted; what
+   *  waited for them goes out. */
+  set who(facts: () => TrackData) {
+    this.facts = facts;
+    for (const [name, data] of this.early.splice(0)) this.metaEvent(name, data);
   }
 
   /** Sends `name`, within the open match's budget (MATCH_CAP); outside a match, always. */

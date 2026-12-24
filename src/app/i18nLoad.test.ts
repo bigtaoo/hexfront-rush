@@ -34,3 +34,13 @@ describe('a language picked again before its chunk came', () => {
     expect(i.t('victory')).toBe('勝利！');
   });
 });
+
+describe('the placeholders of a string', () => {
+  it('are all filled in, the second mention of a name as well as the first', () => {
+    expect(new I18n().t('{n} of {n}, {who}', { n: 3, who: 'Ada' })).toBe('3 of 3, Ada');
+  });
+
+  it('take the value as it is written, dollar signs too', () => {
+    expect(new I18n().t('{price}', { price: "$& $' 4.99" })).toBe("$& $' 4.99");
+  });
+});

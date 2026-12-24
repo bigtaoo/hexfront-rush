@@ -123,7 +123,7 @@ function read(store: KeyValueStore): Record<string, unknown> | null {
   }
   if (raw === null) return null;
   if (typeof raw === 'object' && !Array.isArray(raw)) return raw as Record<string, unknown>;
-  faultReport.report('save_reset', `${why} ${text.length}`);
+  faultReport.report('save_reset', `${why} ${Math.ceil(text.length / 1000)} kB`);
   try {
     store.setItem(BAD_KEY, text);
   } catch {

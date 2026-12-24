@@ -5,6 +5,7 @@
 
 import { motion } from '../../../view/motion';
 import { play, popFrames } from '../../anim';
+import { lazy } from '../../lazy';
 import type { MetaHub } from '../core/metaHub';
 import type { ClimbStrip } from './ClimbStrip';
 import type { Climb } from './Ladder';
@@ -68,7 +69,7 @@ export class ClimbShow {
 
   /** The strip's chunk with its styles and words; a network that fails is asked again next time. */
   private load(): Promise<void> {
-    return (this.loading ??= import('./ClimbStrip').then(async (m) => {
+    return (this.loading ??= lazy(() => import('./ClimbStrip'), 'climb').then(async (m) => {
       await m.ClimbStrip.ready();
       this.Strip = m.ClimbStrip;
     }).catch(() => {

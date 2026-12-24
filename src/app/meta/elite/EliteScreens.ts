@@ -9,6 +9,7 @@
 import { GOAL_WIN, STAGES_PER_CHAPTER, eliteOpen } from '../../campaign';
 import { showBrief, showChapter, type BriefKind, type EliteLook } from '../../campaignUi';
 import { $ } from '../../dom';
+import { lazy } from '../../lazy';
 import type { MetaHub } from '../core/metaHub';
 import { M } from '../ui/MetaLang';
 import { ElitePay, eliteDaily, elitePays } from './ElitePay';
@@ -93,7 +94,7 @@ export class EliteScreens {
 
   /** A network that fails is asked again next time. */
   private load(): Promise<void> {
-    return (this.loading ??= import('./EliteParts').then(async (m) => {
+    return (this.loading ??= lazy(() => import('./EliteParts'), 'elite').then(async (m) => {
       await m.ready();
       this.parts = m;
     }).catch(() => {

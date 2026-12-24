@@ -30,6 +30,7 @@ describe('levelTag', () => {
 describe('Telemetry', () => {
   it('sends the meta game\'s events with the version, in a match and out of one', () => {
     const { t, sent } = tele();
+    t.who = () => ({});
     t.metaEvent('spend', { to: 'unit_up', crowns: 30 });
     expect(sent).toEqual([['spend', { to: 'unit_up', crowns: 30, game_version: GAME_VERSION }]]);
   });
@@ -192,8 +193,8 @@ describe('Telemetry', () => {
     t.start(levelTag({ kind: 'stage', id: 0 }, true), () => 33);
     t.hidden('match', 2);
     expect(only('page_hidden')).toEqual([
-      ['page_hidden', { screen: 'menu', world: 'none', level: '0', match_sec: -1, tutorial_step: -1, tapped: false, sec: 30 }],
-      ['page_hidden', { screen: 'match', world: 'tutorial', level: '1-1', mode: 'campaign', match_sec: 33, tutorial_step: 2, tapped: false, sec: 30 }],
+      ['page_hidden', { screen: 'menu', world: 'none', level: '0', match_sec: -1, tutorial_step: -1, tapped: false, sec: 30, page: '', panel: '' }],
+      ['page_hidden', { screen: 'match', world: 'tutorial', level: '1-1', mode: 'campaign', match_sec: 33, tutorial_step: 2, tapped: false, sec: 30, page: '', panel: '' }],
     ]);
     // a second hide without the page coming back in between is the same absence
     t.hidden('match', 2);

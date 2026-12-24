@@ -126,11 +126,12 @@ describe('a match begun is a match counted, once', () => {
   it('played to its end: one result, one write, the bus and the telemetry told', () => {
     const { r, a, arena } = rig();
     const said = r.hear('arena');
-    arena.begin(arena.rival());
+    const foe = arena.rival(), power = r.hub.power();
+    arena.begin(foe);
     const writes = r.writes;
     r.hub.bus.emit('match', done(true));
     expect(said).toEqual([{ won: true, rank: 0, points: 15, streak: 1 }]);
-    expect(r.sent.filter(([n]) => n === 'arena_end')).toEqual([['arena_end', said[0]]]);
+    expect(r.sent.filter(([n]) => n === 'arena_end')).toEqual([['arena_end', { ...said[0], power, foe_power: foe.power }]]);
     expect(r.save.meta.seen[ON]).toBeUndefined();
     expect(JSON.parse(r.disk).meta.arena.wins).toBe(1);
     arena.leave();

@@ -40,7 +40,7 @@ export class HomeDoor {
   elite(): void {
     const elite = this.g.hub.registry.get('elite');
     this.tap();
-    this.count('campaign');
+    this.count('elite');
     elite.screens.on = true;
     this.g.screens.campaign(elite.chapter());
   }
@@ -82,7 +82,8 @@ export class HomeDoor {
     this.g.meta.home.board.touch();
   }
 
-  /** The old menu's own names for the same ways in (funnel.ts MENU_TARGETS), so the two compare. */
+  /** The old menu's own names for the same ways in (funnel.ts MENU_TARGETS), so the two compare;
+   *  'elite' is the home's own, the old menu has no such button. */
   private count(target: string): void {
     this.g.tele.menu(target, 'menu', this.g.save.sessions);
   }

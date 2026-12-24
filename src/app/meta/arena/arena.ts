@@ -205,12 +205,13 @@ export class ArenaSystem implements MetaSystem {
     const { hub } = this, { arena, seen } = hub.save.meta;
     this.live = false;
     delete seen[ON];
+    const might = { power: hub.power(), foe_power: this.rival().power };
     const c = Ladder.count(arena, won);
     hub.persist();
     const said = { won, rank: c.to.rank, points: c.points, streak: c.streak };
     hub.bus.emit('arena', said);
     if (c.fresh) hub.bus.emit('promoted', { rank: c.to.rank, big: bigOf(c.to.rank) > bigOf(c.from.rank) });
-    hub.track('arena_end', said);
+    hub.track('arena_end', { ...said, ...might });
     return c;
   }
 

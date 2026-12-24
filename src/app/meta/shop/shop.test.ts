@@ -335,7 +335,7 @@ describe('the limited offers', () => {
     await r.next();
     expect(r.shop.offers.due(r.now())).toBe('week'); // another day, the page left or not
     expect(said.map((x) => `${x.id} ${x.act}`)).toEqual(['offer_week show', 'offer_tier show']);
-    expect(r.sent.filter(([n]) => n === 'offer_show').map(([, d]) => d)).toEqual([{ id: 'offer_week' }, { id: 'offer_tier' }]);
+    expect(r.sent.filter(([n]) => n === 'offer_show').map(([, d]) => d)).toEqual([{ id: 'offer_week', auto: true }, { id: 'offer_tier', auto: true }]);
   });
 
   it('are counted over a reload on the same day, and anew on another', async () => {

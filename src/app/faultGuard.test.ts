@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { faultReport } from './faultReport';
 import { FaultGuard, RECOVER_GAP_MS, REPORT_GAP_MS, STRIKE_MS, STRIKES } from './faultGuard';
 import { RestartMark } from './restartMark';
 
@@ -12,6 +13,19 @@ describe('FaultGuard', () => {
   it('recovers from the first fault and reports it', () => {
     const { g } = guard();
     expect(g.decide()).toEqual({ report: true, act: 'recover' });
+  });
+
+  it('hands a frame\'s fault to the fault report, as often as it is written to the console', () => {
+    const said = vi.spyOn(faultReport, 'report').mockImplementation(() => {});
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { g, at } = guard();
+    g.handle(Object.assign(new TypeError('no such unit'), { stack: 'at f (http://h/assets/boot-1.js:3:4)' }));
+    at(RECOVER_GAP_MS);
+    g.handle(new Error('again'));
+    expect(said.mock.calls).toEqual([['frame', 'TypeError: no such unit @boot-1.js:3:4']]);
+    expect(log).toHaveBeenCalledTimes(1);
+    said.mockRestore();
+    log.mockRestore();
   });
 
   it('waits while a recovery is fresh and reports at most once per gap', () => {
