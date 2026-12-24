@@ -28,7 +28,7 @@ export default {
   'talent.shut': "这条线还需投入 {n} 点",
   'talent.none': "指挥官每升一级得 1 点。",
   // under a node that pays outside the matches (crowns, the mine cart): the points just put in wait for the next UTC day
-  'talent.later': "新加的点 {t} 后生效。",
+  'talent.later': "新加的点还要 {t} 才生效。",
   // takes every point back: its button, and what is asked first
   'talent.reset': "洗点",
   'talent.ask': "收回全部点数？",
