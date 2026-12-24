@@ -11,6 +11,7 @@ import type { Moment } from '../core/metaClock';
 import type { MetaHub } from '../core/metaHub';
 import type { ProductId } from '../core/products';
 import type { Reward } from '../core/reward';
+import { SMALL_TIERS } from '../core/tierTable';
 import { timesWorth } from './goodsValue';
 
 /** In the order they are shown: what just happened to the player first, the week's own last. */
@@ -26,7 +27,7 @@ const RULE: Readonly<Record<Offer, { cents: number; hours: number; gift: readonl
 };
 const HOUR = 3600000, DAY = 24 * HOUR;
 /** Counters among `offers.bought`: matches lost in a row, the highest big tier that brought an offer,
- *  one reached whose offer waits for the host's prices, the troop picked (its index + 1). */
+ *  one reached whose offer has not begun yet, the troop picked (its index + 1). */
 const LOSSES = 'losses', TOP = 'tier.top', DUE = 'tier.due', PICK = 'pick';
 
 export class OfferBook {
@@ -40,7 +41,7 @@ export class OfferBook {
     const { bus } = this.hub;
     bus.on('match', (m) => this.match(m));
     bus.on('promoted', ({ rank, big }) => {
-      if (big) this.promoted(Math.floor(rank / 3));
+      if (big) this.promoted(Math.floor(rank / SMALL_TIERS));
     });
     bus.on('purchase', ({ id }) => {
       if (OFFERS.some((o) => offerId(o) === id)) this.hub.track('offer_buy', { id });
@@ -140,9 +141,9 @@ export class OfferBook {
     return best;
   }
 
-  /** What time brings: the week's own offer, a troop's cards, and a promotion's that had no price
-   *  when the player was promoted. Asked as the page opens, on a new
-   *  day, after a match and once the host has named its prices. */
+  /** What time brings: the week's own offer, a troop's cards, and a promotion's that could not
+   *  begin when the player was promoted. Asked as the page opens, on a new day, after a match and once
+   *  the host has named its prices. */
   wake(): void {
     const { hub } = this, now = hub.clock.moment();
     if (!this.allowed(hub.save)) return;
@@ -192,17 +193,19 @@ export class OfferBook {
     } else hub.persist();
   }
 
+  /** Written down whatever stands in the way of the offer now: what does only puts it off (D597). */
   private promoted(big: number): void {
     const { hub } = this, { bought } = hub.save.meta.offers;
-    if (big <= Math.max(bought[TOP] ?? 0, bought[DUE] ?? 0) || !this.allowed(hub.save)) return;
+    if (big <= Math.max(bought[TOP] ?? 0, bought[DUE] ?? 0)) return;
     bought[DUE] = big;
     if (!this.tier()) hub.persist();
   }
 
-  /** Begins the offer of a promotion that waits for one, once the host has a price for it. */
+  /** Begins the offer of a promotion that waits for one, once offers may come and the host has a price
+   *  for it. */
   private tier(): boolean {
-    const { bought } = this.hub.save.meta.offers, big = bought[DUE];
-    if (!big || !this.sold('offer_tier')) return false;
+    const { save } = this.hub, { bought } = save.meta.offers, big = bought[DUE];
+    if (!big || !this.allowed(save) || !this.sold('offer_tier')) return false;
     delete bought[DUE];
     bought[TOP] = big;
     this.begin('tier');

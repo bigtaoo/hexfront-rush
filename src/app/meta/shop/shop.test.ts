@@ -412,6 +412,38 @@ describe('the limited offers', () => {
     expect(again.shop.offers.standing(again.now().ms)).not.toContain('tier');
   });
 
+  it('keep the promotion\'s that came while nothing could be bought, was still too early, or the shop shut', async () => {
+    let sure = true;
+    const shut: Record<string, (r: Awaited<ReturnType<typeof rig>>, on: boolean) => void> = {
+      till: (_, on) => void (sure = !on),
+      tutorial: (r, on) => void (r.save.tutorialDone = !on),
+      'first matches': (r, on) => void (r.meta().loots = on ? 0 : E.offer.matches),
+      'stage of the shop': (r, on) => void (r.save.stages = r.save.stages.map(() => (on ? 0 : 1))),
+    };
+    for (const [why, set] of Object.entries(shut)) {
+      const r = await rig({ ready: true, settled: () => sure }), { offers } = r.shop;
+      set(r, true);
+      r.hub.bus.emit('promoted', { rank: 3, big: true });
+      await r.fight(true);
+      expect([offers.until('tier'), (JSON.parse(r.disk) as Save).meta.offers.bought['tier.due']], why).toEqual([0, 1]);
+      set(r, false);
+      await r.fight(true);
+      expect(offers.until('tier'), why).toBe(r.now().ms + 24 * HOUR);
+      expect(r.meta().offers.bought['tier.due'], why).toBeUndefined();
+    }
+  });
+
+  it('begin on the first menu after the save became certain, with no match in between', async () => {
+    let sure = false;
+    const r = await rig({ ready: true, settled: () => sure });
+    r.hub.bus.emit('promoted', { rank: 3, big: true });
+    expect(r.shop.offers.until('tier')).toBe(0);
+    sure = true;
+    r.hub.look();
+    await settle();
+    expect([r.shop.price('gems_1'), r.shop.offers.until('tier')]).toEqual(['gems_1 €', r.now().ms + 24 * HOUR]);
+  });
+
   it('are not sold outside their period, also not past the button', async () => {
     const r = await rig({ ready: true }), windows = vi.spyOn(r.pay, 'buy');
     expect(await r.shop.buy('offer_tier')).toBeNull();

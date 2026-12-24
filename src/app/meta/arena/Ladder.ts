@@ -4,7 +4,7 @@
 
 import type { Save } from '../../save';
 import { ARENA_ECONOMY } from '../core/economy/arena';
-import { KING, nextBig, tierOf } from '../core/tierTable';
+import { KING, nextBig, SMALL_TIERS, tierOf } from '../core/tierTable';
 
 export type ArenaRecord = Save['meta']['arena'];
 
@@ -29,10 +29,7 @@ export interface Climb {
   fresh: boolean;
 }
 
-/** The season's step back: a big tier. */
-const SEASON_BACK = 3;
-
-export const bigOf = (rank: number): number => Math.floor(tierOf(rank).rank / 3);
+export const bigOf = (rank: number): number => Math.floor(tierOf(rank).rank / SMALL_TIERS);
 /** The points that fill the small tier `rank`. */
 export const roomOf = (rank: number): number => ARENA_ECONOMY.tier[bigOf(rank)]!;
 /** What a win that makes it `streak` in a row gives on top. */
@@ -77,7 +74,7 @@ export class Ladder {
 
   /** The season turned: a big tier back, the points gone, a promotion match not played with them. */
   static season(a: ArenaRecord): void {
-    a.rank = Math.max(0, a.rank - SEASON_BACK);
+    a.rank = Math.max(0, a.rank - SMALL_TIERS);
     a.pts = 0;
     a.promo = false;
     a.peak = a.rank;
@@ -90,7 +87,7 @@ export class Ladder {
     a.pts += points;
     if (a.pts < 0) {
       // a big tier is never lost; within it a small one can be
-      if (a.rank % 3 > 0 && a.rank < KING) {
+      if (a.rank % SMALL_TIERS > 0 && a.rank < KING) {
         a.rank--;
         a.pts += roomOf(a.rank);
         return points;
@@ -100,7 +97,7 @@ export class Ladder {
     }
     while (a.rank < KING && a.pts >= roomOf(a.rank)) {
       const over = a.pts - roomOf(a.rank);
-      if (a.rank % 3 === 2) {
+      if (a.rank % SMALL_TIERS === SMALL_TIERS - 1) {
         a.pts = roomOf(a.rank);
         a.promo = true;
         return points - over;

@@ -56,6 +56,8 @@ export class Till {
   private line: Promise<unknown> = Promise.resolve();
   /** The host's list was gone through this page, and nothing on it was left for later. */
   restored = false;
+  /** It was found shut: `till` is said once it is not. */
+  private shut = false;
   private asked: Promise<CatalogItem[]> | null = null;
   /** The prices as last read; empty until then. */
   private tags: ReadonlyMap<string, string> = new Map();
@@ -107,7 +109,11 @@ export class Till {
   /** Gives what was paid for and never arrived (metaHub.ts, once the page is up and the save is certain). */
   restore(): Promise<void> {
     return this.queue(async () => {
-      if (!this.open) return;
+      if (!this.open) return void (this.shut = true);
+      if (this.shut) {
+        this.shut = false;
+        this.d.bus.emit('till', {});
+      }
       const { list, whole } = await this.d.payments!.pending();
       let through = whole;
       for (const p of list) {

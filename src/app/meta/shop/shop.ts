@@ -45,7 +45,7 @@ export class ShopSystem implements MetaSystem {
     const { bus } = this.hub;
     this.late.start(bus);
     this.offers.start();
-    for (const e of ['open', 'day', 'match'] as const) bus.on(e, () => void this.refresh());
+    for (const e of ['open', 'day', 'match', 'till'] as const) bus.on(e, () => void this.refresh());
   }
 
   /** Asks the host for its prices (the till remembers them), then sees which offers are due. */
