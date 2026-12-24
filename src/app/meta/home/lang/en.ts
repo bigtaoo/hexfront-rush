@@ -17,6 +17,8 @@ export default {
   'home.todayCart': "cart full in {t}",
   // all of the day's are done; {t}: the time of day, on the player's clock, when they are new again
   'home.todayDone': "All done for today, new at {t}",
+  // the battle page, after a write of the save failed (the browser keeps no more, or the host refuses); a tap puts it away
+  'home.unsaved': "Your progress could not be saved",
   // the card a reward shows when it is tapped: what it is for, and then, in the same paragraph, where it comes from (home.from)
   'home.use.crowns': "Pays for upgrades of troops, buildings and gear.",
   'home.use.gems': "For recruiting, and for goods in the shop.",

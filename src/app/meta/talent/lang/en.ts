@@ -28,9 +28,11 @@ export default {
   'talent.shut': "Points this line still needs: {n}",
   'talent.none': "Every commander level brings a point.",
   // under a node that pays outside the matches (crowns, the mine cart): the points just put in wait for the next UTC day
-  'talent.later': "New points here count from tomorrow (UTC).",
+  'talent.later': "New points here count in {t}.",
   // takes every point back: its button, and what is asked first
   'talent.reset': "Reset",
   'talent.ask': "Take all points back?",
   'talent.askText': "You get {n} back to spend again. It is free, as often as you like.",
+  // follows talent.askText when points stand in nodes that pay outside the matches (crowns, the mine cart)
+  'talent.askLate': "Bonuses outside matches come back tomorrow.",
 };

@@ -7,6 +7,7 @@ export default {
   'home.todayWins': "Primeras victorias",
   'home.todayCart': "vagoneta llena en {t}",
   'home.todayDone': "Todo hecho por hoy, se renueva a las {t}",
+  'home.unsaved': "No se pudo guardar tu progreso",
   'home.use.crowns': "Para mejorar tropas, edificios y equipo.",
   'home.use.gems': "Para reclutar y comprar en la tienda.",
   'home.use.ticket': "Cada uno sirve para reclutar una vez.",

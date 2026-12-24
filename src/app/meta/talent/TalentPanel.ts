@@ -5,12 +5,14 @@
 import { TALENT_ECONOMY as E } from '../core/economy/talent';
 import type { MetaDeps } from '../core/metaDeps';
 import { CompareBlock, type CompareRow } from '../ui/CompareBlock';
+import { Countdown } from '../ui/Countdown';
 import { CurrencyPill } from '../ui/CurrencyPill';
-import { el, text } from '../ui/el';
+import { el, fill, text } from '../ui/el';
 import { MetaButton } from '../ui/MetaButton';
 import { icon } from '../ui/MetaIcon';
 import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
+import { sentences } from '../ui/words';
 import { NodeTile } from './NodeTile';
 import { lineIcon, lineName, nodeIcon, nodeName, nodeValue, nodeWhose } from './nodeWords';
 import { LINES, SPOTS, TalentTree, TIERS } from './talentTree';
@@ -49,8 +51,9 @@ export class TalentPanel implements MetaPanel {
     const many = new MetaButton({ label: '', kind: 'gold', onTap: () => this.raise(ctx, tiles, E.points) });
     const back = new MetaButton({ label: M('talent.reset'), kind: 'wood', size: 's', onTap: () => this.reset(ctx) });
 
+    const soon = new Countdown({ until: 0, now: () => hub.clock.now(), words: (t) => M('talent.later', { t }), onEnd: () => draw() });
     const draw = (): void => {
-      hub.clock.now(); // a panel left open past midnight: yesterday's points count now
+      const now = hub.clock.now(); // a panel left open past midnight: yesterday's points count now
       const points = talent.points(), free = talent.free(), open = hub.gate.open('talent'), lv = points[this.at]!, spot = SPOTS[this.at]!;
       const room = open ? talent.room(this.at) : 0, missing = TalentTree.missing(points, this.at);
       pill.set(free);
@@ -64,7 +67,14 @@ export class TalentPanel implements MetaPanel {
       text(name, nodeName(spot));
       text(whose, nodeWhose(spot));
       compared.set(this.compared(lv));
-      text(hint, this.hint(lv, missing, free));
+      const says = this.hint(lv, missing, free);
+      if (says === null) {
+        soon.set({ until: now + hub.clock.left('day') });
+        if (soon.el.parentNode !== hint) fill(hint, soon.el);
+      } else {
+        soon.stop();
+        text(hint, says);
+      }
       one.set({ label: M(lv >= E.points ? 'ui.max' : 'ui.upgrade'), off: room < 1 });
       many.set({ label: `+${room}`, off: room < 2 });
       many.el.classList.toggle('gone', room < 2);
@@ -95,7 +105,7 @@ export class TalentPanel implements MetaPanel {
     ));
     this.off = [
       hub.bus.on('open', draw), hub.bus.on('grant', draw), hub.bus.on('level', draw),
-      hub.bus.on('talentUp', draw), hub.bus.on('talentReset', draw),
+      hub.bus.on('talentUp', draw), hub.bus.on('talentReset', draw), () => soon.stop(),
     ];
   }
 
@@ -121,11 +131,11 @@ export class TalentPanel implements MetaPanel {
     ];
   }
 
-  /** What keeps a point out of the node, or keeps it from counting before tomorrow. */
-  private hint(lv: number, missing: number, free: number): string {
+  /** What keeps a point out of the node; null when it counts from tomorrow on only (`soon`). */
+  private hint(lv: number, missing: number, free: number): string | null {
     const talent = this.deps.hub.registry.get('talent'), full = lv >= E.points;
     if (!full && missing > 0) return M('talent.shut', { n: missing });
-    if (talent.late(this.at) > 0 || (!full && free > 0 && talent.waits(this.at))) return M('talent.later');
+    if (talent.late(this.at) > 0 || (!full && free > 0 && talent.waits(this.at))) return null;
     return full || free > 0 ? '' : M('talent.none');
   }
 
@@ -138,7 +148,7 @@ export class TalentPanel implements MetaPanel {
 
   private async reset(ctx: PanelCtx): Promise<void> {
     const talent = this.deps.hub.registry.get('talent'), n = talent.points().reduce((a, b) => a + b, 0);
-    if (!(await ctx.confirm({ title: M('talent.ask'), text: M('talent.askText', { n }), ok: M('talent.reset') }))) return;
+    if (!(await ctx.confirm({ title: M('talent.ask'), text: sentences(M('talent.askText', { n }), ...(talent.paysOutside() ? [M('talent.askLate')] : [])), ok: M('talent.reset') }))) return;
     if (talent.reset() && ctx.alive) ctx.sound('build');
   }
 }

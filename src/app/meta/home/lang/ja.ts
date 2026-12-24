@@ -7,6 +7,7 @@ export default {
   'home.todayWins': "初勝利",
   'home.todayCart': "トロッコ満杯まで{t}",
   'home.todayDone': "今日の分は完了、{t}に更新",
+  'home.unsaved': "進行状況を保存できませんでした",
   'home.use.crowns': "兵種、建物、装備の強化に使います。",
   'home.use.gems': "募兵やショップでの交換に使います。",
   'home.use.ticket': "1 枚で 1 回募兵できます。",

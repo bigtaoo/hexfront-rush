@@ -7,6 +7,7 @@ export default {
   'home.todayWins': "첫 승리",
   'home.todayCart': "광차 {t} 후 가득",
   'home.todayDone': "오늘 할 일 완료, {t}에 초기화",
+  'home.unsaved': "진행 상황을 저장하지 못했습니다",
   'home.use.crowns': "병종, 건물, 장비를 강화할 때 씁니다.",
   'home.use.gems': "모집하거나 상점에서 교환할 때 씁니다.",
   'home.use.ticket': "한 장으로 한 번 모집합니다.",

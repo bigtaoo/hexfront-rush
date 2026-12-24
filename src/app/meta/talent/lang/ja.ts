@@ -28,9 +28,10 @@ export default {
   'talent.shut': "この系統にあと{n}ポイント必要",
   'talent.none': "指揮官レベルが1上がるごとに1ポイント。",
   // under a node that pays outside the matches (crowns, the mine cart): the points just put in wait for the next UTC day
-  'talent.later': "ここに振ったポイントは明日（UTC）から有効です。",
+  'talent.later': "ここに振ったポイントは{t}後に有効になります。",
   // takes every point back: its button, and what is asked first
   'talent.reset': "振り直す",
   'talent.ask': "全ポイントを戻しますか？",
   'talent.askText': "{n}ポイントが戻り、振り直せます。何度でも無料です。",
+  'talent.askLate': "バトル外のボーナスは明日まで戻りません。",
 };

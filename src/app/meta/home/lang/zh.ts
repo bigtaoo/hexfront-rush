@@ -7,6 +7,7 @@ export default {
   'home.todayWins': "首胜",
   'home.todayCart': "矿车 {t}后装满",
   'home.todayDone': "今天的都完成了，{t} 刷新",
+  'home.unsaved': "进度未能保存",
   'home.use.crowns': "升级兵种、建筑和装备都要用。",
   'home.use.gems': "用来招募，或在商店里换东西。",
   'home.use.ticket': "一张可以招募一次。",

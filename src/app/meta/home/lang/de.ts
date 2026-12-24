@@ -7,6 +7,7 @@ export default {
   'home.todayWins': "Erste Siege",
   'home.todayCart': "Lore voll in {t}",
   'home.todayDone': "Für heute geschafft, neu um {t}",
+  'home.unsaved': "Dein Fortschritt konnte nicht gespeichert werden",
   'home.use.crowns': "Damit verbesserst du Truppen, Gebäude und Ausrüstung.",
   'home.use.gems': "Zum Anwerben und für Waren im Laden.",
   'home.use.ticket': "Mit jedem Schein wirbst du einmal an.",

@@ -7,6 +7,7 @@ export default {
   'home.todayWins': "Menang pertama",
   'home.todayCart': "kereta penuh dalam {t}",
   'home.todayDone': "Semua selesai hari ini, baru lagi pukul {t}",
+  'home.unsaved': "Progresmu gagal disimpan",
   'home.use.crowns': "Untuk meningkatkan pasukan, bangunan, dan perlengkapan.",
   'home.use.gems': "Untuk merekrut dan membeli barang di toko.",
   'home.use.ticket': "Setiap kupon bisa dipakai merekrut satu kali.",

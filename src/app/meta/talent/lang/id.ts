@@ -28,9 +28,10 @@ export default {
   'talent.shut': "Poin yang masih kurang di jalur ini: {n}",
   'talent.none': "Tiap level komandan memberi satu poin.",
   // under a node that pays outside the matches (crowns, the mine cart): the points just put in wait for the next UTC day
-  'talent.later': "Poin baru di sini berlaku mulai besok (UTC).",
+  'talent.later': "Poin baru di sini berlaku dalam {t}.",
   // takes every point back: its button, and what is asked first
   'talent.reset': "Atur ulang",
   'talent.ask': "Tarik semua poin?",
   'talent.askText': "Poin yang kembali: {n}. Bagikan lagi sesukamu. Gratis, berapa kali pun.",
+  'talent.askLate': "Bonus di luar laga baru kembali besok.",
 };

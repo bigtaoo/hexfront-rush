@@ -7,6 +7,7 @@ export default {
   'home.todayWins': "Pierwsze wygrane",
   'home.todayCart': "wagonik pełny za {t}",
   'home.todayDone': "Na dziś wszystko, odnowienie o {t}",
+  'home.unsaved': "Nie udało się zapisać postępów",
   'home.use.crowns': "Do ulepszania wojsk, budynków i ekwipunku.",
   'home.use.gems': "Na werbunek i towary w sklepie.",
   'home.use.ticket': "Każdy daje jeden werbunek.",

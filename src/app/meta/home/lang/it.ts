@@ -7,6 +7,7 @@ export default {
   'home.todayWins': "Prime vittorie",
   'home.todayCart': "carrello pieno tra {t}",
   'home.todayDone': "Per oggi è tutto fatto, si rinnova alle {t}",
+  'home.unsaved': "Non è stato possibile salvare i progressi",
   'home.use.crowns': "Per potenziare truppe, edifici ed equipaggiamento.",
   'home.use.gems': "Per reclutare e comprare nel negozio.",
   'home.use.ticket': "Ognuno vale un reclutamento.",

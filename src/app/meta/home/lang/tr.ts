@@ -7,6 +7,7 @@ export default {
   'home.todayWins': "İlk galibiyetler",
   'home.todayCart': "vagon {t} sonra dolu",
   'home.todayDone': "Bugünlük tamam, yenilenme: {t}",
+  'home.unsaved': "İlerlemen kaydedilemedi",
   'home.use.crowns': "Birlikleri, yapıları ve teçhizatı geliştirmek için.",
   'home.use.gems': "Asker toplamak ve dükkândan bir şeyler almak için.",
   'home.use.ticket': "Her biri bir kez asker toplatır.",

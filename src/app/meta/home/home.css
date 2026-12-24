@@ -11,6 +11,8 @@
 .m-home-mid { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 0 4px; }
 /* what the day still has, on a plate of its own: the board is behind it */
 .m-home-today { box-sizing: border-box; max-width: 100%; margin: 0; padding: 3px 12px 4px; border-radius: var(--r-s); background: var(--ink); color: var(--paper); font-size: var(--fs-xs); line-height: 1.2; text-align: center; text-wrap: balance; }
+/* a save that failed: over the plaque, a finger high */
+.m-root .m-home-unsaved { display: flex; align-items: center; gap: 8px; box-sizing: border-box; min-height: 44px; max-width: min(100%, 340px); padding: 4px 12px; border: 2px solid var(--ink); border-radius: var(--r-s); background: var(--brick); color: var(--paper); font-size: var(--fs-s); line-height: 1.15; text-align: left; }
 .m-root .m-home-plaque { display: flex; flex-direction: column; align-items: center; gap: 6px; box-sizing: border-box; min-width: min(100%, 250px); max-width: 100%; padding: 8px 18px 10px; border-radius: var(--r-m); border: 3px solid var(--wood-rim); background: var(--gloss), var(--grain), linear-gradient(var(--wood-hi), var(--wood)); color: var(--ink); box-shadow: 0 4px 0 var(--wood-lo); }
 .m-home-chapter { font-size: var(--fs-l); line-height: 1.15; text-align: center; text-wrap: balance; overflow-wrap: break-word; }
 .m-home-stars { font-size: var(--fs-s); }
