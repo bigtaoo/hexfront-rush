@@ -16,7 +16,7 @@ export interface CatalogItem {
 export interface Purchase {
   /** The product's id (the console's in-app products). */
   id: string;
-  /** This one purchase's own id, on hosts that say it. */
+  /** This one purchase's own id, on hosts that say it; two are compared by sameToken (purchaseToken.ts). */
   token?: string;
 }
 

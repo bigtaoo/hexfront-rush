@@ -19,8 +19,11 @@ export class TestShop {
   list: 'ok' | 'fail' | 'hang' = 'ok';
   consumption: 'ok' | 'fail' | 'hang' = 'ok';
   catalog: unknown = null;
-  /** Whether the host names a purchase (orderId). */
-  orders = true;
+  /** Whether the host names a purchase (orderId, externalId); `same`: as Playgama's QA tool, one order
+   *  number for all of them. */
+  orders: boolean | 'same' = true;
+  /** What the list says of a purchase's names: all, the order number alone, or neither (the QA tool). */
+  lists: 'all' | 'order' | 'none' = 'all';
   supported = true;
   private n = 0;
   private readonly waiting: ((paid: boolean) => void)[] = [];
@@ -38,9 +41,16 @@ export class TestShop {
 
   pay(id: string): Row {
     const n = ++this.n;
-    const row: Row = { id, externalId: `x${n}`, status: 'PAID', ...(this.orders ? { orderId: `o${n}` } : {}) };
+    const row: Row = { id, externalId: `x${n}`, status: 'PAID', ...(this.orders ? { orderId: this.orders === 'same' ? 'o' : `o${n}` } : {}) };
     this.paid.push(row);
     return row;
+  }
+
+  /** A purchase as the host tells of it: without `orders` it has no name at all. */
+  private said(row: Row, how: 'all' | 'order' | 'none'): Partial<Row> {
+    const { externalId, orderId, ...rest } = row;
+    if (!this.orders || how === 'none') return rest;
+    return how === 'order' ? { ...rest, orderId } : { ...rest, orderId, externalId };
   }
 
   page(): PaymentsShape {
@@ -65,7 +75,7 @@ export class TestShop {
           const row = this.pay(id);
           if (how === 'lost') throw new Error('connection lost');
           known.push(row);
-          return { ...row };
+          return this.said(row, 'all');
         })();
         buying = run;
         const over = () => void (buying = null);
@@ -74,7 +84,7 @@ export class TestShop {
       },
       getPurchases: () => {
         this.calls.push('list');
-        return slowly(this.list, () => (known = [...this.paid]).map((p) => ({ ...p })));
+        return slowly(this.list, () => (known = [...this.paid]).map((p) => this.said(p, this.lists)));
       },
       consumePurchase: (id) => {
         this.calls.push(`consume ${id}`);

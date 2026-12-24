@@ -14,6 +14,7 @@
 
 import type { TrackData } from '../../../platform/types';
 import type { CatalogItem, Payments, Purchase } from '../../../platform/payments';
+import { sameToken } from '../../../platform/purchaseToken';
 import { SAVE_KEY, type Save } from '../../save';
 import { drop } from './drop';
 import { LATE_MAX } from './lateField';
@@ -172,8 +173,14 @@ export class Till {
   /** Whether `p` was given by another tab, going by the save as the host holds it now, and not by
    *  this one. What is bought for good is never consumed, and needs no such care. */
   private async elsewhere(p: Purchase, product: Product): Promise<boolean> {
+    return !product.owned && !this.among(this.d.save().meta.pay.done, p) && this.among(await this.stored(), p);
+  }
+
+  /** Whether `p` is one of the purchases given in `done`. The host may name it by one of its names
+   *  there and by both here (purchaseToken.ts). */
+  private among(done: readonly unknown[], p: Purchase): boolean {
     const key = p.token ?? p.id;
-    return !product.owned && !this.d.save().meta.pay.done.includes(key) && (await this.stored()).includes(key);
+    return done.some((k) => typeof k === 'string' && sameToken(k, key));
   }
 
   /** The purchases given, as the stored save has them; none when it cannot be read. */
@@ -195,7 +202,8 @@ export class Till {
   private async settle(p: Purchase, product: Product, late: boolean): Promise<Reward[] | null> {
     const { wallet, persist, payments } = this.d;
     const key = p.token ?? p.id;
-    const given = this.d.save().meta.pay.done.includes(key);
+    // what is bought for good is known by the save having it, whatever the host names the purchase
+    const given = product.owned ? product.owned() : this.among(this.d.save().meta.pay.done, p);
     const tell = late && (!product.owned || this.wanted.has(p.id));
     const got = given ? null : this.give(product, key, wallet, tell);
     if (got) this.wanted.delete(p.id);

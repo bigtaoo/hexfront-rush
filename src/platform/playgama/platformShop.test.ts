@@ -117,7 +117,7 @@ describe('the shop on Playgama', () => {
     t.fire('online');
     await t.clock.pass();
     expect(told).toBe(1);
-    expect((await t.pay.pending()).list).toEqual([{ id: 'gems_2', token: 'o1' }]);
+    expect((await t.pay.pending()).list).toEqual([{ id: 'gems_2', token: 'o1|x1' }]);
   });
 });
 

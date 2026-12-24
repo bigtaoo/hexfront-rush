@@ -13,11 +13,13 @@
 //  - Bridge consumes by the product's id, the first such purchase on its list, not by the
 //    purchase's own: another one standing there is never consumed in its place.
 //
-// The purchase's own id is `orderId`, the one field Bridge 2.5.3 hands out both from purchase()
-// and from getPurchases(). The documentation names none (docs/meta/pay.md).
+// The purchase's own id is made of `orderId` and `externalId`, as many as are given (purchaseToken.ts):
+// Bridge 2.5.3 consumes by the two on Playgama, and its QA tool gives every purchase the same
+// `orderId`. The documentation names neither (docs/meta/pay.md).
 
 import { PRODUCTS, PRODUCT_IDS, type ProductId, type ProductKind } from '../../app/meta/core/products';
 import type { CatalogItem, Payments, Purchase, Unconsumed } from '../payments';
+import { purchaseToken, sameToken } from '../purchaseToken';
 import type { PaymentsShape, Wait } from './bridge';
 
 /** How long the catalog, the list, a consumption and the save are waited for. */
@@ -53,17 +55,17 @@ interface Opened {
 
 const keyOf = (p: Purchase): string => p.token ?? p.id;
 /** One and the same purchase, as far as the host says: one side may lack the purchase's own id. */
-const same = (a: Purchase, b: Purchase): boolean => a.id === b.id && (a.token === b.token || !a.token || !b.token);
+const same = (a: Purchase, b: Purchase): boolean => a.id === b.id && (!a.token || !b.token || sameToken(a.token, b.token));
 const kindOf = (id: string): ProductKind | undefined => ((PRODUCT_IDS as readonly string[]).includes(id) ? PRODUCTS[id as ProductId] : undefined);
 
 /** One of Bridge's purchases; `asked` is the product when it names none. */
 function toPurchase(raw: unknown, asked?: string): Purchase | null {
   if (typeof raw !== 'object' || raw === null) return null;
-  const { id, orderId } = raw as { id?: unknown; orderId?: unknown };
+  const { id, orderId, externalId } = raw as { id?: unknown; orderId?: unknown; externalId?: unknown };
   const product = typeof id === 'string' && (kindOf(id) || !asked) ? id : asked;
   if (!product) return null;
-  const token = typeof orderId === 'number' ? String(orderId) : orderId;
-  return typeof token === 'string' && token !== '' ? { id: product, token } : { id: product };
+  const token = purchaseToken(orderId, externalId);
+  return token ? { id: product, token } : { id: product };
 }
 
 export class BridgePayments implements Payments {
@@ -198,7 +200,7 @@ export class BridgePayments implements Payments {
         (late) => {
           if (!late.ok || !Array.isArray(late.value)) return;
           for (const p of this.toList(late.value)) {
-            if (!this.given.has(keyOf(p)) && !this.given.has(p.id) && !this.late.some((q) => same(p, q))) this.late.push(p);
+            if (!this.has(this.given, p) && !this.given.has(p.id) && !this.late.some((q) => same(p, q))) this.late.push(p);
           }
           this.announce();
         },
@@ -258,7 +260,7 @@ export class BridgePayments implements Payments {
     for (const p of [...this.listed, ...this.late]) {
       const at = out.findIndex((q) => same(p, q));
       if (at < 0) out.push(p);
-      else if (p.token) out[at] = p;
+      else if ((p.token?.length ?? 0) > (out[at]!.token?.length ?? 0)) out[at] = p; // named in full
     }
     return out.map((p) => {
       const given = this.stuck.get(p.id);
@@ -266,14 +268,20 @@ export class BridgePayments implements Payments {
     });
   }
 
+  /** Whether `p` is among the purchases written down in `keys`, by any of its names. */
+  private has(keys: ReadonlySet<string>, p: Purchase): boolean {
+    const key = keyOf(p);
+    return keys.has(key) || [...keys].some((k) => sameToken(k, key));
+  }
+
   private ungiven(id: string): Purchase | null {
-    return this.unconsumed().find((p) => p.id === id && !this.given.has(keyOf(p))) ?? null;
+    return this.unconsumed().find((p) => p.id === id && !this.has(this.given, p)) ?? null;
   }
 
   /** Tells the game of purchases it has not been told of, each once. */
   private announce(): void {
     for (const p of this.unconsumed()) {
-      if (this.given.has(keyOf(p)) || this.announced.has(keyOf(p))) continue;
+      if (this.has(this.given, p) || this.has(this.announced, p)) continue;
       this.announced.add(keyOf(p));
       this.news = true;
     }

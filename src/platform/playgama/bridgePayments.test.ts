@@ -55,7 +55,7 @@ describe('Bridge payments behind the till', () => {
     const p = new Player(), a = p.page();
     expect(await p.after(a.till.buy('gems_1'))).toEqual([{ k: 'gems', n: 100 }]);
     expect(p.shop.calls).toEqual(['purchase gems_1', 'save', 'consume gems_1']);
-    expect(JSON.parse(p.stored).meta).toMatchObject({ gems: 100, pay: { done: ['o1'] } });
+    expect(JSON.parse(p.stored).meta).toMatchObject({ gems: 100, pay: { done: ['o1|x1'] } });
     expect(a.windows).toEqual([true, false]);
     expect(p.shop.paid).toEqual([]);
     expect(await p.after(a.till.buy('gems_1'))).toEqual([{ k: 'gems', n: 100 }]);
@@ -322,6 +322,52 @@ describe('Bridge payments behind the till', () => {
     await p.after(b.till.restore());
     expect([b.gems, p.shop.paid.length]).toEqual([200, 0]);
   });
+
+  it('a host with one order number for every purchase: each one paid for is given (D622)', async () => {
+    for (const lists of ['all', 'none'] as const) {
+      const p = new Player(), a = p.page();
+      p.shop.orders = 'same';
+      p.shop.lists = lists;
+      expect(await p.after(a.till.buy('gems_1'))).toEqual([{ k: 'gems', n: 100 }]);
+      expect(await p.after(a.till.buy('no_ads'))).toEqual([]);
+      expect(await p.after(a.till.buy('gems_2'))).toEqual([{ k: 'gems', n: 1000 }]);
+      expect(await p.after(a.till.buy('gems_1'))).toEqual([{ k: 'gems', n: 100 }]);
+      expect([a.gems, a.noAds, p.shop.paid.map((r) => r.id)]).toEqual([1200, true, ['no_ads']]);
+      // paid for with the page gone, on a save that has given others of that number
+      p.shop.pay('gems_1');
+      const b = p.page();
+      await p.after(b.till.restore());
+      expect([b.gems, p.shop.paid.map((r) => r.id)]).toEqual([1300, ['no_ads']]);
+    }
+  });
+
+  it('one order number for every purchase, and one that was given is not let go of: not given again', async () => {
+    const p = new Player(), a = p.page();
+    p.shop.orders = 'same';
+    await p.after(a.till.buy('gems_2'));
+    p.shop.consumption = 'fail';
+    await p.after(a.till.buy('gems_1'));
+    await p.after(a.till.restore());
+    const b = p.page();
+    await p.after(b.till.restore());
+    p.shop.consumption = 'ok';
+    await p.after(b.till.restore());
+    expect([a.gems, b.gems, p.shop.paid.length]).toEqual([1100, 1100, 0]);
+  });
+
+  it('a list that leaves out one of a purchase\'s two names: known by the other, given once', async () => {
+    const p = new Player(), a = p.page();
+    p.shop.lists = 'order';
+    p.shop.consumption = 'fail';
+    await p.after(a.till.buy('gems_1'));
+    await p.after(a.till.restore());
+    const other = p.page();
+    p.shop.consumption = 'ok';
+    await p.after(other.till.restore());
+    expect([a.gems, other.gems, p.shop.paid.length]).toEqual([100, 100, 0]);
+    expect(await p.after(other.till.buy('gems_1'))).not.toBeNull();
+    expect(other.gems).toBe(200);
+  });
 });
 
 describe('BridgePayments', () => {
@@ -357,7 +403,7 @@ describe('BridgePayments', () => {
     const p = new Player(), a = p.page();
     p.shop.pay('gems_1');
     p.shop.pay('gems_1');
-    expect((await p.after(a.pay.pending())).list.map((x) => x.token)).toEqual(['o1', 'o2']);
+    expect((await p.after(a.pay.pending())).list.map((x) => x.token)).toEqual(['o1|x1', 'o2|x2']);
     expect(await p.after(a.pay.consume({ id: 'gems_1', token: 'o2' }))).toBe(false);
     expect(p.shop.paid).toHaveLength(2);
     // in the list's order both go
@@ -378,7 +424,7 @@ describe('BridgePayments', () => {
     pay.onLate(() => void told++);
     expect(told).toBe(1);
     // and buying it again answers with it, no second window
-    expect(await pay.buy('gems_1')).toEqual({ id: 'gems_1', token: 'o1' });
+    expect(await pay.buy('gems_1')).toEqual({ id: 'gems_1', token: 'o1|x1' });
     expect(shop.calls).toEqual(['purchase gems_1']);
   });
 

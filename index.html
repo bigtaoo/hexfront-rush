@@ -560,7 +560,7 @@
   .sw { appearance: none; -webkit-appearance: none; flex: none; width: 52px; height: 30px; margin: 0; border-radius: 15px; position: relative; cursor: pointer;
     border: 3px solid var(--wood-rim); background: linear-gradient(#cdb68e, #e3d3b5); box-shadow: inset 0 2px 4px rgba(110,67,32,.35); transition: background .15s; }
   /* the language: a native select dressed as the cream card's own field */
-  .pick { font: inherit; font-size: var(--fs-s); color: var(--ink); background: var(--cream); min-height: 44px; max-width: 60%;
+  .sel { font: inherit; font-size: var(--fs-s); color: var(--ink); background: var(--cream); min-height: 44px; max-width: 60%;
     padding: 0 10px; border: 3px solid var(--wood-rim); border-radius: var(--r-s); box-shadow: inset 0 2px 4px rgba(110,67,32,.25); cursor: pointer; }
   .sw::before { content: ''; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%;
     background: radial-gradient(circle at 35% 30%, #fff, var(--wood-hi)); box-shadow: 0 2px 0 var(--wood-rim); transition: left .15s; }
@@ -721,10 +721,10 @@
   }
   /* ui-fix A: one look for whatever cannot be pressed now: the colour drained, half seen, and a
      pointer that says so (a locked stage keeps its own locked wood, .stage:disabled) */
-  :is(.btn, .tab, .arrow, .tok, .vol, .pick):disabled:not(.on) { filter: grayscale(1); opacity: .5; cursor: not-allowed; }
+  :is(.btn, .tab, .arrow, .tok, .vol, .pick, .sel):disabled:not(.on) { filter: grayscale(1); opacity: .5; cursor: not-allowed; }
   /* a pointer resting on something it can press lights it a little; a finger never leaves it lit */
   @media (hover: hover) {
-    :is(.btn, .tok, .tab, .stage, .arrow, .seg button, .pick, #muteBtn, #musicBtn, #pauseBtn, #leaveBtn, #speedBtn):not(:disabled):hover { filter: brightness(1.07); }
+    :is(.btn, .tok, .tab, .stage, .arrow, .seg button, .pick, .sel, #muteBtn, #musicBtn, #pauseBtn, #leaveBtn, #speedBtn):not(:disabled):hover { filter: brightness(1.07); }
     :is(.opt:not(.q), .share):hover { filter: brightness(1.03); }
   }
   /* reduced motion (the system's or the settings' switch): the switch's knob jumps instead of
@@ -1057,7 +1057,7 @@
       <div class="opt volrow"><label for="optMusic" id="lblMusic" data-t="optMusic" role="switch" tabindex="0" aria-checked="true"></label><input type="range" class="vol" id="optMusicVol" min="0" max="100" step="5" aria-labelledby="lblMusic"><input type="checkbox" class="sw" id="optMusic" tabindex="-1" aria-hidden="true"></div>
       </div>
       <label class="opt hidden" id="optVibRow"><span data-t="optVibrate"></span><input type="checkbox" class="sw" id="optVib"></label>
-      <label class="opt" for="optLang"><span data-t="optLang"></span><select class="pick" id="optLang"></select></label>
+      <label class="opt" for="optLang"><span data-t="optLang"></span><select class="sel" id="optLang"></select></label>
       <label class="opt"><span data-t="optCalm"></span><input type="checkbox" class="sw" id="optCalm"></label>
       <div class="opt q"><span id="lblGfx" data-t="optGraphics"></span>
         <div class="tabs" id="optQuality" role="tablist" aria-labelledby="lblGfx"><button class="tab" role="tab" aria-selected="false" data-q="0" data-t="qAuto"></button><button class="tab" role="tab" aria-selected="false" data-q="1" data-t="qHigh"></button><button class="tab" role="tab" aria-selected="false" data-q="2" data-t="qSaver"></button></div>

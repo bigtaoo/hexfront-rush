@@ -96,6 +96,19 @@ describe('the till', () => {
     expect(fresh.save.meta.pay.noAds).toBe(true);
   });
 
+  it('on a host whose order numbers are all the same: what is bought for good is given after anything else', async () => {
+    const r = shop();
+    const buy = r.pay.buy.bind(r.pay);
+    r.pay.buy = async (id) => {
+      const p = await buy(id);
+      return p && { ...p, token: 'o' };
+    };
+    await r.till.buy('gems_s');
+    expect(r.save.meta.pay.done).toEqual(['o']);
+    expect(await r.till.buy('no_ads')).toEqual([]);
+    expect(r.save.meta.pay.noAds).toBe(true);
+  });
+
   it('a product this build does not know is left for one that does', async () => {
     const r = shop();
     await r.pay.buy('of_the_future');
