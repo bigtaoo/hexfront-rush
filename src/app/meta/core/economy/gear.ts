@@ -49,6 +49,6 @@ export const GEAR_ECONOMY = {
   /** The same in percent on every troop, hp and damage alike, for the long simulation, which knows no
    *  affixes (scripts/lab/econDepth.ts): a piece by its grade, and a level. Read off the above;
    *  gear.test.ts keeps them to it. */
-  grade: [0.5, 0.64, 0.79, 0.96],
+  grade: [0.5, 0.66, 0.84, 1.06],
   perLevel: 0.1,
 } as const;

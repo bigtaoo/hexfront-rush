@@ -4,9 +4,11 @@
 // multiply: each one's multiplier is raised to its weight here, so a weight of 1 means 10% more of
 // it is 10% more power, and an edge of one ratio is worth the same win rate at every level.
 //
-// The castle, the guard, the raze and what stands from the start hardly move the win rate between
-// two AIs, so their weights are small. The castle's measured 0.00 +- 0.02 and is 0.05 here for the
-// player's sake: an upgrade that costs plans has to show in the number (3% over a full castle).
+// The castle and what stands from the start hardly move the win rate between two AIs, so their
+// weights are small. The castle's measured 0.00 +- 0.02 and is 0.05 here for the player's sake: an
+// upgrade that costs plans has to show in the number (3% over a full castle). The tower's, the
+// guard's and the raze's are from engine 44, where phase 5 and the relics raise them far (`calib
+// factors`, 6,000 matches, docs/meta/fix/calib-2.md): 0.152 +- 0.032, 0.040 +- 0.020, 0.112 +- 0.026.
 
 export const POWER = {
   STANDARD: 1000,
@@ -15,7 +17,7 @@ export const POWER = {
   units: 1.45,
   say: [4.5, 8.5, 3, 4, 4.5, 2, 1.5, 3, 1.5, 1],
   hpShare: 0.45,
-  castle: 0.05, income: 1, tower: 0.12, guard: 0.02, raze: 0.03,
+  castle: 0.05, income: 1, tower: 0.15, guard: 0.04, raze: 0.11,
   /** Things there from the start, each a share of the whole: per 10 gold, per watchtower, for a
    *  barracks of each rarity. Gold and barracks come with the `lead` LoadoutDraft gives them, and
    *  were measured with it (`calib gifts`, D543), so it is counted here and not on its own: alone

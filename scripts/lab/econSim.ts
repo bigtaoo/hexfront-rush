@@ -3,12 +3,16 @@
 
 import { GOAL_ALL, STAGE_COUNT, STAGES_PER_CHAPTER, hardOpen } from '../../src/app/campaign';
 import { META_ADS } from '../../src/app/meta/core/economy/ads';
-import { KING, nextBig, rivalPower, tierOf } from '../../src/app/meta/core/tierTable';
+import { nextBig, rivalPower, tierOf } from '../../src/app/meta/core/tierTable';
+import { Ladder } from '../../src/app/meta/arena/Ladder';
+import { REWARDS_ECONOMY } from '../../src/app/meta/core/economy/rewards';
 import { Prng } from '../../src/sim/prng';
 import { seedOf } from '../../src/app/meta/core/seed';
 import { QUICK_POWER, quickPower, STAR_CHASED, STAR_EVENTS, STAR_PAR, stagePower, winChance } from './econFacts';
+import { ExpedRun, LEFT } from './econExped';
 import { g } from './econGift';
 import type { Ledger } from './econLedger';
+import { againPay, type StageRef } from './econPay';
 import { Player, mean } from './econPlayer';
 import type { SimOptions } from './econProfiles';
 import { Purse } from './econPurse';
@@ -38,7 +42,9 @@ const ACHIEVED_OVER: readonly (readonly [number, number])[] = [[1, 45], [1, 10],
 const TASKS_OVER = 8;
 
 type Mode = 'campaign' | 'quick' | 'arena' | 'exped';
-interface Target { chance: number; power: number; play(won: boolean): void }
+/** `again`: the campaign stage, when it was won before and may pay less. */
+interface Target { chance: number; power: number; again?: StageRef; play(won: boolean): void }
+type Offer = (power: number, play: (won: boolean) => void, worth?: number, again?: StageRef) => void;
 
 export class EconSim {
   private readonly p: Player;
@@ -47,10 +53,6 @@ export class EconSim {
   private readonly rng: Prng;
   /** The day of the month the game was started on (0 to 29): when its seasons turn. */
   private readonly offset: number;
-  private pts = 0;
-  private promo = false;
-  private streak = 0;
-  private peak = 0;
   private lastIdle = 0;
   private started = false;
   private ads = 0;
@@ -90,7 +92,7 @@ export class EconSim {
       if (here) this.playDay(day);
       const p = this.p;
       rows.push({
-        day, units: mean(p.unitLv), build: mean(p.build), power: p.power, rank: p.rank, peak: this.peak, commander: p.commander, stages: p.stagesWon,
+        day, units: mean(p.unitLv), build: mean(p.build), power: p.power, rank: p.rank, peak: p.arena.peak, commander: p.commander, stages: p.stagesWon,
         crowns: p.crowns, gems: p.gems, plans: p.plans, matches: this.matches, wins: this.wins,
         byRar: [0, 1, 2, 3].map((r) => mean(p.unitLv.filter((_, i) => p.rarity(i) === r))),
       });
@@ -108,11 +110,8 @@ export class EconSim {
     if ((day + this.offset) % 30 !== 0 || this.opt.release < 3) return;
     this.passXp = this.passDone = 0;
     if (!this.p.open('arena')) return;
-    this.p.gain('season', T.arena.season[Math.floor(this.peak / 3)]!);
-    this.p.rank = Math.max(0, this.p.rank - 3);
-    this.pts = 0;
-    this.promo = false;
-    this.peak = this.p.rank;
+    this.p.gain('season', T.arena.season[Math.floor(this.p.arena.peak / 3)]!);
+    Ladder.season(this.p.arena);
   }
 
   private playDay(day: number): void {
@@ -135,6 +134,7 @@ export class EconSim {
       }
       p.spend();
     });
+    this.online(a.online);
     p.depth.dayEnd(p);
   }
 
@@ -206,6 +206,10 @@ export class EconSim {
 
   private session(n: number, last: boolean): void {
     const { p, opt: { activity: a } } = this;
+    if (a.only !== undefined) {
+      for (let i = 0; i < n; i++) this.grind({ id: a.only, hard: false });
+      return;
+    }
     let left = n;
     if (last && left >= 2 && p.open('exped') && this.rng.chance(a.exped, 100)) left -= this.expedition(left);
     for (let i = 0; i < left; i++) {
@@ -213,23 +217,48 @@ export class EconSim {
       const try_ = t && (p.stagesWon < STAGES_PER_CHAPTER ? t.chance >= 0.3 : this.stagesToday < a.campaign && t.chance >= 0.35);
       if (t && try_) {
         this.stagesToday++;
-        t.play(this.fight('campaign', t.power, 100));
+        t.play(this.fight('campaign', t.power, 100, t.again));
       } else if (p.open('arena')) this.arena();
       else this.quick();
       p.spend();
     }
   }
 
-  /** Plays one match against `theirs`: what every match pays, win or lose. */
-  private fight(mode: Mode, theirs: number, pct: number): boolean {
+  /** The same stage once more, whatever else there is to play. */
+  private grind(stage: StageRef): void {
+    const { normal } = this.p, had = normal[stage.id]! & 1;
+    this.goals(normal, stage.id, 'normal', this.fight('campaign', stagePower(stage.id, stage.hard), 100, had ? stage : undefined));
+    this.p.spend();
+  }
+
+  /** `n` matches against another player on top of the day's own, given up by one of the two after a
+   *  minute: each pays the losing row, and past the day's limit experience alone (D560). */
+  private online(n: number): void {
+    const { p } = this, { lose, onlineDaily } = REWARDS_ECONOMY;
+    for (let i = 0; i < n; i++) {
+      p.gain('online', [g('xp', lose.xp)]);
+      if (i < onlineDaily) {
+        p.gain('online', [g('crowns', lose.crowns)], 100 + p.depth.perks(p).crowns);
+        p.matchCards(lose.cards, 'online');
+      }
+      this.roadUp();
+    }
+    if (n) p.spend();
+  }
+
+  /** Plays one match against `theirs`: what every match pays, win or lose. `again`: the campaign
+   *  stage it was, when it had been won before. `mine`: the player's power in it, if not their own. */
+  private fight(mode: Mode, theirs: number, pct: number, again?: StageRef, mine = this.p.power): boolean {
     const { p } = this, r = T.rewards;
-    const won = p.roll(winChance(p.power * this.opt.skill, theirs));
+    const won = p.roll(winChance(mine * this.opt.skill, theirs));
     this.matches++;
     const w = won ? r.win : r.lose;
     const crowns = 100 + p.depth.perks(p).crowns;
-    p.gain('match', [g('crowns', w.crowns)], (pct * crowns) / 100);
+    const cut = again ? againPay(again, won, p.power) : { pct, cards: w.cards };
+    p.gain('match', [g('crowns', w.crowns)], (cut.pct * crowns) / 100);
     p.gain('match', [g('xp', w.xp)]);
-    p.matchCards(w.cards);
+    p.matchCards(cut.cards);
+    this.purse.matched(won);
     if (won) {
       this.wins++;
       p.depth.win(p);
@@ -286,9 +315,9 @@ export class EconSim {
     const { p } = this;
     const me = p.power * this.opt.skill;
     let best: Target | null = null;
-    const offer = (power: number, play: (won: boolean) => void, worth = 1): void => {
+    const offer: Offer = (power, play, worth = 1, again) => {
       const chance = winChance(me, power);
-      if (!best || chance * worth > best.chance) best = { chance: chance * worth, power, play };
+      if (!best || chance * worth > best.chance) best = { chance: chance * worth, power, play, again };
     };
     const goal = (list: number[], id: number, hard: boolean) => (won: boolean): void => this.goals(list, id, hard ? 'hard' : 'normal', won);
     const next = p.normal.findIndex((x) => !(x & 1));
@@ -296,14 +325,14 @@ export class EconSim {
     const hard = p.hard.findIndex((x) => !(x & 1));
     if (hard >= 0 && next !== 0 && hardOpen(p.normal, p.hard, hard)) offer(stagePower(hard, true), goal(p.hard, hard, true));
     const star = p.normal.findIndex((x) => x & 1 && x !== GOAL_ALL);
-    if (star >= 0) offer(stagePower(star, false), goal(p.normal, star, false), 0.8);
+    if (star >= 0) offer(stagePower(star, false), goal(p.normal, star, false), 0.8, { id: star, hard: false });
     const hardStar = p.hard.findIndex((x) => x & 1 && x !== GOAL_ALL);
-    if (hardStar >= 0) offer(stagePower(hardStar, true), goal(p.hard, hardStar, true), 0.8);
+    if (hardStar >= 0) offer(stagePower(hardStar, true), goal(p.hard, hardStar, true), 0.8, { id: hardStar, hard: true });
     if (p.open('elite')) this.offerElite(offer);
     return best;
   }
 
-  private offerElite(offer: (power: number, play: (won: boolean) => void, worth?: number) => void): void {
+  private offerElite(offer: Offer): void {
     const { p } = this, e = T.elite;
     const power = (id: number): number => e.from + ((e.to - e.from) * id) / (STAGE_COUNT - 1);
     const next = p.elite.findIndex((x) => !(x & 1));
@@ -349,41 +378,16 @@ export class EconSim {
     this.fight('quick', quickPower(d, own), T.rewards.quickPct[d]!);
   }
 
+  /** One match of the climb, a promotion match when it is due; the game's own rules count it. */
   private arena(): void {
-    const { p } = this, a = T.arena;
-    const big = Math.floor(p.rank / 3);
-    const pct = T.rewards.arenaPct[big]!;
-    if (this.promo) {
-      const up = nextBig(p.rank);
-      const won = this.fight('arena', up.base, pct);
-      this.promo = false;
-      if (won) this.climb(up.rank);
-      else this.pts = (a.tier[big]! * a.promoKeep) / 100;
-      return;
-    }
-    const won = this.fight('arena', rivalPower(p.rank, this.rng.int(1000) / 1000), pct);
-    if (won && this.p.open('gear') && this.rng.chance(T.gear.arenaDrop, 100)) p.depth.drop();
-    this.streak = won ? this.streak + 1 : 0;
-    const more = a.streak.filter((s) => this.streak >= s.from).at(-1)?.more ?? 0;
-    this.pts += won ? a.win[big]! + more : -a.lose[big]!;
-    if (this.pts < 0) {
-      // a big tier is never lost; within it a small one can be
-      if (p.rank % 3 > 0 && p.rank < KING) {
-        p.rank--;
-        this.pts = a.tier[big]! + this.pts;
-      } else this.pts = 0;
-    }
-    if (p.rank >= KING || this.pts < a.tier[big]!) return;
-    if (p.rank % 3 === 2) this.promo = true;
-    else this.climb(p.rank + 1);
-  }
-
-  private climb(rank: number): void {
-    const { p } = this;
-    p.rank = rank;
-    this.pts = 0;
-    this.peak = Math.max(this.peak, rank);
-    for (; p.best < rank; p.best++) p.gain('tierRoad', T.arena.road(p.best + 1));
+    const { p } = this, a = p.arena, big = Math.floor(a.rank / 3), { promo } = a;
+    const theirs = promo ? nextBig(a.rank).base : rivalPower(a.rank, this.rng.int(1000) / 1000);
+    const won = this.fight('arena', theirs, T.rewards.arenaPct[big]!);
+    if (!promo && won && p.open('gear') && this.rng.chance(T.gear.arenaDrop, 100)) p.depth.drop();
+    Ladder.count(a, won);
+    if (a.road >= a.best) return;
+    while (a.road < a.best) p.gain('tierRoad', T.arena.road(++a.road));
+    this.purse.climbed(Math.floor(a.best / 3));
     this.purse.funds();
   }
 
@@ -391,11 +395,12 @@ export class EconSim {
   private expedition(max: number): number {
     const { p } = this, e = T.exped;
     let n = 0;
-    const base = tierOf(p.rank).base;
+    const run = new ExpedRun(), base = tierOf(p.rank).base;
     for (; n < Math.min(max, e.steps.length); ) {
-      const won = this.fight('exped', (base * e.rivals[n]!) / 100, 100);
+      const won = this.fight('exped', run.foe(n, base, p.power), 100, undefined, run.power(p.side));
       n++;
       if (!won) break;
+      run.won(LEFT[p.pick(LEFT.map((x) => x[1]))]![0], n === e.steps.length, (w) => p.pick(w));
       p.gain('exped', e.steps[n - 1]!);
       if (p.open('gear') && this.rng.chance(T.gear.expedDrop, 100)) p.depth.drop();
       if (n === T.mounts.expedAt && p.open('mounts')) p.gain('exped', [g('egg', T.mounts.expedEggs)]);

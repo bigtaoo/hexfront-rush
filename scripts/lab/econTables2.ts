@@ -28,8 +28,13 @@ export const ARENA_P = {
 
 // ---------------- economy/exped.ts (EXPED_ECONOMY) ----------------
 export const EXPED_P = {
-  /** The five rivals' power over the player's tier base, percent. */
+  /** The five rivals' power, percent of the run's base: the player's tier's, or `own` percent of
+   *  the player's own power when that is more. */
   rivals: [90, 100, 110, 120, 130],
+  own: 90,
+  /** The buffs, one after every fight won but the last; and the least hp the castle goes on with. */
+  buffs: { gold: 30, army: 10, heal: 20, guard: 25, wreck: 20, income: 10 },
+  castleMin: 10,
   /** For each match won. */
   steps: [
     [g('crowns', 25), g('medal', 8)],

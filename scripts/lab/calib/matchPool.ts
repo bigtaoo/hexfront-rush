@@ -19,18 +19,18 @@ export class MatchPool {
     this.threads = Math.max(1, Math.min(threads, Math.floor(availableParallelism() / 2)));
   }
 
-  /** The missing ones of the first `pairs` pairs of every case, all cases' first pairs before any
+  /** The missing ones of the first `pairs` pairs from `from` on of every case, all cases' first pairs before any
    *  case's later ones: a run cut short has measured everything a little. */
-  private missing(cases: readonly Case[], pairs: number): Job[] {
+  private missing(cases: readonly Case[], pairs: number, from: number): Job[] {
     const out: Job[] = [];
-    for (let i = 0; i < pairs; i++) for (const c of cases) if (!this.store.has(c, i)) out.push({ id: c.id, i, ...c.sides(i) });
+    for (let i = from; i < from + pairs; i++) for (const c of cases) if (!this.store.has(c, i)) out.push({ id: c.id, i, ...c.sides(i) });
     return out;
   }
 
   /** Returns how many pairs are still missing when `secs` seconds are over. */
-  async play(cases: readonly Case[], pairs: number, secs: number): Promise<number> {
+  async play(cases: readonly Case[], pairs: number, secs: number, from = 0): Promise<number> {
     const once = [...new Map(cases.map((c) => [c.id, c])).values()];
-    const jobs = this.missing(once, pairs);
+    const jobs = this.missing(once, pairs, from);
     if (!jobs.length || secs <= 0) return jobs.length;
     setPriority(constants.priority.PRIORITY_BELOW_NORMAL);
     const until = performance.now() + secs * 1000;

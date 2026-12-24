@@ -5,18 +5,16 @@
 // another line's and against plain troops, the weaker side brought up to the same power.
 
 import { UNIT_KEYS } from '../../../src/sim/rules';
-import { TALENT_ECONOMY as E } from '../../../src/app/meta/core/economy/talent';
 import { LoadoutDraft, type MetaSide } from '../../../src/app/meta/core/loadoutDraft';
 import { Power } from '../../../src/app/meta/core/power';
-import { LINES, SPOTS, TalentTree } from '../../../src/app/meta/talent/talentTree';
+import { LINES, TalentTree } from '../../../src/app/meta/talent/talentTree';
 import { checked, type Side } from '../loadoutArg';
 import { BUILDS, sideOf } from './builds';
 import { versus, type Case } from './calibCase';
 import { line, rate } from './calibStats';
 import { MatchPool } from './matchPool';
 import { RowStore } from './rowStore';
-
-const down = (l: number, n: number): number[] => SPOTS.map((s) => (s.line === l ? Math.max(0, Math.min(E.points, n - (s.at % E.nodes) * E.points)) : 0));
+import { down } from './talentPoints';
 
 /** `base` with the points in it and `more` percent on every troop: percentages add, as in a match. */
 function side(base: Side, points: number[] | null, more = 0, extra = 0): MetaSide {

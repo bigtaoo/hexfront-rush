@@ -1,5 +1,6 @@
 // The matches of the elite measurement: kept one file of JSON lines per stage and pairing under
-// data/elite/v<engine>/ (data/ is not in git), so a run plays only what is missing and can be cut
+// data/elite/v<engine>-<print>/ (data/ is not in git; the print is that of the power's weights and of
+// what the two sides are made of, eliteMatch.ts), so a run plays only what is missing and can be cut
 // off at any moment; and played on a few threads below normal priority.
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
@@ -7,7 +8,7 @@ import { constants, setPriority } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { Worker } from 'node:worker_threads';
 import { ENGINE_VERSION } from '../../../src/sim/rules';
-import type { Job, Row } from './eliteMatch';
+import { print, type Job, type Row } from './eliteMatch';
 
 const CHUNK = 4;
 
@@ -23,7 +24,7 @@ export interface Batch {
 const fileOf = (b: Pick<Batch, 'id' | 'mine' | 'loadout'>): string => `s${b.id}-${b.mine}-${b.loadout}`;
 
 export class ElitePool {
-  private readonly dir = fileURLToPath(new URL(`../../../data/elite/v${ENGINE_VERSION}/`, import.meta.url));
+  private readonly dir = fileURLToPath(new URL(`../../../data/elite/v${ENGINE_VERSION}-${print()}/`, import.meta.url));
   private readonly kept = new Map<string, Map<number, Row>>();
   private readonly threads: number;
 

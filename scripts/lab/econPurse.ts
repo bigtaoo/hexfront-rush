@@ -4,6 +4,7 @@
 import { UNIT_LV_MAX } from '../../src/app/meta/core/metaState';
 import { g } from './econGift';
 import type { Player } from './econPlayer';
+import { Offers } from './econOffers';
 import type { Spender } from './econProfiles';
 import { T } from './econTables';
 
@@ -21,11 +22,20 @@ export class Purse {
   private passTo = 0;
   private readonly doubled = new Set<number>();
   private packMonth = -1;
-  private offerWeek = -1;
+  private readonly offers: Offers;
 
   constructor(p: Player, who: Spender) {
     this.p = p;
     this.who = who;
+    this.offers = new Offers(p);
+  }
+
+  /** After a match and after a climb: the limited offers they bring, for whoever buys them all. */
+  matched(won: boolean): void {
+    if (this.who.all && this.p.open('shop')) this.cents += this.offers.match(this.p.day, won);
+  }
+  climbed(big: number): void {
+    if (this.who.all && this.p.open('shop')) this.cents += this.offers.climbed(big);
   }
 
   get hasCard(): boolean {
@@ -61,12 +71,8 @@ export class Purse {
       this.passTo = day + 29;
       this.cents += T.pass.supreme;
     }
-    const month = Math.floor((day - 1) / 30), week = Math.floor((day - 1) / 7);
-    if (week > this.offerWeek) {
-      this.offerWeek = week;
-      this.cents += s.offer.cents;
-      p.gain('offer', s.offer.gift);
-    }
+    const month = Math.floor((day - 1) / 30);
+    this.cents += this.offers.morning(day);
     if (month > this.packMonth) {
       this.packMonth = month;
       let left = this.who.packs;
