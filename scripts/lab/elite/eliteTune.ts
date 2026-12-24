@@ -18,6 +18,10 @@
 //   npm run campaigntune -- elite scan 80 2-2:0.9/0.95,3-1:1.06/1.12
 //                                             these stages with other loadouts, of the table's own,
 //                                             n matches each: what to pick from, before the check
+//   npm run campaigntune -- elite own 400 1-7,2-2      the check on the stage's own map only, the one the
+//                                             game plays, n matches a stage (from 40000 on; a last
+//                                             argument starts them elsewhere)
+//   OWN=1 ... scan                            the scan on the own map only
 //   J=6                                       threads
 // It takes up where it was cut off (elitePool.ts).
 
@@ -34,7 +38,9 @@ const FRESH = 10_000;
 /** And those of the check of a few stages, after a refit that has used the check's. */
 const AFRESH = 20_000;
 
-/** And those of a scan. */
+/** Those of the check on the own maps, */
+const OWN = 40_000;
+/** and those of a scan. */
 const SCAN = 3000;
 
 const ids = Array.from({ length: STAGE_COUNT }, (_, id) => id);
@@ -81,9 +87,9 @@ function line(name: string, rows: readonly Row[], rest = ''): void {
   console.log(`${name.padEnd(5)} win ${s.pct.toFixed(1).padStart(5)}% [${s.lo.toFixed(0)}-${s.hi.toFixed(0)}] n=${rows.length}  own ${part(own)} others ${part(others)}  length ${fmt(median(t))} clock ${Math.round(100 * clock)}%  events ${Math.round(100 * star)}%  par ${parOf(rows)}${rest}`);
 }
 
-async function check(pool: ElitePool, n: number, only: readonly string[], again: number): Promise<void> {
-  const some = only.length ? ids.filter((id) => only.includes(stageLabel(id))) : ids, from = only.length ? again : FRESH;
-  const batches = some.map((id): Batch => ({ id, mine: elitePower(id), loadout: ELITE[id]!.loadout, from, n }));
+async function check(pool: ElitePool, n: number, only: readonly string[], from: number, own = false): Promise<void> {
+  const some = only.length ? ids.filter((id) => only.includes(stageLabel(id))) : ids;
+  const batches = some.map((id): Batch => ({ id, mine: elitePower(id), loadout: ELITE[id]!.loadout, from, n, own }));
   await pool.play(batches);
   for (const b of batches) line(stageLabel(b.id), pool.rows(b), ` (set ${ELITE[b.id]!.par})  ${b.mine} v ${b.loadout}`);
   for (let c = 0; c < 6 && !only.length; c++) line(`ch ${c + 1}`, batches.slice(7 * c, 7 * c + 7).flatMap((b) => pool.rows(b)));
@@ -94,7 +100,7 @@ async function scan(pool: ElitePool, n: number, wants: readonly string[]): Promi
   const batches = wants.flatMap((w): Batch[] => {
     const [label, times = ''] = w.split(':'), id = ids.find((k) => stageLabel(k) === label);
     if (id === undefined) throw new Error(`no stage ${label}`);
-    return times.split('/').map((k) => ({ id, mine: elitePower(id), loadout: ten(Number(k) * ELITE[id]!.loadout), from: SCAN, n }));
+    return times.split('/').map((k) => ({ id, mine: elitePower(id), loadout: ten(Number(k) * ELITE[id]!.loadout), from: SCAN, n, own: !!process.env.OWN }));
   });
   await pool.play(batches);
   for (const b of batches) line(stageLabel(b.id), pool.rows(b), `  ${b.mine} v ${b.loadout}`);
@@ -102,7 +108,8 @@ async function scan(pool: ElitePool, n: number, wants: readonly string[]): Promi
 
 const [, what = 'check', nArg, only, from] = process.argv.slice(2);
 if (what === 'tune') await tune(new ElitePool(), Number(nArg) || 80);
-else if (what === 'check') await check(new ElitePool(), Number(nArg) || 200, only?.split(',') ?? [], Number(from) || AFRESH);
+else if (what === 'check') await check(new ElitePool(), Number(nArg) || 200, only?.split(',') ?? [], only ? Number(from) || AFRESH : FRESH);
+else if (what === 'own') await check(new ElitePool(), Number(nArg) || 400, only?.split(',') ?? [], Number(from) || OWN, true);
 else if (what === 'scan') await scan(new ElitePool(), Number(nArg) || 80, only?.split(',') ?? []);
 else if (what === 'refit') refit(new ElitePool());
-else throw new Error(`campaigntune elite: tune, check, scan or refit, not ${what}`);
+else throw new Error(`campaigntune elite: tune, check, own, scan or refit, not ${what}`);

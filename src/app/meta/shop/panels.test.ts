@@ -228,7 +228,7 @@ describe('the pop-ups', () => {
 
   it('count an offer as seen, tell its end truly and let the player pick the troop', async () => {
     const r = await rig(), said = r.hear('offer');
-    r.save.meta.unitLv[1] = 5;
+    r.save.meta.unitLv[1] = E.offer.cards.level;
     r.save.meta.cards[1] = r.hub.registry.get('units').next(1)!.cards - 1;
     await r.shop.refresh();
     expect(r.shop.greets(r.save, r.hub.clock.moment())).toBe('shop.offer');

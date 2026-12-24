@@ -171,9 +171,9 @@ export const hardOpen = (normal: readonly number[], hard: readonly number[], id:
 // ---------------- the elite campaign ----------------
 
 /** What the elite campaign sets per stage, by id: the power of the loadout its rival brings, and the
- *  par time. Measured, not reckoned (`npm run campaigntune -- elite`, docs/meta/elite.md): with this
- *  loadout the stand-in wins about half its matches at the stage's recommended power, half of them
- *  played on the stage's own map and half on others. A loadout is a fixed set of troops, and a few
+ *  par time. Measured, not reckoned (`npm run campaigntune -- elite own`, docs/meta/elite.md): with
+ *  this loadout the stand-in of the stage's recommended power wins 45 to 60% of its matches on the
+ *  stage's own map, the one the player gets (D613). A loadout is a fixed set of troops, and a few
  *  percent more is another set: check a stage again after changing its number. */
 export const ELITE: readonly { loadout: number; par: number }[] = ([
   [1180, 405], [1310, 240], [1320, 300], [1270, 195], [1390, 180], [1280, 285], [1490, 195],

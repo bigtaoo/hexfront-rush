@@ -27,6 +27,9 @@ describe('the simulation’s expedition', () => {
     E.rivals.forEach((pct, n) => {
       expect(run.foe(n, 1500, 1000)).toBeCloseTo(15 * pct);
       expect(run.foe(n, 1000, 2000)).toBeCloseTo((20 * E.own * pct) / 100);
+      // past the top tier the percent of their own goes up, and no further than the table's
+      expect(run.foe(n, 3480, E.strong.to)).toBeCloseTo((E.strong.to * E.strong.own * pct) / 1e4);
+      expect(run.foe(n, 3480, 2 * E.strong.to)).toBeCloseTo((2 * E.strong.to * E.strong.own * pct) / 1e4);
     });
   });
 

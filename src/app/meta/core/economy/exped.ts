@@ -11,6 +11,9 @@ export const EXPED_ECONOMY = {
    *  whole runs (docs/meta/fix/exped.md): the first is won about three times in four or more (D558). */
   rivals: [80, 94, 108, 122, 136],
   own: 98,
+  /** Past the top tier's power, `own` goes up evenly with the player's power, from `from` to `to`,
+   *  to this (foeBase.ts): for whoever has nearly everything there is (D611). */
+  strong: { from: 3600, to: 7000, own: 108 },
   steps: [
     [g('crowns', 25), g('medal', 8)],
     [g('crowns', 30), g('medal', 10), g('plans', 1)],

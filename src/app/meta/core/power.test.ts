@@ -75,7 +75,7 @@ describe('a rival of a given power', () => {
     for (let p = 920; p <= 3500; p += 60) for (let style = 0; style < RIVAL_STYLES; style++) for (const seed of [1, 99, 123456]) {
       worst = Math.max(worst, Math.abs(Power.of(RivalLoadout.forPower(p, style, seed)) - p));
     }
-    expect(worst).toBeLessThanOrEqual(3);
+    expect(worst).toBeLessThanOrEqual(2);
   });
 
   it('is the same one for the same seed and another for another', () => {

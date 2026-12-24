@@ -19,7 +19,11 @@ export interface Batch {
   loadout: number;
   from: number;
   n: number;
+  /** Only those on the stage's own map (eliteMatch.ts ownMap), still `n` of them. */
+  own?: boolean;
 }
+/** The index of a batch's match `k`. */
+const nth = (b: Batch, k: number): number => b.from + (b.own ? 2 * k : k);
 
 const fileOf = (b: Pick<Batch, 'id' | 'mine' | 'loadout'>): string => `s${b.id}-${b.mine}-${b.loadout}`;
 
@@ -59,7 +63,7 @@ export class ElitePool {
 
   rows(b: Batch): Row[] {
     const m = this.file(fileOf(b));
-    return Array.from({ length: b.n }, (_, k) => m.get(b.from + k)).filter((r) => r !== undefined);
+    return Array.from({ length: b.n }, (_, k) => m.get(nth(b, k))).filter((r) => r !== undefined);
   }
 
   /** Plays what the batches lack, every batch's first matches before any one's later ones. */
@@ -67,7 +71,7 @@ export class ElitePool {
     const jobs: Job[] = [];
     for (let k = 0; k < Math.max(0, ...batches.map((b) => b.n)); k++) {
       for (const b of batches) {
-        const i = b.from + k, file = fileOf(b);
+        const i = nth(b, k), file = fileOf(b);
         if (k < b.n && !this.file(file).has(i)) jobs.push({ file, id: b.id, mine: b.mine, loadout: b.loadout, i });
       }
     }

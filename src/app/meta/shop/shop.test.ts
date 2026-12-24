@@ -40,7 +40,7 @@ async function rig(o: RigOptions & { ready?: boolean } = {}) {
 const PRODUCTS_AT = (Object.keys(PRODUCTS) as Array<keyof typeof PRODUCTS>).map((id) => ({ id, price: `${id} €` }));
 /** Troop `u` one card short of its next step, high enough for the pack of cards. */
 function near(save: ReturnType<typeof grownSave>, r: Awaited<ReturnType<typeof rig>>, u: number, short = 1): void {
-  save.meta.unitLv[u] = 5;
+  save.meta.unitLv[u] = E.offer.cards.level;
   save.meta.cards[u] = r.hub.registry.get('units').next(u)!.cards - short;
 }
 

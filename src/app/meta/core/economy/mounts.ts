@@ -26,10 +26,10 @@ export interface EggKind {
 const KINDS: readonly MountGift[] = [
   /* goat          */ { income: 6, hp: 4.7 },
   /* boar          */ { atk: 11.4 },
-  /* ram           */ { atk: 9.2, hp: 2, raze: 15 },
+  /* ram           */ { atk: 7.9, hp: 2, raze: 15 },
   /* stag          */ { hp: 6.3, atk: 6.3 },
   /* bear          */ { hp: 14 },
-  /* lizard        */ { atk: 6, hp: 4, tower: 15 },
+  /* lizard        */ { atk: 5.5, hp: 4, tower: 15 },
   /* griffin       */ { atk: 7.6, income: 3 },
   /* dragon turtle */ { hp: 12.4, castle: 15, guard: 15 },
 ];

@@ -25,6 +25,7 @@ import { tierOf } from '../core/tierTable';
 import type { Save } from '../../save';
 import { BUFFS, buffed, buffHand } from './buffs';
 import { ExpedShop } from './ExpedShop';
+import { foeBase } from './foeBase';
 
 export const STEPS = E.steps.length;
 /** save.meta.seen: a fight that has begun and has no result yet, its number in the run from 1; not
@@ -192,7 +193,7 @@ export class ExpedSystem implements MetaSystem {
    *  build's: a hurt castle or a buff is this run's, and changes nothing about whom it meets. */
   private foePower(step: number): number {
     const { hub } = this, rank = hub.gate.open('arena') ? hub.save.meta.arena.rank : 0;
-    const own = (Power.of(hub.loadout.compile(hub.save, 'exped')) * E.own) / 100;
-    return Math.round((Math.max(tierOf(rank).base, own) * (E.rivals[step] ?? E.rivals[0])) / 100);
+    const base = foeBase(tierOf(rank).base, Power.of(hub.loadout.compile(hub.save, 'exped')));
+    return Math.round((base * (E.rivals[step] ?? E.rivals[0])) / 100);
   }
 }

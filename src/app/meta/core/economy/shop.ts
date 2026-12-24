@@ -32,16 +32,16 @@ export const SHOP_ECONOMY = {
    *  in here with it, so that the simulation's list of what gives something stays whole. Each stands
    *  for `hours` from what brought it on, and `restDays` go by before the same comes again. */
   offer: {
-    cents: 499, gift: [g('gems', 600), g('ticket', 5), g('plans', 30), g('crowns', 1500)], hours: 72,
+    cents: 499, gift: [g('gems', 800), g('ticket', 5), g('plans', 40), g('crowns', 500)], hours: 72,
     /** After a big tier never reached before. */
-    tier: { cents: 299, gift: [g('gems', 400), g('ticket', 3), g('crowns', 1000)], hours: 24 },
+    tier: { cents: 299, gift: [g('gems', 600), g('ticket', 3)], hours: 24 },
     /** After `losses` matches lost in a row. */
-    supply: { cents: 99, gift: [g('ticket', 2), g('crowns', 500), g('plans', 5)], hours: 24, losses: 3, restDays: 3 },
+    supply: { cents: 99, gift: [g('ticket', 2), g('plans', 10)], hours: 24, losses: 3, restDays: 3 },
     /** Cards of a troop the player picks, by its rarity, with the rest. It comes when a troop of
      *  `level` or more misses at most `near` percent of its next step's cards. */
     cards: {
-      cents: 299, cards: [40, 24, 16, 5], gift: [g('ticket', 2), g('crowns', 1000)], hours: 24,
-      level: 3, near: 40, restDays: 7,
+      cents: 299, cards: [40, 24, 16, 5], gift: [g('ticket', 3), g('crowns', 1500)], hours: 24,
+      level: 6, near: 40, restDays: 7,
     },
     /** They come up by themselves so often a visit, and not before that many matches. */
     pops: 2, matches: 3,

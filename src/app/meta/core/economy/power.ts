@@ -1,8 +1,11 @@
 // What each part of a setup is worth in power, the one integer the player sees beside their name.
-// Measured by `calib` on engine 43 (docs/meta/calib.md): 16,000 matches between random setups,
-// fitted, then the whole formula played again. The standard side is STANDARD, and the parts
-// multiply: each one's multiplier is raised to its weight here, so a weight of 1 means 10% more of
-// it is 10% more power, and an edge of one ratio is worth the same win rate at every level.
+// Measured by `calib` (docs/meta/calib.md): the troops, the castle and the income on engine 43, in
+// 16,000 matches between random setups, fitted, then the whole formula played again; the rest on
+// engine 44, each as its own lines below say. A side 5% stronger wins at most 58%, one 20%
+// stronger at most 75%, whatever either grew by (`calib finalgrown`, D589, D609). The standard side
+// is STANDARD, and the parts multiply: each one's multiplier is raised to its weight here, so a
+// weight of 1 means 10% more of it is 10% more power, and an edge of one ratio is worth the same win
+// rate at every level.
 //
 // The castle and what stands from the start hardly move the win rate between two AIs, so their
 // weights are small. The castle's measured 0.00 +- 0.02 and is 0.05 here for the player's sake: an
