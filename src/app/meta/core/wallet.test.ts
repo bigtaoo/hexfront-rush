@@ -173,8 +173,11 @@ describe('the wallet: giving', () => {
     // a number that stands for no piece shows nowhere, so it takes up nothing
     r.save.meta.gear.items[1]!.id = GEAR_N;
     expect(r.wallet.gearRoom()).toBe(GEAR_MAX - 2);
+    const { items } = r.save.meta.gear;
     r.wallet.grant({ k: 'gear', id: 1, n: GEAR_MAX - 2 }, 't');
     expect(r.wallet.gearRoom()).toBe(0);
+    // what makes way is taken out of the list itself: a system may hold it (D566)
+    expect(r.save.meta.gear.items).toBe(items);
     // and none of the pieces is lost when the save is read back
     expect(META_STATE.clean(JSON.parse(r.disk).meta).gear.items.filter((i) => i.id === 1)).toHaveLength(GEAR_MAX);
   });

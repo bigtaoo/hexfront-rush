@@ -27,13 +27,14 @@ export class ShopSystem implements MetaSystem {
   readonly card: MonthCard;
   readonly trade: TradeDesk;
   readonly offers: OfferBook;
-  readonly late = new LateGoods();
+  readonly late: LateGoods;
   /** The host's price texts as last heard: greets and the page cannot wait for an answer. */
   private priced: ReadonlyMap<string, string> = new Map();
   /** The purchase window that is open, or null. */
   private paying: string | null = null;
 
   constructor(readonly hub: MetaHub) {
+    this.late = new LateGoods(hub);
     this.card = new MonthCard(hub);
     this.trade = new TradeDesk(hub);
     this.offers = new OfferBook(hub, (id) => this.price(id) !== null);
@@ -43,9 +44,8 @@ export class ShopSystem implements MetaSystem {
     if (!this.hub.gate.built('shop')) return;
     this.stock();
     const { bus } = this.hub;
-    this.late.start(bus);
     this.offers.start();
-    for (const e of ['open', 'day', 'match'] as const) bus.on(e, () => void this.refresh());
+    for (const e of ['open', 'day', 'match', 'till'] as const) bus.on(e, () => void this.refresh());
   }
 
   /** Asks the host for its prices (the till remembers them), then sees which offers are due. */

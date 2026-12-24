@@ -57,6 +57,8 @@ export interface Preset {
   offset?: readonly [number, number];
   /** Turned along its velocity (a streak). */
   align?: boolean;
+  /** With align: the thin end leads (a tongue of flame), not the thick one (a spark). */
+  tip?: boolean;
   delay?: R;
   /** Sideways sway (view units), for leaves and snow. */
   flutter?: number;
@@ -262,12 +264,12 @@ export const FX = {
   ],
   /** A shield stops a blow whole (D480): a flash the size of the shield, and splinters off its boards. */
   hitBlock: [
-    { tex: ['ring'], layer: 'air', n: 1, life: [0.26, 0.26], speed: [0, 0], size: [0.5, 0.5], grow: 1.5, alpha: 0.95,
-      fadeIn: 0.01, fade: 0.8, colors: ['#b45309'] },
-    { tex: ['star'], layer: 'air', n: 1, life: [0.24, 0.24], speed: [0, 0], size: [0.6, 0.6], grow: 1.2, alpha: 0.95,
-      fadeIn: 0.01, fade: 0.7, colors: ['#fbbf24'] },
-    { tex: ['chip0', 'chip1'], layer: 'air', n: 3, life: [0.3, 0.45], speed: [0.8, 1.4], up: [0.8, 1.4], gravity: 7.5,
-      size: [0.07, 0.1], colors: WOODC, spin: [5, 12], angle: [0, TAU], fade: 0.25, fadeIn: 0.01 },
+    { tex: ['ring'], layer: 'air', n: 1, life: [0.34, 0.34], speed: [0, 0], size: [0.85, 0.85], grow: 1.45, alpha: 1,
+      fadeIn: 0.01, fade: 0.6, colors: ['#b45309'] },
+    { tex: ['star'], layer: 'air', n: 1, life: [0.3, 0.3], speed: [0, 0], size: [1, 1], grow: 1.2, alpha: 1,
+      fadeIn: 0.01, fade: 0.6, colors: ['#fcd34d'] },
+    { tex: ['chip0', 'chip1'], layer: 'air', n: 4, life: [0.35, 0.5], speed: [0.8, 1.4], up: [0.8, 1.4], gravity: 7.5,
+      size: [0.09, 0.13], colors: WOODC, spin: [5, 12], angle: [0, TAU], fade: 0.25, fadeIn: 0.01 },
   ],
   /** A sling stone: it raises the ground's dust and some grit, and gives off no light. */
   hitStone: [
@@ -296,11 +298,11 @@ export const FX = {
    *  slow -- the one effect on the field that gives instead of takes. Gold, not the team's colour:
    *  it is a fight effect (D138), and the friend's own colour already says whose it is. */
   heal: [
-    { tex: ['glow'], layer: 'glow', n: 1, life: [0.45, 0.45], speed: [0, 0], size: [0.9, 0.9], grow: 1.2, alpha: 0.45,
-      fadeIn: 0.15, fade: 0.7, colors: ['#fde68a'], offset: [0, -0.3] },
-    { tex: ['dot', 'star'], layer: 'air', n: [4, 5], life: [0.6, 0.9], speed: [0, 0.15], up: [0.5, 0.9], drag: 1,
-      size: [0.08, 0.13], alpha: 0.9, fadeIn: 0.2, fade: 0.5, colors: ['#fef3c7', '#fde68a'], radius: [0, 0.25],
-      offset: [0, -0.15], twinkle: 14 },
+    { tex: ['glow'], layer: 'glow', n: 1, life: [0.5, 0.5], speed: [0, 0], size: [1.1, 1.1], grow: 1.2, alpha: 0.6,
+      fadeIn: 0.1, fade: 0.7, colors: ['#fbbf24'], offset: [0, -0.35] },
+    { tex: ['dot', 'star'], layer: 'air', n: [5, 6], life: [0.6, 0.9], speed: [0, 0.15], up: [0.6, 1.1], drag: 1,
+      size: [0.14, 0.22], alpha: 1, fadeIn: 0.1, fade: 0.5, colors: ['#fef3c7', '#fcd34d', '#f59e0b'], radius: [0, 0.35],
+      offset: [0, -0.35], twinkle: 14 },
   ],
   /** The healer's own blow, cast on an enemy: a pinch of lamp light, no missile before it. */
   hitZap: [
@@ -330,8 +332,8 @@ export const FX = {
   /** The splash: a ring on the ground that ends as wide as what it reached, `scale` = splash radius
    *  / 0.5 (the ring frame's rim is at 0.43 of its height: 0.8 x 1.45 x 0.43 = 0.5). */
   splash: [
-    { tex: ['ring'], layer: 'ground', n: 1, life: [0.35, 0.35], speed: [0, 0], size: [0.8, 0.8], grow: 1.45, alpha: 0.7,
-      fadeIn: 0.01, fade: 0.9, colors: ['#fde68a'], flat: true },
+    { tex: ['ring'], layer: 'ground', n: 1, life: [0.4, 0.4], speed: [0, 0], size: [0.8, 0.8], grow: 1.45, alpha: 0.9,
+      fadeIn: 0.01, fade: 0.7, colors: ['#d97706'], flat: true },
   ],
   splashFire: [
     { tex: ['ring'], layer: 'ground', n: 1, life: [0.4, 0.4], speed: [0, 0], size: [0.8, 0.8], grow: 1.45, alpha: 0.55,
@@ -350,24 +352,33 @@ export const FX = {
   ],
   /** A colossus comes down (D480): a ring of dust as wide as what it hurts, and broken stone. */
   splashFall: [
-    { tex: ['ring'], layer: 'ground', n: 1, life: [0.45, 0.45], speed: [0, 0], size: [0.8, 0.8], grow: 1.45, alpha: 0.7,
-      fadeIn: 0.01, fade: 0.9, colors: ['#8f6f45'], flat: true },
+    { tex: ['ring'], layer: 'ground', n: 1, life: [0.45, 0.45], speed: [0, 0], size: [0.8, 0.8], grow: 1.45, alpha: 0.85,
+      fadeIn: 0.01, fade: 0.9, colors: ['#6b4a24'], flat: true },
     dustRing(9, 0.42, [0.4, 0.8], [0.26, 0.38], 0.6, [0.5, 0.8]),
     { tex: ['chip0', 'chip1'], layer: 'air', n: 7, life: [0.45, 0.65], speed: [0.8, 1.7], up: [1.4, 2.2], gravity: 7.5,
       radius: [0, 0.3], size: [0.1, 0.15], colors: ['#a8a29e', '#8f877d', '#d6d3d1'], spin: [5, 12],
       angle: [0, TAU], fade: 0.25, fadeIn: 0.01 },
   ],
-  /** A drake gets up in flames (D480). Once in its life, so it may be loud: a deep red ring that reads on
-   *  sand too, the ground alight, embers going up. */
+  /** A drake gets up in flames (D480, D605). Once in its life, so it may be loud. Flat colour on the ground
+   *  is lost on red land and under the troops it burns, so the ring is three tones deep (scorch, red, gold)
+   *  and the fire itself stands: tongues along the rim and in the middle, over whoever is there. */
   splashRise: [
-    { tex: ['ring'], layer: 'ground', n: 1, life: [0.6, 0.6], speed: [0, 0], size: [0.8, 0.8], grow: 1.45, alpha: 0.95,
-      fadeIn: 0.01, fade: 0.7, colors: ['#dc2626'], flat: true },
-    { tex: ['hexglow'], layer: 'ground', n: 1, life: [0.9, 0.9], speed: [0, 0], size: [1.2, 1.2], alpha: 0.75,
-      fadeIn: 0.05, fade: 0.7, colors: ['#ea580c'], flat: true },
+    { tex: ['glow'], layer: 'ground', n: 1, life: [1.1, 1.1], speed: [0, 0], size: [1.5, 1.5], alpha: 0.8,
+      fadeIn: 0.04, fade: 0.5, colors: ['#ea580c'], flat: true },
+    { tex: ['ring'], layer: 'ground', n: 1, life: [1, 1], speed: [0, 0], size: [0.9, 0.9], grow: 1.38, alpha: 0.85,
+      fadeIn: 0.01, fade: 0.45, colors: ['#7f1d1d'], flat: true },
+    { tex: ['ring'], layer: 'ground', n: 1, life: [0.95, 0.95], speed: [0, 0], size: [0.8, 0.8], grow: 1.45, alpha: 1,
+      fadeIn: 0.01, fade: 0.45, colors: ['#ef4444'], flat: true },
+    { tex: ['ring'], layer: 'ground', n: 1, life: [0.8, 0.8], speed: [0, 0], size: [0.72, 0.72], grow: 1.45, alpha: 1,
+      fadeIn: 0.01, fade: 0.5, colors: ['#fde047'], flat: true },
     { tex: ['glow'], layer: 'glow', n: 1, life: [0.5, 0.5], speed: [0, 0], size: [1.4, 1.4], grow: 1.2, alpha: 0.7,
       fadeIn: 0.05, fade: 0.8, colors: ['#f97316'] },
-    { tex: ['dot'], layer: 'air', n: 14, life: [0.6, 1], speed: [0.1, 0.5], up: [0.9, 1.7], drag: 1.2, gravity: -0.4,
-      size: [0.1, 0.16], colors: ['#dc2626', '#f97316', '#fbbf24'], twinkle: 16, radius: [0.1, 0.45] },
+    { tex: ['streak'], layer: 'air', n: 18, life: [0.45, 0.75], speed: [0, 0.1], up: [0.45, 0.75], size: [0.09, 0.13], grow: 0.5,
+      radius: [0.4, 0.47], edge: true, delay: [0, 0.3], fadeIn: 0.1, fade: 0.5, colors: ['#dc2626', '#f97316', '#fbbf24'], align: true, tip: true },
+    { tex: ['streak'], layer: 'air', n: 7, life: [0.4, 0.6], speed: [0, 0.1], up: [0.6, 0.95], size: [0.11, 0.15], grow: 0.5,
+      radius: [0, 0.22], delay: [0, 0.12], fadeIn: 0.1, fade: 0.5, colors: ['#f97316', '#fbbf24'], align: true, tip: true },
+    { tex: ['dot'], layer: 'air', n: 12, life: [0.7, 1.1], speed: [0.1, 0.4], up: [0.9, 1.6], drag: 1.2, gravity: -0.4,
+      size: [0.03, 0.05], colors: ['#dc2626', '#f97316', '#fbbf24'], twinkle: 16, radius: [0.1, 0.45] },
   ],
   /** A shot leaves: the guard's or a tower's crossbow (`dir` points it along the shot). */
   muzzle: [

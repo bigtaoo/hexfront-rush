@@ -1,6 +1,8 @@
 // What measureReal.mjs opens and how: the saves, and each panel in the states with the most to say.
 // `first`, `arg` and `then` run in the page, where measureReal.mjs has put `g` (the game), `hub`, `m`
 // (save.meta) and `stack`; no `at`: `first` opens it itself; `then` also has `top` (the panel's frame) and `wait`.
+// `part` instead of `at`: a piece of partList.ts, which `first` brings up; it is measured in its own
+// element, and `also` (in the page) gives lines of its own.
 
 import { STAGE_COUNT } from '../../../campaign.ts';
 import { freshSave } from '../../../save.ts';
@@ -69,6 +71,29 @@ export const SAVES = { early, mid, full };
 
 const each = (at, args, more = {}) => args.map((a) => ({ at, as: `${at}.${String(a).replace(/\W/g, '')}`, arg: JSON.stringify(a), ...more }));
 
+/** The results of a match begun a moment before; `how`: what brings them up, with `res` and `won`. The
+ *  cards to turn come over them by themselves and are a panel (rewards.flip). */
+const results = (match, won, how = 'g.showResult(res)') => `{ g.beginMatch(${match}); await new Promise((r) => setTimeout(r, 400));
+  const won = ${won}, res = { winner: won ? 1 : 2, reason: 'razed', blue: won ? 61 : 8, red: won ? 7 : 58 }; ${how}; for (let i = 0; i < 26 && !stack.depth; i++) await new Promise((r) => setTimeout(r, 100)); stack.closeAll(); await new Promise((r) => setTimeout(r, 400)); }`;
+/** The longest strip a match can bring: goods of every sort, two lines why, cards for an ad, a level. */
+const MOST = `g.result.show(res); const { Haul } = await import('/src/app/meta/rewards/Haul.ts'); const { FlipHand } = await import('/src/app/meta/rewards/FlipHand.ts'); const h = new Haul();
+  h.add([{ k: 'crowns', n: 12480 }, { k: 'xp', n: 1240 }, { k: 'card', id: 6, n: 4 }, { k: 'card', id: 9, n: 12 }, { k: 'card', id: 0, n: 8 }, { k: 'card', id: 3, n: 2 }, { k: 'plans', n: 14 }, { k: 'gems', n: 60 }, { k: 'gear', id: 22, n: 1 }]);
+  h.less = { why: 'stage', pct: 40, cards: 2, need: 1840, mine: 2310 }; h.bag = 3; h.hand = Object.assign(new FlipHand(7, 5), { picked: 1 }); h.close(m.xp + 1240); hub.registry.get('rewards').onHaul(h)`;
+const climb = (as, won, c, more = {}) => ({ part: 'arena.climb', as: `climb.${as}`, first: results(`{ kind: 'arena' }`, won, `g.showResult(res); await new Promise((r) => setTimeout(r, 300)); hub.registry.get('arena').onClimb(${JSON.stringify({ won, promo: false, points: 0, more: 0, streak: 0, due: false, fresh: false, ...c })})`), ...more });
+const elite = (id, then) => `g.screens.elite.on = true; ${then(id)}; await new Promise((r) => setTimeout(r, 500));`;
+/** Every guide of guideSteps.ts where it is shown, over the page or panel `open` brings up. */
+const guide = (key, open) => ({
+  part: 'home.guide', as: `guide.${key}`,
+  first: `{ const { GUIDE_STEPS } = await import('/src/app/meta/home/guideSteps.ts'); const { GuideMark } = await import('/src/app/meta/home/GuideMark.ts');
+    for (const s of GUIDE_STEPS) m.seen[s.key] = 1; dispatchEvent(new Event('pointerdown')); ${open}; await new Promise((r) => setTimeout(r, 600)); const step = GUIDE_STEPS.find((s) => s.key === 'home.${key}'), host = document.querySelector('#meta'); document.body.classList.add('guides');
+    window.mark = new GuideMark(host, () => step.find(host, { hub, unit: 0 }), () => step.say(), () => {}); window.pointed = () => step.find(host, { hub, unit: 0 }); mark.place(); await document.fonts.ready; mark.place(); }`,
+  also: `(() => { const s = document.querySelector('.m-home-say').getBoundingClientRect(), hit = (e) => { if (!e?.checkVisibility()) return false; const r = e.getBoundingClientRect(); return Math.min(r.right, s.right) - Math.max(r.left, s.left) > 2 && Math.min(r.bottom, s.bottom) - Math.max(r.top, s.top) > 2; };
+    return [!pointed() && 'nothing to point at', hit(pointed()) && 'the words lie over what they point at', hit(document.querySelector('#meta [data-main]')) && 'the words lie over the main button'].filter(Boolean); })()`,
+});
+const page = (id) => `document.querySelector('[data-page="${id}"]').click()`;
+// as the till does it: the note goes into the save (D601), the event only says to look
+const late = (as, id, items) => ({ part: 'shop.late', as: `late.${as}`, first: `${page('battle')}; await new Promise((r) => setTimeout(r, 400)); { const note = { id: '${id}', items: ${JSON.stringify(items)} }; m.pay.late.push(note); hub.bus.emit('late', note); }` });
+
 export const STATES = [
   ...['shop', 'units', 'battle', 'city', 'adventure'].map((p) => ({ at: `page.${p}`, as: `page.${p}` })),
   ...each('units.page', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]),
@@ -113,4 +138,32 @@ export const STATES = [
   { at: null, as: 'pop.gain', first: `void stack.gain([{ k: 'crowns', n: 12000 }, { k: 'gems', n: 300 }, { k: 'card', id: 8, n: 21 }, { k: 'breakcard', id: 5, n: 2 }, { k: 'plans', n: 14 }, { k: 'relic', id: 3, n: 1 }, { k: 'skin', id: 3, n: 1 }, { k: 'piece', id: 5, n: 1 }, { k: 'gear', id: 22, n: 1 }, { k: 'frame', id: 6, n: 1 }])` },
   { at: null, as: 'pop.confirm', first: `{ const { M } = await import('/src/app/meta/ui/MetaLang.ts'); void stack.confirm({ title: M('gear.salvage'), text: M('gear.salvageMany', { n: 24 }), ok: M('gear.salvage') }); }` },
   { at: null, as: 'pop.trade', first: `{ const { M } = await import('/src/app/meta/ui/MetaLang.ts'); void stack.confirm({ title: M('skins.sets'), text: M('skins.trade', { n: 3 }), ok: M('skins.tradeOk') }); }` },
+  { part: 'rewards.strip', as: 'strip.won', first: results(`{ kind: 'stage', id: 0 }`, true) },
+  { part: 'rewards.strip', as: 'strip.lost', first: results(`{ kind: 'stage', id: 1 }`, false) },
+  { part: 'rewards.strip', as: 'strip.most', first: results(`{ kind: 'stage', id: 1 }`, true, MOST) },
+  { part: 'rewards.strip', as: 'strip.most.lost', only: 'mid', first: results(`{ kind: 'stage', id: 1 }`, false, MOST) },
+  { part: 'rewards.strip', as: 'strip.online', only: 'mid', first: results(`{ kind: 'stage', id: 1 }`, true, MOST.replace(/h\.less = \{.*?\}/, `h.less = { why: 'online' }`)) },
+  climb('real', true, { from: { rank: 8, pts: 40 }, to: { rank: 8, pts: 65 }, points: 25 }, { only: 'mid' }),
+  climb('up', true, { from: { rank: 8, pts: 90 }, to: { rank: 9, pts: 0 }, promo: true, streak: 12, fresh: true }, { only: 'mid' }),
+  climb('due', true, { from: { rank: 14, pts: 80 }, to: { rank: 14, pts: 100 }, points: 20, more: 10, streak: 12, due: true }, { only: 'mid' }),
+  climb('promoLost', false, { from: { rank: 11, pts: 100 }, to: { rank: 11, pts: 60 }, points: -40, promo: true }, { only: 'mid' }),
+  climb('king', true, { from: { rank: 15, pts: 1240 }, to: { rank: 15, pts: 1275 }, points: 35, more: 10, streak: 31 }, { only: 'full' }),
+  ...['mid', 'full'].flatMap((only) => [
+    { part: 'elite.map', as: 'elite.map', only, first: elite(0, () => `g.screens.campaign(0)`) },
+    { part: 'elite.map', as: 'elite.map.last', only, first: elite(0, () => `g.screens.campaign(5)`) },
+    { part: 'elite.brief', as: 'elite.brief', only, first: elite(5, (id) => `g.screens.brief({ kind: 'elite', id: ${id} })`) },
+    { part: 'elite.brief', as: 'elite.brief.last', only, first: elite(41, (id) => `g.screens.brief({ kind: 'elite', id: ${id} })`) },
+    { part: 'elite.lost', as: 'elite.lost', only, first: results(`{ kind: 'elite', id: 41 }`, false) },
+  ]),
+  ...['units', 'city', 'recruit', 'adventure'].map((k) => guide(k, page('battle'))),
+  // the cart comes with a later level than the first evening's
+  ...['mid', 'full'].map((only) => ({ ...guide('idle', page('battle')), only })),
+  guide('raise', page('units')),
+  guide('raiseNow', `stack.open('units.page', 0)`),
+  late('goods', 'gems_5', [{ k: 'gems', n: 6480 }]),
+  late('pack', 'offer_tier', [{ k: 'gems', n: 800 }, { k: 'crowns', n: 12000 }, { k: 'card', id: 9, n: 40 }, { k: 'breakcard', id: 9, n: 2 }, { k: 'egg', n: 1 }]),
+  late('pass', 'pass_1', []),
+  late('noads', 'no_ads', []),
+  ...['shop', 'units', 'battle', 'city', 'adventure'].map((p) => ({ part: 'ui.dots', as: `dots.${p}`, first: `hub.dots = () => 140; ${page(p === 'battle' ? 'shop' : 'battle')}; await new Promise((r) => setTimeout(r, 300)); ${page(p)}; await new Promise((r) => setTimeout(r, 500))` })),
+  { part: 'ui.dots', as: 'dots.tabs', only: 'mid', first: `hub.dots = () => 140; stack.open('tasks')` },
 ];

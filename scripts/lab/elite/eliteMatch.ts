@@ -4,9 +4,9 @@
 // The player is `calib`'s "player" build (troops and buildings together, as growth goes) with troops
 // that stray from their average, no two alike, the chapter's gear, mounts and skins on top (eliteKit.ts),
 // and the AI's five styles in turn: on a stage's own map there is nothing else to tell one match
-// from the next. Even jobs are played on the stage's own
-// map, which is the one the game plays, odd ones on others: the stand-in's luck with one map is
-// only partly the player's, so the map counts for half.
+// from the next. Even jobs are played on the stage's own map, which is the one the game plays, odd
+// ones on others. What the table is set by is the own map (D613); the others tell a hard map from a
+// strong rival.
 
 import { createHash } from 'node:crypto';
 import { STAGES_PER_CHAPTER, eventsGoal, eliteStage } from '../../../src/app/campaign';
@@ -24,9 +24,10 @@ export interface Job {
   /** The file its row is kept in. */
   file: string;
   id: number;
-  /** The player's power and the rival's loadout. */
+  /** The player's power, and the rival's loadout and income (campaign.ts ELITE). */
   mine: number;
   loadout: number;
+  income?: number;
   i: number;
 }
 
@@ -67,7 +68,7 @@ export function play(j: Job): Row {
   const st = eliteStage(j.id);
   const blue = { ...joinSide(st.you, { ...player(j.mine, j.i, j.id), style: styleOf(j.i) }), skill: 3 };
   const seed = ownMap(j.i) ? st.seed : (st.seed * 7 + j.i * 7919) >>> 0;
-  const m = playBalanceMatch(seed, { blue, red: eliteSide(j.id, j.loadout), siege: st.siege, limit: st.limit });
+  const m = playBalanceMatch(seed, { blue, red: eliteSide(j.id, j.loadout, j.income), siege: st.siege, limit: st.limit });
   const taken = (t: number): number => Object.values(m.side[t]!.events).reduce((a, b) => a + b, 0);
   const mine = taken(TEAM_BLUE);
   return {

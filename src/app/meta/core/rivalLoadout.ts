@@ -37,9 +37,8 @@ function weak(power: number): MetaSide {
 
 export const RivalLoadout = {
   /** A side of `power` (Power's number; the standard side is 1000) in `style`, the same for the
-   *  same three. Exact to a point or two from 1000 to 3500, to five below that (a percent of income
-   *  is ten points); past it the troops come to the channel's own bound (400%), and it falls short
-   *  by more and more. */
+   *  same three. Exact to a point or two from 1000 to 12000, past the strongest of a full build's
+   *  rivals; below 1000 to five, a percent of income being ten points. */
   forPower(power: number, style: number, seed: number): MetaSide {
     const p = power / Power.STANDARD, st = clamp(style, 0, RIVAL_STYLES - 1);
     if (p <= 1) return { ...weak(power), style: st };
@@ -63,10 +62,12 @@ export const RivalLoadout = {
       else hi = mid;
     }
     const best = troops(lo);
-    // a percent on every troop at once is a few points: the last of them go on one troop at a time
+    // a percent on every troop at once is a few points: the last of them go on one troop at a time,
+    // and one that would be too much for what is left is passed over for a smaller
     for (let i = 0; i < 2 * UNITS_N && Power.of(best) < power; i++) {
-      const row = i % 2 ? best.unitAtk! : best.unitHp!, u = i >> 1;
-      row[u] = Math.min(TOP, row[u]! + 1);
+      const row = i % 2 ? best.unitAtk! : best.unitHp!, u = i >> 1, was = row[u]!;
+      row[u] = Math.min(TOP, was + 1);
+      if (Power.of(best) > power) row[u] = was;
     }
     return best;
   },

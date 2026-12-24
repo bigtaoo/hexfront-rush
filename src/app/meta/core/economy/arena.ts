@@ -3,6 +3,7 @@
 // Tables only, no logic and no save: the calibration changes what is in here and nothing else.
 
 import { g, type Gift } from '../gift';
+import { SMALL_TIERS } from '../tierTable';
 
 /** One copy of a skin (economy/skins.ts); left out of a version that has none yet (ArenaSystem). */
 const skin = (id: number): Gift => ({ ...g('skin', 1), id });
@@ -14,7 +15,7 @@ const SKIN_AT: Readonly<Record<number, number>> = { 6: 7, 12: 3, 15: 9 };
 const road = (rank: number): Gift[] => [
   g('crowns', 60 + 30 * rank),
   g('plans', 3 + rank),
-  ...(rank % 3 ? [] : [g('ticket', 2), g('gems', 60 + 15 * rank), { ...g('frame', 1), id: rank / 3 }]),
+  ...(rank % SMALL_TIERS ? [] : [g('ticket', 2), g('gems', 60 + 15 * rank), { ...g('frame', 1), id: rank / SMALL_TIERS }]),
   ...(rank in SKIN_AT ? [skin(SKIN_AT[rank]!)] : []),
 ];
 

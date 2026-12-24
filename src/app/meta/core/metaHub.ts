@@ -38,6 +38,9 @@ export interface HubDeps {
   /** Whether nothing may begin by itself now: the page is out of sight, or its save may be about to be
    *  replaced (app/otherTab.ts). A new day is said once that is over. */
   waiting?: () => boolean;
+  /** Another tab's save, as stored, was given goods that this one lacks: takes it if it may, and says
+   *  whether it did (app/otherTab.ts). */
+  claim?: () => Promise<boolean>;
   /** The time in ms (tests). */
   source?: () => number;
   /** Stand-ins for systems (tests). */
@@ -64,7 +67,7 @@ export class MetaHub {
     this.clock = new MetaClock(save, d.source);
     this.wallet = new Wallet({ save, persist, track, bus, arrives: (r) => this.registry.arrives(this.save, r) });
     this.quota = new AdQuota(save, this.clock, this.gate);
-    this.till = new Till({ save, persist, track, bus, gate: this.gate, wallet: this.wallet, payments: d.payments ?? null, settled: d.settled ?? (() => true) });
+    this.till = new Till({ save, persist, track, bus, gate: this.gate, wallet: this.wallet, payments: d.payments ?? null, settled: d.settled ?? (() => true), claim: d.claim ?? (async () => false) });
     this.registry = new MetaRegistry(this, d.makers);
     this.loadout = new Loadout(this.gate, this.registry);
     this.tally = new MatchTally(this.gate, bus);

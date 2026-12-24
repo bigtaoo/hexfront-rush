@@ -1,6 +1,8 @@
 // The arena's tiers and the power a rival has in each. Sixteen small tiers, weakest first: bronze,
 // silver, gold, platinum and diamond with III, II, I each, then king. The base is what the
-// ladder's whole pace hangs on: `calib` changes these numbers and nothing else.
+// ladder's whole pace hangs on. What a tier is worth in win rate comes from `calib`; where the tiers
+// stand, from `npm run econ`, which has to find the free player where the plan wants them on days 7,
+// 30 and 90. After a change to the power formula or to anything players grow by, run it again.
 
 import { Power } from './power';
 
@@ -20,10 +22,11 @@ export interface Tier {
   base: number;
 }
 
-/** The base power over the standard side's. 6% from each small tier to the next up to gold, where
- *  one tier up is about 8 points of win rate and one level more on every troop is about one tier;
- *  from there 8 to 12%, since what a player grows by keeps coming (phases 4 and 5) and king is for
- *  after the third month (docs/meta/calib.md 7, D593). */
+/** The base power over the standard side's. 6% from each small tier to the next through silver,
+ *  where one tier up is about 8 points of win rate and one level more on every troop is about one
+ *  tier; 8% to gold and within it, then 10 to 12%, since what a player grows by keeps coming
+ *  (relics, talents, gear, mounts) and king is for after the third month (docs/meta/calib.md 7,
+ *  raised from gold up by 1 to 5% with D593). */
 const BASE: readonly number[] = [
   1.0, 1.06, 1.12, // bronze III II I
   1.19, 1.26, 1.34, // silver

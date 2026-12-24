@@ -45,10 +45,11 @@ export function rivalOf(f: Formula, power: number, style: number, seed: number):
     else hi = mid;
   }
   const best = troops(lo);
-  // the last few points, a percent on one troop at a time
+  // the last few points, a percent on one troop at a time, passing over one that would be too much
   for (let i = 0; i < 2 * UNIT_KEYS.length && Math.round(f(best)) < power; i++) {
-    const row = i % 2 ? best.unitAtk! : best.unitHp!, u = i >> 1;
-    row[u] = Math.min(400, row[u]! + 1);
+    const row = i % 2 ? best.unitAtk! : best.unitHp!, u = i >> 1, was = row[u]!;
+    row[u] = Math.min(400, was + 1);
+    if (Math.round(f(best)) > power) row[u] = was;
   }
   return best;
 }

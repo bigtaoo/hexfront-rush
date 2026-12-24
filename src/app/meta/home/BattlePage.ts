@@ -50,7 +50,7 @@ export class BattlePage implements MetaPanel {
     void desk.late();
     const stop = this.window(ctx.body, box);
     const timer = setInterval(draw, LOOK_MS);
-    this.off = [bus.on('open', draw), bus.on('grant', draw), bus.on('spend', draw), bus.on('late', () => void desk.late()), () => clearInterval(timer), stop];
+    this.off = [bus.on('open', () => { draw(); void desk.late(); }), bus.on('grant', draw), bus.on('spend', draw), bus.on('late', () => void desk.late()), () => clearInterval(timer), stop];
   }
 
   drop(): void {

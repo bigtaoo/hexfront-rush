@@ -3,6 +3,7 @@
 // worn as well, so nobody clears away a find they have not looked at.
 
 import { GEAR_ECONOMY as E } from '../core/economy/gear';
+import { drop } from '../core/drop';
 import type { MetaHub } from '../core/metaHub';
 import type { GearItem } from '../core/metaState';
 import { gearGrade, type Reward } from '../core/reward';
@@ -38,7 +39,7 @@ export class GearSalvage {
     const items = this.bag.items().filter((it) => wanted.has(it.uid) && this.can(it));
     if (!items.length || !hub.gate.open('gear')) return [];
     const gone = new Set(items), { gear } = hub.save.meta;
-    const got = hub.wallet.grant(this.value(items), 'gear_salvage', () => void (gear.items = gear.items.filter((it) => !gone.has(it))));
+    const got = hub.wallet.grant(this.value(items), 'gear_salvage', () => drop(gear.items, (it) => gone.has(it)));
     hub.bus.emit('salvaged', { n: items.length });
     hub.track('gear_salvage', { n: items.length });
     return got;

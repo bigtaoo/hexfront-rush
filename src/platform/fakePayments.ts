@@ -1,6 +1,6 @@
-// Payments that take no money: the dev server with ?pay=fake (web.ts), and the tests. It remembers
-// what was bought and not consumed for the page's life, and can be told to go wrong the ways a
-// host does.
+// Payments that take no money: the tests', and what the dev server's are made of (devPayments.ts). It
+// remembers what was bought and not consumed for the page's life, and can be told to go wrong the
+// ways a host does.
 
 import type { CatalogItem, Payments, Purchase, Unconsumed } from './payments';
 
@@ -17,8 +17,8 @@ export class FakePayments implements Payments {
   readonly open: Purchase[] = [];
   /** The save as the host holds it, where a test lets a second tab write it. */
   stored?: (key: string) => Promise<string | null>;
-  /** Unlike any other page load's: the save remembers the tokens it has paid out for. */
-  private readonly run = Date.now().toString(36);
+  /** Unlike any other page load's or tab's: the save remembers the tokens it has paid out for. */
+  private readonly run = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   private n = 0;
 
   /** Without `items` everything asked for is on sale, at a made-up price. */

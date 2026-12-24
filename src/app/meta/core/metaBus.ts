@@ -48,7 +48,10 @@ export interface MetaEvents {
   ad: { placement: string; free: boolean };
   /** Something was paid for and given. */
   purchase: { id: string; cents: number; first: boolean };
-  /** Something paid for earlier arrived only now (till.ts restore), with what it brought. */
+  /** The till can sell from now on: it was shut when the page came up, the save being in doubt. */
+  till: Record<string, never>;
+  /** Something paid for earlier arrived only now (till.ts restore), with what it brought; the note
+   *  of it is in the save (pay.late). */
   late: { id: string; items: readonly Reward[] };
 
   // ---- phase 1 ----

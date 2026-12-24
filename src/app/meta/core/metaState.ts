@@ -10,6 +10,7 @@
 import { STAGE_COUNT } from '../../campaign';
 import { UNIT_KEYS } from '../../../sim/rules';
 import { bits, count, dayStamp, flag, ids, int, list, msStamp, row, seasonStamp, shape, table, texts, untilDay, untilMs, weekStamp, type Field, type Valued } from './fields';
+import { lateNotes } from './lateField';
 
 export const UNITS_N = UNIT_KEYS.length;
 export const UNIT_LV_MAX = 15;
@@ -120,6 +121,7 @@ export const META_STATE = shape({
     shopDay: dayStamp(), bought: table(count()),
   }),
   tasks: shape({
+    /** `prog`: one entry per task of the day; `ids`: those tasks, and the one swapped away last. */
     day: dayStamp(), ids: list(8, count()), prog: list(8, count()),
     /** Bit per task: its activity was taken; bit per chest: opened. */
     done: bits(), act: count(), chests: bits(),
@@ -141,13 +143,16 @@ export const META_STATE = shape({
     first: flag(), noAds: flag(), funds: bits(),
     /** The gem packs whose doubled first purchase was used, by product id. */
     doubled: table(flag()),
-    /** The month card's last day, and the day its gems were last taken. */
-    card: untilDay(CARD_DAYS_MAX), cardDay: dayStamp(),
+    /** The month card's last day (today counts, so that many days less one lie ahead), and the day
+     *  its gems were last taken. */
+    card: untilDay(CARD_DAYS_MAX - 1), cardDay: dayStamp(),
     /** The funds' steps already taken, by index. */
     growth: ids(64), tier: ids(64),
     /** US cents ever paid (the telemetry's payer fact), purchases ever, and the last purchases'
      *  ids: one of these is never given out twice. */
     cents: count(), n: count(), done: texts(60),
+    /** What came by itself and the player has not been told of. */
+    late: lateNotes(),
   }),
   /** The limited offers: the last day each popped up and until when it stands; what was bought. */
   offers: shape({ day: dayStamp(), pops: count(), shown: table(dayStamp()), until: table(untilMs(OFFER_MS_MAX)), bought: table(count()) }),

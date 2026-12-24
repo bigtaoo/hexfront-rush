@@ -164,7 +164,10 @@ describe('the shop\'s page', () => {
     expect(p.gain).toHaveBeenCalledTimes(2);
     // what holds nothing to show is said in words
     expect(p.toast).not.toHaveBeenCalled();
-    r.pay.open.push({ id: 'no_ads', token: 'c' }, { id: 'fund_growth', token: 'd' });
+    r.hub.till.sell({ id: 'pass_gold', cents: 499, give: () => [] });
+    r.pay.refuse = true;
+    await r.shop.buy('no_ads'); // its window came to nothing, and then it had been paid for
+    r.pay.open.push({ id: 'no_ads', token: 'c' }, { id: 'pass_gold', token: 'd' });
     await r.hub.till.restore();
     await settle();
     expect(p.toast.mock.calls).toEqual([[M('shop.noadsOn'), 'in_noads'], [M('shop.late')]]);
@@ -228,7 +231,7 @@ describe('the pop-ups', () => {
 
   it('count an offer as seen, tell its end truly and let the player pick the troop', async () => {
     const r = await rig(), said = r.hear('offer');
-    r.save.meta.unitLv[1] = 5;
+    r.save.meta.unitLv[1] = E.offer.cards.level;
     r.save.meta.cards[1] = r.hub.registry.get('units').next(1)!.cards - 1;
     await r.shop.refresh();
     expect(r.shop.greets(r.save, r.hub.clock.moment())).toBe('shop.offer');

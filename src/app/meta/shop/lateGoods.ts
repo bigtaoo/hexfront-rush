@@ -1,30 +1,23 @@
 // What was paid for and came by itself: the page was closed in the middle of a purchase, and the till
-// gave it at the next start (till.ts restore), with nobody at a button. Whatever it was, a pass and a
-// fund too, it is kept here until a panel has shown it (Checkout.late): the menu or the shop's page,
-// whichever is there, and only one of them.
+// gave it at the next start (till.ts restore), with nobody at a button. The till writes a note of it
+// into the save with the goods (pay.late), so a page reloaded before anybody was told still has it
+// (D601). It is told by whichever is up, the menu or the shop's page (Checkout.late), and once.
 
-import type { MetaBus } from '../core/metaBus';
-import type { Reward } from '../core/reward';
-
-export interface Late {
-  id: string;
-  /** Empty for what is not a thing to hold: no ads, a fund, a pass. */
-  items: readonly Reward[];
-}
+import type { Late } from '../core/lateField';
+import type { MetaHub } from '../core/metaHub';
 
 export class LateGoods {
-  private list: Late[] = [];
-
-  start(bus: MetaBus): void {
-    bus.on('late', (late) => this.list.push(late));
-  }
+  constructor(private readonly hub: MetaHub) {}
 
   get waits(): boolean {
-    return this.list.length > 0;
+    return this.hub.save.meta.pay.late.length > 0;
   }
 
-  /** Everything that came unseen, once. */
-  take(): Late[] {
-    return this.list.splice(0);
+  /** The oldest not told of yet, off the list with this: the caller shows it now. */
+  next(): Late | null {
+    const late = this.hub.save.meta.pay.late.shift();
+    if (!late) return null;
+    this.hub.persist();
+    return late;
   }
 }

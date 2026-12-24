@@ -30,6 +30,7 @@
   .m-rewards-on .crest { display: none; }
   /* the line on why it paid less takes its room from the gaps, not from the buttons */
   .m-rewards-on .card.res:has(.m-rewards-why) { gap: 3px; }
+  .m-rewards-on .card.res:has(.m-rewards-why) .score { margin-bottom: 5px; }
   .m-rewards-bar.m-root:has(.m-rewards-why) { gap: 4px; }
   .m-rewards-why { line-height: 1.15; }
 }

@@ -5,6 +5,7 @@
 
 import { STD_GOLD, type MetaSide } from '../../src/app/meta/core/loadoutDraft';
 import { Power } from '../../src/app/meta/core/power';
+import { foeBase } from '../../src/app/meta/exped/foeBase';
 import { UNIT_KEYS } from '../../src/sim/rules';
 import { T } from './econTables';
 
@@ -23,8 +24,7 @@ export class ExpedRun {
   /** The rival of fight `n` (from 0): `base` the player's small tier's, `own` the power they have at
    *  home, without wounds and buffs. */
   foe(n: number, base: number, own: number): number {
-    const e = T.exped;
-    return (Math.max(base, (own * e.own) / 100) * e.rivals[n]!) / 100;
+    return (foeBase(base, own) * T.exped.rivals[n]!) / 100;
   }
 
   /** The side the next fight is played with. */

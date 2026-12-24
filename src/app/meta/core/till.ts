@@ -9,11 +9,14 @@
 //
 // A second tab of the same player plays from a save of its own, and whichever writes last is the one
 // that stays. So what the stored save says was given is not given here as well, nor let go of: it
-// is left on the host's list, and comes here if this tab's save has taken the other's place.
+// is left on the host's list, and comes here if this tab's save has taken the other's place. And the
+// other's save is asked for (claim), so that this one, older, does not go over the goods (D598).
 
 import type { TrackData } from '../../../platform/types';
 import type { CatalogItem, Payments, Purchase } from '../../../platform/payments';
 import { SAVE_KEY, type Save } from '../../save';
+import { drop } from './drop';
+import { LATE_MAX } from './lateField';
 import type { MetaBus } from './metaBus';
 import type { MetaGate } from './metaGate';
 import type { Reward } from './reward';
@@ -45,6 +48,9 @@ export interface TillDeps {
   wallet: Wallet;
   payments: Payments | null;
   settled: () => boolean;
+  /** The stored save was given goods that this one lacks: takes it if it may (app/otherTab.ts); whether
+   *  it did. */
+  claim: () => Promise<boolean>;
 }
 
 /** How many given purchases are remembered (as many as MetaState.pay.done holds). */
@@ -56,6 +62,10 @@ export class Till {
   private line: Promise<unknown> = Promise.resolve();
   /** The host's list was gone through this page, and nothing on it was left for later. */
   restored = false;
+  /** It was found shut: `till` is said once it is not. */
+  private shut = false;
+  /** What a window was opened for on this page and nothing came of yet. */
+  private readonly wanted = new Set<string>();
   private asked: Promise<CatalogItem[]> | null = null;
   /** The prices as last read; empty until then. */
   private tags: ReadonlyMap<string, string> = new Map();
@@ -93,11 +103,13 @@ export class Till {
       const product = this.products.get(id);
       if (!product || !this.open || product.owned?.() || product.can?.() === false) return null;
       if (!(await this.cleared(id))) return null;
+      this.wanted.add(id);
       const p = await this.d.payments!.buy(id);
       if (!p) return null;
       // one without a token is new: cleared() has seen to the last
       if (p.token && (await this.elsewhere(p, product))) {
         this.restored = false; // the list is gone through again: the other tab may have let go of it
+        await this.d.claim();
         return null;
       }
       return this.settle(p, product, false);
@@ -107,17 +119,22 @@ export class Till {
   /** Gives what was paid for and never arrived (metaHub.ts, once the page is up and the save is certain). */
   restore(): Promise<void> {
     return this.queue(async () => {
-      if (!this.open) return;
+      if (!this.open) return void (this.shut = true);
+      if (this.shut) {
+        this.shut = false;
+        this.d.bus.emit('till', {});
+      }
       const { list, whole } = await this.d.payments!.pending();
-      let through = whole;
+      let theirs = false;
       for (const p of list) {
         const product = this.products.get(p.id);
         // unknown here (a newer build's, a retired one): left listed, nothing is lost
         if (!product || product.owned?.()) continue;
-        if (await this.elsewhere(p, product)) through = false;
+        if (await this.elsewhere(p, product)) theirs = true;
         else await this.settle(p, product, true);
       }
-      this.restored = through;
+      this.restored = whole && !theirs;
+      if (theirs) await this.d.claim();
     }, undefined);
   }
 
@@ -133,18 +150,21 @@ export class Till {
   /** On a host that gives purchases no id of their own: whether the last purchase of `id` is off
    *  its list. Given and still listed, a second one could not be told from it, and would be paid
    *  for and not given; so it is let go of first, or nothing is sold. One another tab gave is that
-   *  tab's to let go of. */
+   *  tab's to let go of, and nothing is sold either to a save about to give way to that tab's. */
   private async cleared(id: string): Promise<boolean> {
     const { payments, persist } = this.d;
     const mine = this.d.save().meta.pay.done.includes(id);
-    if (!mine && !(await this.stored()).includes(id)) return true;
+    if (!mine) {
+      if (!(await this.stored()).includes(id)) return true;
+      if (await this.d.claim()) return false;
+    }
     const { list, whole } = await payments!.pending();
     if (!whole) return false; // not read is not empty: nothing is forgotten on it
     const left = list.find((p) => p.id === id && !p.token);
     if (!mine) return !left;
     if (left && !(await payments!.consume(left))) return false;
     const { pay } = this.d.save().meta;
-    pay.done = pay.done.filter((k) => k !== id);
+    drop(pay.done, (k) => k === id);
     persist();
     return true;
   }
@@ -169,33 +189,41 @@ export class Till {
   }
 
   /** One purchase through to its end: given unless it was, then consumed. Null: it had been given.
-   *  `late`: nobody is waiting for it at a button. */
+   *  `late`: nobody is waiting for it at a button, and the player is told (pay.late). Not of what is
+   *  bought for good, unless it was asked for on this page: listed for ever, it comes to every save
+   *  that lost it, and is nothing new to the player (D601). */
   private async settle(p: Purchase, product: Product, late: boolean): Promise<Reward[] | null> {
     const { wallet, persist, payments } = this.d;
     const key = p.token ?? p.id;
     const given = this.d.save().meta.pay.done.includes(key);
-    const got = given ? null : this.give(product, key, wallet);
-    if (got && late) this.d.bus.emit('late', { id: p.id, items: got });
+    const tell = late && (!product.owned || this.wanted.has(p.id));
+    const got = given ? null : this.give(product, key, wallet, tell);
+    if (got) this.wanted.delete(p.id);
+    if (got && tell) this.d.bus.emit('late', { id: p.id, items: got });
     if (product.owned) return got;
     const gone = await payments!.consume(p);
     // without a token of its own the next purchase looks the same as this one: it is forgotten once
     // the host has let go of it. With one it is remembered, should the host list it once more
     const { pay } = this.d.save().meta;
     if (gone && !p.token && pay.done.includes(key)) {
-      pay.done = pay.done.filter((k) => k !== key);
+      drop(pay.done, (k) => k === key);
       persist();
     }
     return got;
   }
 
-  private give(product: Product, key: string, wallet: Wallet): Reward[] {
+  private give(product: Product, key: string, wallet: Wallet, tell: boolean): Reward[] {
     const { pay } = this.d.save().meta;
     const first = pay.n === 0;
-    const got = wallet.grant(product.give(), 'purchase', () => {
+    const got = wallet.grant(product.give(), 'purchase', (items) => {
       product.mark?.();
       pay.n++;
       pay.cents += product.cents;
-      if (!product.owned) pay.done = [...pay.done, key].slice(-DONE_MAX);
+      if (!product.owned) pay.done.push(key);
+      if (pay.done.length > DONE_MAX) pay.done.shift();
+      if (!tell) return;
+      pay.late.push({ id: product.id, items: items.map((r) => ({ ...r })) });
+      if (pay.late.length > LATE_MAX) pay.late.shift();
     });
     this.d.track('purchase', { id: product.id, cents: product.cents, first });
     this.d.bus.emit('purchase', { id: product.id, cents: product.cents, first });

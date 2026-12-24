@@ -25,6 +25,15 @@ export class LaterPayments implements Payments {
     return (await this.get()).consume(p);
   }
 
+  /** The shop is had at once for this: something may be waiting there from before. */
+  onLate(listener: () => void): void {
+    void this.get().then((shop) => shop.onLate?.(listener));
+  }
+
+  async stored(key: string): Promise<string | null> {
+    return (await (await this.get()).stored?.(key)) ?? null;
+  }
+
   private get(): Promise<Payments> {
     return (this.shop ??= this.load());
   }

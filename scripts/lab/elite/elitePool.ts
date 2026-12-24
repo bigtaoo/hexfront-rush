@@ -7,6 +7,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from
 import { constants, setPriority } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { Worker } from 'node:worker_threads';
+import { ELITE } from '../../../src/app/campaign';
 import { ENGINE_VERSION } from '../../../src/sim/rules';
 import { print, type Job, type Row } from './eliteMatch';
 
@@ -17,11 +18,19 @@ export interface Batch {
   id: number;
   mine: number;
   loadout: number;
+  /** What the rival's income is held at (campaign.ts ELITE): the stage's own when left out. */
+  income?: number;
   from: number;
   n: number;
+  /** Only those on the stage's own map (eliteMatch.ts ownMap), still `n` of them. */
+  own?: boolean;
 }
+/** The index of a batch's match `k`. */
+const nth = (b: Batch, k: number): number => b.from + (b.own ? 2 * k : k);
 
-const fileOf = (b: Pick<Batch, 'id' | 'mine' | 'loadout'>): string => `s${b.id}-${b.mine}-${b.loadout}`;
+type Pairing = Pick<Batch, 'id' | 'mine' | 'loadout' | 'income'>;
+const incomeOf = (b: Pairing): number | undefined => b.income ?? ELITE[b.id]!.income;
+const fileOf = (b: Pairing): string => `s${b.id}-${b.mine}-${b.loadout}${incomeOf(b) ? `i${incomeOf(b)}` : ''}`;
 
 export class ElitePool {
   private readonly dir = fileURLToPath(new URL(`../../../data/elite/v${ENGINE_VERSION}-${print()}/`, import.meta.url));
@@ -48,18 +57,20 @@ export class ElitePool {
   }
 
   /** Every match kept, whatever run played it, by stage and pairing. */
-  everything(): (Pick<Batch, 'id' | 'mine' | 'loadout'> & { rows: Row[] })[] {
+  everything(): (Pairing & { rows: Row[] })[] {
     return readdirSync(this.dir).flatMap((f) => {
-      const m = /^s(\d+)-(\d+)-(\d+)\.jsonl$/.exec(f);
+      const m = /^s(\d+)-(\d+)-(\d+)(?:i(\d+))?\.jsonl$/.exec(f);
       if (!m) return [];
-      const b = { id: Number(m[1]), mine: Number(m[2]), loadout: Number(m[3]) };
-      return [{ ...b, rows: [...this.file(fileOf(b)).values()] }];
+      return [{
+        id: Number(m[1]), mine: Number(m[2]), loadout: Number(m[3]), income: m[4] ? Number(m[4]) : undefined,
+        rows: [...this.file(f.slice(0, -'.jsonl'.length)).values()],
+      }];
     });
   }
 
   rows(b: Batch): Row[] {
     const m = this.file(fileOf(b));
-    return Array.from({ length: b.n }, (_, k) => m.get(b.from + k)).filter((r) => r !== undefined);
+    return Array.from({ length: b.n }, (_, k) => m.get(nth(b, k))).filter((r) => r !== undefined);
   }
 
   /** Plays what the batches lack, every batch's first matches before any one's later ones. */
@@ -67,8 +78,8 @@ export class ElitePool {
     const jobs: Job[] = [];
     for (let k = 0; k < Math.max(0, ...batches.map((b) => b.n)); k++) {
       for (const b of batches) {
-        const i = b.from + k, file = fileOf(b);
-        if (k < b.n && !this.file(file).has(i)) jobs.push({ file, id: b.id, mine: b.mine, loadout: b.loadout, i });
+        const i = nth(b, k), file = fileOf(b);
+        if (k < b.n && !this.file(file).has(i)) jobs.push({ file, id: b.id, mine: b.mine, loadout: b.loadout, income: incomeOf(b), i });
       }
     }
     setPriority(constants.priority.PRIORITY_BELOW_NORMAL);

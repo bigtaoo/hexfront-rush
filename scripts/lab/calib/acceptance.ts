@@ -45,7 +45,7 @@ export const sources = (f: Formula, at: number): Case[] =>
 
 /** A player's side against the rivals the generator makes, of each style, at one power. */
 export const rivals = (f: Formula): Case[] => [0.95, 1, 1.3, 1.7, 2.1, 2.6, 3, 3.3].flatMap((at) => LEAN.map((_, style) =>
-  drawn(`player v style ${style} at ${at}`, `riv-${print(f)}-${style}-${at}`, (i) => ({
+  drawn(`player v style ${style} at ${at}`, `riv2-${print(f)}-${style}-${at}`, (i) => ({
     a: checked(sideOf(f, BUILDS.player!, 1000 * Math.max(1, at))), b: checked(rivalOf(f, 1000 * at, style, 9000 + i)),
   }))));
 
@@ -54,5 +54,5 @@ export const rivals = (f: Formula): Case[] => [0.95, 1, 1.3, 1.7, 2.1, 2.6, 3, 3
 export const topQuick = (f: Formula): Case[] => {
   const top = checked(SKIRMISH[SKIRMISH.length - 1]!), power = f(top), me = checked(sideOf(f, BUILDS.player!, power));
   return [versus(`player at ${Math.round(power)} v the last difficulty`, me, top), ...LEAN.map((_, style) =>
-    drawn(`player at ${Math.round(power)} v style ${style}`, `top-${print(f)}-${style}`, (i) => ({ a: me, b: checked(rivalOf(f, power, style, 9000 + i)) })))];
+    drawn(`player at ${Math.round(power)} v style ${style}`, `top2-${print(f)}-${style}`, (i) => ({ a: me, b: checked(rivalOf(f, power, style, 9000 + i)) })))];
 };

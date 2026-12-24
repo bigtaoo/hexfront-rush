@@ -19,12 +19,16 @@
 // the whole time. What the player taps in that gap becomes what happens when the ad is gone: the
 // last ask wins, so tapping Again and then Menu ends on the menu rather than in a match, and no
 // button is ever quietly dead.
+//
+// An ad with no answer is given up after a while (adFlight.ts, D600): the way on is open, and a bonus
+// that comes of it later is still paid.
 
 import type { LevelTag } from '../platform/types';
+import { AdFlight } from './adFlight';
 import { AdTelemetry, type RewardPlacement } from './adTelemetry';
 import { hasBrief, type MatchKind } from './campaignUi';
 import type { Game } from './game';
-import { HeadStart, headStartSecs } from './headStart';
+import { HeadStart, headStartSecs, keyOf } from './headStart';
 import type { MetaAd } from './meta/core/economy/ads';
 import { levelTag, ONLINE_TAG } from './telemetry';
 
@@ -40,10 +44,10 @@ export function interstitialFits(m: MatchKind): boolean {
 
 
 export class Ads {
-  /** An ad is on screen: one of the pauses that silence the game. */
-  private onScreen = false;
-  /** An ad was asked for and has not come back yet. */
-  private pending = false;
+  /** The ad on screen: one of the pauses that silence the game. */
+  private onScreen: AdFlight | null = null;
+  /** The ad asked for that has not come back yet. */
+  private pending: AdFlight | null = null;
   /** What to do once it is: the last thing the player asked for. */
   private queued: (() => void) | null = null;
   /** The head start, earned by a rewarded ad and spent on the next match it was earned for. */
@@ -58,16 +62,16 @@ export class Ads {
 
   /** An ad is on screen (Game's pause reads this). */
   get paused(): boolean {
-    return this.onScreen;
+    return this.onScreen !== null;
   }
   /** The ad is not on screen after all, whatever its promise says (PauseState.wake, D185): the
    *  promise still settles the ad's own business when it comes. */
   offScreen(): void {
-    this.onScreen = false;
+    this.onScreen = null;
   }
   /** An ad is on its way or on screen. */
   get busy(): boolean {
-    return this.pending;
+    return this.pending !== null;
   }
 
   /** A match came to its result, reported under `tag` (the results call this every time). */
@@ -99,20 +103,13 @@ export class Ads {
       this.tele.interSkip(tag, 'paid');
       return this.run();
     }
-    this.pending = true;
     this.tele.interRequest(tag);
-    g.platform
-      .midgame(() => {
-        this.tele.interShown(tag);
-        this.screen(true);
-      })
-      .catch(() => false)
-      .then((shown) => {
-        if (!shown) this.tele.interSkip(tag, 'host');
-        this.pending = false;
-        this.screen(false);
-        this.run();
-      });
+    this.fly((onStart) => g.platform.midgame(onStart), {
+      opened: () => this.tele.interShown(tag),
+      over: (ok, opened) => {
+        if (!ok && !(ok === null && opened)) this.tele.interSkip(tag, ok === null ? 'timeout' : 'host');
+      },
+    });
   }
 
   /** Act as soon as no ad is in flight, showing none. The brief's Play: tapping it while the
@@ -174,6 +171,11 @@ export class Ads {
       // during the ad starts the match with it
       if (ok) hs.earned(m);
       done(ok, tapped);
+    }, () => {
+      // long after the tap: the gold waits for this match, and nothing starts by itself
+      hs.earned(m);
+      const { state, match } = this.g;
+      if (keyOf(match) === keyOf(m) && state === (p === 'brief' ? 'brief' : 'result')) this.redraw(p);
     });
     this.redraw(p);
   }
@@ -189,7 +191,8 @@ export class Ads {
   /** The player taps a meta placement's button: `done(earned)` once, with the use counted and
    *  whether the bonus is due (grant it there). An ad left early or failed costs no use.
    *  Tapped while another ad is out it waits for its end as every tap does, and a later tap takes
-   *  its place: `done` then never comes, so nothing may be locked until it does. */
+   *  its place: `done` then never comes, so nothing may be locked until it does. And an ad given up
+   *  (`done(false)`) that was watched through all the same is paid then: a `done(true)` after it. */
   watch(p: MetaAd, done: (earned: boolean) => void): void {
     const how = this.offer(p), { hub } = this.g;
     if (!how) return done(false);
@@ -201,29 +204,49 @@ export class Ads {
     };
     if (how === 'free') return earned(true);
     if (this.pending) return void (this.queued = () => this.watch(p, done));
-    this.play(p, p, (ok) => (ok ? earned(false) : done(false)));
+    this.play(p, p, (ok) => (ok ? earned(false) : done(false)), () => earned(false));
   }
 
   /** One rewarded ad from the tap to its end; `over(ok, tapped)` runs before whatever was tapped
-   *  meanwhile. `id`: the platform's placement (the head start's when left out). */
-  private play(p: RewardPlacement, id: string | undefined, over: (ok: boolean, tapped: boolean) => void): void {
+   *  meanwhile. `id`: the platform's placement (the head start's when left out). `late`: it was
+   *  given up, `over` has said no, and it was watched through after all. */
+  private play(p: RewardPlacement, id: string | undefined, over: (ok: boolean, tapped: boolean) => void, late: () => void): void {
     this.g.sound.play('tap');
     this.tele.click(p);
-    this.pending = true;
-    let opened = false;
-    this.g.platform
-      .rewarded(() => {
-        opened = true;
-        this.screen(true);
-      }, id)
-      .catch(() => false)
-      .then((ok) => {
-        this.pending = false;
-        this.screen(false);
+    this.fly((onStart) => this.g.platform.rewarded(onStart, id), {
+      over: (ok, opened) => {
         this.tele.rewardedEnd(p, ok, opened);
-        over(ok, this.queued !== null);
+        over(ok === true, this.queued !== null);
+      },
+      late: () => {
+        this.tele.rewardedEnd(p, true, true);
+        late();
+      },
+    });
+  }
+
+  /** One ad of either kind, the only one asked for until its answer or its limit; then what was
+   *  tapped meanwhile. One given up touches only what is still its own: the screen, if no newer ad
+   *  has it, and its bonus (`late`). */
+  private fly(ask: (onStart: () => void) => Promise<boolean>, on: { opened?(): void; over(ok: boolean | null, opened: boolean): void; late?(): void }): void {
+    const ad: AdFlight = new AdFlight({
+      opened: () => {
+        on.opened?.();
+        if (this.pending === ad || !this.onScreen) this.screen(ad);
+      },
+      over: (ok) => {
+        this.pending = null;
+        this.screen(this.onScreen === ad ? null : this.onScreen);
+        on.over(ok, ad.shown);
         this.run();
-      });
+      },
+      late: (ok) => {
+        if (this.onScreen === ad) this.screen(null);
+        if (ok) on.late?.();
+      },
+    });
+    this.pending = ad;
+    ad.start(ask);
   }
 
   private redraw(p: RewardPlacement): void {
@@ -237,8 +260,8 @@ export class Ads {
     then?.();
   }
 
-  private screen(on: boolean): void {
-    this.onScreen = on;
+  private screen(ad: AdFlight | null): void {
+    this.onScreen = ad;
     this.g.pause.refresh();
   }
 }

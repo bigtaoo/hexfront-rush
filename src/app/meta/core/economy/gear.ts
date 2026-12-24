@@ -26,7 +26,7 @@ export const GEAR_ECONOMY = {
   affix: {
     hp: [2, 1, 3, 2, 0, 4, 6, 3, 6, 8],
     atk: [2, 1, 3, 2, 2, 0, 6, 3, 0, 8],
-    tower: 2, raze: 6, castle: 0, guard: 9,
+    tower: 2, raze: 2, castle: 0, guard: 5,
   },
 
   /** Forging: each level gives the next pair of troops 1% more of what the slot raises, so five levels
@@ -49,6 +49,6 @@ export const GEAR_ECONOMY = {
   /** The same in percent on every troop, hp and damage alike, for the long simulation, which knows no
    *  affixes (scripts/lab/econDepth.ts): a piece by its grade, and a level. Read off the above;
    *  gear.test.ts keeps them to it. */
-  grade: [0.5, 0.66, 0.84, 1.06],
+  grade: [0.5, 0.64, 0.8, 0.99],
   perLevel: 0.1,
 } as const;

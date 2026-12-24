@@ -21,7 +21,8 @@ const MADE: Record<Board, readonly number[]> = {
  *  lasts a second plays at every break the game asks for one, to try the pause and mute, and
  *  the rewarded offer shows, its pretend ad always watched through; with `?lb=fake` a pretend
  *  leaderboard shows, the player's own best among made-up rows; with `?pay=fake`, on the dev server
- *  alone, everything can be bought and costs nothing. */
+ *  alone, everything can be bought and costs nothing, and with `?pay=late` it comes by itself some
+ *  seconds after the purchase. */
 export class WebPlatform implements Platform {
   readonly name: string = 'web';
   storage: KeyValueStore = new SafeStore(browserStorage());
@@ -38,8 +39,9 @@ export class WebPlatform implements Platform {
     this.fakeBoard = local && q.get('lb') === 'fake';
     this.lang = q.get('lang');
     // the dev server only: a build leaves the line out, and the pretend shop's code with it
-    if (import.meta.env.DEV && local && q.get('pay') === 'fake') {
-      this.payments = new LaterPayments(async () => new (await import('./fakePayments')).FakePayments());
+    const pay = q.get('pay');
+    if (import.meta.env.DEV && local && (pay === 'fake' || pay === 'late')) {
+      this.payments = new LaterPayments(async () => new (await import('./devPayments')).DevPayments(browserStorage(), pay === 'late'));
     }
   }
 
