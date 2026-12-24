@@ -11,6 +11,9 @@ export default {
   'rewards.levelUp': "¡Comandante de nivel {n}!",
   // in the experience bar on the results: what the match brought
   'rewards.xp': "+{n} XP",
+  'rewards.nextLevel': "{xp} XP para el nivel {n}",
+  'rewards.nextOpens': "{xp} XP para el nivel {n}, que abre: {name}",
+  'rewards.nextChest': "+{n} de actividad abre el próximo cofre",
   // on the results, one line: a campaign stage won before and far below one's power was played again and
   // paid less. need: the stage's recommended power, mine: the player's, pct: percent of the usual crowns
   'rewards.lessStage': "Fase fácil repetida (poder {need}, el tuyo {mine}): {pct}% de coronas, {cards} cartas",

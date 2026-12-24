@@ -11,6 +11,9 @@ export default {
   'rewards.levelUp': "Komutan seviyesi {n}!",
   // in the experience bar on the results: what the match brought
   'rewards.xp': "+{n} deneyim",
+  'rewards.nextLevel': "{n}. seviyeye {xp} deneyim",
+  'rewards.nextOpens': "{n}. seviyeye {xp} deneyim, açılacak: {name}",
+  'rewards.nextChest': "+{n} etkinlik sonraki sandığı açar",
   // on the results, one line: a campaign stage won before and far below one's power was played again and
   // paid less. need: the stage's recommended power, mine: the player's, pct: percent of the usual crowns
   'rewards.lessStage': "Kolay aşama tekrarı (güç {need}, seninki {mine}): taç %{pct}, {cards} kart",

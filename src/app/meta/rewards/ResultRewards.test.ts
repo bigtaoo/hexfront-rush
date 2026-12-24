@@ -4,6 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { metaRig } from '../../../test/metaRig';
 import { BOARD_HOLD_MS, REVEAL, revealEnd } from '../../result';
+import { commanderLevel, xpAt } from '../core/economy/commander';
 import { fakeDom, node } from '../ui/test/fakeDom';
 import type { FakeNode } from '../ui/test/fakeNode';
 import { FLIP_AT, FLIP_HOLD_MS, ResultRewards, STRIP_AT } from './ResultRewards';
@@ -67,6 +68,14 @@ describe('the strip', () => {
     await r.end();
     expect(under().className).toBe('resL');
     expect(r.panel.querySelectorAll('.m-rewards-bar')).toHaveLength(1);
+  });
+
+  it('says under it all what the next match is good for, by what the save holds once all have counted the match', async () => {
+    const r = await rig();
+    r.hub.bus.on('match', () => void (r.save.meta.xp += 7));
+    await r.end();
+    const said = r.panel.querySelector('.m-rewards-next')!, { xp } = r.save.meta;
+    expect(said.textContent).toContain(String(xpAt(commanderLevel(xp) + 1) - xp));
   });
 
   it('takes in the campaign\'s one-off rewards given while the match is told', async () => {

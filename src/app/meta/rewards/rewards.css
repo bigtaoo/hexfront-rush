@@ -8,6 +8,9 @@
 .m-root button.m-rewards-cards { cursor: pointer; }
 .m-rewards-cards > .m-ad { position: absolute; left: -5px; top: -5px; width: 20px; height: 20px; padding: 1px; box-sizing: border-box; border-radius: 6px; color: #fff; background: var(--ink); }
 .m-rewards-why { margin: 0; text-align: center; text-wrap: balance; line-height: 1.25; color: var(--ink-2); font-size: var(--fs-xs); }
+/* what the next match is good for: a line each, side by side where there is width for both */
+.m-rewards-next { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 12px; margin: 0; text-align: center; text-wrap: balance; line-height: 1.25; color: var(--ink-2); font-size: var(--fs-xs); }
+.m-rewards-next:empty { display: none; }
 .m-rewards-xp { display: flex; align-items: center; gap: 6px; width: 100%; }
 .m-rewards-xp > .m-prog { flex: 1 1 0; min-width: 0; }
 .m-root .m-rewards-report { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; box-sizing: border-box; border: 2px solid var(--wood-rim); border-radius: var(--r-s); background: var(--cream); cursor: pointer; --ico: 28px; }

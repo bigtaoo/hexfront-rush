@@ -11,6 +11,9 @@ export default {
   'rewards.levelUp': "Dowódca: poziom {n}!",
   // in the experience bar on the results: what the match brought
   'rewards.xp': "+{n} PD",
+  'rewards.nextLevel': "{xp} PD do poziomu {n}",
+  'rewards.nextOpens': "{xp} PD do poziomu {n}, który otwiera: {name}",
+  'rewards.nextChest': "+{n} aktywności otwiera następną skrzynię",
   // on the results, one line: a campaign stage won before and far below one's power was played again and
   // paid less. need: the stage's recommended power, mine: the player's, pct: percent of the usual crowns
   'rewards.lessStage': "Powtórka łatwego etapu (siła {need}, twoja {mine}): {pct}% koron, karty: {cards}",
