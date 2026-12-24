@@ -323,7 +323,8 @@
   .stats th.b { color: var(--team-b-ink); } .stats th.r { color: var(--team-r-ink); }
   .stats td { text-align: center; color: var(--ink-2); min-width: 3em; }
   .stats td.up.b { color: var(--team-b-ink); } .stats td.up.r { color: var(--team-r-ink); }
-  .achNew { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-m); }
+  /* clear of the buttons' lower edge, a shadow that takes no room */
+  .achNew { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: var(--fs-m); }
   .achNew div { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
   .achNew b { font-weight: inherit; color: var(--gold-rim); }
   .achNew i { font-style: normal; }

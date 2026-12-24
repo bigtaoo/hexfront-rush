@@ -4,12 +4,18 @@
 .m-root:is(.m-elite-goods, .m-elite-grow, .m-elite-corner) { position: relative; inset: auto; z-index: auto; overflow: visible; }
 
 /* the map: a darker wood than Hard's red, so the three are told apart at a glance */
-.stages.elite .stage:not(:disabled) { border-color: #6a3890; background: linear-gradient(#f5e9ff, #e0c8f4); }
+/* the boss keeps its red tile: its white letters are made for that */
+.stages.elite .stage:not(.boss):not(:disabled) { border-color: #6a3890; background: linear-gradient(#f5e9ff, #e0c8f4); }
 .m-root.m-elite-corner { position: absolute; right: -7px; top: -9px; }
 .m-elite-corner > .m-tile.m-elite-card { --tile: 28px; }
 .m-elite-corner > .m-elite-card.off { opacity: .45; filter: grayscale(1); }
 .m-elite-corner .m-n { display: none; }
+/* a closed stage: the padlock in the other corner, or it pushed the number under the card */
+.stages.elite .stage:disabled svg.lock { position: absolute; left: 4px; top: 4px; width: 13px; height: 13px; }
 .m-elite-day { margin-top: 8px; color: var(--ink-2); font-size: var(--fs-s); line-height: 1.3; text-align: center; text-wrap: balance; }
+
+/* three parts to the title here: Chinese goes to a second line between them, never within a word */
+#briefTitle { word-break: keep-all; overflow-wrap: anywhere; }
 
 /* the brief: what a goal pays stands in its line where there is room, else under it */
 #brief .goals li > .m-elite-goods { display: inline-flex; flex-wrap: wrap; justify-content: flex-start; gap: 5px; margin: 3px 0 0 4px; text-indent: 0; vertical-align: middle; }
@@ -22,6 +28,7 @@
 /* a narrow phone's stages are small: the card keeps off the stage's number */
 @media (max-width: 420px) {
   .m-elite-corner > .m-tile.m-elite-card { --tile: 22px; }
+  .stages.elite .stage:disabled svg.lock { left: 2px; top: 2px; width: 10px; height: 10px; }
 }
 
 /* the sideways phone: the goals have more in them here than the rival beside them, and what they are
