@@ -147,6 +147,9 @@ describe('campaign ui', () => {
     // a day missed breaks it
     recordGoals({ kind: 'daily', day: day + 3 }, s, true, 0, EVENTS_ON_MAP, 9999);
     expect([s.streak, s.streakDay, s.dailyWins]).toEqual([1, day + 3, 3]);
+    // a clock put back wins nothing over again (D661)
+    recordGoals({ kind: 'daily', day: day + 1 }, s, true, 0, EVENTS_ON_MAP, 9999);
+    expect([s.streak, s.streakDay, s.dailyWins]).toEqual([1, day + 3, 3]);
   });
 
   it('a lost daily leaves the streak and the count alone', () => {

@@ -211,4 +211,6 @@ export default {
   mxMore: "{n} kayıt daha", mxLocked: "{t}: açmak için ustalık {n}", unlTitle: "Unvan: {t}", ttl_0: "Acemi",
   ttl_1: "Çavuş", ttl_2: "Yüzbaşı", ttl_3: "Komutan", ttl_4: "Savaş Beyi",
   ttl_5: "Büyük Mareşal",
+  // ---- an ad that did not play (D657) ----
+  adFailed: "Reklam oynatılamadı. Daha sonra tekrar dene.",
 } as Record<string, string>;

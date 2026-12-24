@@ -1,7 +1,12 @@
 // The button of the meta screens: the menu's own .btn (index.html) with what these screens add to it, a
 // price, a picture, the ad sign, a red dot. An action that takes time holds the button until it is
-// done: a second tap on a purchase under way must not be a second purchase.
+// done: a second tap on a purchase under way must not be a second purchase. One that plays an ad is held
+// until the ad is over (adWait.ts), and one whose action failed says so on whatever screen it is (D657).
 
+import { adWait } from '../../adWait';
+import { faultReport } from '../../faultReport';
+import { faultDetail } from '../../faultText';
+import { pageToast } from '../../pageToast';
 import { el, fill } from './el';
 import { icon } from './MetaIcon';
 import type { IconName } from './iconList';
@@ -55,16 +60,21 @@ export class MetaButton {
     this.draw();
   }
 
-  /** Runs the action, once at a time. Also what a key does. */
+  /** Runs the action, once at a time. Also what a key does. Never throws: a tap that did nothing and
+   *  said nothing looked like a dead button. */
   async press(): Promise<void> {
-    if (this.busy || this.o.off) return;
-    const run = this.o.onTap();
-    if (!run) return;
-    this.hold(true);
+    if (this.busy || this.o.off || adWait.on(this.el)) return;
+    if (this.o.ad) adWait.mark(this.el);
     try {
+      const run = this.o.onTap();
+      if (!run) return;
+      this.hold(true);
       await run;
+    } catch (err) {
+      faultReport.report('button', faultDetail(err));
+      pageToast.show(M('ui.failed'));
     } finally {
-      this.hold(false);
+      if (this.busy) this.hold(false);
     }
   }
 

@@ -3,13 +3,13 @@
 // Two kinds, both through the platform (platform/types.ts):
 // - the interstitial at a natural break after a match (the results' Again, Menu, Next stage,
 //   Watch replay). Where one fits is the game's call, and it passes over the breaks after the
-//   tutorial and the first short stages (interstitialFits). How often one is shown is the host's
-//   call alone: Playgama's Required steps 7 forbid a cooldown of our own, so every fitting break
-//   asks, and Bridge skips a call that comes too early (minimumDelayBetweenInterstitial).
+//   tutorial and the first short stages (interstitialFits), after a replay, and those too soon
+//   after the last one shown (interPace.ts, D658; D158 had left that to the host alone). Bridge
+//   still skips a call that comes too early for it (minimumDelayBetweenInterstitial).
 // - the rewarded ad, asked for by the player alone, for the head start (headStart.ts): offered on
 //   the brief before a stage or the daily, and on the results after a loss, where it starts the
 //   retry at once with the gold. The bonus is granted only when the ad said `rewarded`
-//   (Platform.rewarded resolves true), never on a bare close.
+//   (Platform.rewarded resolves true), never on a bare close; HEAD_STARTS a day in all (D659).
 // - the rewarded ads of the meta game's own placements (watch), each a few times a day.
 // Any of them is on screen over the canvas, so the game pauses and mutes while it is
 // there and picks up when it goes (PauseState.refresh). Only one ad is in flight at a time.
@@ -20,16 +20,24 @@
 // last ask wins, so tapping Again and then Menu ends on the menu rather than in a match, and no
 // button is ever quietly dead.
 //
+// The button that asked shows that the ad is on its way (adWait.ts), and a rewarded one that never
+// played is said in a line over the page (pageToast.ts, D657): closed by the player it needs no word.
+//
 // An ad with no answer is given up after a while (adFlight.ts, D600): the way on is open, and a bonus
 // that comes of it later is still paid.
 
 import type { LevelTag } from '../platform/types';
 import { AdFlight } from './adFlight';
 import { AdTelemetry, type RewardPlacement } from './adTelemetry';
+import { adWait } from './adWait';
 import { hasBrief, type MatchKind } from './campaignUi';
+import { $ } from './dom';
 import type { Game } from './game';
 import { HeadStart, headStartSecs, keyOf } from './headStart';
+import { T } from './i18n';
+import { InterPace } from './interPace';
 import type { MetaAd } from './meta/core/economy/ads';
+import { pageToast } from './pageToast';
 import { levelTag, ONLINE_TAG } from './telemetry';
 
 /** The campaign's first stages (1-1 is the tutorial the first time, 1-2 the first real match)
@@ -42,7 +50,6 @@ export function interstitialFits(m: MatchKind): boolean {
   return !(m.kind === 'stage' && !m.hard && m.id < NO_AD_STAGES);
 }
 
-
 export class Ads {
   /** The ad on screen: one of the pauses that silence the game. */
   private onScreen: AdFlight | null = null;
@@ -53,10 +60,12 @@ export class Ads {
   /** The head start, earned by a rewarded ad and spent on the next match it was earned for. */
   readonly headStart = new HeadStart();
   readonly tele: AdTelemetry;
+  /** Tells the player a line, whatever screen is up. */
+  say = (text: string): void => pageToast.show(text);
   /** The tag the match just over went out under (level_completed / level_failed); null: none. */
   private ended: LevelTag | null = null;
 
-  constructor(private readonly g: Game) {
+  constructor(private readonly g: Game, private readonly pace = new InterPace()) {
     this.tele = new AdTelemetry((name, data) => this.g.platform.track(name, data));
   }
 
@@ -74,8 +83,10 @@ export class Ads {
     return this.pending !== null;
   }
 
-  /** A match came to its result, reported under `tag` (the results call this every time). */
+  /** A match came to its result, reported under `tag` (the results call this every time, also for
+   *  a replay seen to its end, which is no match). */
   matchOver(tag: LevelTag | undefined): void {
+    if (this.g.mode !== 'watch') this.pace.played();
     this.ended = tag ?? null;
   }
 
@@ -95,26 +106,35 @@ export class Ads {
     this.queued = then;
     if (this.pending) return;
     const g = this.g, tag = this.breakTag();
-    if (g.mode !== 'online' && g.mode !== 'watch' && !interstitialFits(g.match)) {
-      this.tele.interSkip(tag, 'early');
-      return this.run();
-    }
-    if (g.hub.adFree) {
-      this.tele.interSkip(tag, 'paid');
+    const why = this.passOver();
+    if (why) {
+      this.tele.interSkip(tag, why);
       return this.run();
     }
     this.tele.interRequest(tag);
     this.fly((onStart) => g.platform.midgame(onStart), {
-      opened: () => this.tele.interShown(tag),
+      opened: () => {
+        this.pace.shown();
+        this.tele.interShown(tag);
+      },
       over: (ok, opened) => {
         if (!ok && !(ok === null && opened)) this.tele.interSkip(tag, ok === null ? 'timeout' : 'host');
       },
     });
   }
 
+  /** Why the game itself passes this break over; null: it asks. */
+  private passOver(): 'early' | 'replay' | 'paid' | 'soon' | null {
+    const g = this.g;
+    if (g.mode === 'watch') return 'replay';
+    if (g.mode !== 'online' && !interstitialFits(g.match)) return 'early';
+    if (g.hub.adFree) return 'paid';
+    return this.pace.due ? null : 'soon';
+  }
+
   /** Act as soon as no ad is in flight, showing none. The brief's Play: tapping it while the
    *  rewarded ad is still coming used to do nothing at all; now the match starts when the ad is
-   *  over, with the gold it earned. */
+   *  over, with the gold it earned. And the way into a replay, which is no break between matches. */
   whenFree(then: () => void): void {
     if (this.pending) this.queued = then;
     else then();
@@ -123,6 +143,7 @@ export class Ads {
   /** The brief's offer: a rewarded ad the player asked for; watched through, the next match of
    *  this stage starts with the head start. */
   watchForHeadStart(): void {
+    adWait.mark($('boostBtn'));
     this.rewardedFor('brief', () => {
       if (this.g.state === 'brief') this.showBrief();
     });
@@ -132,6 +153,7 @@ export class Ads {
    *  interstitial on top); skipped or failed, the results stay as they were. A button tapped
    *  while the ad was coming wins over the retry, and the gold then waits for this match. */
   watchForRetry(): void {
+    adWait.mark($('retryBoost'));
     this.rewardedFor('retry', (ok, tapped) => {
       if (ok && !tapped && this.g.state === 'result') this.g.again();
       else if (this.g.state === 'result') this.showRetry(true);
@@ -142,7 +164,7 @@ export class Ads {
    *  so an offer on it is one exposure (a redraw while it stays up is not another). */
   showBrief(opening = false): void {
     const g = this.g, m = g.match;
-    const shown = this.headStart.show(m, g.platform.rewardedReady(), headStartSecs(m, g.save));
+    const shown = this.headStart.show(m, this.boosts, headStartSecs(m, g.save));
     if (opening && shown) this.tele.offer('brief');
   }
 
@@ -151,9 +173,21 @@ export class Ads {
    *  waiting. `opening` as for the brief. */
   showRetry(lost: boolean, opening = false): void {
     const g = this.g, m = g.match;
-    const offer = lost && g.mode === 'solo' && hasBrief(m) && g.platform.rewardedReady();
+    const offer = lost && g.mode === 'solo' && hasBrief(m) && this.boosts;
     const shown = this.headStart.showRetry(m, offer, headStartSecs(m, g.save));
     if (opening && shown) this.tele.offer('retry');
+  }
+
+  /** An ad for a head start can be had: one can play, and the day has one left. */
+  private get boosts(): boolean {
+    return this.g.platform.rewardedReady() && this.g.hub.quota.boosts > 0;
+  }
+
+  /** The head start for `m` was earned. */
+  private boosted(m: MatchKind): void {
+    this.headStart.earned(m);
+    this.g.hub.quota.useBoost();
+    this.g.hub.persist();
   }
 
   /** One rewarded ad for the head start at `p`; `done(earned, tapped)` once it is over, with
@@ -162,26 +196,26 @@ export class Ads {
    *  that one, as any later tap is: the offer used to do nothing at all then. */
   private rewardedFor(p: RewardPlacement, done: (earned: boolean, tapped: boolean) => void): void {
     const hs = this.headStart, m = this.g.match;
-    if (hs.busy || !hasBrief(m) || hs.readyFor(m)) return;
+    if (hs.busy || !hasBrief(m) || hs.readyFor(m) || this.g.hub.quota.boosts <= 0) return;
     if (this.pending) return void (this.queued = () => this.rewardedFor(p, done));
     hs.busy = true;
     this.play(p, undefined, (ok, tapped) => {
       hs.busy = false;
       // the bonus is recorded before whatever was tapped meanwhile runs, so a Play tapped
       // during the ad starts the match with it
-      if (ok) hs.earned(m);
+      if (ok) this.boosted(m);
       done(ok, tapped);
     }, () => {
       // long after the tap: the gold waits for this match, and nothing starts by itself
-      hs.earned(m);
+      this.boosted(m);
       const { state, match } = this.g;
       if (keyOf(match) === keyOf(m) && state === (p === 'brief' ? 'brief' : 'result')) this.redraw(p);
     });
     this.redraw(p);
   }
 
-  /** What the button of a meta placement is now: 'free' (the month card), 'ad' (one can play),
-   *  or null for none: today's uses are up, or no ad can play here. */
+  /** What the button of a meta placement is now: 'free' (the month card, or a platform
+   *  without ads), 'ad' (one can play), or null for none: today's uses are up, or no ad can play here. */
   offer(p: MetaAd): 'free' | 'ad' | null {
     const { quota } = this.g.hub;
     if (quota.left(p) <= 0) return null;
@@ -213,9 +247,12 @@ export class Ads {
   private play(p: RewardPlacement, id: string | undefined, over: (ok: boolean, tapped: boolean) => void, late: () => void): void {
     this.g.sound.play('tap');
     this.tele.click(p);
+    adWait.start();
     this.fly((onStart) => this.g.platform.rewarded(onStart, id), {
       over: (ok, opened) => {
+        adWait.end();
         this.tele.rewardedEnd(p, ok, opened);
+        if (ok === null || (!ok && !opened)) this.say(T('adFailed'));
         over(ok === true, this.queued !== null);
       },
       late: () => {

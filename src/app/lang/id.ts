@@ -201,4 +201,6 @@ export default {
   mxMore: "{n} entri lagi", mxLocked: "{t}: penguasaan {n} untuk membuka", unlTitle: "Gelar: {t}", ttl_0: "Rekrut",
   ttl_1: "Sersan", ttl_2: "Kapten", ttl_3: "Komandan", ttl_4: "Panglima",
   ttl_5: "Marsekal Agung",
+  // ---- an ad that did not play (D657) ----
+  adFailed: "Iklan tidak bisa diputar. Coba lagi nanti.",
 } as Record<string, string>;

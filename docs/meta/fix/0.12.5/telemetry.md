@@ -155,6 +155,8 @@
 | `arena_end` | won rank points streak power foe_power | 上面的补丁。双方开打时的战力 |
 | `checkout_start` | id cents | `fix-pay`。写这份说明时它还没提交，字段以它的说明为准 |
 | `checkout_end` | id cents how | `fix-pay`，同上 |
+| `ad_inter_skip` | world level why | `fix-platform`。`why` 多两个值：`soon`（离上一次插屏太近，D658）、`replay`（从回放出来，D658） |
+| `ad_rewarded_free` | placement | `fix-platform`。除了月卡，没有广告的平台每天免费的那一次也发（D660） |
 
 ## 一个会话最多多少条
 

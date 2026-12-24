@@ -279,6 +279,22 @@ describe('the quick haul', () => {
     expect(more).not.toEqual([]);
   });
 
+  it('is another one each time also when the month card comes after the free one of a platform without ads (D660)', () => {
+    const r = rig();
+    r.hub.quota.adless = () => true;
+    // whichever of a day's three holds the plan, the three together hold one
+    for (let day = 0; day < 3; day++) {
+      const got: Reward[] = [], rush = () => r.idle.rush(ads(r, true, 'free'), (x) => void got.push(...x));
+      r.save.meta.pay.card = 0;
+      for (let i = 0; i < 2; i++) rush();
+      expect(sum(got, 'card')).toBe(1);
+      r.save.meta.pay.card = r.hub.clock.dayKey;
+      for (let i = 0; i < 3; i++) rush();
+      expect([sum(got, 'card'), sum(got, 'plans')]).toEqual([3, 1]);
+      r.go(24);
+    }
+  });
+
   it('gives and counts nothing for an ad left early, or one that never comes back', () => {
     for (const ends of [false, null]) {
       const r = rig(), writes = r.writes, before = JSON.stringify(r.save.meta.crowns);

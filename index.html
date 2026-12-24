@@ -244,6 +244,12 @@
   /* the brief's rewarded-ad offer: labelled as an ad (the screen icon and the text say so) */
   .btn.boost { display: inline-flex; align-items: center; gap: 8px; margin: 0 auto 14px; font-size: var(--fs-m); }
   .btn.boost svg { width: 1.4em; height: 1.4em; flex: none; }
+  /* the ad this button asked for is on its way (adWait.ts, D657): a ring turns where the film strip was,
+     and the button is not grey, which would say it cannot be had */
+  .btn[data-wait] > :is(svg, .m-ad) { display: none; }
+  .btn[data-wait]::before { content: ''; box-sizing: border-box; flex: none; width: 1.3em; height: 1.3em; border: .2em solid currentColor; border-right-color: transparent; border-radius: 50%; animation: adWait .9s linear infinite; }
+  .btn[data-wait]:disabled:not(.on) { filter: none; opacity: .85; cursor: progress; }
+  @keyframes adWait { to { transform: rotate(360deg); } }
   .btn.boost.on { background: var(--gloss), linear-gradient(#c9eaa8, #9fd27a); border-color: var(--leaf-rim); box-shadow: 0 3px 0 var(--leaf-rim); cursor: default; }
 
   /* panels: a cream board in a wooden frame */
@@ -519,6 +525,8 @@
 
   /* a host's or an ad's pause that holds a match: a press anywhere ends it (pauseHint.ts) */
   #pauseHint { position: fixed; inset: 0; z-index: 25; display: flex; align-items: center; justify-content: center; background: rgba(20,12,6,.45); cursor: pointer; }
+  /* one line over every screen (pageToast.ts, D657): an ad that would not play, a button that failed */
+  .pageToast { position: fixed; top: 24%; left: 50%; z-index: 30; translate: -50% 0; box-sizing: border-box; width: max-content; max-width: min(88vw, 420px); padding: 9px 18px; border-radius: var(--r-l); border: 2px solid var(--leather-rim); background: var(--ink); color: var(--leather-ink); font-size: var(--fs-m); line-height: 1.25; text-align: center; box-shadow: 0 4px 10px rgba(0,0,0,.4); pointer-events: none; }
   #pauseHint span { padding: 14px 26px; border-radius: var(--r-l); border: 3px solid var(--leather-rim); background: var(--grain), #4a2f18; color: var(--leather-ink); font-size: 22px; text-align: center; max-width: 80vw; box-shadow: 0 6px 14px rgba(0,0,0,.45); }
 
   /* loading: the board's wood, the title, a carved groove filling up */
@@ -797,9 +805,11 @@
   /* (each selector here at least as strong as the rule it stills: html for the copies under the system setting) */
   .calm :is(.btn.play, #briefGo, #nextBtn, #againBtn:not(.wood), #pResume)::before, .calm #stageLast::before, .calm .stars .new b::after { animation: none; opacity: 0; }
   .calm :is(#result[data-out] .glory, #result[data-out] .crest, #loading .logo) { animation: none; }
+  .calm .btn[data-wait]::before { animation: none; }
   @media (prefers-reduced-motion: reduce) {
     html :is(.btn.play, #briefGo, #nextBtn, #againBtn:not(.wood), #pResume)::before, html #stageLast::before, html .stars .new b::after { animation: none; opacity: 0; }
     html :is(#result[data-out] .glory, #result[data-out] .crest, #loading .logo) { animation: none; }
+    html .btn[data-wait]::before { animation: none; }
   }
   /* a sideways phone (320 px high): the ribbon's folds and the stage row's margins give back what the
      ribbon took, so the campaign's "Menu" is not cut off by the card's edge */

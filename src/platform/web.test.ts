@@ -21,6 +21,12 @@ describe('WebPlatform', () => {
   });
 });
 
+describe('a page with no ads at all', () => {
+  it('is any but one with ?ads=fake on a local host', () => {
+    expect([new WebPlatform('', 'localhost'), new WebPlatform('?ads=fake', 'example.com'), new WebPlatform('?ads=fake', 'localhost')].map((w) => w.adless())).toEqual([true, true, false]);
+  });
+});
+
 describe('the player', () => {
   it('has no name on the plain web', () => {
     expect(new WebPlatform('?lb=fake', 'localhost').playerName()).toBeNull();

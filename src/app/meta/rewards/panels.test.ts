@@ -163,6 +163,27 @@ describe('the three cards', () => {
     expect(again.cards().map((c) => c.classList.contains('dim'))).toEqual([true, true, false]);
   });
 
+  it('stay face down where no ad can ever play and the free turn is used up: nobody is shown what they cannot have (D660)', async () => {
+    const r = rig();
+    r.win();
+    r.hub.quota.adless = () => true;
+    r.ads.how = null;
+    const ups = (p: ReturnType<typeof r.open>): boolean[] => p.cards().map((c) => c.classList.contains('up'));
+    const p = r.open('rewards.flip');
+    p.cards()[1]!.click();
+    await settled();
+    expect([ups(p), shown(p.foot).length]).toEqual([[false, true, false], 1]);
+    // built again: the one that was turned, and no other
+    const again = r.open('rewards.flip');
+    await settled();
+    expect(ups(again)).toEqual([false, true, false]);
+    // an adblocker, or the day's ads used up: as before
+    r.hub.quota.adless = () => false;
+    const other = r.open('rewards.flip');
+    await settled();
+    expect(ups(other)).toEqual([true, true, true]);
+  });
+
   it('go with the results they lay over', () => {
     const r = rig();
     r.win();

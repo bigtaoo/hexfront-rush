@@ -120,6 +120,11 @@ describe('the climb', () => {
     expect(a()).toMatchObject({ rank: KING, pts: 515, promo: false });
     for (let rank = 1; rank <= KING; rank++) expect(ratingOf({ rank, pts: 0 })).toBe(ratingOf({ rank: rank - 1, pts: roomOf(rank - 1) }));
   });
+
+  it('the rating takes no more points than the small tier has room for; the king has no such end (D661)', () => {
+    for (const rank of [0, 4, KING - 1]) expect(ratingOf({ rank, pts: 99999 })).toBe(ratingOf({ rank: rank + 1, pts: 0 }));
+    expect(ratingOf({ rank: KING, pts: 99999 }) - ratingOf({ rank: KING, pts: 0 })).toBe(99999);
+  });
 });
 
 describe('a match begun is a match counted, once', () => {

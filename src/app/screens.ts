@@ -56,7 +56,8 @@ export class Screens {
     g.board = board;
     showBoard(null, board, g.boardFromMenu);
     g.show('board');
-    void g.platform.topScores(board).then((rows) => {
+    // one that could not be read is shown as one without rows, never as one still coming (D656)
+    void g.platform.topScores(board).catch(() => []).then((rows) => {
       if (openPanel() !== 'board' || g.board !== board) return;
       showBoard(rows, board, g.boardFromMenu);
       refit('board');

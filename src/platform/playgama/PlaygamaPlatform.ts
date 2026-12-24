@@ -125,14 +125,18 @@ export class PlaygamaPlatform extends WebPlatform implements Platform {
     this.bridge.send('gameplay_stopped');
   }
 
-  /** Asked for at every break the game picked; Bridge alone keeps the interval (its config's
-   *  minimumDelayBetweenInterstitial) and fails a call that comes too early. */
+  /** Asked for at the breaks the game picked, at its own pace; Bridge keeps an interval as well (its
+   *  config's minimumDelayBetweenInterstitial) and fails a call that comes too early. */
   override midgame(onStart: () => void): Promise<boolean> {
     return this.bridge.interstitial(onStart);
   }
 
   override rewardedReady(): boolean {
     return this.bridge.rewardedSupported() && !this.bridge.hasAdblock();
+  }
+
+  override adless(): boolean {
+    return this.bridge.rewardedNone();
   }
 
   /** The player's own ask. */

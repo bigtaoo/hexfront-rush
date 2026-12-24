@@ -211,4 +211,6 @@ export default {
   mxMore: "Ещё {n}", mxLocked: "{t}: мастерство {n} для открытия", unlTitle: "Звание: {t}", ttl_0: "Новобранец",
   ttl_1: "Сержант", ttl_2: "Капитан", ttl_3: "Командир", ttl_4: "Военачальник",
   ttl_5: "Великий маршал",
+  // ---- an ad that did not play (D657) ----
+  adFailed: "Не удалось показать рекламу. Попробуй позже.",
 } as Record<string, string>;

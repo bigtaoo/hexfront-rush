@@ -201,4 +201,6 @@ export default {
   mxMore: "{n}개 더", mxLocked: "{t}: 숙련 {n}에 해금", unlTitle: "칭호: {t}", ttl_0: "신병",
   ttl_1: "병장", ttl_2: "대위", ttl_3: "지휘관", ttl_4: "군벌",
   ttl_5: "대원수",
+  // ---- an ad that did not play (D657) ----
+  adFailed: "광고를 재생하지 못했습니다. 잠시 후 다시 시도해 주세요.",
 } as Record<string, string>;

@@ -55,13 +55,16 @@ export interface Platform {
   gameplayStart(): void;
   gameplayStop(): void;
   /** One interstitial at a natural break the game picked: `onStart` runs when it is on screen
-   *  (pause and mute there). How often one is shown is the host's call alone (Playgama's Bridge
-   *  keeps minimumDelayBetweenInterstitial; Required steps 7 forbids a cooldown of our own): a
-   *  call that comes too early is skipped. Resolves true once one was on screen and is over,
+   *  (pause and mute there). The game asks at a pace of its own (app/interPace.ts), and the host may
+   *  keep a longer one (Playgama's Bridge: minimumDelayBetweenInterstitial): a call that comes too
+   *  early for it is skipped. Resolves true once one was on screen and is over,
    *  false when none was shown. */
   midgame(onStart: () => void): Promise<boolean>;
   /** Whether a rewarded ad can be offered (the player asks for it; the game shows its button only then). */
   rewardedReady(): boolean;
+  /** The platform has no rewarded ads and will have none on this visit. Never said of an adblocker, nor
+   *  before the platform has answered: rewardedReady is false then as well. */
+  adless?(): boolean;
   /** One rewarded ad the player asked for: `onStart` runs when it is on screen (pause and mute
    *  there). Resolves true only when it was watched through: grant the bonus then, never else.
    *  `placement` is the host's own name for the spot; left out, the head start's. */

@@ -11,6 +11,7 @@ import { AD_OPEN_LIMIT_MS, AD_SHOW_LIMIT_MS } from './adFlight';
 import { Ads } from './ads';
 import type { MatchKind } from './campaignUi';
 import type { Game } from './game';
+import { INTER_GAP_MS, InterPace } from './interPace';
 import { ASK_AGAIN_MS } from './meta/rewards/FlipPanel';
 import { freshSave } from './save';
 
@@ -45,7 +46,10 @@ function rig(match: MatchKind = { kind: 'stage', id: 4 }) {
       track: (name: string, data: TrackData = {}) => void sent.push([name, data]),
     },
   };
-  const ads: Ads = new Ads(g as unknown as Game);
+  // every break may ask here: the pace is adRules.test.ts's, as is what is said
+  let t = 0;
+  const ads: Ads = new Ads(g as unknown as Game, new InterPace(() => (t += INTER_GAP_MS)));
+  ads.say = () => undefined;
   const wait = async (ms: number): Promise<void> => {
     vi.advanceTimersByTime(ms);
     await settle();

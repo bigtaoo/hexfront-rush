@@ -10,12 +10,15 @@
 //   ad_rewarded_fail    no bonus, {placement, why: 'closed' (on screen, left early) | 'failed'
 //                       (never came on screen: no fill, refused, given up) | 'timeout' (no answer
 //                       at all, adFlight.ts; one watched through after that is a reward as well)}
-//   ad_rewarded_free    the month card gave the bonus without an ad, {placement} (D651)
+//   ad_rewarded_free    the bonus came without an ad, {placement}: the month card's (D651), or the
+//                       one a day where the platform has no ads at all (D660)
 //   ad_inter_request    an interstitial was asked of the platform at a break, {world, level}
 //   ad_inter_shown      it came on screen, {world, level}
 //   ad_inter_skip       none was shown, {world, level, why: 'early' (the game's rule: the tutorial
 //                       and the first stages, ads.ts) | 'host' (the platform held it back or had
 //                       none: Bridge's own interval, no fill) | 'paid' (the player bought no ads)
+//                       | 'soon' (too few matches and too little time since the last one shown,
+//                       interPace.ts) | 'replay' (a replay was left, D658)
 //                       | 'timeout' (no answer at all, adFlight.ts)}
 //
 // Every one of them also says who the player is: {session, days, commander, payer} (playerFacts.ts).
@@ -45,7 +48,7 @@ export class AdTelemetry {
     this.emit('ad_rewarded_click', { placement: p });
   }
 
-  /** The bonus at `p` was given without an ad: the month card's. */
+  /** The bonus at `p` was given without an ad: the month card's, or a platform's that has none. */
   free(p: RewardPlacement): void {
     this.emit('ad_rewarded_free', { placement: p });
   }
@@ -64,7 +67,7 @@ export class AdTelemetry {
     this.emit('ad_inter_shown', { world: tag.world, level: tag.level });
   }
 
-  interSkip(tag: LevelTag, why: 'early' | 'host' | 'paid' | 'timeout'): void {
+  interSkip(tag: LevelTag, why: 'early' | 'host' | 'paid' | 'replay' | 'soon' | 'timeout'): void {
     this.emit('ad_inter_skip', { world: tag.world, level: tag.level, why });
   }
 

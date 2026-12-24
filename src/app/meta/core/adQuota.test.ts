@@ -50,8 +50,22 @@ describe('the meta game\'s rewarded placements', () => {
     expect(q.free('flip_all')).toBe(false);
   });
 
+  it('where no ad can ever play, one of the flip and one of the haul are free each day (D660)', () => {
+    const r = metaRig(), q = r.hub.quota;
+    q.adless = () => true;
+    expect(META_AD_IDS.map((p) => q.free(p))).toEqual(META_AD_IDS.map((p) => p === 'flip_all' || p === 'idle_rush'));
+    expect([q.left('flip_all'), q.use('flip_all'), q.left('flip_all'), q.use('flip_all'), q.left('idle_rush')]).toEqual([1, true, 0, false, 1]);
+    expect([q.used('flip_all'), q.used('idle_rush')]).toEqual([1, 0]);
+    // the month card's days are what they are everywhere
+    r.save.meta.pay.card = r.hub.clock.dayKey;
+    expect([q.left('flip_all'), q.left('idle_rush')]).toEqual([META_ADS.flip_all - 1, META_ADS.idle_rush]);
+    r.at += DAY;
+    expect([q.left('flip_all'), q.used('flip_all')]).toEqual([1, 0]);
+  });
+
   it('there are none with the meta game off', () => {
     const q = metaRig({ level: 0 }).hub.quota;
+    q.adless = () => true;
     expect(META_AD_IDS.map((p) => [q.left(p), q.free(p), q.use(p)])).toEqual(META_AD_IDS.map(() => [0, false, false]));
   });
 });

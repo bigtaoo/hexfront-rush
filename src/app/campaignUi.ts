@@ -114,7 +114,8 @@ export function recordGoals(m: MatchKind, save: Save, won: boolean, taken: numbe
   }
   const before = save.dailyGoals;
   save.dailyGoals |= now;
-  if (won && save.streakDay !== m.day) {
+  // a day already behind the last one won is a clock put back: no win of its own (D661)
+  if (won && m.day > save.streakDay) {
     save.streak = save.streakDay === m.day - 1 ? save.streak + 1 : 1;
     save.streakDay = m.day;
     save.dailyWins++;
