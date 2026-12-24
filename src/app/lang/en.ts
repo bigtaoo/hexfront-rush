@@ -201,4 +201,6 @@ export default {
   mxMore: "{n} more entries", mxLocked: "{t}: mastery {n} to unlock", unlTitle: "Title: {t}", ttl_0: "Recruit",
   ttl_1: "Sergeant", ttl_2: "Captain", ttl_3: "Commander", ttl_4: "Warlord",
   ttl_5: "Grand Marshal",
+  // ---- an ad that did not play (D657) ----
+  adFailed: "The ad could not be played. Try again later.",
 } as Record<string, string>;

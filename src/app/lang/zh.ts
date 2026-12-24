@@ -211,4 +211,6 @@ export default {
   mxMore: "另有 {n} 项", mxLocked: "{t}：熟练度 {n} 档解锁", unlTitle: "称号：{t}", ttl_0: "新兵",
   ttl_1: "军士", ttl_2: "队长", ttl_3: "指挥官", ttl_4: "军阀",
   ttl_5: "大元帅",
+  // ---- an ad that did not play (D657) ----
+  adFailed: "广告没能播放，请稍后再试。",
 } as Record<string, string>;

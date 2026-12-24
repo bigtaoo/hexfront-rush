@@ -39,7 +39,7 @@
 - 「Keyboard on the boards」那条加：
   > Over the results Enter never picks a reward card and never starts an ad; Esc closes the cards, which stay open to be picked from the strip.
 - 广告一节加 `flip_all`：
-  > - **Rewarded ad `flip_all`** (3 a day): the other two reward cards after a win. Not offered where the platform has no rewarded ads.
+  > - **Rewarded ad `flip_all`** (3 a day): the other two reward cards after a win. Where the platform has no ads at all, once a day for nothing (D660); `idle_rush` the same. Not offered where an ad blocker is on.
 
 ## 3. D 条目草稿
 

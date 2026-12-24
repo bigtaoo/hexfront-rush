@@ -36,9 +36,10 @@ export const roomOf = (rank: number): number => ARENA_ECONOMY.tier[bigOf(rank)]!
 export const streakMore = (streak: number): number => ARENA_ECONOMY.streak.filter((s) => streak >= s.from).at(-1)?.more ?? 0;
 
 /** One number that grows all the way up, for the leaderboard: everything climbed through and the
- *  points on top. */
+ *  points on top, as many as the small tier has room for: no match gives more, only an edited save
+ *  has them (D661). The king's have no end. */
 export function ratingOf(a: Pick<ArenaRecord, 'rank' | 'pts'>): number {
-  let sum = a.pts;
+  let sum = a.rank < KING ? Math.min(a.pts, roomOf(a.rank)) : a.pts;
   for (let r = 0; r < a.rank; r++) sum += roomOf(r);
   return sum;
 }

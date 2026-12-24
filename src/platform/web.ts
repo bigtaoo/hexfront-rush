@@ -87,6 +87,10 @@ export class WebPlatform implements Platform {
     return this.fakeAds;
   }
 
+  adless(): boolean {
+    return !this.fakeAds;
+  }
+
   async rewarded(onStart: () => void, _placement?: string): Promise<boolean> {
     if (!this.fakeAds) return false;
     onStart();

@@ -8,9 +8,10 @@ import { TICK_RATE } from '../sim/fixed';
 import { TEAM_BLUE, TEAM_NONE, TEAM_RED, enemyOf } from '../sim/rules';
 import type { MatchResult } from '../sim/types';
 import { achievementsMet, newOnes } from './achievements';
-import { allStars, timesOf, fmtTime, playedOnce, recordGoals, showStars } from './campaignUi';
+import { timesOf, fmtTime, playedOnce, recordGoals, showStars } from './campaignUi';
 import { motion } from '../view/motion';
 import { play, popFrames } from './anim';
+import { BoardScores } from './boardScores';
 import { Confetti } from './confetti';
 import { $, countUp, updateRecord } from './dom';
 import type { Game } from './game';
@@ -93,8 +94,9 @@ export class ResultPanel {
       }
       g.meta.bank();
       g.persist();
-      if (got && m.kind === 'stage' && got.now & ~got.before) g.platform.submitScore('stars', allStars(save));
-      if (save.dailyWins > daily) g.platform.submitScore('daily', save.dailyWins);
+      const scores = new BoardScores(save);
+      if (got && m.kind === 'stage' && got.now & ~got.before) g.platform.submitScore('stars', scores.stars);
+      if (save.dailyWins > daily) g.platform.submitScore('daily', scores.daily);
     }
     showStars(m, got, won && solo, lost && solo, save, st.taken(me));
     // a loss says what lost it, from this match's numbers; the general tip stays where none stands out

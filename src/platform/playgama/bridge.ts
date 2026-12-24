@@ -76,8 +76,11 @@ export const ADBLOCK_WAIT_MS = 1500;
 /** How long boot waits for the save. A storage.get that never answered held the loading screen
  *  for good; past this the game starts without it (BridgeStore then keeps its writes back). */
 export const STORAGE_WAIT_MS = 5000;
-/** How long a leaderboard's month is waited for. */
+/** How long a leaderboard's list is waited for, of all time or of a month (D656). */
 export const BOARD_WAIT_MS = 8000;
+/** A name is cut to so many characters before the filter goes through it (D656): the host is the only
+ *  one who says how long a stranger's name may be. */
+export const MAX_NAME = 64;
 
 type AdKind = 'interstitial' | 'rewarded';
 /** The placements, as playgama-bridge-config.json names them (vite.playgama.config.js); the meta
@@ -146,7 +149,8 @@ export class PlaygamaBridge {
   private strayUntil = 0;
   private readonly subscribed = new Set<AdKind>();
   private readonly filter = new NameFilter();
-  private readonly clean = (name: string): string => this.filter.clean(name);
+  /** By whole characters: half of one would be shown as a box. */
+  private readonly clean = (name: string): string => this.filter.clean(Array.from(name.slice(0, 2 * MAX_NAME)).slice(0, MAX_NAME).join(''));
 
   constructor(
     private readonly global: BridgeGlobal = globalThis as BridgeGlobal,
@@ -292,6 +296,11 @@ export class PlaygamaBridge {
     return this.sdk?.advertisement?.isRewardedSupported === true;
   }
 
+  /** Whether it has said that it plays none; an SDK that is not there or leaves it unsaid has not. */
+  rewardedNone(): boolean {
+    return this.sdk?.advertisement?.isRewardedSupported === false;
+  }
+
   /** One rewarded ad, asked for by the player; `started` runs when it is on screen. Resolves true
    *  only when the platform said `rewarded` (watched through), never on a bare close. */
   rewarded(started?: () => void, placement?: string): Promise<boolean> {
@@ -309,17 +318,21 @@ export class PlaygamaBridge {
     void settle(() => this.sdk?.leaderboards?.setScore?.(id, score));
   }
 
-  /** The leaderboard's rows, best first; empty when it cannot be read. */
+  /** The leaderboard's rows, best first; empty when it cannot be read or gave no answer in time. */
   async entries(id: string): Promise<ScoreRow[]> {
     if (!this.leaderboardShown()) return [];
-    return toRows(await settle(() => this.sdk?.leaderboards?.getEntries?.(id)), this.clean) ?? [];
+    return (await this.rows(id)) ?? [];
   }
 
   /** The leaderboard's rows of this calendar month (UTC), best first; null when this platform has
    *  no such list (Bridge rejects a period it cannot count) or gave no answer in time. */
   async monthEntries(id: string): Promise<ScoreRow[] | null> {
     if (!this.leaderboardShown()) return null;
-    const read = settle(() => this.sdk?.leaderboards?.getEntries?.(id, { period: 'monthly' }));
+    return this.rows(id, { period: 'monthly' });
+  }
+
+  private async rows(id: string, of?: { period: 'monthly' }): Promise<ScoreRow[] | null> {
+    const read = settle(() => (of ? this.sdk?.leaderboards?.getEntries?.(id, of) : this.sdk?.leaderboards?.getEntries?.(id)));
     return toRows(await Promise.race([read, this.wait(BOARD_WAIT_MS)]), this.clean);
   }
 

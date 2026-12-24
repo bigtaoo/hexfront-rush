@@ -434,10 +434,10 @@ units.hub.gate.level;
 | `idle_rush` | 挂机快速收取 | 3 | 是 |
 | `free_pull` | 免费招募 | 1 | 否 |
 
-次数在 `economy/ads.ts`。面板这样用：
+没有广告的平台：`flip_all`、`idle_rush` 每天免费 1 次（D660）。次数在 `economy/ads.ts`。面板这样用：
 
 ```ts
-const how = g.ads.offer('flip_all');  // 'free' 月卡免广告；'ad' 能放广告；null 不显示按钮
+const how = g.ads.offer('flip_all');  // 'free' 月卡，或平台没有广告；'ad' 能放广告；null 不显示按钮
 if (how) g.ads.watch('flip_all', (earned) => {
   if (earned) g.hub.wallet.grant({ k: 'crowns', n: 80 }, 'flip_all');
 });

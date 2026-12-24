@@ -42,7 +42,7 @@ function rig(match: MatchKind = { kind: 'stage', id: 4 }) {
     state: 'result' as string,
     pauses: 0,
     sound: { play: (c: string) => log.push(`sound:${c}`) },
-    hub: { adFree: false } as Partial<MetaHub>,
+    hub: metaRig({ level: 0 }).hub as Partial<MetaHub>,
     pause: { refresh: () => void g.pauses++ },
     again: () => log.push('again'),
     platform: {
@@ -61,6 +61,7 @@ function rig(match: MatchKind = { kind: 'stage', id: 4 }) {
     },
   };
   const ads = new Ads(g as unknown as Game);
+  ads.say = () => undefined; // adRules.test.ts
   return {
     g,
     ads,
@@ -156,23 +157,23 @@ describe('which breaks get an interstitial', () => {
 
   it('asks at every later break, with no cooldown of its own: the host decides how often', async () => {
     const r = rig({ kind: 'stage', id: 2 });
-    r.ads.afterAd(() => {});
-    await r.endMid();
-    r.ads.afterAd(() => {});
-    await r.endMid();
+    for (let i = 0; i < 2; i++) {
+      r.ads.afterAd(() => {});
+      await r.endMid();
+    }
     expect(r.log.filter((l) => l === 'midgame').length).toBe(2);
     expect(r.names()).toEqual(['ad_inter_request', 'ad_inter_shown', 'ad_inter_request', 'ad_inter_shown']);
   });
 
-  it('asks after an online match or a replay, whatever stage was last picked', async () => {
-    for (const mode of ['online', 'watch']) {
-      const r = rig({ kind: 'stage', id: 0 });
-      r.g.mode = mode;
-      r.ads.afterAd(() => {});
-      expect(r.log).toEqual(['midgame']);
-      expect(r.sent[0]).toEqual(['ad_inter_request', { world: mode === 'online' ? 'online' : 'replay', level: '0' }]);
-      await r.endMid();
-    }
+  it('asks after an online match whatever stage was last picked, and never after a replay', async () => {
+    const r = rig({ kind: 'stage', id: 0 });
+    r.g.mode = 'online';
+    r.ads.afterAd(() => {});
+    expect([r.log, r.sent[0]]).toEqual([['midgame'], ['ad_inter_request', { world: 'online', level: '0' }]]);
+    await r.endMid();
+    r.g.mode = 'watch';
+    r.ads.afterAd(() => {});
+    expect([r.log, r.sent.at(-1)]).toEqual([['midgame'], ['ad_inter_skip', { world: 'replay', level: '0', why: 'replay' }]]);
   });
 
   it('records a break the host held back', async () => {

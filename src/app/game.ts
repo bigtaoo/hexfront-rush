@@ -33,7 +33,8 @@ import { Renderer } from '../view/renderer';
 import { LAND_CUE, Sound } from './audio';
 import type { Board } from '../platform/types';
 import { dayNumber } from './campaign';
-import { allStars, chapterOfNext, goalTrack, leavingLoses, stageOf, type MatchKind } from './campaignUi';
+import { BoardScores } from './boardScores';
+import { chapterOfNext, goalTrack, leavingLoses, stageOf, type MatchKind } from './campaignUi';
 import { Controls } from './controls';
 import type { DevSwitches } from './dev';
 import { $, show, updateMuteIcon, type Panel } from './dom';
@@ -275,8 +276,9 @@ export class Game {
     // the labels' flag was read from the save the session began on
     this.introFlag.wire();
     updateMuteIcon(this.save);
-    this.platform.submitScore('stars', allStars(this.save));
-    if (this.save.dailyWins) this.platform.submitScore('daily', this.save.dailyWins);
+    const scores = new BoardScores(this.save);
+    this.platform.submitScore('stars', scores.stars);
+    if (scores.daily) this.platform.submitScore('daily', scores.daily);
   }
 
   /** A solo match left from the pause menu before its end (Menu, Restart): it counts as a loss for

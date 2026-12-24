@@ -62,6 +62,9 @@ export interface Platform {
   midgame(onStart: () => void): Promise<boolean>;
   /** Whether a rewarded ad can be offered (the player asks for it; the game shows its button only then). */
   rewardedReady(): boolean;
+  /** The platform has no rewarded ads and will have none on this visit. Never said of an adblocker, nor
+   *  before the platform has answered: rewardedReady is false then as well. */
+  adless?(): boolean;
   /** One rewarded ad the player asked for: `onStart` runs when it is on screen (pause and mute
    *  there). Resolves true only when it was watched through: grant the bonus then, never else.
    *  `placement` is the host's own name for the spot; left out, the head start's. */

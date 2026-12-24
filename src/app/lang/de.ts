@@ -211,4 +211,6 @@ export default {
   mxMore: "{n} weitere Einträge", mxLocked: "{t}: Meisterschaft {n} zum Freischalten", unlTitle: "Titel: {t}", ttl_0: "Rekrut",
   ttl_1: "Feldwebel", ttl_2: "Hauptmann", ttl_3: "Kommandant", ttl_4: "Kriegsherr",
   ttl_5: "Großmarschall",
+  // ---- an ad that did not play (D657) ----
+  adFailed: "Die Werbung ließ sich nicht abspielen. Versuch es später noch einmal.",
 } as Record<string, string>;

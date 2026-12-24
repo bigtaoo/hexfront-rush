@@ -201,4 +201,6 @@ export default {
   mxMore: "ほか {n} 件", mxLocked: "{t}：熟練 {n} で解放", unlTitle: "称号：{t}", ttl_0: "新兵",
   ttl_1: "軍曹", ttl_2: "隊長", ttl_3: "司令官", ttl_4: "将軍",
   ttl_5: "大元帥",
+  // ---- an ad that did not play (D657) ----
+  adFailed: "広告を再生できませんでした。しばらくしてからもう一度お試しください。",
 } as Record<string, string>;

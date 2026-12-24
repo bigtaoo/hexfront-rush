@@ -47,26 +47,32 @@ describe('the buttons on the way back', () => {
         return e;
       },
     });
-    const said: string[] = [];
+    const said: string[] = [], quota = { adless: (): boolean => false };
     const stub = (over: object): object => new Proxy(over, { get: (o, k) => (k in o ? o[k as keyof typeof o] : vi.fn()) });
     const g = {
-      match, chapter: 3, save: {}, meta: { home }, uploads: null,
-      app: { canvas: {} }, sound: stub({}), pause: stub({}), controls: stub({}), online: stub({}), watchMode: stub({}),
-      ads: stub({ afterAd: (f: () => void) => f() }),
+      match, chapter: 3, save: {}, meta: { home }, uploads: null, hub: { quota },
+      app: { canvas: {} }, sound: stub({}), pause: stub({}), controls: stub({}), online: stub({}), watchMode: stub({ toWatch: () => ({}) }),
+      ads: stub({ afterAd: (f: () => void) => f(), whenFree: (f: () => void) => (said.push('no ad'), f()) }),
+      watch: () => void said.push('replay'),
       toMenu: () => void said.push('menu'),
       screens: stub({ menu: () => void said.push('menu'), campaign: (ch: number) => void said.push(`map ${ch}`), brief: (m: { id: number }) => void said.push(`brief ${m.id}`) }),
     };
-    new PageWiring(g as unknown as Game, stub({}) as Platform, () => undefined);
-    return (id: string): string[] => {
+    new PageWiring(g as unknown as Game, stub({ adless: () => true }) as Platform, () => undefined);
+    return Object.assign((id: string): string[] => {
       nodes.get(id)!.click();
       return said.splice(0);
-    };
+    }, { quota });
   }
   const stage = (id: number) => ({ kind: 'stage', id });
 
   it('a brief goes back to where it was opened', () => {
     expect(rig({ briefed: true, lesson: false }, stage(4))('briefBack')).toEqual(['menu']);
     expect(rig({ briefed: false, lesson: false }, stage(4))('briefBack')).toEqual(['map 3']);
+  });
+
+  it('a replay is opened with no ad before it, and the platform is asked whether it has any (D658, D660)', () => {
+    const r = rig({ briefed: false, lesson: false }, stage(4));
+    expect([r('watchBtn'), r.quota.adless()]).toEqual([['no ad', 'replay'], true]);
   });
 
   it('the tutorial\'s results lead home while there is a troop to raise, every other to the next stage', () => {

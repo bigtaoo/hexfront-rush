@@ -1,6 +1,9 @@
 // The three cards after a win (D401, D402): one to turn, then what the other two were, and both of
 // them for one ad (or for nothing with the month card). What is given is in the save before the card
 // has finished turning; the panel only shows it.
+//
+// Where the platform has no ads and the day's free turn of the rest is used up, the other two stay
+// face down (D660): there is no way to them, and turned up they would only say what was missed.
 
 import type { MetaDeps } from '../core/metaDeps';
 import type { Reward } from '../core/reward';
@@ -52,6 +55,10 @@ export class FlipPanel implements MetaPanel {
       hint.classList.toggle('m-rewards-gone', !open);
       done.el.classList.toggle('m-rewards-gone', open);
     };
+    const rests = (): void => {
+      const only = this.outOfReach(hand) ? hand.picked : undefined;
+      void board.showRest(lying, only).then(() => this.light(board, hand));
+    };
     const lying = (i: number): ReturnType<typeof rewardFace> => rewardFace(hand.cards[i]!);
     const board: FlipBoard = new FlipBoard({
       cards: HAND, picks: hand.picked < 0 ? 1 : 0,
@@ -61,12 +68,12 @@ export class FlipPanel implements MetaPanel {
       },
       onDone: () => {
         draw();
-        if (ctx.alive) void board.showRest(lying).then(() => this.light(board, hand));
+        if (ctx.alive) rests();
       },
       sound: (cue, vol) => ctx.sound(cue, vol),
     });
     // built again after the pick (another language, opened again from the results)
-    if (hand.picked >= 0) void board.showRest(lying).then(() => this.light(board, hand));
+    if (hand.picked >= 0) rests();
     draw();
     ctx.body.append(el('div', 'm-rewards-flip', board.el, hint));
     ctx.foot.append(rest.el, done.el);
@@ -80,6 +87,11 @@ export class FlipPanel implements MetaPanel {
     this.stop?.();
     this.stop = null;
     this.answered();
+  }
+
+  /** Nothing brings the other two: no ads here, and none left for nothing. */
+  private outOfReach(hand: FlipHand): boolean {
+    return !hand.all && this.deps.hub.quota.adless() && !this.deps.ads.offer('flip_all');
   }
 
   /** The ad's answer may come after the panel is gone, or never: the button waits for nothing. */

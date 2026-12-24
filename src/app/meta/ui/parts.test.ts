@@ -154,7 +154,7 @@ describe('MetaButton', () => {
 
   it('lets go of an action that failed', async () => {
     const b = new MetaButton({ label: 'Buy', onTap: () => Promise.reject(new Error('no')) });
-    await expect(b.press()).rejects.toThrow('no');
+    await b.press(); // and says so: pageToast.test.ts
     expect(node(b.el).classList.contains('busy')).toBe(false);
   });
 

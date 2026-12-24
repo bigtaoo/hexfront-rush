@@ -81,11 +81,12 @@ export class FlipBoard {
     }));
   }
 
-  /** Shows what the cards left lying were, dimmed. No turn is counted and nothing is given. */
-  async showRest(face: (i: number) => CardFace): Promise<void> {
+  /** Shows what the cards left lying were, dimmed; with `only`, that one alone. No turn is counted and
+   *  nothing is given. */
+  async showRest(face: (i: number) => CardFace, only?: number): Promise<void> {
     this.picks = this.turned;
     this.arm();
-    await Promise.all(this.cards.map((c, i) => (c.up ? undefined : c.turn(face(i), true))));
+    await Promise.all(this.cards.map((c, i) => (c.up || (only !== undefined && i !== only) ? undefined : c.turn(face(i), true))));
   }
 
   /** Only a card that can still be turned is a button to press. */

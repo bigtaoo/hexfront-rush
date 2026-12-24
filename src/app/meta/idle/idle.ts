@@ -14,7 +14,6 @@
 
 import type { Save } from '../../save';
 import type { MetaDeps } from '../core/metaDeps';
-import { META_ADS } from '../core/economy/ads';
 import { IDLE_ECONOMY as E } from '../core/economy/idle';
 import type { Moment } from '../core/metaClock';
 import type { MetaHub } from '../core/metaHub';
@@ -139,7 +138,7 @@ export class IdleSystem implements MetaSystem {
       if (!earned) return done([]);
       // which one of today's it was is asked now, with the use counted: a second tap while the
       // first ad was still coming must not be paid with the first one's goods again
-      const nth = META_ADS.idle_rush - this.hub.quota.left('idle_rush') - 1;
+      const nth = this.hub.quota.used('idle_rush') - 1;
       const got = this.hub.wallet.grant(this.rushed(nth), 'idle_rush');
       this.hub.bus.emit('idleRush', { free: how === 'free' });
       done(pack(got));

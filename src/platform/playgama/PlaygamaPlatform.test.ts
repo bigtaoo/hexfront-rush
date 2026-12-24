@@ -52,6 +52,14 @@ describe('PlaygamaPlatform', () => {
     expect(f.placements).toEqual(['flip_all', 'head_start']);
   });
 
+  it('is without ads only where Bridge says so: not under an adblocker, nor before it has answered (D660)', async () => {
+    const none = await platform({ rewarded: false }), blocked = await platform({ adblock: true }), plain = await platform();
+    expect([none, blocked, plain].map((x) => [x.pg.adless(), x.pg.rewardedReady()])).toEqual([[true, false], [false, false], [false, true]]);
+    const p = page();
+    const silent = await PlaygamaPlatform.create(['save'], new PlaygamaBridge({}, async () => {}), p.doc, p.win);
+    expect([silent.adless(), silent.rewardedReady()]).toEqual([false, false]);
+  });
+
   it('holds gameplay_started until game_ready and drops repeats', async () => {
     const { f, pg } = await platform();
     pg.gameplayStart();
@@ -140,7 +148,7 @@ describe('PlaygamaPlatform', () => {
     expect(muted).toEqual([false, true, false, false, true]);
   });
 
-  it('asks Bridge for an interstitial at every break, with no cooldown of its own (Required steps 7)', async () => {
+  it("asks Bridge for an interstitial each time it is told to: the pace is the game's (interPace.ts)", async () => {
     const { f, pg } = await platform();
     let on = 0;
     const first = pg.midgame(() => on++);

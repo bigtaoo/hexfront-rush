@@ -1,4 +1,4 @@
-import type { BridgeGlobal, BridgeShape, PaymentsShape } from './bridge';
+import { PlaygamaBridge, STORAGE_WAIT_MS, type BridgeGlobal, type BridgeShape, type PaymentsShape, type Timers } from './bridge';
 
 // A stand-in for Playgama's Bridge script in the tests: it records what the game sends and lets a
 // test fire the platform's events and answer ads by hand.
@@ -93,3 +93,66 @@ export function fakeBridge(opts: { id?: string; stored?: Record<string, unknown>
   fake.global.bridge = bridge;
   return fake;
 }
+
+/** Timers a test moves by hand. */
+export function handTimers(): Timers & { advance(ms: number): void } {
+  let now = 0;
+  let next = 1;
+  const due = new Map<number, { at: number; fn: () => void }>();
+  return {
+    set: (fn, ms) => {
+      const id = next++;
+      due.set(id, { at: now + ms, fn });
+      return id;
+    },
+    clear: (t) => void due.delete(t as number),
+    now: () => now,
+    advance(ms) {
+      now += ms;
+      for (const [id, d] of [...due]) {
+        if (d.at > now) continue;
+        due.delete(id);
+        d.fn();
+      }
+    },
+  };
+}
+
+/** A wait that is never over: whatever is asked answers by itself. */
+export const noWait = () => new Promise<void>(() => {});
+
+/** A bridge whose storage.get answers only when the test says so; `wait` fires on `timeout()`. */
+export async function slowStore(stored: Record<string, string> = {}) {
+  const f = fakeBridge({ stored });
+  let answer: (v: unknown) => void = () => {};
+  let fail: (e: unknown) => void = () => {};
+  let reads = 0;
+  f.global.bridge!.storage!.get = () =>
+    new Promise((res, rej) => {
+      reads++;
+      answer = res;
+      fail = rej;
+    });
+  let fire: () => void = () => {};
+  const waits: number[] = [];
+  const wait = (ms: number) => {
+    waits.push(ms);
+    return ms === STORAGE_WAIT_MS ? new Promise<void>((r) => (fire = r)) : new Promise<void>(() => {});
+  };
+  const b = new PlaygamaBridge(f.global, wait);
+  await b.init();
+  return {
+    f,
+    b,
+    waits,
+    reads: () => reads,
+    timeout: () => fire(),
+    answer: (keys: string[]) => answer(keys.map((k) => stored[k] ?? null)),
+    fail: () => fail(new Error('storage down')),
+  };
+}
+
+/** The promises already settled, and what hangs on them. */
+export const ticks = async () => {
+  for (let i = 0; i < 5; i++) await Promise.resolve();
+};

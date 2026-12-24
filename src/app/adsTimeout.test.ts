@@ -46,6 +46,7 @@ function rig(match: MatchKind = { kind: 'stage', id: 4 }) {
     },
   };
   const ads: Ads = new Ads(g as unknown as Game);
+  ads.say = () => undefined; // adRules.test.ts
   const wait = async (ms: number): Promise<void> => {
     vi.advanceTimersByTime(ms);
     await settle();

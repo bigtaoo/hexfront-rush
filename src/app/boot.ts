@@ -26,7 +26,7 @@ import { ReadySignal } from './readySignal';
 import { GAME_VERSION } from './version';
 import { META_LEVEL } from './meta/core/metaGate';
 import { HomeLink } from './meta/home/HomeLink';
-import { allStars } from './campaignUi';
+import { BoardScores } from './boardScores';
 import { devSwitches, LOCAL_HOST } from './dev';
 import { Game } from './game';
 import { i18n, loadLang, setLang } from './i18n';
@@ -123,8 +123,9 @@ export async function boot(
   const game = new Game(app, platform, save, dev);
   if (game.meta.home.on) await game.meta.home.ready();
   // stars won before the leaderboard existed count too (the platform keeps the best score)
-  platform.submitScore('stars', allStars(save));
-  if (save.dailyWins) platform.submitScore('daily', save.dailyWins);
+  const scores = new BoardScores(save);
+  platform.submitScore('stars', scores.stars);
+  if (scores.daily) platform.submitScore('daily', scores.daily);
   // a build sends to its relay (or VITE_REPLAY_URL); the dev server only with ?upload
   const upTo = replayUrl(relayUrl(), import.meta.env.VITE_REPLAY_URL);
   if (upTo && (!import.meta.env.DEV || dev.upload)) {

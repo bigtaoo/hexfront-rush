@@ -147,6 +147,17 @@ describe('campaign ui', () => {
     // a day missed breaks it
     recordGoals({ kind: 'daily', day: day + 3 }, s, true, 0, EVENTS_ON_MAP, 9999);
     expect([s.streak, s.streakDay, s.dailyWins]).toEqual([1, day + 3, 3]);
+    // a clock put back wins nothing over again (D661)
+    recordGoals({ kind: 'daily', day: day + 2 }, s, true, 0, EVENTS_ON_MAP, 9999);
+    expect([s.streak, s.streakDay, s.dailyWins]).toEqual([1, day + 3, 3]);
+  });
+
+  it('a last win days ahead of today is put right by the next win, which counts from the day after (D661)', () => {
+    const s = save({ streak: 7, streakDay: 900, dailyWins: 20 });
+    recordGoals({ kind: 'daily', day: 500 }, s, true, 0, EVENTS_ON_MAP, 9999);
+    expect([s.streak, s.streakDay, s.dailyWins]).toEqual([1, 500, 20]);
+    recordGoals({ kind: 'daily', day: 501 }, s, true, 0, EVENTS_ON_MAP, 9999);
+    expect([s.streak, s.streakDay, s.dailyWins]).toEqual([2, 501, 21]);
   });
 
   it('a lost daily leaves the streak and the count alone', () => {

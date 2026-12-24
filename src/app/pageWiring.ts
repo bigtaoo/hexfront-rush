@@ -19,6 +19,7 @@ import { SoundSwitch } from './soundSwitch';
 export class PageWiring {
   constructor(g: Game, platform: Platform, settings: (tap: () => void) => void) {
     const S = g.sound;
+    g.hub.quota.adless = () => platform.adless?.() ?? false;
     platform.onHostMute((m) => {
       g.hostMuted = m;
       S.applyMute();
@@ -166,7 +167,8 @@ export class PageWiring {
     $('watchBtn').addEventListener('click', () => {
       tap();
       const r = g.watchMode.toWatch();
-      if (r) g.ads.afterAd(() => g.watch(r));
+      // no ad on the way into a replay (D658)
+      if (r) g.ads.whenFree(() => g.watch(r));
     });
     $('speedBtn').addEventListener('click', (e) => {
       e.stopPropagation();

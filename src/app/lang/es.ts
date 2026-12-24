@@ -211,4 +211,6 @@ export default {
   mxMore: "{n} entradas más", mxLocked: "{t}: maestría {n} para desbloquear", unlTitle: "Título: {t}", ttl_0: "Recluta",
   ttl_1: "Sargento", ttl_2: "Capitán", ttl_3: "Comandante", ttl_4: "Señor de la guerra",
   ttl_5: "Gran mariscal",
+  // ---- an ad that did not play (D657) ----
+  adFailed: "No se pudo reproducir el anuncio. Inténtalo más tarde.",
 } as Record<string, string>;
