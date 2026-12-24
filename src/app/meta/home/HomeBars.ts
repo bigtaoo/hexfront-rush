@@ -24,9 +24,18 @@ const ON_PAGE: Readonly<Record<PageId, readonly SystemId[]>> = {
 };
 
 export class HomeBars {
-  constructor(private readonly shell: Pick<MetaShell, 'setTop' | 'setPages'>, private readonly hub: MetaHub) {}
+  /** The day the systems were last told of. */
+  private day: number;
 
+  constructor(private readonly shell: Pick<MetaShell, 'setTop' | 'setPages'>, private readonly hub: MetaHub) {
+    this.day = hub.clock.dayKey;
+    hub.bus.on('day', ({ day }) => (this.day = day));
+  }
+
+  /** The bars are drawn again every few seconds while the home is up: that is also how a midnight
+   *  that passes meanwhile is noticed. */
   draw(): void {
+    if (this.hub.clock.dayKey !== this.day) this.hub.look();
     this.shell.setTop(this.top());
     this.shell.setPages(this.pages());
   }

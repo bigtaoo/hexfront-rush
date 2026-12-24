@@ -1,11 +1,12 @@
 // The troops' page: the ten of them with their level, the cards towards the next one, and a red dot on
 // those that can go up or break through now. A tap opens the troop (UnitPanel.ts). Under them the class
-// bonuses, once breakthroughs are open (ascend/ClassStrip.ts).
+// bonuses, once breakthroughs are open (ascend/ClassStrip.ts), and last the next system to come, locked.
 
 import { UNIT_KEYS } from '../../../sim/rules';
 import { ClassStrip } from '../ascend/ClassStrip';
 import { UNITS_ECONOMY } from '../core/economy/units';
 import type { MetaDeps } from '../core/metaDeps';
+import { LockedNext } from '../home/LockedNext';
 import { el } from '../ui/el';
 import { RelicEntry } from '../relics/RelicEntry';
 import type { Cell } from '../ui/GridCell';
@@ -24,14 +25,16 @@ export class UnitsPage implements MetaPanel {
     const grid = new IconGrid(this.cells(), (key) => ctx.open('units.page', Number(key)));
     const relics = new RelicEntry(this.deps.hub, () => ctx.open('relics'));
     const classes = new ClassStrip(this.deps.hub, ctx);
-    ctx.body.append(relics.el, el('div', 'm-sec', grid.el, classes.el, el('p', 'm-hint m-units-hint', M('units.hint', { hp: UNITS_ECONOMY.hp, atk: UNITS_ECONOMY.atk }))));
+    const next = new LockedNext(this.deps.hub, ['relics', 'ascend'], ctx);
+    ctx.body.append(relics.el, el('div', 'm-sec', grid.el, classes.el, el('p', 'm-hint m-units-hint', M('units.hint', { hp: UNITS_ECONOMY.hp, atk: UNITS_ECONOMY.atk }))), next.el);
     // the page stays under a troop's panel and is not told when that closes: it follows the save itself
     const { bus } = this.deps.hub, again = (): void => {
       relics.draw();
       grid.set(this.cells());
       classes.draw();
+      next.draw();
     };
-    this.off = [bus.on('open', again), bus.on('grant', again), bus.on('spend', again), bus.on('relicWorn', again)];
+    this.off = [bus.on('open', again), bus.on('grant', again), bus.on('spend', again), bus.on('relicWorn', again), bus.on('level', again)];
   }
 
   drop(): void {

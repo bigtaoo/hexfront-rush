@@ -11,7 +11,7 @@ import { UNITS_ECONOMY } from '../core/economy/units';
 import type { MetaDeps } from '../core/metaDeps';
 import { UNIT_LV_MAX } from '../core/metaState';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
-import { metaLang } from '../ui/MetaLang';
+import { M, metaLang } from '../ui/MetaLang';
 import { PanelBook } from '../ui/PanelBook';
 import panels from './panels';
 import { unitOf } from './UnitPanel';
@@ -180,5 +180,16 @@ describe('one troop\'s panel', () => {
       expect(cells(r.open('units').body)).toHaveLength(10);
       UNIT_KEYS.forEach((_, u) => expect(rows(r.open('units.page', u).body).join()).not.toMatch(/NaN|undefined/));
     }
+  });
+});
+
+describe('what the troops get next', () => {
+  const next = (body: FakeNode) => body.querySelectorAll('.m-lockNext').filter((x) => !x.classList.contains('hidden'));
+  it('is one grey card, and none once all is open', () => {
+    const save = freshSave();
+    save.tutorialDone = true;
+    const { body } = rig({ save }).open('units');
+    expect(next(body).map((c) => c.querySelector('b')!.textContent)).toEqual([M('ui.sys.relics')]);
+    expect(next(rig().open('units').body)).toEqual([]);
   });
 });

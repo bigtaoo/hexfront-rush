@@ -228,3 +228,23 @@ describe('the building in the picture', () => {
     for (const { value } of milestones('barracks')) expect(stepText('barracks', value)).toBe(rarityName(value as Rarity));
   });
 });
+
+describe('what the city gets next', () => {
+  const next = (body: FakeNode) => body.querySelectorAll('.m-lockNext').filter((x) => !x.classList.contains('hidden'));
+  it('is one grey card with its level, below what is open, and a tap says what it is for', () => {
+    const save = freshSave();
+    save.tutorialDone = true;
+    save.stages = [1, 1, 1];
+    const { body, info } = rig({ save }).open('city'), [card, ...more] = next(body);
+    expect(more).toEqual([]);
+    expect(card!.classList.contains('locked')).toBe(true);
+    expect(card!.textContent).toMatch(new RegExp(`${M('ui.sys.talent')}|${M('ui.sys.skins')}`));
+    expect(body.querySelector('.m-city-more')!.children.at(-1)).toBe(card);
+    card!.click();
+    expect(info).toHaveBeenCalledWith(expect.objectContaining({ text: expect.stringMatching(/\w+/), source: expect.stringMatching(/\d/) }));
+  });
+
+  it('is gone once everything is open', () => {
+    expect(next(rig().open('city').body)).toEqual([]);
+  });
+});
