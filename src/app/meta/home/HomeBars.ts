@@ -27,7 +27,7 @@ export class HomeBars {
   /** The day the systems were last told of. */
   private day: number;
 
-  constructor(private readonly shell: Pick<MetaShell, 'setTop' | 'setPages'>, private readonly hub: MetaHub) {
+  constructor(private readonly shell: Pick<MetaShell, 'setTop' | 'setPages' | 'go'>, private readonly hub: MetaHub) {
     this.day = hub.clock.dayKey;
     hub.bus.on('day', ({ day }) => (this.day = day));
   }
@@ -41,7 +41,8 @@ export class HomeBars {
   }
 
   top(): Partial<TopState> {
-    const { hub } = this, { xp } = hub.save.meta, lv = commanderLevel(xp);
+    const { hub } = this, more = this.pages().shop.locked ? undefined : (): void => this.shell.go('shop');
+    const { xp } = hub.save.meta, lv = commanderLevel(xp);
     return {
       lv,
       xp: lv >= COMMANDER_MAX ? { value: 1, max: 1 } : { value: xp - xpAt(lv), max: xpStep(lv) },
@@ -49,8 +50,8 @@ export class HomeBars {
       frame: hub.save.meta.frame,
       dot: hub.dots('commander') > 0,
       pills: [
-        { icon: 'rw_crowns', value: hub.wallet.count('crowns'), name: M('ui.good.crowns') },
-        { icon: 'rw_gems', value: hub.wallet.count('gems'), name: M('ui.good.gems') },
+        { icon: 'rw_crowns', value: hub.wallet.count('crowns'), name: M('ui.good.crowns'), onMore: more },
+        { icon: 'rw_gems', value: hub.wallet.count('gems'), name: M('ui.good.gems'), onMore: more },
       ],
     };
   }

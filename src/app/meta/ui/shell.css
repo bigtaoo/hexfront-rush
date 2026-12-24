@@ -16,7 +16,9 @@
 .m-who > .m-portrait { --face: 52px; }
 .m-whoText { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .m-whoTop { display: flex; align-items: center; gap: 5px; }
-.m-powerBox { display: inline-flex; align-items: center; gap: 2px; font-size: var(--fs-xs); --ico: 16px; }
+.m-powerBox { position: relative; display: inline-flex; align-items: center; gap: 2px; font-size: var(--fs-xs); --ico: 16px; }
+/* what the power grew by: over the number, for a second */
+.m-powerUp { position: absolute; left: 100%; top: 0; margin-left: 4px; padding: 0 5px; border-radius: 999px; background: var(--leaf-rim); color: #fff; font-style: normal; font-weight: 700; white-space: nowrap; opacity: 0; pointer-events: none; z-index: 1; }
 .m-who > .m-dot { top: -2px; left: 37px; right: auto; }
 .m-purse { display: flex; flex: 0 0 auto; justify-content: flex-end; gap: 5px; min-width: 0; }
 

@@ -180,6 +180,7 @@ export class MetaShell {
   private under(depth: number, covered: boolean): void {
     this.shell.toggleAttribute('inert', depth > 0);
     this.shell.classList.toggle('m-under', covered);
+    this.top.hold(!this.open || depth > 0);
     const any = this.open || depth > 0;
     if (any === this.busy) return;
     this.busy = any;
