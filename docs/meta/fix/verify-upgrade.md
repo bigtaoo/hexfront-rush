@@ -184,6 +184,7 @@ node --import ./scripts/tsResolve.mjs scripts/lab/verify/fullSave.ts > full.json
 | 1.2、1.3 两个标签页 | `tabs.mjs --root=<dist> --out=<目录>`，看每行的 `lost` | 10 分钟 |
 | 第 1 条 | `upgrade.mjs --old=<0.7.4 的 dist> --new=<dist> --out=<目录>` | 10 分钟 |
 | 第 3 条整圈 | `loop.mjs --root=<dist> --out=<目录>`；停了用 `--save=<目录>/save-<步骤>.json` 接着走 | 1 小时以上 |
+| 第 3 条，15 级以后 | `late.mjs --root=<dist> --out=<目录> --save=<loop 的目录>/save-end.json`：接着整圈自己打出来的存档，打到坐骑、突破、精英 1-1 和远征五场全胜；一天一轮远征，过天只拨页面的时钟 | 1 小时以上 |
 | 第 3 条只看远征 | `loop.mjs --root=<dist> --out=<目录> --save=full.json --stop=exped --skill=0.3` | 5 分钟 |
 | 第 4、5 条 | `sweep.mjs --root=<dist> --full=full.json --out=<目录>` | 5 分钟 |
 | 第 6 条 | `online.mjs --root=<dist> --full=full.json --out=<目录> --cut=1` | 8 分钟 |
