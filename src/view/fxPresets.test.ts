@@ -76,6 +76,27 @@ describe('the particle presets', () => {
     }
   });
 
+  it('a splash\'s ring stands off every ground: not the colour of the dust it lies on', () => {
+    // the adept's was pale gold and the colossus's sand: both were lost on the desert (D606)
+    const lum = (hex: string): number => {
+      const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
+    };
+    for (const name of ['splash', 'splashSweep', 'splashFall', 'splashRise'] as const) {
+      const rings = (FX[name] as readonly Preset[]).filter((p) => p.tex.includes('ring'));
+      for (const [theme, dust] of Object.entries(DUST)) {
+        if (theme === 'meadow') continue; // its ground is dark green; the dust there is a path's
+        const best = Math.max(...rings.flatMap((p) => p.colors.map((c) => (lum(dust) + 0.05) / (lum(c) + 0.05))));
+        expect(best, `${name} on ${theme}`).toBeGreaterThan(1.9);
+      }
+    }
+  });
+
+  it('the drake\'s flames stand over the troops they burn, along the rim', () => {
+    const tongues = (FX.splashRise as readonly Preset[]).filter((p) => p.layer === 'air' && p.tip);
+    expect(tongues.some((p) => p.edge && p.align)).toBe(true);
+  });
+
   it('every decoration that breathes plays a preset that exists, sparingly', () => {
     for (const [kind, a] of Object.entries(AMBIENT)) {
       expect(FX[a.fx], kind).toBeDefined();

@@ -35,7 +35,6 @@ const BURST_COL: Record<BurstKind, ((team: number) => string) | null> = {
 const HIT_FX: Record<string, FxName> = {
   arrow: 'hitSpark', bolt: 'hitSpark', tower: 'hitTower', stone: 'hitStone', orb: 'hitOrb', fire: 'hitFire',
   zap: 'hitZap', // the healer's cast (D261): no missile, so the sim names it itself
-  block: 'hitBlock', // a shield stopped the blow whole (D480)
 };
 
 /** The splash ring by what made it: the drake's fire, a tower's bolt (D271), a trait (D480: the ogre's
@@ -43,6 +42,9 @@ const HIT_FX: Record<string, FxName> = {
 const RING_FX: Record<string, FxName> = {
   fire: 'splashFire', tower: 'splashTower', sweep: 'splashSweep', fall: 'splashFall', rise: 'splashRise',
 };
+
+/** How far over a shield's feet its board is held, view units (D606). */
+const SHIELD_UP = 0.5;
 
 /** How much gold one flying coin stands for, and the most a single payout ever sends. Seven mines
  *  used to send a coin each; the stream now carries the weight of the whole tick instead. */
@@ -178,7 +180,10 @@ export class EventFx {
         if (p) emitFx(RING_FX[e.kind ?? ''] ?? 'splash', p.x, p.y, { scale: (e.r ?? 0) / FP / 0.5 });
         break;
       case 'hit':
-        if (p) emitFx(HIT_FX[e.kind ?? ''] ?? 'hitSpark', p.x + this.cam.liftX(PROJ.aimDy), p.y + this.cam.liftY(PROJ.aimDy));
+        if (!p) break;
+        // a stopped blow is told at the shield's feet, with no height in its y: up to the shield itself
+        if (e.kind === 'block') emitFx('hitBlock', p.x, p.y - SHIELD_UP);
+        else emitFx(HIT_FX[e.kind ?? ''] ?? 'hitSpark', p.x + this.cam.liftX(PROJ.aimDy), p.y + this.cam.liftY(PROJ.aimDy));
         break;
       case 'melee':
         // the ram (D262) takes a wall apart in bigger pieces than an axe does

@@ -263,7 +263,7 @@ export class FxLayer {
       const s = (e.size * (1 + ((pre.grow ?? 1) - 1) * u)) / e.th;
       p.scaleX = s;
       p.scaleY = pre.flat ? s * SQUASH : s;
-      if (pre.align) p.rotation = Math.atan2(e.vy, e.vx);
+      if (pre.align) p.rotation = pre.tip ? Math.atan2(-e.vy, -e.vx) : Math.atan2(e.vy, e.vx);
       else if (e.spin) p.rotation += e.spin * dt;
       // a quick fade in, a fade out over the last `fade` of its life
       const fi = pre.fadeIn ?? 0.08, fo = pre.fade ?? 0.5;
