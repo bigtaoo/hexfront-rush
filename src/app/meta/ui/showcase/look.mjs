@@ -1,15 +1,16 @@
 // What the two measuring scripts share (measure.mjs: the showcase; measureReal.mjs: the game's own
 // panels): the look at a screen that runs in the page, the wait before it, and the report.
 
-/** Runs in the page: what is wrong with the view on top, one line each. */
-export function look() {
+/** Runs in the page: what is wrong with the view on top, one line each; `within`: with this element
+ *  of the page's instead (partList.ts). */
+export function look(within) {
   const out = new Set();
   const W = innerWidth, H = innerHeight;
   const root = document.getElementById('meta');
   const layers = [...root.querySelectorAll('.m-layer:not(.hidden):not(.leaving)')];
   const top = layers.at(-1);
   const over = top?.classList.contains('dialog') || !top ? [] : [top];
-  const at = top ? (over.length ? over : [top]) : [root];
+  const at = within ? [document.querySelector(within)] : top ? (over.length ? over : [top]) : [root];
   const name = (e) => {
     const cls = [...e.classList].slice(0, 2).join('.');
     const up = e.closest('.m-row, .m-cell, .m-banner, .m-rail, .m-bar, .m-top, .m-foot, .m-head, .m-hero');
@@ -17,12 +18,15 @@ export function look() {
   };
   const seen = (e) => {
     const s = getComputedStyle(e);
-    return s.visibility !== 'hidden' && s.opacity !== '0' && e.getClientRects().length > 0;
+    // cut down to nothing: words for a screen reader only
+    return s.visibility !== 'hidden' && s.opacity !== '0' && s.clipPath !== 'inset(50%)' && e.getClientRects().length > 0;
   };
   const texts = [];
   for (const part of at) {
-    for (const e of part.querySelectorAll('*')) {
-      if (!seen(e) || e.closest('.k-icons')) continue; // the artist's checklist: names of files
+    for (const e of within ? [part, ...part.querySelectorAll('*')] : part.querySelectorAll('*')) {
+      // the artist's checklist: names of files; the results' rays and paper go past every edge; a star
+      // is a picture with its letter unseen under it
+      if (!seen(e) || e.closest('.k-icons, .glory, .confetti, .si')) continue;
       const r = e.getBoundingClientRect();
       const scroller = e.closest('.scroll');
       // a bar's fill and a figure's sheet go past the box that clips them
@@ -80,9 +84,9 @@ export function look() {
 
 /** For a picture of the screen, the pictures on it have to be in. */
 export const PICTURES = `await Promise.race([new Promise((r) => setTimeout(r, 3000)), (async () => {
-  while (document.querySelector('#meta svg.fig image:not([href])')) await new Promise((r) => setTimeout(r, 50));
-  await Promise.allSettled([...new Set([...document.querySelectorAll('#meta svg.fig image')].map((i) => i.getAttribute('href')))].map((src) => Object.assign(new Image(), { src }).decode()));
-  await Promise.allSettled([...document.querySelectorAll('#meta img')].map((i) => i.decode()));
+  while ([...document.querySelectorAll('svg.fig image:not([href])')].some((i) => i.closest('svg').checkVisibility())) await new Promise((r) => setTimeout(r, 50));
+  await Promise.allSettled([...new Set([...document.querySelectorAll('svg.fig image[href]')].map((i) => i.getAttribute('href')))].map((src) => Object.assign(new Image(), { src }).decode()));
+  await Promise.allSettled([...document.querySelectorAll('#meta img, .panel:not(.hidden) img')].map((i) => i.decode()));
   await new Promise((r) => setTimeout(r, 120));
 })()]);`;
 

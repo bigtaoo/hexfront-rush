@@ -50,10 +50,14 @@ export class GuideMark {
     return true;
   }
 
-  /** The thing, where a tap would reach it: on the screen and under no panel. */
+  /** The thing, where a tap would reach it: on the screen, under no panel and not rolled out of its list. */
   get target(): HTMLElement | null {
     const at = this.find();
-    return at && at.getClientRects().length && !at.closest('[inert]') ? at : null;
+    if (!at || !at.getClientRects().length || at.closest('[inert]')) return null;
+    const list = at.closest('.scroll');
+    if (!list) return at;
+    const r = at.getBoundingClientRect(), box = list.getBoundingClientRect(), y = (r.top + r.bottom) / 2;
+    return y >= box.top && y <= box.bottom ? at : null;
   }
 
   /** The tap is on the words. */
