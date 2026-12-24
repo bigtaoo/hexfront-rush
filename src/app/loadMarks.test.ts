@@ -4,6 +4,16 @@ import type { TrackData } from '../platform/types';
 import { LoadMarks } from './loadMarks';
 
 describe('the start’s stretches', () => {
+  it('can be asked when it was over', () => {
+    performance.clearMarks();
+    const m = new LoadMarks(() => {}, '0.7.4');
+    m.mark('art');
+    expect(LoadMarks.readyAt()).toBeNull();
+    const from = performance.now();
+    m.mark('ready');
+    expect(LoadMarks.readyAt()).toBeGreaterThanOrEqual(from);
+  });
+
   it('are told once each as they end', () => {
     const sent: TrackData[] = [];
     const s = { now: 812.6 };

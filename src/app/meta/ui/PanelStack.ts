@@ -35,6 +35,13 @@ export interface StackOpts {
   byKey?: () => boolean;
 }
 
+/** A panel that was opened: `from`, the one it came up over ('': none), and what its build took (ms). */
+export interface Opened {
+  id: string;
+  from: string;
+  ms: number;
+}
+
 interface Up {
   layer: PanelLayer;
   /** What had the focus before it. */
@@ -46,6 +53,8 @@ interface Up {
 
 export class PanelStack implements PanelHost {
   readonly el: HTMLElement;
+  /** Told of every panel opened by its id once it is in; not of the questions and the popups. */
+  opened: ((o: Opened) => void) | null = null;
   private readonly layers = el('div', 'm-layers');
   private readonly toasts = new ToastQueue();
   private readonly ups: Up[] = [];
@@ -67,9 +76,9 @@ export class PanelStack implements PanelHost {
    *  it goes: a troop -> the recruits -> that troop again is one step back, not a third panel. */
   open(id: PanelId, arg?: unknown): void {
     if (this.o.turn?.(id)) return;
-    const at = this.ups.findIndex((u) => u.layer.id === id);
+    const at = this.ups.findIndex((u) => u.layer.id === id), from = this.top?.id ?? '';
     if (at >= 0) while (this.ups.length > at) this.remove(false);
-    void this.push({ id, layout: PANELS[id] === 'page' ? 'full' : PANELS[id], title: () => systemTitle(id), arg }, this.o.book.maker(id));
+    void this.push({ id, layout: PANELS[id] === 'page' ? 'full' : PANELS[id], title: () => systemTitle(id), arg }, this.o.book.maker(id), undefined, (ms) => this.opened?.({ id, from, ms }));
   }
 
   /** The top panel goes; false when there was none. */
@@ -117,7 +126,7 @@ export class PanelStack implements PanelHost {
     for (const u of this.ups) u.layer.rebuild();
   }
 
-  private async push(o: LayerOpts, make: PanelMaker, onGone?: () => void): Promise<void> {
+  private async push(o: LayerOpts, make: PanelMaker, onGone?: () => void, onIn?: (ms: number) => void): Promise<void> {
     const layer = new PanelLayer(o, this, () => this.closeLayer(layer));
     const up: Up = { layer, from: document.activeElement, still: false, onGone };
     this.ups.push(up);
@@ -133,6 +142,7 @@ export class PanelStack implements PanelHost {
     }
     layer.shown();
     if (this.top === layer && this.o.byKey?.()) this.focus(layer);
+    onIn?.(layer.ms);
   }
 
   /** A panel closes itself: the ones over it (a question it asked) go with it. */

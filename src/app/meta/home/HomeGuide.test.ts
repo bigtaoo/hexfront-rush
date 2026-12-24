@@ -69,6 +69,36 @@ describe('the guides', () => {
     expect(seen(r).sort()).toEqual(GUIDE_STEPS.filter((s) => s.on === 'home').map((s) => s.key).sort());
   });
 
+  it('are told as they come, and how each went: by the thing it meant, past it, or covered', async () => {
+    const told = (r: HomeRig) => r.sent.filter(([n]) => n.startsWith('guide_')).map(([n, d]) => [n, d.key, d.how ?? '']);
+    const r = await homeRig();
+    r.feed();
+    r.home.show();
+    await r.wait(SOON);
+    expect(told(r)).toEqual([['guide_show', 'home.units', '']]);
+    await r.wait(1000);
+    r.press(r.tab('units'));
+    await r.wait(SOON);
+    const [, end] = r.sent.find(([n]) => n === 'guide_end')!;
+    expect(end).toMatchObject({ key: 'home.units', how: 'target' });
+    expect(end.ms).toBeGreaterThanOrEqual(1000);
+    // the next one on the way: put away with the back key
+    const shown = told(r).filter(([n]) => n === 'guide_show').at(-1)!;
+    r.key('Escape');
+    expect(told(r).at(-1)).toEqual(['guide_end', shown[1], 'elsewhere']);
+    expect(told(r)).toHaveLength(4);
+  });
+
+  it('say so when something came over them by itself', async () => {
+    const r = await homeRig();
+    r.feed();
+    r.home.show();
+    await r.wait(SOON);
+    r.shell.stack.open('recruit');
+    await r.wait(SETTLE);
+    expect(r.sent.find(([n]) => n === 'guide_end')?.[1]).toMatchObject({ key: 'home.units', how: 'covered' });
+  });
+
   it('lead from the home to the troop to its button', async () => {
     const r = await homeRig();
     r.feed();

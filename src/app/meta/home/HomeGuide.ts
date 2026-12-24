@@ -1,6 +1,10 @@
 // When a guide shows and how it goes (D414). It never holds the player: a tap beside it does what it
 // does without one, the back key takes the guide away and nothing else. One for each time the player
 // comes to the home, so what opened together does not come as a queue; each is shown once ever.
+//
+// guide_show {key} and guide_end {key, how, ms} (D653) tell what each came to: `target`, the player
+// took the thing it meant; `elsewhere`, a tap or a key past it, its words, another screen; `covered`,
+// something came over the thing by itself, or it went.
 
 import { UNIT_KEYS } from '../../../sim/rules';
 import { STAGES_PER_CHAPTER } from '../../campaign';
@@ -19,11 +23,18 @@ export const TURN_MS = 400;
 /** More than this many new at once for a player past the first chapter: they were there all along. Only
  *  the first is pointed out. */
 const MANY = 3;
+/** guide_show sent in one session, the ones that gave way and came again among them. */
+export const MAX_GUIDES = 12;
+
+type How = 'target' | 'elsewhere' | 'covered';
 
 export class HomeGuide implements GuideFacts {
   private up: GuideMark | null = null;
   /** What the one that is up was noted down as. */
   private noted: string[] = [];
+  /** Its key and since when it is up, for guide_end; null: none was told of. */
+  private told: { key: string; since: number } | null = null;
+  private shows = 0;
   /** The home's one guide for this time was shown. */
   private spent = false;
   private timer: ReturnType<typeof setTimeout> | null = null;
@@ -50,7 +61,7 @@ export class HomeGuide implements GuideFacts {
 
   /** Another page. */
   turned(): void {
-    this.drop();
+    this.drop('elsewhere');
     this.later(TURN_MS);
   }
 
@@ -64,7 +75,7 @@ export class HomeGuide implements GuideFacts {
 
   /** The pages have gone. */
   leave(): void {
-    this.drop();
+    this.drop('elsewhere');
     this.stop();
   }
 
@@ -92,7 +103,7 @@ export class HomeGuide implements GuideFacts {
     if (home && this.spent) return;
     const due = this.steps.filter((s) => s.on === on && !this.saw(s.key) && s.due(this));
     for (const step of due) {
-      const mark = new GuideMark(this.host, () => step.find(this.host, this), () => step.say(), () => this.drop());
+      const mark = new GuideMark(this.host, () => step.find(this.host, this), () => step.say(), () => this.drop('elsewhere'));
       if (!mark.place()) {
         mark.remove();
         continue;
@@ -102,12 +113,13 @@ export class HomeGuide implements GuideFacts {
       const old = home && due.length > MANY && !!this.hub.save.stages[STAGES_PER_CHAPTER - 1];
       this.noted = (old ? due : [step]).map((s) => s.key);
       for (const key of this.noted) this.hub.save.meta.seen[key] = 1;
+      this.tell(step.key);
       return this.hub.persist();
     }
   }
 
   private unsay(): void {
-    this.drop();
+    this.drop('covered');
     this.spent = false;
     for (const key of this.noted) delete this.hub.save.meta.seen[key];
     this.hub.persist();
@@ -130,20 +142,36 @@ export class HomeGuide implements GuideFacts {
     this.timer = null;
   }
 
-  private drop(): void {
+  private tell(key: string): void {
+    if (this.shows >= MAX_GUIDES) return;
+    this.shows++;
+    this.told = { key, since: performance.now() };
+    this.hub.track('guide_show', { key });
+  }
+
+  private drop(how: How): void {
     this.up?.remove();
     this.up = null;
+    const { told } = this;
+    this.told = null;
+    if (told) this.hub.track('guide_end', { key: told.key, how, ms: Math.round(performance.now() - told.since) });
+  }
+
+  /** The tap or the key takes the thing the guide means. */
+  private hits(e: Event): boolean {
+    const key = (e as Partial<KeyboardEvent>).key;
+    return !!this.up?.target?.contains(e.target as Node | null) && (key === undefined || key === 'Enter' || key === ' ');
   }
 
   private readonly moved = (): void => {
-    if (this.up && !this.up.place()) this.drop();
+    if (this.up && !this.up.place()) this.drop('covered');
   };
 
   /** The tap goes on to what is under it, which may open a panel with a guide of its own. One on the
    *  words waits for its click: with them gone by then, it would press what they lay over. */
   private readonly tapped = (e: Event): void => {
     if (this.up?.holds(e.target)) return;
-    this.drop();
+    this.drop(this.hits(e) ? 'target' : 'elsewhere');
     if (this.shell.shown) this.later(TURN_MS);
   };
 
@@ -151,7 +179,7 @@ export class HomeGuide implements GuideFacts {
     if (this.up && e.code === backKey()) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      return this.drop();
+      return this.drop('elsewhere');
     }
     // Tab goes looking for the thing; any other key does what a tap does
     if (e.key !== 'Tab' && e.key !== 'Shift') this.tapped(e);

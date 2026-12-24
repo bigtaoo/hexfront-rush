@@ -10,12 +10,15 @@
 //   ad_rewarded_fail    no bonus, {placement, why: 'closed' (on screen, left early) | 'failed'
 //                       (never came on screen: no fill, refused, given up) | 'timeout' (no answer
 //                       at all, adFlight.ts; one watched through after that is a reward as well)}
+//   ad_rewarded_free    the month card gave the bonus without an ad, {placement} (D651)
 //   ad_inter_request    an interstitial was asked of the platform at a break, {world, level}
 //   ad_inter_shown      it came on screen, {world, level}
 //   ad_inter_skip       none was shown, {world, level, why: 'early' (the game's rule: the tutorial
 //                       and the first stages, ads.ts) | 'host' (the platform held it back or had
 //                       none: Bridge's own interval, no fill) | 'paid' (the player bought no ads)
 //                       | 'timeout' (no answer at all, adFlight.ts)}
+//
+// Every one of them also says who the player is: {session, days, commander, payer} (playerFacts.ts).
 //
 // world/level are the match the break follows, as the level messages tag it (telemetry.ts levelTag).
 
@@ -27,15 +30,24 @@ import type { MetaAd } from './meta/core/economy/ads';
 export type RewardPlacement = 'brief' | 'retry' | MetaAd;
 
 export class AdTelemetry {
+  /** The player's facts (playerFacts.ts) that go with every event; PageTelemetry sets it. */
+  who: (() => TrackData) | null = null;
+
   constructor(private readonly send: (name: string, data: TrackData) => void) {}
 
-  /** The offer at `p` came on screen with its panel (ads.ts calls it once per showing). */
+  /** The offer at `p` came on screen with its panel, once per showing: ads.ts says it of the brief
+   *  and the results, meta/home/AdSight.ts of the meta game's four. */
   offer(p: RewardPlacement): void {
     this.emit('ad_rewarded_offer', { placement: p });
   }
 
   click(p: RewardPlacement): void {
     this.emit('ad_rewarded_click', { placement: p });
+  }
+
+  /** The bonus at `p` was given without an ad: the month card's. */
+  free(p: RewardPlacement): void {
+    this.emit('ad_rewarded_free', { placement: p });
   }
 
   /** How the rewarded ad the player asked for ended: earned, or why not; null: no answer in time. */
@@ -58,7 +70,7 @@ export class AdTelemetry {
 
   private emit(name: string, data: TrackData): void {
     try {
-      this.send(name, data);
+      this.send(name, { ...this.who?.(), ...data });
     } catch {
       /* telemetry never breaks the game */
     }

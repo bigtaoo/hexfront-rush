@@ -1,0 +1,179 @@
+diff --git a/src/app/meta/arena/ClimbShow.ts b/src/app/meta/arena/ClimbShow.ts
+index 9f376145..a94180bc 100644
+--- a/src/app/meta/arena/ClimbShow.ts
++++ b/src/app/meta/arena/ClimbShow.ts
+@@ -5,6 +5,7 @@
+ 
+ import { motion } from '../../../view/motion';
+ import { play, popFrames } from '../../anim';
++import { lazy } from '../../lazy';
+ import type { MetaHub } from '../core/metaHub';
+ import type { ClimbStrip } from './ClimbStrip';
+ import type { Climb } from './Ladder';
+@@ -68,7 +69,7 @@ export class ClimbShow {
+ 
+   /** The strip's chunk with its styles and words; a network that fails is asked again next time. */
+   private load(): Promise<void> {
+-    return (this.loading ??= import('./ClimbStrip').then(async (m) => {
++    return (this.loading ??= lazy(() => import('./ClimbStrip'), 'climb').then(async (m) => {
+       await m.ClimbStrip.ready();
+       this.Strip = m.ClimbStrip;
+     }).catch(() => {
+diff --git a/src/app/meta/arena/arena.test.ts b/src/app/meta/arena/arena.test.ts
+index 4f9de74a..6f24c74e 100644
+--- a/src/app/meta/arena/arena.test.ts
++++ b/src/app/meta/arena/arena.test.ts
+@@ -126,11 +126,12 @@ describe('a match begun is a match counted, once', () => {
+   it('played to its end: one result, one write, the bus and the telemetry told', () => {
+     const { r, a, arena } = rig();
+     const said = r.hear('arena');
+-    arena.begin(arena.rival());
++    const foe = arena.rival(), power = r.hub.power();
++    arena.begin(foe);
+     const writes = r.writes;
+     r.hub.bus.emit('match', done(true));
+     expect(said).toEqual([{ won: true, rank: 0, points: 15, streak: 1 }]);
+-    expect(r.sent.filter(([n]) => n === 'arena_end')).toEqual([['arena_end', said[0]]]);
++    expect(r.sent.filter(([n]) => n === 'arena_end')).toEqual([['arena_end', { ...said[0], power, foe_power: foe.power }]]);
+     expect(r.save.meta.seen[ON]).toBeUndefined();
+     expect(JSON.parse(r.disk).meta.arena.wins).toBe(1);
+     arena.leave();
+diff --git a/src/app/meta/arena/arena.ts b/src/app/meta/arena/arena.ts
+index 4f86d497..a716515b 100644
+--- a/src/app/meta/arena/arena.ts
++++ b/src/app/meta/arena/arena.ts
+@@ -205,12 +205,13 @@ export class ArenaSystem implements MetaSystem {
+     const { hub } = this, { arena, seen } = hub.save.meta;
+     this.live = false;
+     delete seen[ON];
++    const might = { power: hub.power(), foe_power: this.rival().power };
+     const c = Ladder.count(arena, won);
+     hub.persist();
+     const said = { won, rank: c.to.rank, points: c.points, streak: c.streak };
+     hub.bus.emit('arena', said);
+     if (c.fresh) hub.bus.emit('promoted', { rank: c.to.rank, big: bigOf(c.to.rank) > bigOf(c.from.rank) });
+-    hub.track('arena_end', said);
++    hub.track('arena_end', { ...said, ...might });
+     return c;
+   }
+ 
+diff --git a/src/app/meta/elite/EliteScreens.ts b/src/app/meta/elite/EliteScreens.ts
+index d1e99508..163c4980 100644
+--- a/src/app/meta/elite/EliteScreens.ts
++++ b/src/app/meta/elite/EliteScreens.ts
+@@ -9,6 +9,7 @@
+ import { GOAL_WIN, STAGES_PER_CHAPTER, eliteOpen } from '../../campaign';
+ import { showBrief, showChapter, type BriefKind, type EliteLook } from '../../campaignUi';
+ import { $ } from '../../dom';
++import { lazy } from '../../lazy';
+ import type { MetaHub } from '../core/metaHub';
+ import { M } from '../ui/MetaLang';
+ import { ElitePay, eliteDaily, elitePays } from './ElitePay';
+@@ -93,7 +94,7 @@ export class EliteScreens {
+ 
+   /** A network that fails is asked again next time. */
+   private load(): Promise<void> {
+-    return (this.loading ??= import('./EliteParts').then(async (m) => {
++    return (this.loading ??= lazy(() => import('./EliteParts'), 'elite').then(async (m) => {
+       await m.ready();
+       this.parts = m;
+     }).catch(() => {
+diff --git a/src/app/meta/pass/panels.ts b/src/app/meta/pass/panels.ts
+index 9dc6d536..f756001c 100644
+--- a/src/app/meta/pass/panels.ts
++++ b/src/app/meta/pass/panels.ts
+@@ -1,11 +1,12 @@
+ // The season pass's panels, found by the shell (ui/PanelBook.ts).
+ 
++import { lazy } from '../../lazy';
+ import type { PanelSet } from '../ui/panel';
+ 
+ const panels: PanelSet = (deps) => ({
+-  pass: () => import('./PassPage').then((m) => new m.PassPage(deps)),
+-  'pass.fund': () => import('./FundPage').then((m) => new m.FundPage(deps, 'growth')),
+-  'pass.rankfund': () => import('./FundPage').then((m) => new m.FundPage(deps, 'tier')),
+-  'pass.season': () => import('./SeasonPage').then((m) => new m.SeasonPage(deps)),
++  pass: () => lazy(() => import('./PassPage'), 'pass').then((m) => new m.PassPage(deps)),
++  'pass.fund': () => lazy(() => import('./FundPage'), 'pass').then((m) => new m.FundPage(deps, 'growth')),
++  'pass.rankfund': () => lazy(() => import('./FundPage'), 'pass').then((m) => new m.FundPage(deps, 'tier')),
++  'pass.season': () => lazy(() => import('./SeasonPage'), 'pass').then((m) => new m.SeasonPage(deps)),
+ });
+ export default panels;
+diff --git a/src/app/meta/rewards/ResultRewards.ts b/src/app/meta/rewards/ResultRewards.ts
+index d1c2ca02..7e450432 100644
+--- a/src/app/meta/rewards/ResultRewards.ts
++++ b/src/app/meta/rewards/ResultRewards.ts
+@@ -5,6 +5,7 @@
+ 
+ import { motion } from '../../../view/motion';
+ import { play, popFrames } from '../../anim';
++import { lazy } from '../../lazy';
+ import type { MatchStats } from '../../matchStats';
+ import type { MetaHub } from '../core/metaHub';
+ import type { Reward } from '../core/reward';
+@@ -140,7 +141,7 @@ export class ResultRewards {
+ 
+   /** The strip's chunk with the kit's styles and words; a network that fails is asked again next time. */
+   private load(): Promise<void> {
+-    return (this.loading ??= import('./ResultStrip').then(async (m) => {
++    return (this.loading ??= lazy(() => import('./ResultStrip'), 'results').then(async (m) => {
+       await m.ResultStrip.ready();
+       this.Strip = m.ResultStrip;
+     }).catch(() => {
+diff --git a/src/app/meta/shop/offerBook.ts b/src/app/meta/shop/offerBook.ts
+index 32b9bd20..68cd8d0e 100644
+--- a/src/app/meta/shop/offerBook.ts
++++ b/src/app/meta/shop/offerBook.ts
+@@ -83,15 +83,15 @@ export class OfferBook {
+ 
+   /** It is on the screen: it does not come up by itself again today. */
+   seen(o: Offer): void {
+-    const { hub } = this, now = hub.clock.moment(), id = offerId(o), { offers } = hub.save.meta;
+-    if (this.due(now) === o) {
++    const { hub } = this, now = hub.clock.moment(), id = offerId(o), { offers } = hub.save.meta, auto = this.due(now) === o;
++    if (auto) {
+       this.pops++;
+       offers.pops = offers.day === now.day ? offers.pops + 1 : 1;
+       offers.day = now.day;
+     }
+     offers.shown[id] = now.day;
+     hub.persist();
+-    hub.track('offer_show', { id });
++    hub.track('offer_show', { id, auto });
+     hub.bus.emit('offer', { id, act: 'show' });
+   }
+ 
+diff --git a/src/app/meta/shop/shop.test.ts b/src/app/meta/shop/shop.test.ts
+index 6aa55751..cff19b87 100644
+--- a/src/app/meta/shop/shop.test.ts
++++ b/src/app/meta/shop/shop.test.ts
+@@ -334,7 +334,7 @@ describe('the limited offers', () => {
+     await r.next();
+     expect(r.shop.offers.due(r.now())).toBeNull(); // the page has not been left
+     expect(said.map((x) => `${x.id} ${x.act}`)).toEqual(['offer_week show', 'offer_tier show']);
+-    expect(r.sent.filter(([n]) => n === 'offer_show').map(([, d]) => d)).toEqual([{ id: 'offer_week' }, { id: 'offer_tier' }]);
++    expect(r.sent.filter(([n]) => n === 'offer_show').map(([, d]) => d)).toEqual([{ id: 'offer_week', auto: true }, { id: 'offer_tier', auto: true }]);
+   });
+ 
+   it('count a reload on the same day as the same visit, another day as a new one', async () => {
+diff --git a/src/app/meta/ui/MetaLang.ts b/src/app/meta/ui/MetaLang.ts
+index 7eb92a6e..52f8bd31 100644
+--- a/src/app/meta/ui/MetaLang.ts
++++ b/src/app/meta/ui/MetaLang.ts
+@@ -6,6 +6,7 @@
+ // the shell comes, and the shell waits for `load`.
+ 
+ import { i18n, type I18n, type Lang } from '../../i18n';
++import { lazy } from '../../lazy';
+ import type { MetaTable } from './metaTable';
+ 
+ type Pack = () => Promise<{ default: MetaTable }>;
+@@ -72,7 +73,7 @@ export class MetaLang {
+ 
+   private async fetch(lang: string): Promise<MetaTable | null> {
+     try {
+-      return (await this.packs[lang]!()).default;
++      return (await lazy(this.packs[lang]!, `metaLang ${lang}`)).default;
+     } catch {
+       return null;
+     }

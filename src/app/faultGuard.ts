@@ -7,6 +7,8 @@
 // came back: restartMark.ts, which also says where the mark is kept), it rests for STRIKE_MS and
 // then recovers again, so a fault on every frame never turns into a reload loop.
 
+import { faultReport } from './faultReport';
+import { faultDetail } from './faultText';
 import { RestartMark } from './restartMark';
 
 export const REPORT_GAP_MS = 30_000;
@@ -32,7 +34,10 @@ export class FaultGuard {
    *  noting the restart first. Never throws itself. */
   handle(err: unknown): void {
     const { report, act } = this.decide();
-    if (report) console.error(err);
+    if (report) {
+      console.error(err);
+      faultReport.report('frame', faultDetail(err));
+    }
     if (act === 'wait') return;
     if (act === 'restart') {
       this.restarts.mark(this.now());

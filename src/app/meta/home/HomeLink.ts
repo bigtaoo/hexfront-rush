@@ -11,8 +11,10 @@ import { nextStage } from '../../campaign';
 import { matchConfig } from '../../campaignUi';
 import type { Panel } from '../../dom';
 import type { Game } from '../../game';
+import { lazy } from '../../lazy';
 import type { PanelId } from '../ui/panelList';
 import type { HomeScreen } from './HomeScreen';
+import { HomeTele } from './HomeTele';
 import { StillBoard } from './StillBoard';
 
 type Chunk = () => Promise<typeof import('./HomeScreen')>;
@@ -24,7 +26,7 @@ const LIVE = 'newHome';
 
 export class HomeLink {
   /** The game's own fetch of the chunk; boot starts it early (`HomeLink.fetch`). */
-  static readonly fetch: Chunk = () => import('./HomeScreen');
+  static readonly fetch: Chunk = () => lazy(() => import('./HomeScreen'), 'home');
 
   readonly board: StillBoard;
   private screen: HomeScreen | null = null;
@@ -34,6 +36,8 @@ export class HomeLink {
   private at: Panel | null = null;
   private briefHere = false;
   private timer: ReturnType<typeof setTimeout> | null = null;
+  /** What is told of it; made with the wiring, which is after the hub. */
+  private tele: HomeTele | null = null;
 
   constructor(private readonly g: Game, private readonly chunk: Chunk = HomeLink.fetch) {
     this.board = new StillBoard(() => {
@@ -47,6 +51,8 @@ export class HomeLink {
   wire(): void {
     if (!this.on) return;
     this.board.listen(this.g.app.canvas, document, window);
+    this.tele = new HomeTele(this.g);
+    this.tele.wire();
     void this.load();
   }
 
@@ -85,6 +91,11 @@ export class HomeLink {
   /** The panels over the page, also over the results with the pages hidden; null until it is there. */
   get stack(): HomeScreen['shell']['stack'] | null {
     return this.screen?.shell.stack ?? null;
+  }
+
+  /** The home's page that is up and the panel on top, as page_hidden names them; '' for none. */
+  get where(): HomeTele['where'] {
+    return this.tele?.where ?? { page: '', panel: '' };
   }
 
   /** Opens a panel from outside the home (the results' cards). False: there is nothing to open it in. */
@@ -128,9 +139,11 @@ export class HomeLink {
     this.board.touch();
     if (panel !== 'menu') {
       this.rest();
+      this.tele?.left(panel);
       this.screen?.hide(panel);
       return;
     }
+    if (from !== 'menu') this.tele?.came();
     // come to anew: another try, whatever stood here before
     if (from !== 'menu' && this.old) {
       this.old = false;
@@ -143,6 +156,7 @@ export class HomeLink {
   private async make(): Promise<boolean> {
     const { HomeScreen } = await this.chunk();
     this.screen = await HomeScreen.make(this.g, this.board.touch);
+    this.tele?.hang(this.screen);
     // not under the player's finger: the old menu, once it stands, stays until the menu is next come to
     if (this.at === 'menu' && !this.old) this.enter();
     return true;
@@ -152,13 +166,18 @@ export class HomeLink {
     this.rest();
     document.body.classList.toggle(LIVE, !this.old);
     if (this.old) return;
-    if (this.screen) return this.screen.show();
+    if (this.screen) {
+      this.screen.show();
+      this.tele?.up(false);
+      return;
+    }
     // on its way: the old menu if it fails, or if it takes too long
     const give = (): void => {
       if (this.screen || this.at !== 'menu') return;
       this.old = true;
       document.body.classList.remove(LIVE);
       this.rest();
+      this.tele?.up(true);
       // the board that stood still is a demo match again, one the player sees from its beginning
       this.g.newDemo();
     };

@@ -11,6 +11,7 @@ import { PAGE_PANEL, PAGES, PANEL_IDS, PANELS, panelSystem } from './panelList';
 import { ENTER_MS, EXIT_MS, PanelStack } from './PanelStack';
 import { wantsKit } from './kitFlag';
 import { SYSTEM_IDS } from '../core/systems';
+import { faultReport } from '../../faultReport';
 import { fakeDom, node, type FakePage } from './test/fakeDom';
 
 // it measures, and there is nothing here to measure
@@ -101,6 +102,29 @@ describe('PanelStack', () => {
     expect(log).toEqual(['page built 4', 'page shown', 'page dropped']);
     await settle();
     expect(node(s.el).querySelectorAll('.m-layer')).toEqual([]);
+  });
+
+  it('says which panel was opened, from where and what its build took; its own questions are not told', async () => {
+    const { s } = up(), told: unknown[] = [];
+    s.opened = (o) => void told.push([o.id, o.from, typeof o.ms]);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    s.open('units');
+    s.open('recruit');
+    void s.confirm({ title: 'a', text: 'b', yes: 'c' } as never);
+    s.open('skins');
+    await settle();
+    expect(told).toEqual([['units', '', 'number'], ['recruit', 'units', 'number']]);
+  });
+
+  it('reports a panel that cannot be made, with where it broke', async () => {
+    const { s } = up(), heard: string[][] = [];
+    faultReport.onReport((f) => void heard.push([f.kind, f.detail ?? '']));
+    heard.length = 0; // what was said before, by other tests
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    s.open('skins');
+    await settle();
+    expect([heard.length, heard[0]![0]]).toEqual([1, 'panel']);
+    expect(heard[0]![1]).toMatch(/^skins: Error: broken @shell\.test\.ts:\d+/);
   });
 
   it('gives the taps to the top one, and draws nothing under a full one at rest', async () => {
@@ -244,6 +268,18 @@ describe('MetaShell', () => {
     expect([host.hasAttribute('inert'), log.slice(-2)]).toEqual([true, ['recruit dropped', 'home dropped']]);
     await settle();
     expect(host.classList.contains('hidden')).toBe(true);
+  });
+
+  it('says which page the player turned to; coming to the home is not turning a page', async () => {
+    const { shell } = await up(), told: unknown[] = [];
+    shell.turned = (page, ms) => void told.push([page, typeof ms]);
+    shell.show();
+    shell.go('units');
+    await settle();
+    shell.go('units');
+    shell.openPanel('shop');
+    await settle();
+    expect(told).toEqual([['units', 'number'], ['shop', 'number']]);
   });
 
   it('puts a panel up over the results, with no page under it', async () => {

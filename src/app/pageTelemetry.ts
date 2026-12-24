@@ -7,8 +7,11 @@
 // It also hands Telemetry what it cannot see itself (D201–D206): the tiles each side holds, the
 // save for the new player's firsts, the menu's clicks and the page coming back.
 
+import { faultReport } from './faultReport';
+import { FaultTele } from './faultTele';
 import type { Game } from './game';
 import { PerfSampler } from './perfSample';
+import { playerFacts } from './playerFacts';
 import { StallWatch } from './stallWatch';
 import { TICK_RATE } from '../sim/fixed';
 import { countSession, GAME_VERSION } from './telemetry';
@@ -46,11 +49,11 @@ export class PageTelemetry {
         mode: g.mode,
       };
     }, GAME_VERSION);
-    win.addEventListener('error', () => perf.fault('js_error'));
-    win.addEventListener('unhandledrejection', () => perf.fault('unhandled_rejection'));
+    new FaultTele((name, data) => g.platform.track(name, data), () => this.screen()).listen(win, faultReport, (kind) => perf.fault(kind));
     g.app.canvas.addEventListener('webglcontextlost', () => perf.fault('webgl_context_loss'));
     countSession(g.save);
     g.persist();
+    g.tele.who = g.ads.tele.who = () => playerFacts(g.save);
     g.tele.tiles = () => {
       const t = g.eng?.team;
       const me = t?.[g.localTeam];
@@ -86,7 +89,7 @@ export class PageTelemetry {
 
   /** page_hidden for the game as it stands. */
   hidden(): void {
-    this.g.tele.hidden(this.screen(), this.g.tut ? this.g.tut.step : -1);
+    this.g.tele.hidden(this.screen(), this.g.tut ? this.g.tut.step : -1, this.g.meta.home.where);
   }
 
   /** A drawn frame at `now`: it counts while a match is being played, by the player (not a replay),
