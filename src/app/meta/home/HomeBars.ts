@@ -7,6 +7,7 @@ import { CITY_STAGE } from '../core/metaGate';
 import type { MetaHub } from '../core/metaHub';
 import type { SystemId } from '../core/systems';
 import { M } from '../ui/MetaLang';
+import { GoodsInfo } from './GoodsInfo';
 import type { MetaShell } from '../ui/MetaShell';
 import type { PageStates } from '../ui/PageBar';
 import type { PageId } from '../ui/panelList';
@@ -27,8 +28,10 @@ export class HomeBars {
   /** The day the systems were last told of. */
   private day: number;
 
-  constructor(private readonly shell: Pick<MetaShell, 'setTop' | 'setPages' | 'go'>, private readonly hub: MetaHub) {
+  constructor(private readonly shell: Pick<MetaShell, 'setTop' | 'setPages' | 'go' | 'stack'>, private readonly hub: MetaHub) {
     this.day = hub.clock.dayKey;
+    const goods = new GoodsInfo(hub);
+    shell.stack.about = (r) => goods.of(r);
     hub.bus.on('day', ({ day }) => (this.day = day));
   }
 

@@ -75,7 +75,7 @@ export class ResultStrip {
       `m-tile s m-rewards-cards${flip === 'pick' ? ' ready' : ''}`, () => this.o.open?.('rewards.flip'),
       flip === 'pick' ? M('rewards.flip') : M('rewards.flipRest') + (flip === 'ad' ? ` (${M('ui.ad')})` : ''), icon('card_back'), el('b', 'm-n', flip === 'pick' ? '?' : '+2'), flip === 'ad' && film(),
     );
-    fill(this.goods, ...this.haul.items.map((r) => new RewardTile(r, { size: 's' }).el), cards, this.report);
+    fill(this.goods, ...this.haul.items.map((r) => new RewardTile(r, { size: 's', still: !this.o.open }).el), cards, this.report);
   }
 
   private flip(): FlipState {

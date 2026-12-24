@@ -58,6 +58,8 @@ export class PanelStack implements PanelHost {
   private readonly layers = el('div', 'm-layers');
   private readonly toasts = new ToastQueue();
   private readonly ups: Up[] = [];
+  /** What the card about a reward says; its name alone until the home says more (home/GoodsInfo.ts). */
+  about = (r: Reward): InfoOpts => ({ icon: rewardIcon(r), name: rewardName(r), rarity: rewardRarity(r) ?? undefined });
 
   constructor(private readonly o: StackOpts) {
     this.el = el('div', 'm-over', this.layers, this.toasts.el);
@@ -113,7 +115,7 @@ export class PanelStack implements PanelHost {
   }
 
   info(what: Reward | InfoOpts): void {
-    const say = (): InfoOpts => ('k' in what ? { icon: rewardIcon(what), name: rewardName(what), rarity: rewardRarity(what) ?? undefined } : what);
+    const say = (): InfoOpts => ('k' in what ? this.about(what) : what);
     void this.push({ id: 'info', layout: 'dialog', title: () => say().name }, () => new ItemInfo(say));
   }
 

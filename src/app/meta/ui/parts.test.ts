@@ -327,10 +327,10 @@ describe('a picture of a whole card', () => {
 });
 
 describe('tiles, cells and rows', () => {
-  it('makes a button only of a tile that does something', () => {
+  it('makes a button of a tile, but for one that lies within another', () => {
     const onTap = vi.fn();
     const r = { k: 'crowns', n: 5 } as const;
-    expect(node(new RewardTile(r).el).tagName).toBe('span');
+    expect([node(new RewardTile(r).el).tagName, node(new RewardTile(r, { still: true }).el).tagName]).toEqual(['button', 'span']);
     const t = new RewardTile(r, { onTap, state: 'ready' });
     node(t.el).click();
     expect(onTap).toHaveBeenCalledWith(r);
@@ -375,7 +375,7 @@ describe('tiles, cells and rows', () => {
     };
     [0, 2, 9].forEach(look);
     expect(seen).toEqual(['1', '2', '3']);
-    node(t.el).querySelector('button')!.click();
+    node(t.el).querySelector('.m-tile.ready')!.click();
     expect(onTake).toHaveBeenCalledWith(2, 0);
   });
 });

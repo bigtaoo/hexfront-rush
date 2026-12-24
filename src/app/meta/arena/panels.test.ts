@@ -139,10 +139,10 @@ describe('the rewards', () => {
     Object.assign(r.a(), { rank: 3, best: 3 });
     const p = r.open('arena.road'), rows = () => p.body.querySelectorAll('.m-row');
     expect(rows()).toHaveLength(15);
-    await press(button(rows()[2]!));
+    await press(rows()[2]!.querySelector('.mbtn')!);
     expect(p.gain).toHaveBeenCalledTimes(1);
     expect([r.a().road, r.save.meta.frames.length, r.arena.dots(r.save)]).toEqual([3, 1, 0]);
-    expect(rows()[2]!.querySelectorAll('button')).toHaveLength(0);
+    expect(rows()[2]!.querySelectorAll('.mbtn')).toHaveLength(0);
     await press(button(p.foot));
     expect(p.gain).toHaveBeenCalledTimes(1);
   });

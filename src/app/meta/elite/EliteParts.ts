@@ -35,7 +35,7 @@ export function clear(grid: HTMLElement): void {
 /** A stage's button: its power, dimmed once the player's is there (as commander/powerMarks.ts does),
  *  and the troop whose card it gives, pale while there is none to be had. */
 export function stage(b: HTMLElement, power: number, mine: number, card: Reward, waits: boolean): void {
-  const { el: tile } = new RewardTile(card, { size: 's' });
+  const { el: tile } = new RewardTile(card, { size: 's', still: true });
   tile.classList.add('m-elite-card');
   tile.classList.toggle('off', !waits);
   b.append(el('span', `m-commander-pw${mine >= power ? ' met' : ''}`, String(power)), el('span', 'm-root m-elite-corner', tile));

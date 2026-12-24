@@ -136,7 +136,7 @@ day.set({ k: 'relic', id: 2, n: 1 }, { state: 'taken' });
 ctx.body.append(row.el, day.el);
 ```
 
-`state`：`plain`、`ready`（金圈）、`taken`（打勾）、`locked`（锁）。`size`：`s` `m` `l`。兵种卡的稀有度组件自己知道；神器、装备的稀有度和名字由系统传 `rarity`、`name`。
+`state`：`plain`、`ready`（金圈）、`taken`（打勾）、`locked`（锁）。`size`：`s` `m` `l`。不给 `onTap` 的，点一下弹出这种奖励的说明卡（用途、来源、拥有数，`home/GoodsInfo.ts`）；放在另一个按钮里面或底下的要写 `still: true`，它就不是按钮。兵种卡的稀有度组件自己知道；神器、装备的稀有度和名字由系统传 `rarity`、`name`。
 
 ### 翻牌 `FlipBoard`（招募、结算共用）
 

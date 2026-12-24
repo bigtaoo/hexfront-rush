@@ -13,6 +13,7 @@ import type { PanelBook } from './PanelBook';
 import { PanelLayer } from './PanelLayer';
 import { PAGE_PANEL, type PageId, type PanelId } from './panelList';
 import { EXIT_MS, PanelStack } from './PanelStack';
+import { RewardTile } from './RewardTile';
 import { TopBar, type TopState } from './TopBar';
 
 export interface ShellOpts {
@@ -66,6 +67,7 @@ export class MetaShell {
     this.shell = el('div', 'm-shell hidden', this.top.el, this.stage, this.bar.el);
     host.classList.add('m-root', 'hidden');
     host.append(this.shell, this.stack.el);
+    RewardTile.about = (r) => this.stack.info(r);
     this.fit = new MetaFit(host);
     this.unwatch = metaLang.watch(() => this.redraw());
   }

@@ -25,7 +25,7 @@ export class RewardPopup implements MetaPanel {
   build(ctx: PanelCtx): void {
     const step = Math.min(STEP_MS, ALL_IN_MS / Math.max(1, this.rewards.length));
     const items = this.rewards.map((r, i) => {
-      const it = el('span', 'm-gain', new RewardTile(r, { size: 'l' }).el, el('small', '', rewardName(r)));
+      const it = el('span', 'm-gain', new RewardTile(r, { size: 'l', still: true }).el, el('small', '', rewardName(r)));
       play(it, popFrames(motion.reduce()), POP_MS, i * step);
       return it;
     });
