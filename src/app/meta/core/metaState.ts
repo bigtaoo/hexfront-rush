@@ -10,6 +10,7 @@
 import { STAGE_COUNT } from '../../campaign';
 import { UNIT_KEYS } from '../../../sim/rules';
 import { bits, count, dayStamp, flag, ids, int, list, msStamp, row, seasonStamp, shape, table, texts, untilDay, untilMs, weekStamp, type Field, type Valued } from './fields';
+import { lateNotes } from './lateField';
 
 export const UNITS_N = UNIT_KEYS.length;
 export const UNIT_LV_MAX = 15;
@@ -150,6 +151,8 @@ export const META_STATE = shape({
     /** US cents ever paid (the telemetry's payer fact), purchases ever, and the last purchases'
      *  ids: one of these is never given out twice. */
     cents: count(), n: count(), done: texts(60),
+    /** What came by itself and the player has not been told of. */
+    late: lateNotes(),
   }),
   /** The limited offers: the last day each popped up and until when it stands; what was bought. */
   offers: shape({ day: dayStamp(), pops: count(), shown: table(dayStamp()), until: table(untilMs(OFFER_MS_MAX)), bought: table(count()) }),

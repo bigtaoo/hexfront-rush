@@ -27,10 +27,15 @@ export class Checkout {
     return got !== null;
   }
 
-  /** Goods that came with nobody at a button. While a purchase runs they may be that one's. */
+  /** Goods that came with nobody at a button, one after another. While a purchase runs they may be
+   *  that one's; and those a panel gone by now has not told of are the next one's. */
   async late(): Promise<void> {
-    if (this.shop.busy || !this.shop.late.waits) return;
-    for (const { id, items } of this.shop.late.take()) await this.show(id, items, M('shop.late'));
+    const { shop, ctx } = this;
+    while (ctx.alive && !shop.busy) {
+      const late = shop.late.next();
+      if (!late) return;
+      await this.show(late.id, late.items, M('shop.late'));
+    }
   }
 
   private show(id: string, items: readonly Reward[], title?: string): Promise<void> | void {

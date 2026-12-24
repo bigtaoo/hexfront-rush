@@ -149,15 +149,15 @@ describe('the shop\'s goods', () => {
 
   it('keeps what arrived late until it is shown, and shows it once', async () => {
     const r = await rig();
-    // a fund is the pass system's, and shown like the rest
-    r.hub.till.sell({ id: 'fund_growth', cents: 499, give: () => [], owned: () => false });
-    r.pay.open.push({ id: 'gems_2', token: 'late-1' }, { id: 'no_ads', token: 'late-2' }, { id: 'fund_growth', token: 'late-3' });
+    // a pass is the pass system's, and shown like the rest
+    r.hub.till.sell({ id: 'pass_gold', cents: 499, give: () => [] });
+    r.pay.open.push({ id: 'gems_2', token: 'late-1' }, { id: 'no_ads', token: 'late-2' }, { id: 'pass_gold', token: 'late-3' });
     await r.hub.till.restore();
     await settle();
     expect(r.meta().gems).toBe(640);
     // what was bought at a button is not among them
     await r.shop.buy('gems_1');
-    expect(r.shop.late.take()).toEqual([{ id: 'gems_2', items: [{ k: 'gems', n: 640 }] }, { id: 'no_ads', items: [] }, { id: 'fund_growth', items: [] }]);
+    expect([r.shop.late.next(), r.shop.late.next(), r.shop.late.next()]).toEqual([{ id: 'gems_2', items: [{ k: 'gems', n: 640 }] }, { id: 'pass_gold', items: [] }, null]);
     expect(r.shop.late.waits).toBe(false);
   });
 });
@@ -225,7 +225,7 @@ describe('the month card', () => {
     const over = 35 + 2 * days - 60;
     expect(over).toBe(35);
     expect([r.shop.card.left(r.now().day), r.meta().gems]).toEqual([60, 2 * now + over * daily]);
-    expect(r.shop.late.take().map((x) => x.items)).toEqual([
+    expect(r.meta().pay.late.map((x) => x.items)).toEqual([
       [{ k: 'gems', n: now }, { k: 'gems', n: 5 * daily }],
       [{ k: 'gems', n: now }, { k: 'gems', n: 30 * daily }],
     ]);
@@ -472,7 +472,7 @@ describe('the limited offers', () => {
     expect(r.shop.offers.standing(r.now().ms)).toEqual([]); // the same week
     r.pay.open.push({ id: 'offer_tier', token: 'late' });
     await r.hub.till.restore();
-    expect(r.shop.late.take().map((x) => x.id)).toEqual(['offer_tier']);
+    expect(r.meta().pay.late.map((x) => x.id)).toEqual(['offer_tier']);
   });
 
   it('stand in a save that was tampered with no longer than the save allows', () => {

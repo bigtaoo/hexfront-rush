@@ -16,6 +16,7 @@ import type { TrackData } from '../../../platform/types';
 import type { CatalogItem, Payments, Purchase } from '../../../platform/payments';
 import { SAVE_KEY, type Save } from '../../save';
 import { drop } from './drop';
+import { LATE_MAX } from './lateField';
 import type { MetaBus } from './metaBus';
 import type { MetaGate } from './metaGate';
 import type { Reward } from './reward';
@@ -63,6 +64,8 @@ export class Till {
   restored = false;
   /** It was found shut: `till` is said once it is not. */
   private shut = false;
+  /** What a window was opened for on this page and nothing came of yet. */
+  private readonly wanted = new Set<string>();
   private asked: Promise<CatalogItem[]> | null = null;
   /** The prices as last read; empty until then. */
   private tags: ReadonlyMap<string, string> = new Map();
@@ -100,6 +103,7 @@ export class Till {
       const product = this.products.get(id);
       if (!product || !this.open || product.owned?.() || product.can?.() === false) return null;
       if (!(await this.cleared(id))) return null;
+      this.wanted.add(id);
       const p = await this.d.payments!.buy(id);
       if (!p) return null;
       // one without a token is new: cleared() has seen to the last
@@ -185,13 +189,17 @@ export class Till {
   }
 
   /** One purchase through to its end: given unless it was, then consumed. Null: it had been given.
-   *  `late`: nobody is waiting for it at a button. */
+   *  `late`: nobody is waiting for it at a button, and the player is told (pay.late). Not of what is
+   *  bought for good, unless it was asked for on this page: listed for ever, it comes to every save
+   *  that lost it, and is nothing new to the player (D601). */
   private async settle(p: Purchase, product: Product, late: boolean): Promise<Reward[] | null> {
     const { wallet, persist, payments } = this.d;
     const key = p.token ?? p.id;
     const given = this.d.save().meta.pay.done.includes(key);
-    const got = given ? null : this.give(product, key, wallet);
-    if (got && late) this.d.bus.emit('late', { id: p.id, items: got });
+    const tell = late && (!product.owned || this.wanted.has(p.id));
+    const got = given ? null : this.give(product, key, wallet, tell);
+    if (got) this.wanted.delete(p.id);
+    if (got && tell) this.d.bus.emit('late', { id: p.id, items: got });
     if (product.owned) return got;
     const gone = await payments!.consume(p);
     // without a token of its own the next purchase looks the same as this one: it is forgotten once
@@ -204,14 +212,18 @@ export class Till {
     return got;
   }
 
-  private give(product: Product, key: string, wallet: Wallet): Reward[] {
+  private give(product: Product, key: string, wallet: Wallet, tell: boolean): Reward[] {
     const { pay } = this.d.save().meta;
     const first = pay.n === 0;
-    const got = wallet.grant(product.give(), 'purchase', () => {
+    const got = wallet.grant(product.give(), 'purchase', (items) => {
       product.mark?.();
       pay.n++;
       pay.cents += product.cents;
-      if (!product.owned) pay.done = [...pay.done, key].slice(-DONE_MAX);
+      if (!product.owned) pay.done.push(key);
+      if (pay.done.length > DONE_MAX) pay.done.shift();
+      if (!tell) return;
+      pay.late.push({ id: product.id, items: items.map((r) => ({ ...r })) });
+      if (pay.late.length > LATE_MAX) pay.late.shift();
     });
     this.d.track('purchase', { id: product.id, cents: product.cents, first });
     this.d.bus.emit('purchase', { id: product.id, cents: product.cents, first });

@@ -92,7 +92,7 @@ export class Wallet {
   /** Gives the rewards and returns what really arrived, for the reward row to show: a relic owned
    *  already comes as shards, a skin's second copy as a spare, a card of a troop at its top level as
    *  crowns. `mark` writes down that they were taken, in the same save. `from` names the source ('match', 'task', 'pass'). */
-  grant(rewards: Reward | readonly Reward[], from: string, mark?: () => void): Reward[] {
+  grant(rewards: Reward | readonly Reward[], from: string, mark?: (got: readonly Reward[]) => void): Reward[] {
     const was = commanderLevel(this.meta.xp);
     const got: Reward[] = [];
     for (const r of 'k' in rewards ? [rewards] : rewards) {
@@ -100,7 +100,7 @@ export class Wallet {
       const g = whole(r.n) ? this.take(this.d.arrives?.(r) ?? r) : null;
       if (g) got.push(g);
     }
-    mark?.();
+    mark?.(got);
     this.d.persist();
     if (!got.length) return got;
     this.d.track('reward_grant', { from, ...sums(got) });

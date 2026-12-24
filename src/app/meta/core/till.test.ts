@@ -183,8 +183,8 @@ describe('the till', () => {
     r.pay.open.push({ id: 'gems_s', token: 'late-1' }, { id: 'no_ads', token: 'late-2' });
     await r.till.restore();
     await r.till.restore();
-    expect(late).toEqual([{ id: 'gems_s', items: [{ k: 'gems', n: 80 }] }, { id: 'no_ads', items: [] }]);
-    expect(said).toEqual(['grant 240', 'purchase 240', 'late 240', 'purchase 240', 'late 240']);
+    expect(late).toEqual([{ id: 'gems_s', items: [{ k: 'gems', n: 80 }] }]); // not of what is bought for good (D601)
+    expect(said).toEqual(['grant 240', 'purchase 240', 'late 240', 'purchase 240']);
   });
 
   describe('a list the host could not read', () => {
