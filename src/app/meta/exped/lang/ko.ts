@@ -29,7 +29,7 @@ export default {
   'exped.buff.army': "날카로운 칼날",
   'exped.buff.heal': "수리",
   'exped.buff.guard': "정예 경비병",
-  'exped.buff.wreck': "공성추",
+  'exped.buff.wreck': "철거반",
   'exped.buff.income': "징세관",
   // what each does
   'exped.what.gold': "시작 골드 +{n}",

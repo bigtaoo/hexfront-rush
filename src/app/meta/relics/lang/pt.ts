@@ -5,7 +5,7 @@ export default {
   'relics.name.1': "Estandarte",
   'relics.name.2': "Taça de ouro",
   'relics.name.3': "Pedra guardiã",
-  'relics.name.4': "Aríete",
+  'relics.name.4': "Quebra-muros",
   'relics.name.5': "Trompa de guerra",
   // what each is good for, a sentence under its name
   'relics.what.1': "A cada minuto, um pelotão sai do seu castelo.",

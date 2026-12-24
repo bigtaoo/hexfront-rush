@@ -5,7 +5,7 @@ export default {
   'relics.name.1': "Étendard",
   'relics.name.2': "Coupe d’or",
   'relics.name.3': "Pierre gardienne",
-  'relics.name.4': "Bélier",
+  'relics.name.4': "Brise-murs",
   'relics.name.5': "Cor de guerre",
   // what each is good for, a sentence under its name
   'relics.what.1': "Chaque minute, une escouade part de ton château.",

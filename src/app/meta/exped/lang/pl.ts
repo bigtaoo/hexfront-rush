@@ -29,7 +29,7 @@ export default {
   'exped.buff.army': "Ostre klingi",
   'exped.buff.heal': "Naprawa",
   'exped.buff.guard': "Silny strażnik",
-  'exped.buff.wreck': "Tarany",
+  'exped.buff.wreck': "Burzyciele",
   'exped.buff.income': "Poborcy",
   // what each does
   'exped.what.gold': "+{n} złota na start",

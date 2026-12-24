@@ -43,7 +43,7 @@ export default {
   'home.guideRaise': "이 병종을 강화할 수 있습니다. 눌러 보세요.",
   'home.guideRaiseNow': "여기서 강화하세요. 모든 대전에서 더 강해집니다.",
   'home.guideCity': "새로 열림: 왕성. 건물이 나를 더 강하게 합니다.",
-  'home.guideIdle': "새로 열림: 광차. 자리를 비워도 채워집니다.",
+  'home.guideIdle': "새로 열림: 광차. 자리를 비워도 왕관이 쌓입니다.",
   'home.guideRecruit': "새로 열림: 모집. 병종 카드를 얻습니다.",
   'home.guideAdventure': "일일 도전과 빠른 대전은 여기에 있습니다.",
   'home.first': "첫 구매",

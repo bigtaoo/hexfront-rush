@@ -29,7 +29,7 @@ export default {
   'exped.buff.army': "Bilah tajam",
   'exped.buff.heal': "Perbaikan",
   'exped.buff.guard': "Penjaga kuat",
-  'exped.buff.wreck': "Pendobrak",
+  'exped.buff.wreck': "Tukang Bongkar",
   'exped.buff.income': "Pemungut pajak",
   // what each does
   'exped.what.gold': "+{n} emas awal",

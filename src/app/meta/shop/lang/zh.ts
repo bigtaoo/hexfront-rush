@@ -2,7 +2,7 @@
 
 export default {
   // the pack of the first purchase: its name, what is in it, once only
-  'shop.first': "首充礼包",
+  'shop.first': "首购礼包",
   'shop.firstSub': "一张传说兵种卡、{n} 宝石和专属头像框",
   'shop.once': "只能买一次。",
   // the month card (monthAds: the names of the card flip and the quick haul): {n} gems over {d} days, its four lines, the rule, the days left

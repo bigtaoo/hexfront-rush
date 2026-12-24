@@ -29,7 +29,7 @@ export default {
   'exped.buff.army': "Lames affûtées",
   'exped.buff.heal': "Réparations",
   'exped.buff.guard': "Garde renforcée",
-  'exped.buff.wreck': "Béliers",
+  'exped.buff.wreck': "Démolisseurs",
   'exped.buff.income': "Percepteurs",
   // what each does
   'exped.what.gold': "+{n} or de départ",

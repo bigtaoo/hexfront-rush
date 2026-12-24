@@ -5,7 +5,7 @@ export default {
   'relics.name.1': "戦旗",
   'relics.name.2': "黄金の杯",
   'relics.name.3': "守りの石",
-  'relics.name.4': "破城槌",
+  'relics.name.4': "城壁砕き",
   'relics.name.5': "角笛",
   // what each is good for, a sentence under its name
   'relics.what.1': "1分ごとに城から小隊が出撃します。",

@@ -7,11 +7,11 @@ export default {
   'ui.page.shop': "Shop",
   'ui.page.units': "Troops",
   'ui.page.battle': "Battle",
-  'ui.page.city': "Castle",
+  'ui.page.city': "City",
   'ui.page.adventure': "Adventure",
   // the systems' names: what a panel is called until its session gives it words of its own
   'ui.sys.units': "Troops",
-  'ui.sys.city': "Castle",
+  'ui.sys.city': "City",
   'ui.sys.recruit': "Recruit",
   'ui.sys.idle': "Mine cart",
   'ui.sys.rewards': "Rewards",

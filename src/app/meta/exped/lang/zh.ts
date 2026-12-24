@@ -29,7 +29,7 @@ export default {
   'exped.buff.army': "利刃",
   'exped.buff.heal': "修缮",
   'exped.buff.guard': "精锐守卫",
-  'exped.buff.wreck': "攻城槌",
+  'exped.buff.wreck': "拆楼好手",
   'exped.buff.income': "税官",
   // what each does
   'exped.what.gold': "开局金币 +{n}",

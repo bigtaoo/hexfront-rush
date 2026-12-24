@@ -5,7 +5,7 @@ export default {
   'relics.name.1': "Kriegsbanner",
   'relics.name.2': "Goldener Kelch",
   'relics.name.3': "Wächterstein",
-  'relics.name.4': "Rammbock",
+  'relics.name.4': "Mauerbrecher",
   'relics.name.5': "Kriegshorn",
   // what each is good for, a sentence under its name
   'relics.what.1': "Jede Minute rückt ein Trupp aus deiner Burg aus.",

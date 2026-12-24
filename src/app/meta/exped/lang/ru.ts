@@ -29,7 +29,7 @@ export default {
   'exped.buff.army': "Острые клинки",
   'exped.buff.heal': "Ремонт",
   'exped.buff.guard': "Крепкий страж",
-  'exped.buff.wreck': "Тараны",
+  'exped.buff.wreck': "Разрушители",
   'exped.buff.income': "Сборщики податей",
   // what each does
   'exped.what.gold': "+{n} золота на старте",

@@ -5,7 +5,7 @@ export default {
   'relics.name.1': "War banner",
   'relics.name.2': "Golden cup",
   'relics.name.3': "Guardian stone",
-  'relics.name.4': "Battering ram",
+  'relics.name.4': "Wall breaker",
   'relics.name.5': "War horn",
   // what each is good for, a sentence under its name
   'relics.what.1': "A squad sets out from your castle every minute.",

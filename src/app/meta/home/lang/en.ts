@@ -59,8 +59,8 @@ export default {
   'home.guideUnits': "New: your troops. Cards make them stronger.",
   'home.guideRaise': "This troop can go up. Tap it.",
   'home.guideRaiseNow': "Raise it here. It is stronger in every match.",
-  'home.guideCity': "New: your castle. Its buildings make you stronger.",
-  'home.guideIdle': "New: the mine cart. It fills while you are away.",
+  'home.guideCity': "New: your city. Its buildings make you stronger.",
+  'home.guideIdle': "New: the mine cart. It collects crowns while you are away.",
   'home.guideRecruit': "New: recruiting. It brings troop cards.",
   'home.guideAdventure': "Daily challenge and quick matches are here.",
   // the entries at the sides of the battle page, a word or two under a small picture: the pack only
