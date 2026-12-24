@@ -6,6 +6,7 @@
 // or spent, bought things, a new day and the commander's level are said by the core itself
 // (wallet.ts, till.ts, metaHub.ts); the rest by the system it is about.
 
+import { faultReport } from '../../faultReport';
 import type { MatchKind } from '../../campaignUi';
 import type { MetaMode } from './metaMode';
 import type { Cost, Reward } from './reward';
@@ -53,6 +54,11 @@ export interface MetaEvents {
   /** Something paid for earlier arrived only now (till.ts restore), with what it brought; the note
    *  of it is in the save (pay.late). */
   late: { id: string; items: readonly Reward[] };
+  /** A system that was shut is open now, by its gate's name (metaGate.ts): said on the way back to
+   *  the home page, against the set of open ones last seen there. */
+  unlock: { id: string };
+  /** The save could not be written: said once a session, the writing goes on being tried. */
+  saveFail: Record<string, never>;
 
   // ---- phase 1 ----
   unitUp: { unit: number; lv: number };
@@ -131,6 +137,7 @@ export class MetaBus {
         (f as Listener<K>)(e);
       } catch (err) {
         console.error(`meta: ${name}`, err);
+        faultReport.report('bus', `${name}: ${err instanceof Error ? err.message : String(err)}`);
       }
     }
   }
