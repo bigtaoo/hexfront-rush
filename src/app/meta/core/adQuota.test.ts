@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 // @ts-expect-error no declaration file
 import { BRIDGE_CONFIG } from '../../../../vite.playgama.config.js';
 import { DAY, metaRig } from '../../../test/metaRig';
+import { midnight } from '../../../test/midnight';
 import { META_AD_IDS, META_ADS } from './economy/ads';
 
 describe('the meta game\'s rewarded placements', () => {
@@ -29,6 +30,15 @@ describe('the meta game\'s rewarded placements', () => {
       r.at -= days * DAY;
       expect(q.left('free_pull')).toBe(0);
     }
+  });
+
+  it('counts a use on the day it found it left on, also when midnight falls in between', () => {
+    const r = metaRig(), q = r.hub.quota, { day } = r.hub.clock.moment();
+    q.use('free_pull');
+    r.save.meta.ads.used.free_pull = META_ADS.free_pull - 1;
+    midnight(r);
+    expect(q.use('free_pull')).toBe(true);
+    expect(r.save.meta.ads).toEqual({ day, used: { free_pull: META_ADS.free_pull } });
   });
 
   it('the month card spares the ad while it lasts', () => {

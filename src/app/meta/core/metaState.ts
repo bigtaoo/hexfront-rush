@@ -170,7 +170,7 @@ export const META_STATE = shape({
   relics: shape({ lv: table(count()), worn: row(RELICS_WORN, count()) }),
   /** Points per node, three lines of ten. */
   talent: row(TALENT_NODES, int(0, 5)),
-  /** The points as they stood when `day` began (what a reset must not get round). */
+  /** The least each node has held on `day` (what a reset must not get round). */
   talentDay: shape({ day: dayStamp(), at: row(TALENT_NODES, int(0, 5)) }),
   /** Per troop, breakthroughs opened: bit 0 at level 5, bit 1 at 10, bit 2 at 15. */
   ascend: row(UNITS_N, bits(3)),

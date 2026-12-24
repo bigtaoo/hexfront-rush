@@ -364,6 +364,49 @@ describe('the turn of the season', () => {
     expect(t.pass().tier).toBe(0);
     expect(t.greets()).toBe('pass.season');
   });
+
+  it('a clock put back into the month before changes nothing of a pass played on, and pays nothing', async () => {
+    const t = start();
+    t.act(4 * 80);
+    t.at = Date.UTC(2026, 11, 3, 12);
+    t.hub.look();
+    t.sys.seasonSeen();
+    await t.hub.till.buy('pass_silver');
+    t.act(5 * 80);
+    t.sys.claim('free', 1);
+    t.sys.claim('free', 2);
+    const was = JSON.stringify([t.pass(), t.save.meta.gems, t.save.meta.crowns]), grants = t.hear('grant');
+    for (const at of [Date.UTC(2026, 10, 18), Date.UTC(2026, 10, 30, 12), Date.UTC(2026, 11, 3, 12)]) {
+      t.at = at;
+      t.hub.look();
+      t.sys.look();
+      expect(JSON.stringify([t.pass(), t.save.meta.gems, t.save.meta.crowns])).toBe(was);
+    }
+    expect(grants).toEqual([]);
+    expect(t.greets()).toBeNull();
+  });
+
+  it('a clock moved to and fro over the turn of a pass not yet played on pays its end once', () => {
+    const t = start(), DEC = Date.UTC(2026, 11, 3, 12);
+    t.act(4 * 80);
+    const grants = t.hear('grant');
+    t.at = DEC;
+    t.hub.look();
+    t.sys.look();
+    const paid = grants.length, { gems, crowns } = t.save.meta;
+    expect(paid).toBeGreaterThan(0);
+    for (let i = 0; i < 3; i++) {
+      t.at = Date.UTC(2026, 10, 18);
+      t.hub.look();
+      t.sys.look();
+      expect([t.pass().xp, t.sys.claimAll()]).toEqual([320, []]); // November as it was, all of it taken
+      t.at = DEC;
+      t.hub.look();
+      t.sys.look();
+      expect(t.pass()).toMatchObject({ xp: 0, tier: 0, free: [] });
+    }
+    expect([grants.length, t.save.meta.gems, t.save.meta.crowns]).toEqual([paid, gems, crowns]);
+  });
 });
 
 describe('the funds', () => {

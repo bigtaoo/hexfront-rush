@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DAY, NOON, grownSave } from '../../../test/metaRig';
 import { dayNumber } from '../../campaign';
 import { MetaClock } from './metaClock';
+import { SEEN_CARD, SEEN_CART, SEEN_LOST } from './seenTimes';
 
 function rig(at = NOON) {
   const r = { save: grownSave(), at };
@@ -115,9 +116,84 @@ describe('the meta game\'s clock', () => {
     r.at -= 10 * DAY;
     r.clock.moment();
     expect(r.save.meta.pay.card).toBe(day + 30);
-    r.at -= 100 * DAY;
+    r.at -= 35 * DAY;
     r.clock.moment();
-    expect(r.save.meta.pay.card).toBe(day - 110 + 59); // sixty days, today counted in
+    expect(r.save.meta.pay.card).toBe(day - 45 + 59); // sixty days, today counted in
+  });
+
+  it('an impossible present is not believed: the day stands still and nothing is written', () => {
+    for (const at of [-5, Date.UTC(2020, 0, 1), NOON - 41 * DAY]) {
+      const r = rig(), { day } = r.clock.moment(), was = { ...r.clock.moment() };
+      r.save.meta.pay.card = day + 24; // 25 days, today counted in
+      r.save.meta.checkin.day = day;
+      r.save.meta.idle.at = NOON - HOUR;
+      const saved = JSON.stringify(r.save);
+      r.at = at;
+      expect(r.clock.moment()).toEqual(was);
+      const { [SEEN_LOST]: _since, ...seen } = r.save.meta.seen; // since when, no more (D630)
+      expect(JSON.stringify({ ...r.save, meta: { ...r.save.meta, seen } })).toBe(saved);
+      r.at = NOON + HOUR;
+      expect([r.clock.dayKey, r.save.meta.pay.card]).toEqual([day, day + 24]);
+      r.at = NOON + DAY;
+      expect(r.clock.dayKey).toBe(day + 1);
+    }
+  });
+
+  it('a save from a clock that ran a year ahead is given up after three days of the right date (D630)', () => {
+    const r = rig(NOON + 365 * DAY), { day, season } = r.clock.moment(), m = r.save.meta;
+    m.checkin.day = day;
+    m.pass.season = m.arena.season = season;
+    m.seen[SEEN_CART] = Math.floor(r.at / 60000);
+    m.seen[SEEN_CARD] = day;
+    for (r.at = NOON; r.at < NOON + 2.5 * DAY; r.at += DAY / 4) expect(r.clock.dayKey).toBe(day);
+    r.at = NOON + 3 * DAY;
+    expect(m.checkin.day).toBe(day);
+    const now = r.clock.moment();
+    expect([now.day, now.ms]).toEqual([day - 362, r.at]);
+    expect([m.checkin.day, m.pass.season, m.arena.season, m.clock.day]).toEqual([now.day, now.season, now.season, now.day]);
+    expect(m.seen).toEqual({ [SEEN_CART]: Math.floor(r.at / 60000), [SEEN_CARD]: now.day });
+    r.at += DAY;
+    expect(r.clock.dayKey).toBe(now.day + 1);
+  });
+
+  it('a date from before this build never makes a save give up its own, nor do three days in pieces', () => {
+    const r = rig(), { day } = r.clock.moment();
+    for (let i = 0; i < 9; i++) {
+      r.at = Date.UTC(2020, 0, 1 + i);
+      expect(r.clock.dayKey).toBe(day);
+    }
+    for (const back of [48, 46, 0, 45, 43]) { // the right date in between begins the count again
+      r.at = NOON - back * DAY;
+      expect(r.clock.dayKey).toBe(day);
+    }
+  });
+
+  it('a player back after a long time away has the day it is, from the first reading on', () => {
+    for (const days of [31, 45, 400, 4000]) {
+      const r = rig(), { day } = r.clock.moment();
+      r.save.meta.checkin.day = day;
+      r.at += days * DAY;
+      expect(r.clock.moment()).toMatchObject({ ms: r.at, day: day + days });
+      expect(r.save.meta.checkin.day).toBe(day);
+      r.at += DAY;
+      expect(r.clock.dayKey).toBe(day + days + 1);
+    }
+  });
+
+  it('a device that never had the right date goes on by its own days, and is put right at once', () => {
+    const r = rig(Date.UTC(2020, 0, 1)), { day } = r.clock.moment();
+    r.at += DAY;
+    expect(r.clock.dayKey).toBe(day + 1);
+    r.at = NOON;
+    expect(r.clock.dayKey).toBe(NOON / DAY - 0.5);
+  });
+
+  it('a season does not go back with the rest', () => {
+    const r = rig(Date.UTC(2026, 11, 3)), { season } = r.clock.moment(), m = r.save.meta;
+    m.pass.season = m.arena.season = season;
+    r.at -= 10 * DAY;
+    expect(r.clock.season).toBe(season - 1);
+    expect([m.pass.season, m.arena.season]).toEqual([season, season]);
   });
 
   it('a device without a clock (1970) breaks nothing', () => {

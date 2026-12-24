@@ -2,12 +2,17 @@
 // a mine cart that holds more. A second card bought before the first runs out puts its days behind.
 // A day not fetched is gone, and the panel says so. The ads it skips are the quota's to know
 // (adQuota.ts reads the same last day).
+//
+// The last day whose gems were fetched is kept twice: `cardDay` comes down with a clock put back, the
+// note in `seen` does not (D627). Without it the days between would pay a second time as the clock
+// is walked through them again.
 
 import type { Save } from '../../save';
 import { SHOP_ECONOMY } from '../core/economy/shop';
 import type { MetaHub } from '../core/metaHub';
 import { CARD_DAYS_MAX } from '../core/metaState';
 import type { Reward } from '../core/reward';
+import { SEEN_CARD } from '../core/seenTimes';
 
 const E = SHOP_ECONOMY.card;
 
@@ -27,7 +32,8 @@ export class MonthCard {
 
   /** Today's gems wait. */
   waits(day: number, save: Save = this.hub.save): boolean {
-    return this.left(day, save) > 0 && save.meta.pay.cardDay !== day;
+    const { pay, seen } = save.meta;
+    return this.left(day, save) > 0 && day > Math.max(pay.cardDay, seen[SEEN_CARD] ?? -1);
   }
 
   /** What a card gives at once: its gems, and a day's worth for each of its days the save has no
@@ -47,6 +53,9 @@ export class MonthCard {
   claim(): Reward[] | null {
     const { hub } = this, day = hub.clock.dayKey;
     if (!hub.gate.open('shop') || !this.waits(day)) return null;
-    return hub.wallet.grant({ k: 'gems', n: E.daily }, 'month_card', () => void (hub.save.meta.pay.cardDay = day));
+    return hub.wallet.grant({ k: 'gems', n: E.daily }, 'month_card', () => {
+      const { pay, seen } = hub.save.meta;
+      pay.cardDay = seen[SEEN_CARD] = day;
+    });
   }
 }

@@ -34,23 +34,23 @@ export class MatchPay {
   }
 
   /** What every match pays, as match number `n` (save.meta.loots before it), cut by `less`. */
-  items(e: MatchDone, n: number, less: Less | null = this.less(e)): Reward[] {
+  items(e: MatchDone, n: number, less: Less | null): Reward[] {
     const base = this.full(e) ? REWARDS_ECONOMY.win : REWARDS_ECONOMY.lose, xp: Reward = { k: 'xp', n: base.xp };
     if (less?.why === 'online') return [xp];
     const crowns = Math.round((base.crowns * (less?.pct ?? this.percent(e)) * (100 + this.hub.perks().crowns)) / 10_000);
     return [{ k: 'crowns', n: crowns }, xp, ...this.cards(e, less?.cards ?? base.cards, n)];
   }
 
-  /** What cuts the match's pay; null: nothing does. Asked before the match is paid. */
-  less(e: MatchDone): Less | null {
-    if (e.mode === 'online') return this.onlinePaid() < REWARDS_ECONOMY.onlineDaily ? null : { why: 'online' };
+  /** What cuts the pay of a match over on `day`; null: nothing does. Asked before the match is paid. */
+  less(e: MatchDone, day: number): Less | null {
+    if (e.mode === 'online') return this.onlinePaid(day) < REWARDS_ECONOMY.onlineDaily ? null : { why: 'online' };
     return e.mode === 'stage' && e.kind.kind === 'stage' ? this.easy(e, e.kind.id, !!e.kind.hard) : null;
   }
 
-  /** Online matches paid in full today; another day's count is none. */
-  onlinePaid(): number {
+  /** Online matches paid in full on `day`; another day's count is none. */
+  onlinePaid(day: number): number {
     const { online } = this.hub.save.meta;
-    return online.day === this.hub.clock.dayKey ? online.n : 0;
+    return online.day === day ? online.n : 0;
   }
 
   /** A stage already won and below the player's power (D559). Not one still to be won: a new player is

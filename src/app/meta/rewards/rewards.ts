@@ -53,9 +53,9 @@ export class RewardsSystem implements MetaSystem {
   }
 
   /** Which modes have still their first win of the day to give (the adventure page's badge). */
-  firstWinOpen(mode: string): boolean {
+  firstWinOpen(mode: string, day = this.hub.clock.dayKey): boolean {
     const { firstWin } = this.hub.save.meta;
-    return firstWin.day !== this.hub.clock.dayKey || !firstWin.modes[mode];
+    return firstWin.day !== day || !firstWin.modes[mode];
   }
 
   /** The player's pick, once a hand: what it gave, or null when there is nothing to pick. */
@@ -93,8 +93,9 @@ export class RewardsSystem implements MetaSystem {
     const haul = this.gather();
     haul.over = true;
     if (!pay.pays(e)) return;
-    const n = hub.save.meta.loots, full = pay.full(e), less = (haul.less = pay.less(e));
-    const online = e.mode === 'online' && !less && { day: hub.clock.dayKey, n: pay.onlinePaid() + 1 };
+    const { dayKey: day } = hub.clock; // once for all of it: the match belongs to one day (D629)
+    const n = hub.save.meta.loots, full = pay.full(e), less = (haul.less = pay.less(e, day));
+    const online = e.mode === 'online' && !less && { day, n: pay.onlinePaid(day) + 1 };
     hub.wallet.grant(pay.items(e, n, less), 'match', () => {
       const { meta } = hub.save;
       meta.loots = n + 1;
@@ -103,11 +104,11 @@ export class RewardsSystem implements MetaSystem {
     });
     if (!full) return;
     haul.hand = this.hand = new FlipHand(hub.save.meta.salt, n + 1);
-    if (this.firstWinOpen(e.mode)) this.firstWin(e.mode);
+    if (this.firstWinOpen(e.mode, day)) this.firstWin(e.mode, day);
   }
 
-  private firstWin(mode: string): void {
-    const { hub } = this, day = hub.clock.dayKey;
+  private firstWin(mode: string, day: number): void {
+    const { hub } = this;
     hub.wallet.grant(REWARDS_ECONOMY.firstWin, 'first_win', () => {
       const { meta } = hub.save;
       if (meta.firstWin.day !== day) meta.firstWin = { day, modes: {} };

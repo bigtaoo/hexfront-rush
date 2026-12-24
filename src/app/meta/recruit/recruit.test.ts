@@ -4,6 +4,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { UNIT_KEYS, UNITS } from '../../../sim/rules';
 import { DAY, grownSave, metaRig, NOON } from '../../../test/metaRig';
+import { midnight } from '../../../test/midnight';
 import { freshSave, loadSave, SAVE_KEY, type Save } from '../../save';
 import { RECRUIT_ECONOMY as E } from '../core/economy/recruit';
 import { UNITS_ECONOMY } from '../core/economy/units';
@@ -123,6 +124,16 @@ describe('what is said', () => {
 });
 
 describe('the free pull', () => {
+  it('is the one of the day it was found free on, also when midnight falls in between', () => {
+    const r = rig();
+    r.save.meta.pull.freeDay = r.today - 1;
+    midnight(r);
+    expect(r.recruit.pull(pool)).toHaveLength(1);
+    expect(r.save.meta.pull.freeDay).toBe(r.today);
+    // and the new day has its own
+    expect(r.recruit.free(pool)).toBe(true);
+  });
+
   it('is there once a day, and again on another day without anything having run', () => {
     const r = rig();
     expect([r.recruit.pull(pool)?.length, r.recruit.free(pool), r.recruit.pull(pool)]).toEqual([1, false, null]);

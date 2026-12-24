@@ -17,7 +17,7 @@ describe('the simulation’s pay for a stage won before', () => {
       for (power = 400; power <= 4000; power += 73) {
         for (const hard of [false, true]) {
           for (const won of [false, true]) {
-            const less = pay.less({ mode: 'stage', won, secs: 300, kind: { kind: 'stage', id, hard } } as unknown as MatchDone);
+            const less = pay.less({ mode: 'stage', won, secs: 300, kind: { kind: 'stage', id, hard } } as unknown as MatchDone, 0);
             const whole = { pct: 100, cards: (won ? REWARDS_ECONOMY.win : REWARDS_ECONOMY.lose).cards };
             const { pct, cards } = less?.why === 'stage' ? less : whole;
             expect(againPay({ id, hard }, won, power), `${id} ${hard} ${won} at ${power}`).toEqual({ pct, cards });

@@ -177,11 +177,31 @@ describe('the cart', () => {
     expect(r.idle.load().ms).toBe(2 * H);
   });
 
-  it('a start ahead of the present is mended, not waited for', () => {
+  it('a start ahead of the present is waited for, not brought to it', () => {
     const save = grownSave();
-    save.meta.idle.at = NOON + 900 * DAY;
+    save.meta.idle.at = NOON + 5 * H;
     const r = rig({ save });
-    expect(r.save.meta.idle.at).toBe(NOON);
+    expect([r.save.meta.idle.at, r.idle.load().ms, r.idle.claim()]).toEqual([NOON + 5 * H, 0, []]);
+    r.go(7);
+    expect(r.idle.load().ms).toBe(2 * H);
+  });
+
+  it('a clock put on, back and on again fills it once', () => {
+    const r = rig();
+    r.go(8);
+    expect(sum(r.idle.claim(), 'crowns')).toBeGreaterThan(0);
+    for (let i = 0; i < 3; i++) {
+      r.go(-8);
+      r.hub.bus.emit('open', { day: r.hub.clock.dayKey });
+      expect([r.idle.load().ms, r.idle.claim()]).toEqual([0, []]);
+      expect(r.idle.next('card')).toBeGreaterThan(NOON + 8 * H);
+      r.go(8);
+      expect([r.idle.load().ms, r.idle.claim()]).toEqual([0, []]);
+    }
+    // and goes on from the last claim once the time has really passed
+    r.go(3);
+    expect(r.idle.load().ms).toBe(3 * H);
+    expect(r.idle.next('card')).toBeGreaterThan(r.at);
   });
 
   it('counts the whole load at the mine\'s level of now', () => {
