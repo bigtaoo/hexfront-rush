@@ -18,6 +18,7 @@
 //   npm run campaigntune -- elite scan 80 2-2:0.9/0.95,3-1:1.06/1.12
 //                                             these stages with other loadouts, of the table's own,
 //                                             n matches each: what to pick from, before the check
+//                                             (1.1@94: with the rival's income held at 94)
 //   npm run campaigntune -- elite own 400 1-7,2-2      the check on the stage's own map only, the one the
 //                                             game plays, n matches a stage (from 40000 on; a last
 //                                             argument starts them elsewhere)
@@ -69,7 +70,7 @@ async function tune(pool: ElitePool, n: number): Promise<void> {
 }
 
 function refit(pool: ElitePool): void {
-  const kept = pool.everything().filter((b) => b.mine === elitePower(b.id));
+  const kept = pool.everything().filter((b) => b.mine === elitePower(b.id) && b.income === ELITE[b.id]!.income);
   const f = fit(kept.map((b) => ({ id: b.id, x: Math.log(b.loadout / b.mine), rows: b.rows })), STAGE_COUNT);
   console.log(`steepness ${f.steep.toFixed(2)}, ${kept.reduce((s, b) => s + b.rows.length, 0)} matches`);
   for (const id of ids) {
@@ -100,10 +101,14 @@ async function scan(pool: ElitePool, n: number, wants: readonly string[]): Promi
   const batches = wants.flatMap((w): Batch[] => {
     const [label, times = ''] = w.split(':'), id = ids.find((k) => stageLabel(k) === label);
     if (id === undefined) throw new Error(`no stage ${label}`);
-    return times.split('/').map((k) => ({ id, mine: elitePower(id), loadout: ten(Number(k) * ELITE[id]!.loadout), from: SCAN, n, own: !!process.env.OWN }));
+    return times.split('/').map((k) => {
+      const [time, income] = k.split('@');
+      const held = income ? { income: Number(income) } : {};
+      return { id, mine: elitePower(id), loadout: ten(Number(time) * ELITE[id]!.loadout), ...held, from: SCAN, n, own: !!process.env.OWN };
+    });
   });
   await pool.play(batches);
-  for (const b of batches) line(stageLabel(b.id), pool.rows(b), `  ${b.mine} v ${b.loadout}`);
+  for (const b of batches) line(stageLabel(b.id), pool.rows(b), `  ${b.mine} v ${b.loadout}${b.income ? ` income ${b.income}` : ''}`);
 }
 
 const [, what = 'check', nArg, only, from] = process.argv.slice(2);

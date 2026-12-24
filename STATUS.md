@@ -25,7 +25,7 @@ What the check of 0.12.2 left open (`docs/meta/fix/0.12.3.md` has every number a
 
 - **Purchases and tabs.** The promotion offer waits instead of being lost where payments are not open yet (D597). A tab that finds its goods already given by another tab takes that tab's save before it writes (D598). The note about goods that arrived late survives a reload (D601).
 - **Ads** have a time limit of their own, so a host that never answers no longer holds the button (D600).
-- **Strength.** The ram, the lizard and two gear affixes are back in line with the rest (D610). Elite stages are measured on their own map, the one the player plays: @ELITE@ (D613). The expedition's fifth fight for a player with everything maxed is won @EXPED@, and nobody else's changes (D611).
+- **Strength.** The ram, the lizard and two gear affixes are back in line with the rest (D610). Elite stages are measured on their own map, the one the player plays: all 42 now lie between 46% and 59% (18,000 matches, 25 stages have a new rival) (D613). The expedition's fifth fight for a player with everything maxed is won @EXPED@, and nobody else's changes (D611).
 - **Pay.** The three limited offers give fewer crowns and more gems and plans: a big spender's troops are 2.3 times as fast as a free player's at day 7 (3.5 before) and 1.9 at day 30 (D612).
 - **Look.** The whelp's ring of fire and four other trait effects are easier to see (D605, D606); parts that are not panels are now measured for overflow too (D607).
 - **Checks.** @VERIFY@
@@ -37,10 +37,10 @@ Repairs to the meta game, from the check of 0.12.1 (`META-FIX-PLAN.md`; what eac
 - **Saves.** Two tabs no longer write over each other: a tab come back to takes the newer save on every screen but a match, and one out of sight does not write over it (D567, D573, D595). A match left for another tab and finished later still wins over what that tab did.
 - **Purchases.** What was bought is given once and never lost where the host confirms late, a price not read is not taken for free, and entries to paid goods show only where the host has a price (`docs/meta/fix/pay.md`). No real payment has been made yet.
 - **Replaying a stage** below the player's power pays less, down to 40%; the first win and the stars pay in full.
-- **The expedition's rivals** follow the player's own power as well as the rank, 80 to 136 percent of it (D555, D558), and wounds always count (D554). AI against AI, an ordinary player wins the first fight about 8 times in 10 and the fifth 3 in 10; one with everything maxed wins the fifth about half the time.
-- **Strength.** The power weights of towers, guards and razing were measured again (D589), the elite stages' rivals with them, who now wear gear, mounts and skins too (D590), and the arena's rivals from gold up are 1 to 5% stronger (D593). The economy still meets all twelve goals. Elite 1-7, 3-7 and 4-6 are still on the easy side and 4-7 and 2-2 on the hard side; the ram among the mounts and the siege affix of the gear are worth a little more than the rest (`docs/meta/fix/calib-2.md` 3.2).
+- **The expedition's rivals** follow the player's own power as well as the rank, 80 to 136 percent of it (D555, D558), and wounds always count (D554). AI against AI, an ordinary player wins the first fight about 8 times in 10 and the fifth 3 in 10; one with everything maxed won the fifth about half the time (brought down in 0.12.3, D611).
+- **Strength.** The power weights of towers, guards and razing were measured again (D589), the elite stages' rivals with them, who now wear gear, mounts and skins too (D590), and the arena's rivals from gold up are 1 to 5% stronger (D593). The economy still meets all twelve goals. A few elite stages, the ram among the mounts and the siege affix of the gear were still off (`docs/meta/fix/calib-2.md` 3.2); 0.12.3 put them right (D610, D613).
 - **Look and words.** The built page now lays out the meta screens as the development server does (D594); every panel was measured upright and sideways; the terms are the same in all 13 languages.
-- Not checked yet: real payments and ads, a real phone, sound, the texts by native speakers. Mounts, breakthroughs and the elite campaign were not reached from an empty save, only from grown ones.
+- Not checked yet: real payments and ads, a real phone, sound, the texts by native speakers. Mounts, breakthroughs and the elite campaign were reached only from grown saves; 0.12.3 went there from an empty one.
 
 ### What 0.12.1 brings
 

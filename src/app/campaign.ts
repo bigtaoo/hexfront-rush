@@ -174,15 +174,17 @@ export const hardOpen = (normal: readonly number[], hard: readonly number[], id:
  *  par time. Measured, not reckoned (`npm run campaigntune -- elite own`, docs/meta/elite.md): with
  *  this loadout the stand-in of the stage's recommended power wins 45 to 60% of its matches on the
  *  stage's own map, the one the player gets (D613). A loadout is a fixed set of troops, and a few
- *  percent more is another set: check a stage again after changing its number. */
-export const ELITE: readonly { loadout: number; par: number }[] = ([
-  [1180, 405], [1310, 240], [1320, 300], [1270, 195], [1390, 180], [1280, 285], [1490, 195],
-  [1430, 240], [1070, 210], [1250, 225], [1430, 195], [1330, 210], [1260, 240], [1490, 405],
-  [1600, 225], [1560, 225], [1460, 405], [1440, 225], [1960, 165], [1520, 255], [2060, 150],
-  [1840, 390], [1440, 285], [1610, 255], [1330, 330], [1660, 285], [1950, 285], [1460, 345],
-  [1840, 195], [1630, 210], [1870, 210], [1620, 195], [1810, 225], [2040, 255], [1890, 255],
-  [1980, 450], [2050, 285], [1990, 240], [1860, 390], [1900, 165], [1900, 285], [1970, 255],
-] as const).map(([loadout, par]) => ({ loadout, par }));
+ *  percent more is another set: check a stage again after changing its number. A third number holds the
+ *  rival's income at that, the troops making up for it: for a stage where one percent of income more
+ *  or less is the whole match, and no loadout comes out even without (D613). */
+export const ELITE: readonly { loadout: number; par: number; income?: number }[] = ([
+  [1180, 450], [1310, 285], [1320, 390], [1340, 165], [1520, 180], [1280, 270], [1560, 225],
+  [1430, 225], [1200, 330, 94], [1240, 210], [1290, 210], [1310, 240], [1260, 315], [1490, 450],
+  [1690, 210], [1320, 225], [1460, 450], [1440, 225], [2160, 165], [1520, 270], [2350, 150],
+  [1930, 435], [1370, 255], [1610, 240], [1260, 345], [1470, 285], [2220, 300], [1300, 345],
+  [1840, 225], [1630, 195], [1850, 210], [1530, 165], [1660, 255], [2090, 255], [1890, 450],
+  [1980, 450], [2050, 450], [1960, 330], [1860, 450], [2000, 180], [2050, 315], [1950, 210],
+] as readonly (readonly [number, number, number?])[]).map(([loadout, par, income]) => ({ loadout, par, income }));
 
 /** The elite campaign: the same 42 stages and maps, and a rival who brings a loadout as the player
  *  does. A stage keeps its idea (the style, the gold, the barracks, the towers, a stronger castle,

@@ -17,6 +17,13 @@ describe('the elite rival\'s loadout', () => {
     }
   });
 
+  it('has the income the table holds it at, whatever its power', () => {
+    const held = ids.filter((id) => ELITE[id]!.income !== undefined);
+    expect(held).toHaveLength(1);
+    for (const id of held) for (const power of [ELITE[id]!.loadout, 1500]) expect(eliteLoadout(id, power, 4).income).toBe(ELITE[id]!.income);
+    expect(eliteLoadout(held[0]!, 1500, 4, 100).income).toBe(100);
+  });
+
   it('wears more in every chapter, and nothing in the first', () => {
     const grown = RivalLoadout.forPower(1500, 0, 1), worth = E.kit.map((_, c) => Power.of(wearKit(grown, c, 0, 1)));
     expect(worth[0]).toBe(Power.of(grown));
