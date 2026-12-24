@@ -11,6 +11,12 @@ export default {
   'home.points': "{n} points",
   // on a card's corner, before a crown and a number: what the first win of the day pays
   'home.firstWin': "First win",
+  // the line on the battle page: what the day still has. How many modes' first wins of the day are in stands behind this ("2/4")
+  'home.todayWins': "First wins",
+  // the mine cart, {t}: "3h", "12m"
+  'home.todayCart': "cart full in {t}",
+  // all of the day's are done; {t}: the time of day, on the player's clock, when they are new again
+  'home.todayDone': "All done for today, new at {t}",
   // the cards of the adventure page
   'home.quickSub': "One match, your choice of rival",
   'home.onlineSub': "Against a friend, with a room code",
