@@ -102,30 +102,116 @@ export interface Platform {
   /** That save takes the place of the session's in `storage` (read the save again after); false
    *  when there is none. */
   adoptLateSave?(): boolean;
+  /** Called whenever a write did not reach the disk (`save_fail`) or the host keeps refusing it
+   *  (`store_held`), with the key and the reason, and for one from before it listened. */
+  onStoreFault?(listener: (kind: 'save_fail' | 'store_held', detail: string) => void): void;
 }
 
-/** Storage that never throws: falls back to memory when the real one does. */
+/** How SafeStore gathers the writes of one task into one. */
+export interface Batching {
+  /** Runs `fn` once the present task is over and before the next (queueMicrotask). */
+  later: (fn: () => void) => void;
+  /** Whether the page is hidden: every write goes at once then, as in playgama/bridgeStore.ts. */
+  hidden: () => boolean;
+}
+
+/** Storage that never throws: falls back to memory when the real one does, says so (onFail), and
+ *  tries again with every write and flush.
+ *
+ *  With `batch` the writes of one task go to the real one together, right after that task (D636): a
+ *  match's end saves many times over. A microtask runs before anything else can, a throw or a reload
+ *  included, so nothing outlives the page that the disk lacks. Only over storage that answers at
+ *  once: the host's own store must have a write in hand when a purchase asks it whether all is saved
+ *  (playgama/bridgeStore.ts confirm), and it batches by itself. */
 export class SafeStore implements KeyValueStore {
   private readonly memory = new Map<string, string>();
+  /** The keys whose value waits for the end of the task. */
+  private readonly waiting = new Set<string>();
+  /** The keys whose last write failed, each with what the real store held then. */
+  private readonly failed = new Map<string, string | null>();
+  private queued = false;
+  private listener: ((detail: string) => void) | null = null;
+  /** The last failure nobody was there to hear of. */
+  private unheard: string | null = null;
 
-  constructor(private readonly inner: KeyValueStore | null) {}
+  constructor(private readonly inner: KeyValueStore | null, private readonly batch: Batching | null = null) {}
+
+  /** Over the browser's storage. The microtask is wrapped: browsers refuse it as a method. */
+  static batched(inner: KeyValueStore | null): SafeStore {
+    return new SafeStore(inner, {
+      later: (fn) => queueMicrotask(fn),
+      hidden: () => typeof document !== 'undefined' && document.visibilityState === 'hidden',
+    });
+  }
+
+  /** Called with the key and the reason whenever a write fails (now, if one already has). */
+  onFail(listener: (detail: string) => void): void {
+    this.listener = listener;
+    if (this.unheard !== null) this.tell(this.unheard);
+    this.unheard = null;
+  }
 
   getItem(key: string): string | null {
-    try {
-      const v = this.inner?.getItem(key);
-      if (typeof v === 'string') return v;
-    } catch {
-      /* fall through to memory */
-    }
-    return this.memory.get(key) ?? null;
+    const mine = this.memory.get(key) ?? null;
+    if (this.waiting.has(key)) return mine;
+    const there = this.peek(key);
+    // what could not be written is still this session's own, unless another tab has written since
+    if (this.failed.has(key) && there === this.failed.get(key)) return mine;
+    return there ?? mine;
   }
 
   setItem(key: string, value: string): void {
     this.memory.set(key, value);
+    if (!this.batch) return this.write(key);
+    this.waiting.add(key);
+    if (this.batch.hidden()) return this.flush();
+    if (this.queued) return;
+    this.queued = true;
+    this.batch.later(() => {
+      this.queued = false;
+      for (const k of [...this.waiting]) this.write(k);
+    });
+  }
+
+  /** Writes what waits now, and once more what failed, unless another tab has written since. */
+  flush(): void {
+    for (const [key, held] of [...this.failed]) {
+      if (this.peek(key) === held) this.waiting.add(key);
+    }
+    for (const key of [...this.waiting]) this.write(key);
+  }
+
+  private peek(key: string): string | null {
     try {
-      this.inner?.setItem(key, value);
+      const v = this.inner?.getItem(key);
+      return typeof v === 'string' ? v : null;
     } catch {
-      /* memory keeps it for this session */
+      return null;
+    }
+  }
+
+  private write(key: string): void {
+    this.waiting.delete(key);
+    let why = 'no storage';
+    try {
+      if (this.inner) {
+        this.inner.setItem(key, this.memory.get(key)!);
+        this.failed.delete(key);
+        return;
+      }
+    } catch (err) {
+      why = err instanceof Error ? err.name : String(err);
+    }
+    this.failed.set(key, this.peek(key));
+    this.tell(`${key}: ${why}`);
+  }
+
+  private tell(detail: string): void {
+    if (!this.listener) return void (this.unheard = detail);
+    try {
+      this.listener(detail);
+    } catch (err) {
+      console.error('SafeStore', err);
     }
   }
 }

@@ -1,9 +1,10 @@
 import type { KeyValueStore } from '../platform/types';
 import { QUALITY_MODES } from '../view/quality';
 import { GOAL_ALL, SKIRMISH, SKIRMISH_STD, STAGE_COUNT } from './campaign';
+import { faultReport } from './faultReport';
 import { LANGS } from './i18n';
 import { SLUMP_MAX } from './luckModel';
-import { freshMeta, loadMeta, type MetaSave } from './metaSave';
+import { freshMeta, isNewer, loadMeta, overNewer, type MetaSave } from './metaSave';
 
 // The one save: the record, whether the tutorial was played, the sound and music switches, whether
 // the player shares their solo matches' replays (replayUpload.ts), the campaign's stars and best
@@ -16,6 +17,9 @@ import { freshMeta, loadMeta, type MetaSave } from './metaSave';
 // under one key in the platform's storage (localStorage on the web, Bridge on Playgama).
 
 export const SAVE_KEY = 'hexfront_save';
+/** The last stored save that could not be read, as it was (D632): one only, for a player who writes in.
+ *  Nothing in the game reads it. */
+export const BAD_KEY = 'hexfront_save_bad';
 
 export interface Save extends MetaSave {
   tutorialDone: boolean;
@@ -99,17 +103,44 @@ const goals = (v: unknown): number[] => (Array.isArray(v) ? v.slice(0, STAGE_COU
 const times = (v: unknown): number[] => (Array.isArray(v) ? v.slice(0, STAGE_COUNT).map(count) : []);
 const bits = (v: unknown): number => intIn(v, 0, 0x3fffffff, 0);
 
+/** Per store, the save of a later version it held when it was last read (metaSave.ts isNewer). */
+const newer = new WeakMap<KeyValueStore, Record<string, unknown>>();
+
+/** The stored save is a later version's: nothing this session does to its meta is kept (D635), so
+ *  nothing may be sold for real money in it. */
+export const metaReadOnly = (store: KeyValueStore): boolean => newer.has(store);
+
+/** The stored save as an object; null when there is none, or none that can be read: that one is put
+ *  aside first, for the next write goes over it. */
+function read(store: KeyValueStore): Record<string, unknown> | null {
+  const text = store.getItem(SAVE_KEY);
+  if (!text) return null;
+  let raw: unknown, why = 'shape';
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    why = 'json';
+  }
+  if (raw === null) return null;
+  if (typeof raw === 'object' && !Array.isArray(raw)) return raw as Record<string, unknown>;
+  faultReport.report('save_reset', `${why} ${text.length}`);
+  try {
+    store.setItem(BAD_KEY, text);
+  } catch {
+    /* the game starts all the same */
+  }
+  return null;
+}
+
 /** The stored save, field by field: a missing, corrupt or foreign value falls back to the default. */
 export function loadSave(store: KeyValueStore): Save {
-  const s = freshSave();
-  let raw: unknown;
-  try {
-    raw = JSON.parse(store.getItem(SAVE_KEY) ?? 'null');
-  } catch {
-    return s;
+  const r = read(store);
+  newer.delete(store);
+  if (!r) return freshSave();
+  if (isNewer(r)) {
+    newer.set(store, r);
+    faultReport.report('save_newer', String(r.metaV));
   }
-  if (!raw || typeof raw !== 'object') return s;
-  const r = raw as Record<string, unknown>;
   const muted = r.muted === true, streak = count(r.streak);
   return {
     ...loadMeta(r),
@@ -132,5 +163,6 @@ export function loadSave(store: KeyValueStore): Save {
 
 export function persist(store: KeyValueStore, save: Save): void {
   save.rev++;
-  store.setItem(SAVE_KEY, JSON.stringify(save));
+  const was = newer.get(store);
+  store.setItem(SAVE_KEY, JSON.stringify(was ? overNewer(was, save) : save));
 }

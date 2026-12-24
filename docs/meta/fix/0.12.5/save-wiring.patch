@@ -1,0 +1,105 @@
+diff --git a/src/app/boot.ts b/src/app/boot.ts
+index 6fb963de..0097611b 100644
+--- a/src/app/boot.ts
++++ b/src/app/boot.ts
+@@ -35,6 +35,7 @@ import { Recordings } from './replayBar';
+ import { replayFromJson } from './replayFile';
+ import { ReplayUpload, replayUrl } from './replayUpload';
+ import { downloadRecord } from './replayStore';
++import { faultReport } from './faultReport';
+ import { loadSave } from './save';
+ import { PageTelemetry } from './pageTelemetry';
+ import { PageWiring } from './pageWiring';
+@@ -176,6 +177,10 @@ export async function boot(
+   game.toMenu();
+   // a save the host answered with too late for the boot replaces the empty one this session began on
+   platform.onLateSave?.(() => game.onLateSave());
++  platform.onStoreFault?.((kind, detail) => {
++    faultReport.report(kind, detail);
++    if (faultReport.count('save_fail') + faultReport.count('store_held') === 1) game.hub.bus.emit('saveFail', {});
++  });
+   // what goes on under the start's screen without it going carries on its bar (loading.ts done)
+   loading.done(() => {
+     // a saved online match rejoins at once (the server forfeits a seat left empty for long), under
+diff --git a/src/app/game.ts b/src/app/game.ts
+index 26b1bcf8..8429f6fa 100644
+--- a/src/app/game.ts
++++ b/src/app/game.ts
+@@ -60,7 +60,7 @@ import { ResultPanel } from './result';
+ import { Screens } from './screens';
+ import { bossBanner, isBoss } from './rival';
+ import { OtherTab } from './otherTab';
+-import { loadSave, persist, SAVE_KEY, type Save } from './save';
++import { loadSave, metaReadOnly, persist, SAVE_KEY, type Save } from './save';
+ import { StepLoop } from './stepLoop';
+ import { simPace } from './tickLoop';
+ import { AudioTiming } from './audioTiming';
+@@ -157,7 +157,7 @@ export class Game {
+   ) {
+     this.hub = new MetaHub({
+       save: () => this.save, persist: () => this.persist(), track: (name, data) => this.tele.metaEvent(name, data),
+-      level: dev.meta, payments: platform.payments ?? null, settled: () => platform.saveSettled?.() ?? true,
++      level: dev.meta, payments: platform.payments ?? null, settled: () => (platform.saveSettled?.() ?? true) && !metaReadOnly(platform.storage),
+       adsPlay: () => platform.rewardedReady(), waiting: () => this.otherTab.waiting, claim: () => this.otherTab.claim(),
+     });
+     this.hub.registry.get('arena').board = new RatingBoard(platform, this.hub);
+diff --git a/src/platform/playgama/PlaygamaPlatform.ts b/src/platform/playgama/PlaygamaPlatform.ts
+index f2f8913d..4dcd75c6 100644
+--- a/src/platform/playgama/PlaygamaPlatform.ts
++++ b/src/platform/playgama/PlaygamaPlatform.ts
+@@ -39,7 +39,8 @@ export class PlaygamaPlatform extends WebPlatform implements Platform {
+     this.name = id && !TEST_PLATFORMS.has(id) ? 'playgama' : 'web';
+     this.storage = new SafeStore(saves);
+     // the platform's pause (an overlay, the tab hidden) silences and pauses the game, and the save
+-    // goes to Bridge at once: a page on its way out may get no next tick
++    // goes to Bridge at once: a page on its way out may get no next tick. Shown again it sends once
++    // more what the host refused (bridgeStore.ts)
+     bridge.onPause((paused) => {
+       this.hostPaused = paused;
+       this.pause();
+@@ -49,7 +50,7 @@ export class PlaygamaPlatform extends WebPlatform implements Platform {
+       this.mute();
+     });
+     const flush = () => saves?.flush();
+-    doc.addEventListener('visibilitychange', () => doc.visibilityState === 'hidden' && flush());
++    doc.addEventListener('visibilitychange', flush);
+     win.addEventListener('pagehide', flush);
+     // `?pay=fake` on a local host stays the pretend one (web.ts)
+     if (saves && !this.payments) {
+@@ -139,6 +140,11 @@ export class PlaygamaPlatform extends WebPlatform implements Platform {
+     return this.bridge.rewarded(onStart, placement);
+   }
+ 
++  override onStoreFault(listener: (kind: 'save_fail' | 'store_held', detail: string) => void): void {
++    super.onStoreFault(listener);
++    this.saves?.onHeld((detail) => listener('store_held', detail));
++  }
++
+   saveSettled(): boolean {
+     return !this.saves?.held;
+   }
+diff --git a/src/platform/web.ts b/src/platform/web.ts
+index 6f147891..f1021d95 100644
+--- a/src/platform/web.ts
++++ b/src/platform/web.ts
+@@ -25,7 +25,7 @@ const MADE: Record<Board, readonly number[]> = {
+  *  seconds after the purchase. */
+ export class WebPlatform implements Platform {
+   readonly name: string = 'web';
+-  storage: KeyValueStore = new SafeStore(browserStorage());
++  storage: SafeStore = SafeStore.batched(browserStorage());
+   private readonly fakeAds: boolean;
+   private readonly fakeBoard: boolean;
+   private readonly mine: Record<Board, number> = { stars: 0, daily: 0, arena: 0 };
+@@ -125,5 +125,10 @@ export class WebPlatform implements Platform {
+   stored(key: string): string | null | Promise<string | null> {
+     return this.storage.getItem(key);
+   }
+-  flush(): void {}
++  flush(): void {
++    this.storage.flush();
++  }
++  onStoreFault(listener: (kind: 'save_fail' | 'store_held', detail: string) => void): void {
++    this.storage.onFail((detail) => listener('save_fail', detail));
++  }
+ }

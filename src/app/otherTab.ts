@@ -33,6 +33,8 @@ export class OtherTab {
   private asking = 0;
   /** What is stored holds goods that this tab's save lacks: it waits to be taken. */
   private owed = false;
+  /** Storage has shown that it does not answer at once (it never changes over a session). */
+  private slow = false;
 
   constructor(private readonly d: OtherTabDeps) {}
 
@@ -40,7 +42,7 @@ export class OtherTab {
    *  that brought them back reaches a button. */
   look(): void {
     if (!this.d.free()) return;
-    const got = this.d.stored();
+    const got = this.ask();
     if (!(got instanceof Promise)) return this.weigh(got);
     this.asking++;
     void got.catch(() => null).then((text) => {
@@ -54,7 +56,7 @@ export class OtherTab {
   claim(): Promise<boolean> {
     this.owed = true;
     if (!this.d.free()) return Promise.resolve(false);
-    const got = this.d.stored();
+    const got = this.ask();
     if (!(got instanceof Promise)) return Promise.resolve(this.adopt(got));
     return got.catch(() => null).then((text) => this.adopt(text));
   }
@@ -71,15 +73,22 @@ export class OtherTab {
 
   /** Another tab has gone on since, and this one is out of sight or lacks goods the other has: its
    *  save must not go over that one. Known only where storage answers at once; elsewhere it is held
-   *  back for the goods alone, until they are here. */
+   *  back for the goods alone, until they are here, and storage is not asked with every write what
+   *  it would answer too late (D637). */
   get behind(): boolean {
-    if (!this.owed && !this.d.hidden()) return false;
-    const got = this.d.stored();
+    if (this.slow || (!this.owed && !this.d.hidden())) return this.owed;
+    const got = this.ask();
     if (got instanceof Promise) {
       void got.catch(() => null);
       return this.owed;
     }
     return got !== null && OtherTab.revOf(got) > this.d.rev();
+  }
+
+  private ask(): string | null | Promise<string | null> {
+    const got = this.d.stored();
+    if (got instanceof Promise) this.slow = true;
+    return got;
   }
 
   private weigh(text: string | null): void {
