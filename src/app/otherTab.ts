@@ -8,6 +8,10 @@
 // Nor may a tab out of sight write over a newer save meanwhile (D595): its panels' clocks run on. The
 // first write after another tab's is held back, and a new day waits until the player is back and the
 // look is over.
+//
+// Goods paid for are the one thing that outweighs a match (D598): once the till has found that the
+// other's save was given some that this one lacks (claim()), a match goes on but writes nothing over
+// that save, which takes its place at the menu.
 
 export interface OtherTabDeps {
   /** The number of this tab's save. */
@@ -27,6 +31,8 @@ export interface OtherTabDeps {
 export class OtherTab {
   /** How many looks a slow host still owes an answer to. */
   private asking = 0;
+  /** What is stored holds goods that this tab's save lacks: it waits to be taken. */
+  private owed = false;
 
   constructor(private readonly d: OtherTabDeps) {}
 
@@ -43,22 +49,51 @@ export class OtherTab {
     });
   }
 
+  /** The till's (till.ts): what is stored was given goods paid for that this tab's save lacks. It is
+   *  taken now where it may be, and nothing is written over it until then. Whether it was taken. */
+  claim(): Promise<boolean> {
+    this.owed = true;
+    if (!this.d.free()) return Promise.resolve(false);
+    const got = this.d.stored();
+    if (!(got instanceof Promise)) return Promise.resolve(this.adopt(got));
+    return got.catch(() => null).then((text) => this.adopt(text));
+  }
+
+  /** The menu is up: what a match kept waiting is taken now. */
+  settle(): void {
+    if (this.owed) void this.claim();
+  }
+
   /** Not the time to begin anything by itself: nobody sees the page, or its save may be about to go. */
   get waiting(): boolean {
     return this.d.hidden() || this.asking > 0;
   }
 
-  /** Out of sight, and another tab has gone on since: this one's save must not go over that. Known
-   *  only where storage answers at once. */
+  /** Another tab has gone on since, and this one is out of sight or lacks goods the other has: its
+   *  save must not go over that one. Known only where storage answers at once; elsewhere it is held
+   *  back for the goods alone, until they are here. */
   get behind(): boolean {
-    if (!this.d.hidden()) return false;
+    if (!this.owed && !this.d.hidden()) return false;
     const got = this.d.stored();
-    return typeof got === 'string' && OtherTab.revOf(got) > this.d.rev();
+    if (got instanceof Promise) {
+      void got.catch(() => null);
+      return this.owed;
+    }
+    return got !== null && OtherTab.revOf(got) > this.d.rev();
   }
 
   private weigh(text: string | null): void {
-    if (text && this.d.free() && OtherTab.revOf(text) > this.d.rev()) this.d.take(text);
+    this.adopt(text);
     if (!this.asking) this.d.done();
+  }
+
+  /** Takes `text` if it may be and is further on; whether it did. */
+  private adopt(text: string | null): boolean {
+    if (!this.d.free()) return false;
+    this.owed = false;
+    if (!text || OtherTab.revOf(text) <= this.d.rev()) return false;
+    this.d.take(text);
+    return true;
   }
 
   private static revOf(text: string): number {

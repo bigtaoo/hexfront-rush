@@ -9,7 +9,8 @@
 //
 // A second tab of the same player plays from a save of its own, and whichever writes last is the one
 // that stays. So what the stored save says was given is not given here as well, nor let go of: it
-// is left on the host's list, and comes here if this tab's save has taken the other's place.
+// is left on the host's list, and comes here if this tab's save has taken the other's place. And the
+// other's save is asked for (claim), so that this one, older, does not go over the goods (D598).
 
 import type { TrackData } from '../../../platform/types';
 import type { CatalogItem, Payments, Purchase } from '../../../platform/payments';
@@ -45,6 +46,9 @@ export interface TillDeps {
   wallet: Wallet;
   payments: Payments | null;
   settled: () => boolean;
+  /** The stored save was given goods that this one lacks: takes it if it may (app/otherTab.ts); whether
+   *  it did. */
+  claim: () => Promise<boolean>;
 }
 
 /** How many given purchases are remembered (as many as MetaState.pay.done holds). */
@@ -100,6 +104,7 @@ export class Till {
       // one without a token is new: cleared() has seen to the last
       if (p.token && (await this.elsewhere(p, product))) {
         this.restored = false; // the list is gone through again: the other tab may have let go of it
+        await this.d.claim();
         return null;
       }
       return this.settle(p, product, false);
@@ -115,15 +120,16 @@ export class Till {
         this.d.bus.emit('till', {});
       }
       const { list, whole } = await this.d.payments!.pending();
-      let through = whole;
+      let theirs = false;
       for (const p of list) {
         const product = this.products.get(p.id);
         // unknown here (a newer build's, a retired one): left listed, nothing is lost
         if (!product || product.owned?.()) continue;
-        if (await this.elsewhere(p, product)) through = false;
+        if (await this.elsewhere(p, product)) theirs = true;
         else await this.settle(p, product, true);
       }
-      this.restored = through;
+      this.restored = whole && !theirs;
+      if (theirs) await this.d.claim();
     }, undefined);
   }
 
@@ -139,11 +145,14 @@ export class Till {
   /** On a host that gives purchases no id of their own: whether the last purchase of `id` is off
    *  its list. Given and still listed, a second one could not be told from it, and would be paid
    *  for and not given; so it is let go of first, or nothing is sold. One another tab gave is that
-   *  tab's to let go of. */
+   *  tab's to let go of, and nothing is sold either to a save about to give way to that tab's. */
   private async cleared(id: string): Promise<boolean> {
     const { payments, persist } = this.d;
     const mine = this.d.save().meta.pay.done.includes(id);
-    if (!mine && !(await this.stored()).includes(id)) return true;
+    if (!mine) {
+      if (!(await this.stored()).includes(id)) return true;
+      if (await this.d.claim()) return false;
+    }
     const { list, whole } = await payments!.pending();
     if (!whole) return false; // not read is not empty: nothing is forgotten on it
     const left = list.find((p) => p.id === id && !p.token);

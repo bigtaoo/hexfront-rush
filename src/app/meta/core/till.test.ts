@@ -255,6 +255,38 @@ describe('the till', () => {
       expect(await b.till.buy('gems_s')).toEqual([{ k: 'gems', n: 160 }]);
     });
 
+    it('asks for the other\'s save when that holds goods this one lacks, once each time it finds them (D598)', async () => {
+      const a = shop(), before = JSON.stringify(a.save), claim = vi.fn(async () => false);
+      a.pay.stuck = true;
+      await a.till.buy('gems_s');
+      const b = shop({ pay: a.pay, save: JSON.parse(before) as Save, claim }), [paid] = a.pay.open;
+      a.pay.stored = async () => a.disk;
+      vi.spyOn(a.pay, 'buy').mockResolvedValueOnce(paid!);
+      await b.till.buy('gems_s');
+      expect([claim.mock.calls.length, b.till.restored]).toEqual([1, false]);
+      a.pay.open.push({ ...paid! }); // listed twice: one question
+      await b.till.restore();
+      expect([claim.mock.calls.length, b.till.restored, b.save.meta.gems]).toEqual([2, false, 0]);
+      // its own purchases ask nothing
+      await a.till.restore();
+      expect(claim).toHaveBeenCalledTimes(2);
+    });
+
+    it('on a host that gives purchases no id, opens no window over the other tab\'s goods (D598)', async () => {
+      const a = shop(), before = JSON.stringify(a.save);
+      a.pay.tokens = false;
+      a.pay.stuck = true;
+      await a.till.buy('gems_s');
+      const bought = a.disk;
+      a.pay.stuck = false;
+      await a.till.restore(); // let go of, and the save that says so has not reached the store yet
+      const b = shop({ pay: a.pay, save: JSON.parse(before) as Save, claim: async () => Boolean(Object.assign(b.save, JSON.parse(bought))) });
+      a.pay.stored = async () => bought;
+      const windows = vi.spyOn(a.pay, 'buy');
+      expect([await b.till.buy('gems_s'), windows.mock.calls.length, b.save.meta.gems]).toEqual([null, 0, 160]);
+      expect(await b.till.buy('gems_s')).toEqual([{ k: 'gems', n: 80 }]);
+    });
+
     it('a store that cannot be read holds nothing back', async () => {
       const r = shop();
       for (const stored of [async () => null, async () => '{nonsense', async () => Promise.reject(new Error('down'))]) {
