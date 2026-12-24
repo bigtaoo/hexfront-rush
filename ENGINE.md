@@ -22,9 +22,24 @@ The design follows Holy Kicker (`D:\standing`) and its daydayup lineage, cut dow
 |---|---|---|
 | `src/sim/` | browser, Node tests, (could run on a server) | integers only; no DOM, clock or `Math.random` |
 | `src/net/` | browser; `frameBroadcast.ts` also in the relay | timers and sockets, but never writes sim state |
-| `src/view/`, `src/app/`, `src/platform/` | browser | anything; they only read the sim |
+| `src/view/` | browser | Pixi and the DOM; draws the match, only reads the sim |
+| `src/app/` | browser | anything; boot, the menu and match flow, saves, sound, the words (`lang/`). Changes a match only through commands |
+| `src/app/meta/` | browser | the meta game: `core/` (save, wallet, clock, loadout, `economy/`), `ui/` (the screens' shell and components), one folder per system (`arena`, `ascend`, `city`, `commander`, `elite`, `exped`, `gear`, `home`, `idle`, `mounts`, `pass`, `recruit`, `relics`, `rewards`, `shop`, `skins`, `talent`, `tasks`, `units`). Reaches a match only as a loadout in its setup |
+| `src/platform/` | browser | the host behind one interface (`types.ts`): the plain web, or Playgama Bridge (`playgama/`) |
+| `server/` | Node | the relay, the replay shelf and the collector; `deploy/` is how the collector is hosted |
 
 Everything is TypeScript under `strict`. The relay (`server/relay.ts`) runs on Node's own type stripping and imports the same `src/net/frameBroadcast.ts` the client tests use, so there is no second copy of the frame clock.
+
+Around the code:
+
+| Folder | What is in it |
+|---|---|
+| `src/assets/`, `public/` | the atlas pages and icons the bundler imports; the font, music, sounds and the page's own files, copied as they are |
+| `src/test/` | fakes and fixtures shared by the tests, and the tests of the build scripts and of the version number |
+| `scripts/` | the Vite plugins, the build's checks, the packers and the runners; `scripts/lab/` the tuning benches |
+| `tools/`, `art/` | the art's build in Blender and its sources (`art/STYLE.md`) |
+| `store/`, `wrangler/` | the store pictures; the web build's Cloudflare config |
+| `docs/meta/`, `docs/archive/` | each meta system's manual (`fix/` the notes of each round of fixes); finished plans, kept for their reasoning |
 
 ## Classes
 
@@ -46,16 +61,31 @@ Pure helpers that take only plain data (interfaces, numbers, arrays: `hexDist`, 
 - **`setup.ts`:** a match's setup: the seed, which sides the AI plays, and per side the AI's skill and style plus the handicaps a campaign stage gives (starting gold, castle %, income %, a starting barracks and towers), and the siege time. `makeConfig(input)` fills in the standard values. The setup is part of the hashed state and of every replay. Income % pays exactly: each team keeps the hundredths left over (`TeamState.incomeCarry`) for its next payout (engine v12).
   A side may also carry a loadout (`SideLoadout`, D370): hp and damage per troop, the towers', the guard's and the damage to buildings, whole percent of standard. Standard values are left out of the config, so a match without one is hashed as if loadouts did not exist. `SidePower` (`sidePower.ts`, `Engine.power`) is the only place that applies them, and holds the rounding (D371): a blow's hundredths are carried to the striker's next. From engine 44 it may also carry `trait`, how many breakthroughs each troop has made (0 to 3), and `relic` 1, the banner, is played by the engine; any other relic works through the other fields, and the engine only keeps its number. `lead` (0 to 20) is how many tiles the side may be ahead by, past `BEHIND_SLACK`, before `Economy.behindBy` counts its rival as behind (D485). A replay from before 44 that names any of the three is refused, for they did nothing then.
 - **`engine.ts`:** `new Engine({seed, aiBlue, aiRed, blue?, red?, siege?})` (a `ConfigInput`, filled in by `makeConfig`), then `step(cmds)` advances exactly one tick (1/30 s). Within a tick:
-  - Commands are applied ordered by owner.
+  - Commands are applied ordered by owner, before anything moves.
   - Every collection is an array walked in index order.
   - Entities carry integer ids. Kinds: `guard` (falls and comes back: `dead`), `unit` and `bld` (removed: `alive`); `isDown(e)` covers both.
   - Where each castle guard may wander, and how much it likes each spot (`guardSpots`, guard.ts), is static (built once from the map), so it is not part of the state.
   - The card layout (`cardLayout.ts`: which card each tile shows each team, and the rarity a barracks card builds there) is static too: laid out from its own stream (tag 11) when the engine is made and mirrored for red, so it is not hashed or snapshotted. A side with luck (`SideSetup.luck` ≥ 1, D169) has its half of the layout tilted once, when the engine is made (`layoutTilt.ts`), so the tilt is static too: a restored engine rebuilds it from the config. Only a rubble tile draws a fresh filler card from the offers stream, one draw whatever the luck (`fortune.ts` only moves weight between the cards). The luck's running counts (`TeamState.dry`, `rescued`) are team state, hashed and snapshotted with it. The map events are laid out with it (drawn after the cards); each tile's waiting event (`Tile.event`) is copied in when the engine is made, and as it is cleared when claimed, it is dynamic state: snapshotted and hashed with the tiles.
   - Positions keep `px/py` (last tick) for render interpolation.
   - `events` holds this tick's notifications (sounds, effects, result) and is cleared at the start of each `step`.
-  - The systems are classes, one per file, each made with the engine and kept on it as a readonly field: `claims` (`Claims`), `economy` (`Economy`), `combat` (`Combat`), `castleGuard` (`CastleGuard`), `troops` (`Troops`), `projectiles` (`Projectiles`), `aiPlayer` (`AiPlayer`), `paths` (`Paths`) and `unitDebug` (`UnitDebug`). They reach each other through the engine (`e.combat.damage(...)`) and hold nothing but it and scratch buffers (the BFS's, the crowd grid's), so every hashed or snapshotted field is still the engine's own and a restored engine needs nothing from them. A play tick runs them in a fixed order: `economy.update`, the AI of each side it drives (red first), `castleGuard.update`, `combat.updateBuildings`, `troops.update`, `projectiles.update`, `countTiles`, `economy.updateQuests`.
+  - The systems are classes, one per file, each made with the engine and kept on it as a readonly field: `claims` (`Claims`), `economy` (`Economy`), `combat` (`Combat`), `castleGuard` (`CastleGuard`), `troops` (`Troops`), `projectiles` (`Projectiles`), `aiPlayer` (`AiPlayer`), `muster` (`Muster`), `remnants` (`Remnants`), `fortune` (`Fortune`), `power` (`SidePower`), `traits` (`Traits`), `paths` (`Paths`) and `unitDebug` (`UnitDebug`). They reach each other through the engine (`e.combat.damage(...)`) and hold nothing but it, scratch buffers (the BFS's, the crowd grid's) and `Remnants`' cache, which is worked out from the buildings, so every hashed or snapshotted field is still the engine's own and a restored engine needs nothing from them.
+  - A tick of play runs in this order:
+    1. the clock: `playT` goes up, `muster.banners` calls the banner relic's squads, and the siege's steps are announced. While the opening hold lasts (`config.hold`), `held` goes up instead and none of this happens;
+    2. `economy.update`;
+    3. `aiPlayer.update` for each side the AI drives, red first (red's not while the hold lasts);
+    4. `castleGuard.update`;
+    5. `combat.updateBuildings`;
+    6. `troops.update`;
+    7. `projectiles.update`;
+    8. `countTiles`, then `economy.updateQuests`;
+    9. the time limit: at `limitAt` the side with more tiles wins, an even split is a draw.
+
+    The intro only counts down. `tick` goes up last, in every phase.
 - **`economy.ts`** (`Economy`): income, map events, quests and `tryBuy`, the one way a card is bought. **`combat.ts`** (`Combat`): buildings that shoot and train, `damage`, and `claimTile`. **`guard.ts`** (`CastleGuard`): the castle guards. **`ai.ts`** (`AiPlayer`): the built-in opponent, which buys through `economy.tryBuy` as a player does.
 - **`claims.ts`** (`Claims`): who holds each hex and where each side's cards may stand on it. A card may not stand on ground the enemy holds, so every change of owner is also a change to the cards: `claimAround` (a new building takes the neutral ring), `pushBack` (the enemy's claim on the bare ground around a tile that just changed hands goes back to no-man's-land, `rules.pushReach` hexes deep -- 1, growing with the siege level to 3), `offerAt` / `recomputeOffers` (one tile's card, or the whole board's). The three places ground changes hands -- `economy.tryBuy`, `combat.claimTile`, `combat.damage`'s rubble branch -- all come back through here.
+- **`muster.ts`** (`Muster`): who a barracks trains, and what a side has before its first card. `pickUnit(rarity)` takes one roll on the loot stream over the draw weights of that rarity's troops (D263). `startBuildings` puts the setup's barracks and towers on the free tiles next to the castle, nearest the enemy first, when the engine is made. `banners` sends the banner relic's squad every full minute of play while the side's castle stands (D481).
+- **`remnants.ts`** (`Remnants`): what is left of a side whose castle is down (D343), since a match is won by razing every building. It answers whether the castle stands and gives the walking-distance field the enemy's troops march down: the castle's own while it stands, then one to the nearest building left. That second field is a cache, rebuilt when the set of buildings changes and by a restored engine the first time it is asked. `Troops`, `Combat`, `CastleGuard`, the AI, `Fortune` and `Muster` read it.
+- **`fortune.ts`** (`Fortune`): the odds a side with luck (`SideSetup.luck`, D169) gets at the moment of a flip, where the layout's tilt cannot reach: a mystery's roll (tilted by the tier, by being behind, by a run of empty ones, on the first one, and once as a rescue; the event says which, `why`), and the filler card or barracks a rubble tile gets. Every roll takes one draw whatever the weights, and at luck -1 the odds are exactly the printed ones, so luck never shifts the streams.
 - **`map.ts`:** `generateMap(seed)` picks a theme and lays out the 13x25 board: it builds the top half from templates (back-yard groves, two wall segments leaving three lanes, a centre island, scattered groves) and mirrors it onto the bottom, so every rock in front of one castle has a twin in front of the other. It then checks the map is playable — the castles connected, no open tile sealed off, both home zones clear, obstacles between 7% and 20% — and rolls again if not (up to 40 times; over 20,000 seeds the worst case took 6). The map is never hashed or snapshotted: a replay rebuilds it from the seed.
 - **`path.ts`:** the two breadth-first searches over the hex grid — `distanceField(tiles, start)` (walking distance from one tile to every other, `FAR` where there is no way round) and `Paths` (`Engine.paths`: `path(from, to)`, the tiles of a shortest walk, and `step(from, to)`, its first tile; it keeps the search's scratch arrays, which every search overwrites before it reads). Both see only the obstacles: buildings and troops never block a path, so an army is not re-routed every time a mine goes up. The engine takes one distance field per castle at the start and reads it for the rest of the match.
 - `Traits` (`traitWork.ts`, `Engine.traits`; the numbers in `traits.ts`, D480) is the only place that plays a troop's trait: at its birth, its barracks' training, its blows and shots, the damage it takes and its fall. A side without traits has no counter of its own in the state and draws nothing from the streams, so its match is 42's. What falling sets off (the colossus' fall, the ram's crew) is done when the fallen are swept off the board, never inside the blow that felled them.
@@ -87,6 +117,7 @@ All of these run in `npm test` (vitest):
   - junk-command clamping.
 
   Regenerate goldens only on a deliberate rules change (and bump `ENGINE_VERSION`): `UPDATE_GOLDEN=1 npx vitest run src/sim/golden.test.ts` prints the new values. A bump that changes how a match without a loadout plays also sets `OLDEST_PLAYED` to the new version; `v42*.test.ts` and its fixture then go.
+- **`goldenLoadout.test.ts`** pins two more whole matches in which both sides carry a loadout (`src/sim/goldenLoadout.json`, D685): one of troops halfway grown, one with every field at its cap. `golden.json`'s matches have none, so a change to how loadouts are rounded or applied passed them unseen. Regenerate it the same way, on the same occasions: `UPDATE_GOLDEN=1 npx vitest run src/sim/goldenLoadout.test.ts`.
 - **`map.test.ts`** sweeps 400 seeds and holds `generateMap` to every one of those promises — the mirror, connectivity, clear home zones, the density band, theme-own obstacles, same seed same map — so a new template cannot quietly make one side's half harder.
 - **`path.test.ts`** pins the flow field and the detour on real maps: shortest walks, `FAR` for anything walled in, blue's walk to a tile equal to red's walk to its mirror, and that buildings and rubble never re-route a path.
 - **The floor under the sim** has its own tests, since everything else is built on it and a crack there is silent: **`fixed.test.ts`** (`isqrt` exactly floor(sqrt) up to 2^53, `muldiv` truncating toward zero and treating the two directions alike, the load-time conversions whole), **`hex.test.ts`** (neighbours mutual, the top-to-bottom mirror exact in world coordinates, `hexDist` equal to the walking distance for all 105,625 pairs, `worldToHex` the nearest centre anywhere on or off the board), **`prng.test.ts`** (same seed same sequence, the state one uint32, `peek`/`resume` round-trip, an empty range drawing nothing, independent streams), **`hash.test.ts`** (the guard's own guard: key order ignored, every change noticed, a float thrown with its path, and an `undefined` too in tests and the dev build (a shipped build hashes it like null and warns once, so a match never stops dead), and one state's hash pinned, so the walk can change but never what it hashes), and **`rules.test.ts`** (every number in the tables whole — run through `hashState` itself — the `OF_`/`EV_` index constants still pointing at the cards and events they name, weights adding up, and the siege clock stepping up and never back down).
@@ -208,7 +239,15 @@ After Potion Siege and Holy Kicker:
   - Pixi init runs in parallel with the font load (bounded at 2.5 s).
   - The menu frame tells the platform the game has loaded.
   - The build id (`scripts/buildId.mjs`: version + commit, `-dirty` for uncommitted changes) is logged.
-  - Each build's page preloads Pixi's renderer chunks next to the main chunk (`scripts/pixiPreload.mjs`), saving a round trip before the first frame.
+  - The page's own script is small: `CodeLoad` (`codeLoad.ts`) fetches the game's code, counting its bytes for the loading bar, then runs it from the cache.
+
+### What the first frame waits for
+The built page names the game's code by file and size in `<meta name="hf-code">` (`scripts/codeMeta.mjs`, D184): the boot chunk, and the chunks Pixi would otherwise ask for one after another once it runs (`scripts/pixiPreload.mjs`). They are fetched together, which saves a round trip before the first frame.
+
+`scripts/bundleBudget.mjs` holds the size limits of what a player waits for: the boot chunk, the home screen's chunk, the meta screens' stylesheet and the three atlas pages (D684). `node scripts/checkBundle.mjs` weighs a finished build in `dist` against them and fails on one that is over, or missing. A limit is raised by hand, in the change that needs it, with the reason in the commit.
+
+### Which build is live
+The boot chunk holds the build id as a string. `node scripts/checkLive.mjs <folder or https://site>` reads it and fails unless it is the id of this checkout, version and commit (D686). CI asks it of the build it hands to the deploy, and of the site afterwards.
 
 ## Running
 Run from this folder:

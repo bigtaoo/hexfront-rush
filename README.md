@@ -72,7 +72,7 @@ Start with [STATUS.md](STATUS.md): the version and engine version, the rules eve
 - [art/UNITS.md](art/UNITS.md): who the eleven units are (the ten troops and the castle guard), which their poses and motions follow (in Chinese).
 - [server/deploy/README.md](server/deploy/README.md): deploying the hosted replay collector and fetching its replays.
 - [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt): font (OFL), sound and music (CC0), Playgama Bridge.
-- Archived, kept for their reasoning, their numbers dated: [COUNTERPLAY.md](COUNTERPLAY.md) (the fairness and counterplay proposal, 2026-11-12 to 11-14, engine 14) and [UI-AUDIT.md](UI-AUDIT.md) (the UI audit of 2026-11-15).
+- Archived, kept for their reasoning, their numbers dated: [COUNTERPLAY.md](docs/archive/COUNTERPLAY.md) (the fairness and counterplay proposal, 2026-11-12 to 11-14, engine 14) and [UI-AUDIT.md](docs/archive/UI-AUDIT.md) (the UI audit of 2026-11-15).
 
 ## Layout
 
