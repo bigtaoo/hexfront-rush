@@ -18,7 +18,7 @@ export class PassBuy {
   async load(then: () => void): Promise<void> {
     if (!this.hub.till.open) return;
     this.prices = await this.hub.till.prices();
-    if (this.ctx.alive && this.prices.size) then();
+    if (this.ctx.alive) then();
   }
 
   sells(id: ProductId): boolean {
@@ -34,12 +34,19 @@ export class PassBuy {
   private async buy(id: ProductId, thanks: () => string, done: () => void): Promise<void> {
     if (this.going) return;
     this.going = true;
-    const { ctx } = this, got = await this.hub.till.buy(id);
-    this.going = false;
-    if (!ctx.alive) return;
-    if (!got) return ctx.toast(M('pass.notBought'));
-    if (got.length) await ctx.gain(got, thanks());
-    else ctx.toast(thanks());
-    if (ctx.alive) done();
+    const { ctx } = this;
+    try {
+      const got = await this.hub.till.buy(id);
+      if (!ctx.alive) return;
+      if (!got) return ctx.toast(M('pass.notBought'));
+      if (got.length) await ctx.gain(got, thanks());
+      else ctx.toast(thanks());
+      if (ctx.alive) done();
+    } catch (err) {
+      console.error('pass', err);
+      if (ctx.alive) ctx.toast(M('ui.failed'));
+    } finally {
+      this.going = false;
+    }
   }
 }

@@ -33,7 +33,7 @@ export class ShopPage implements MetaPanel {
 
   build(ctx: PanelCtx): void {
     const { hub } = this.deps, shop = hub.registry.get('shop'), desk = new Checkout(shop, ctx);
-    const parts = [this.recruit(ctx), this.banners(ctx, shop, () => draw()), this.trade(ctx, shop), this.gems(shop, desk)];
+    const parts = [this.recruit(ctx), this.banners(ctx, shop, () => draw()), this.trade(ctx, shop), this.gems(ctx, shop, desk)];
     const [recruit, banners, trade, gems] = parts as [Part, Part, Part, Part];
     const draw = (): void => {
       if (!ctx.alive) return;
@@ -152,12 +152,13 @@ export class ShopPage implements MetaPanel {
   private trade(ctx: PanelCtx, shop: ShopSystem): Part {
     const { hub } = this.deps, now = (): number => hub.clock.now(), next = (): number => now() + hub.clock.left('day');
     const clock = new Countdown({ until: next(), now, words: (t) => M('shop.tradeNew', { t }) });
+    const failed = (): void => ctx.toast(M('ui.failed'));
     const tiles = WARES.map((w) => new GoodsTile(() => {
       const got = shop.trade.buy(w);
       if (!got) return ctx.toast(M('ui.lacking', { name: M('ui.good.gems') }), 'rw_gems');
       ctx.sound('coin');
       for (const r of got) ctx.toast(`${rewardName(r)} +${r.n}`, rewardIcon(r));
-    }));
+    }, failed));
     const box = el('div', 'm-sec', el('h3', 'm-secTitle', M('shop.trade')), el('div', 'm-shop-shelf two', ...tiles.map((t) => t.el)), el('p', 'm-hint m-shop-pity', clock.el));
     return {
       el: box,
@@ -177,9 +178,10 @@ export class ShopPage implements MetaPanel {
     };
   }
 
-  private gems(shop: ShopSystem, desk: Checkout): Part {
+  private gems(ctx: PanelCtx, shop: ShopSystem, desk: Checkout): Part {
     const twice = el('p', 'm-hint m-shop-pity', M('shop.double'));
-    const packs = E.gems.map((_, i) => ({ id: gemPackId(i) as ProductId, tile: new GoodsTile(() => desk.buy(gemPackId(i))) }));
+    const failed = (): void => ctx.toast(M('ui.failed'));
+    const packs = E.gems.map((_, i) => ({ id: gemPackId(i) as ProductId, tile: new GoodsTile(() => desk.buy(gemPackId(i)), failed) }));
     const box = el('div', 'm-sec', el('h3', 'm-secTitle', M('ui.good.gems')), el('div', 'm-shop-shelf', ...packs.map((p) => p.tile.el)), twice);
     return {
       el: box,

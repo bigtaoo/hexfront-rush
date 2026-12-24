@@ -7,6 +7,9 @@ import type { PaymentsShape } from './bridge';
 
 type Row = { id: string; orderId?: string; externalId: string; status: string };
 
+/** Which of a purchase's two names are said. */
+type Named = 'all' | 'order' | 'external' | 'none';
+
 const never = () => new Promise<never>(() => {});
 
 export class TestShop {
@@ -16,14 +19,19 @@ export class TestShop {
   readonly calls: string[] = [];
   /** How a purchase window ends: paid; closed; paid, but Bridge says it failed; not yet (answer()). */
   window: 'pay' | 'close' | 'lost' | 'open' = 'pay';
-  list: 'ok' | 'fail' | 'hang' = 'ok';
-  consumption: 'ok' | 'fail' | 'hang' = 'ok';
+  /** `old`: answers at wake(), with what was paid for when it was asked. */
+  list: 'ok' | 'fail' | 'hang' | 'old' = 'ok';
+  /** `lost`: the host has let go of the purchase, but Bridge says it failed; `mute`: it has, and
+   *  nothing is said of it until wake(). */
+  consumption: 'ok' | 'fail' | 'hang' | 'lost' | 'mute' = 'ok';
   catalog: unknown = null;
   /** Whether the host names a purchase (orderId, externalId); `same`: as Playgama's QA tool, one order
    *  number for all of them. */
   orders: boolean | 'same' = true;
-  /** What the list says of a purchase's names: all, the order number alone, or neither (the QA tool). */
-  lists: 'all' | 'order' | 'none' = 'all';
+  /** What the list says of a purchase's names: all, one of them alone, or neither (the QA tool). */
+  lists: Named = 'all';
+  /** What a purchase window's answer says of them. */
+  receipt: Named = 'all';
   supported = true;
   private n = 0;
   private readonly waiting: ((paid: boolean) => void)[] = [];
@@ -47,10 +55,10 @@ export class TestShop {
   }
 
   /** A purchase as the host tells of it: without `orders` it has no name at all. */
-  private said(row: Row, how: 'all' | 'order' | 'none'): Partial<Row> {
+  private said(row: Row, how: Named): Partial<Row> {
     const { externalId, orderId, ...rest } = row;
     if (!this.orders || how === 'none') return rest;
-    return how === 'order' ? { ...rest, orderId } : { ...rest, orderId, externalId };
+    return { ...rest, ...(how === 'external' ? {} : { orderId }), ...(how === 'order' ? {} : { externalId }) };
   }
 
   page(): PaymentsShape {
@@ -75,7 +83,7 @@ export class TestShop {
           const row = this.pay(id);
           if (how === 'lost') throw new Error('connection lost');
           known.push(row);
-          return this.said(row, 'all');
+          return this.said(row, this.receipt);
         })();
         buying = run;
         const over = () => void (buying = null);
@@ -84,16 +92,25 @@ export class TestShop {
       },
       getPurchases: () => {
         this.calls.push('list');
-        return slowly(this.list, () => (known = [...this.paid]).map((p) => this.said(p, this.lists)));
+        const now = [...this.paid], old = this.list === 'old';
+        return slowly(this.list === 'old' ? 'hang' : this.list, () => (known = old ? now : [...this.paid]).map((p) => this.said(p, this.lists)));
       },
       consumePurchase: (id) => {
         this.calls.push(`consume ${id}`);
         const p = known.find((k) => k.id === id);
         if (!p) return Promise.reject(new Error('no such purchase'));
-        return slowly(this.consumption, () => {
-          known = known.filter((k) => k !== p);
+        const how = this.consumption;
+        const consume = () => {
           const at = this.paid.findIndex((k) => k.externalId === p.externalId);
           if (at >= 0) this.paid.splice(at, 1);
+        };
+        if (how === 'lost' || how === 'mute') {
+          consume();
+          return how === 'lost' ? Promise.reject(new Error('connection lost')) : new Promise((resolve) => this.slow.push(() => resolve({ id })));
+        }
+        return slowly(how, () => {
+          known = known.filter((k) => k !== p);
+          consume();
           return { id };
         });
       },

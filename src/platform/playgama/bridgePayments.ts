@@ -15,11 +15,13 @@
 //
 // The purchase's own id is made of `orderId` and `externalId`, as many as are given (purchaseToken.ts):
 // Bridge 2.5.3 consumes by the two on Playgama, and its QA tool gives every purchase the same
-// `orderId`. The documentation names neither (docs/meta/pay.md).
+// `orderId`. The documentation names neither (docs/meta/pay.md). Where the window says one of them and
+// the list the other, the two are put together (adopt): given by the one name it would be given again
+// by the other (D639).
 
 import { PRODUCTS, PRODUCT_IDS, type ProductId, type ProductKind } from '../../app/meta/core/products';
 import type { CatalogItem, Payments, Purchase, Unconsumed } from '../payments';
-import { purchaseToken, sameToken } from '../purchaseToken';
+import { differ, fullToken, joinTokens, purchaseToken, sameToken, surelySame } from '../purchaseToken';
 import type { PaymentsShape, Wait } from './bridge';
 
 /** How long the catalog, the list, a consumption and the save are waited for. */
@@ -51,11 +53,15 @@ interface Opened {
   waiting: boolean;
   done: boolean;
   got: Purchase | null;
+  /** How many were let go of when it opened. */
+  before: number;
 }
 
 const keyOf = (p: Purchase): string => p.token ?? p.id;
 /** One and the same purchase, as far as the host says: one side may lack the purchase's own id. */
 const same = (a: Purchase, b: Purchase): boolean => a.id === b.id && (!a.token || !b.token || sameToken(a.token, b.token));
+/** Nothing said keeps them from being one and the same. */
+const maybeSame = (a: Purchase, b: Purchase): boolean => a.id === b.id && (!a.token || !b.token || !differ(a.token, b.token));
 const kindOf = (id: string): ProductKind | undefined => ((PRODUCT_IDS as readonly string[]).includes(id) ? PRODUCTS[id as ProductId] : undefined);
 
 /** One of Bridge's purchases; `asked` is the product when it names none. */
@@ -74,8 +80,12 @@ export class BridgePayments implements Payments {
   private listed: Purchase[] = [];
   /** Bought, and answered after the call it belonged to had ended. */
   private late: Purchase[] = [];
-  /** Given by the till (it asked for the consumption), by the purchase's own id or the product's. */
-  private readonly given = new Set<string>();
+  /** What a window answered after the wait: known to be paid for, however old the list is. */
+  private readonly answered = new WeakSet<Purchase>();
+  /** Given by the till (it asked for the consumption), and not let go of by the host. */
+  private given: Purchase[] = [];
+  /** Let go of by the host on this page, in order. */
+  private readonly spent: Purchase[] = [];
   /** Given, and the host has not confirmed its consumption, by product. */
   private readonly stuck = new Map<string, Purchase>();
   /** A consumption is on its way: Bridge mixes up the answers of two (one promise slot). */
@@ -84,7 +94,7 @@ export class BridgePayments implements Payments {
   private line: Promise<unknown> = Promise.resolve();
   /** The till has asked for the list: before that nothing is read of our own accord. */
   private asked = false;
-  private readonly announced = new Set<string>();
+  private announced: Purchase[] = [];
   private news = false;
   private listener: (() => void) | null = null;
 
@@ -110,7 +120,13 @@ export class BridgePayments implements Payments {
   async buy(id: string): Promise<Purchase | null> {
     if (!this.supported || !kindOf(id)) return null;
     const paid = this.ungiven(id);
-    if (paid) return paid;
+    if (paid) {
+      if (this.answered.has(paid)) return paid;
+      // from a list that may be old by now: another tab may have given it and let go of it
+      if (!(await this.next(() => this.read()))) return null;
+      const still = this.ungiven(id);
+      if (still) return still;
+    }
     if (this.opened && (this.opened.id !== id || this.opened.waiting)) return null;
     if (!this.opened) {
       const left = this.stuck.get(id);
@@ -125,11 +141,11 @@ export class BridgePayments implements Payments {
     w.waiting = false;
     this.window(false);
     if (!w.done) return null; // still open: what it answers goes to `late`
-    if (w.got?.token) return w.got;
+    if (w.got?.token && fullToken(w.got.token)) return w.got;
     // no answer to give away yet: the list may say more (a purchase whose answer got lost, or the
-    // purchase's own id, by which the till would know it again on the next start)
+    // rest of its name, by which the till would know it again on the next start)
     await this.next(() => this.read());
-    return this.ungiven(id) ?? w.got;
+    return (w.got?.token ? this.adopt(w.got) : this.ungiven(id)) ?? w.got;
   }
 
   /** A list that could not be read is said to be so: what was heard of otherwise is still there to
@@ -148,7 +164,7 @@ export class BridgePayments implements Payments {
   async consume(p: Purchase): Promise<boolean> {
     // bought for good, or not known to this build: it stays on the host's list
     if (kindOf(p.id) !== 'many') return false;
-    this.given.add(keyOf(p));
+    if (!this.given.some((g) => keyOf(g) === keyOf(p) && g.id === p.id)) this.given.push(p);
     this.stuck.set(p.id, p);
     const saved = await Promise.race([this.d.saved().catch(() => false), this.d.wait(ANSWER_MS)]);
     if (saved !== true) return false;
@@ -170,21 +186,25 @@ export class BridgePayments implements Payments {
 
   /** Opens the host's window for `id`; whatever it answers is written down before anyone hears. */
   private open(id: string): Opened {
-    const w: Opened = { id, end: Promise.resolve(), waiting: true, done: false, got: null };
+    const w: Opened = { id, end: Promise.resolve(), waiting: true, done: false, got: null, before: this.spent.length };
     this.opened = w;
     w.end = this.call((api) => api.purchase!(id)).then((got) => {
       w.done = true;
       this.opened = null;
       const p = got.ok ? toPurchase(got.value, id) : null;
       if (!p) return;
+      // the host sells no second while one is open, so what the list brought meanwhile is this one,
+      // unless their names say otherwise
+      if ([...this.stuck.values(), ...this.spent.slice(w.before)].some((q) => maybeSame(q, p))) return;
       // a new one, whatever was given under this product's id before
       if (!p.token) {
-        this.given.delete(p.id);
-        this.announced.delete(p.id);
+        this.given = this.given.filter((q) => q.token || q.id !== p.id);
+        this.announced = this.announced.filter((q) => q.token || q.id !== p.id);
       }
       this.listed.push(p);
       if (p.id === id) w.got = p;
       if (w.waiting && w.got) return;
+      this.answered.add(p);
       this.late.push(p);
       this.announce();
     });
@@ -192,15 +212,17 @@ export class BridgePayments implements Payments {
   }
 
   /** Reads the host's list, a refused read once more; what an answer past the wait brings is kept
-   *  and announced. */
+   *  and announced, except what was let go of since it was asked for. */
   private async read(): Promise<boolean> {
+    const before = this.spent.length;
     for (let tries = 0; tries < 2; tries++) {
       const got = await this.ask(
         (api) => api.getPurchases!(),
         (late) => {
           if (!late.ok || !Array.isArray(late.value)) return;
           for (const p of this.toList(late.value)) {
-            if (!this.has(this.given, p) && !this.given.has(p.id) && !this.late.some((q) => same(p, q))) this.late.push(p);
+            if (this.isGiven(p) || [...this.spent.slice(before), ...this.late].some((q) => same(p, q))) continue;
+            this.late.push(p);
           }
           this.announce();
         },
@@ -208,10 +230,27 @@ export class BridgePayments implements Payments {
       if (!got) return false;
       if (!got.ok || !Array.isArray(got.value)) continue;
       this.listed = this.toList(got.value);
+      for (const p of [...this.stuck.values(), ...this.late]) this.adopt(p);
       this.late = this.late.filter((p) => !this.listed.some((q) => same(p, q)));
       return true;
     }
     return false;
+  }
+
+  /** `p` as the list has it, by all the names the two say; null when the list has none that is it.
+   *  One that shares no name with `p` is taken for it only where no other of the product could be. */
+  private adopt(p: Purchase): Purchase | null {
+    if (!p.token) return null;
+    const mine = this.listed.filter((q) => q.id === p.id && q.token && (this.stuck.get(p.id) === p || !this.isGiven(q)));
+    let hit = mine.find((q) => sameToken(q.token!, p.token!));
+    if (!hit) {
+      const like = mine.filter((q) => maybeSame(q, p));
+      if (like.length !== 1) return null;
+      hit = like[0]!;
+    }
+    const full = { id: p.id, token: joinTokens(p.token, hit.token!) };
+    this.listed[this.listed.indexOf(hit)] = full;
+    return full;
   }
 
   private toList(raw: readonly unknown[]): Purchase[] {
@@ -221,7 +260,11 @@ export class BridgePayments implements Payments {
   /** Has the host let go of `p`: true once it has, or no longer lists it. */
   private async release(p: Purchase): Promise<boolean> {
     for (let tries = 0; tries < 2; tries++) {
-      if (this.consuming) return false;
+      if (this.consuming) {
+        // no second one beside it. But its answer may never come, and the list say that it went through
+        if (!(await this.read()) || this.listed.some((q) => q.id === p.id)) return false;
+        return this.gone(p);
+      }
       const first = this.listed.find((q) => q.id === p.id);
       if (tries > 0 || !first || !same(first, p)) {
         if (!(await this.read())) return false;
@@ -246,15 +289,23 @@ export class BridgePayments implements Payments {
     // a late answer about a purchase something newer has taken the place of changes nothing
     if (this.stuck.get(p.id) !== p) return true;
     this.stuck.delete(p.id);
-    if (!p.token) this.given.delete(p.id);
+    // from here on another one of its order number is a new one
+    this.given = this.given.filter((q) => !same(q, p));
+    this.announced = this.announced.filter((q) => !same(q, p));
+    this.spent.push(p);
     const at = this.listed.findIndex((q) => same(q, p));
     if (at >= 0) this.listed.splice(at, 1);
     this.late = this.late.filter((q) => !same(q, p));
+    // two of one product and one name were taken for one: the other is still to be given
+    if (p.token && this.listed.some((q) => same(q, p))) {
+      this.news = true;
+      this.tell();
+    }
     return true;
   }
 
   /** Paid for and on the host's list or on its way to it, each purchase once. One the till has
-   *  given goes by the name it was given under, even if the host has since named it otherwise. */
+   *  given goes by the name it was given under, unless the host has since said more of it. */
   private unconsumed(): Purchase[] {
     const out: Purchase[] = [];
     for (const p of [...this.listed, ...this.late]) {
@@ -264,25 +315,24 @@ export class BridgePayments implements Payments {
     }
     return out.map((p) => {
       const given = this.stuck.get(p.id);
-      return given && same(given, p) ? given : p;
+      return given && same(given, p) && (p.token?.length ?? 0) <= (given.token?.length ?? 0) ? given : p;
     });
   }
 
-  /** Whether `p` is among the purchases written down in `keys`, by any of its names. */
-  private has(keys: ReadonlySet<string>, p: Purchase): boolean {
-    const key = keyOf(p);
-    return keys.has(key) || [...keys].some((k) => sameToken(k, key));
+  /** Whether the till has given `p`: it is not let go of yet, or the host lists it all the same. */
+  private isGiven(p: Purchase): boolean {
+    return this.given.some((q) => same(q, p)) || this.spent.some((q) => q.token && p.token && surelySame(q.token, p.token));
   }
 
   private ungiven(id: string): Purchase | null {
-    return this.unconsumed().find((p) => p.id === id && !this.has(this.given, p)) ?? null;
+    return this.unconsumed().find((p) => p.id === id && !this.isGiven(p)) ?? null;
   }
 
   /** Tells the game of purchases it has not been told of, each once. */
   private announce(): void {
     for (const p of this.unconsumed()) {
-      if (this.has(this.given, p) || this.has(this.announced, p)) continue;
-      this.announced.add(keyOf(p));
+      if (this.isGiven(p) || this.announced.some((q) => same(q, p))) continue;
+      this.announced.push(p);
       this.news = true;
     }
     if (this.news) this.tell();

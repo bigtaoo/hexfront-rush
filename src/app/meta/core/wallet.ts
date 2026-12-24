@@ -7,6 +7,7 @@
 // a cost that makes none cannot be paid.
 
 import type { TrackData } from '../../../platform/types';
+import { faultReport } from '../../faultReport';
 import type { Save } from '../../save';
 import { drop } from './drop';
 import { commanderLevel } from './economy/commander';
@@ -80,7 +81,7 @@ export class Wallet {
     const bill = this.bill(cost);
     if (!bill) return false;
     for (const c of bill) this.put(c.k, c.id, this.count(c.k, c.id) - c.n);
-    mark?.();
+    this.marked('spend', () => mark?.());
     this.d.persist();
     if (bill.length) {
       this.d.track('spend', { to, ...sums(bill) });
@@ -100,7 +101,7 @@ export class Wallet {
       const g = whole(r.n) ? this.take(this.d.arrives?.(r) ?? r) : null;
       if (g) got.push(g);
     }
-    mark?.(got);
+    this.marked('grant', () => mark?.(got));
     this.d.persist();
     if (!got.length) return got;
     this.d.track('reward_grant', { from, ...sums(got) });
@@ -108,6 +109,17 @@ export class Wallet {
     const lv = commanderLevel(this.meta.xp);
     if (lv > was) this.d.bus.emit('level', { lv, was });
     return got;
+  }
+
+  /** Runs a caller's mark. One that throws has moved the goods already: they are written and said all
+   *  the same, or the save would hold half of it and nobody know (D640). */
+  private marked(what: string, mark: () => void): void {
+    try {
+      mark();
+    } catch (err) {
+      console.error('wallet', err);
+      faultReport.report('wallet', `${what} mark ${err instanceof Error ? err.name : typeof err}`);
+    }
   }
 
   /** The costs with the same good asked for twice added up; null if one is nonsense or too much. */

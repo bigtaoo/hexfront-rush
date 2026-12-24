@@ -114,6 +114,7 @@ describe('a tab out of sight (D595)', () => {
 
   it('nor does one begin while the platform has not said what is stored', async () => {
     const p = player(true), a = p.tab(), b = p.tab(), days: number[] = [];
+    await settle(); // the prices are in, and the week's offer that each began with them is written
     b.hub.bus.on('day', () => days.push(b.save.wins));
     a.write(5);
     vi.setSystemTime(NOON + DAY);
