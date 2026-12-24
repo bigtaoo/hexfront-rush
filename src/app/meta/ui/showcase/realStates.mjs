@@ -91,7 +91,8 @@ const guide = (key, open) => ({
     return [!pointed() && 'nothing to point at', hit(pointed()) && 'the words lie over what they point at', hit(document.querySelector('#meta [data-main]')) && 'the words lie over the main button'].filter(Boolean); })()`,
 });
 const page = (id) => `document.querySelector('[data-page="${id}"]').click()`;
-const late = (as, id, items) => ({ part: 'shop.late', as: `late.${as}`, first: `${page('battle')}; await new Promise((r) => setTimeout(r, 400)); hub.bus.emit('late', { id: '${id}', items: ${JSON.stringify(items)} })` });
+// as the till does it: the note goes into the save (D601), the event only says to look
+const late = (as, id, items) => ({ part: 'shop.late', as: `late.${as}`, first: `${page('battle')}; await new Promise((r) => setTimeout(r, 400)); { const note = { id: '${id}', items: ${JSON.stringify(items)} }; m.pay.late.push(note); hub.bus.emit('late', note); }` });
 
 export const STATES = [
   ...['shop', 'units', 'battle', 'city', 'adventure'].map((p) => ({ at: `page.${p}`, as: `page.${p}` })),

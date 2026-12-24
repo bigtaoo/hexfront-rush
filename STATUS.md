@@ -25,10 +25,10 @@ What the check of 0.12.2 left open (`docs/meta/fix/0.12.3.md` has every number a
 
 - **Purchases and tabs.** The promotion offer waits instead of being lost where payments are not open yet (D597). A tab that finds its goods already given by another tab takes that tab's save before it writes (D598). The note about goods that arrived late survives a reload (D601).
 - **Ads** have a time limit of their own, so a host that never answers no longer holds the button (D600).
-- **Strength.** The ram, the lizard and two gear affixes are back in line with the rest (D610). Elite stages are measured on their own map, the one the player plays: all 42 now lie between 46% and 59% (18,000 matches, 25 stages have a new rival) (D613). The expedition's fifth fight for a player with everything maxed is won @EXPED@, and nobody else's changes (D611).
+- **Strength.** The ram, the lizard and two gear affixes are back in line with the rest (D610). Elite stages are measured on their own map, the one the player plays: all 42 now lie between 46% and 59% (18,000 matches, 25 stages have a new rival) (D613). The expedition's fifth fight for a player with everything maxed is won 37% of the time (about half before), and nothing changes below 3600 power, which a free player has not reached by day 90 (D611).
 - **Pay.** The three limited offers give fewer crowns and more gems and plans: a big spender's troops are 2.3 times as fast as a free player's at day 7 (3.5 before) and 1.9 at day 30 (D612).
 - **Look.** The whelp's ring of fire and four other trait effects are easier to see (D605, D606); parts that are not panels are now measured for overflow too (D607).
-- **Checks.** @VERIFY@
+- **Checks.** On the final build an empty save was played through 168 matches, up to commander level 18, by way of mounts, breakthroughs, an elite stage and a cleared expedition; saves carried over from 0.7.4, online play and two tabs were run too. `npm run check` passes (3,353 tests), `npm run econ` meets all 12 goals, and 9,984 screens in 13 languages at both phone sizes show no overflow. The expedition above 3600 power was set after those matches, which never got that far.
 
 ### What 0.12.2 brings
 

@@ -13,7 +13,7 @@ export const EXPED_ECONOMY = {
   own: 98,
   /** Past the top tier's power, `own` goes up evenly with the player's power, from `from` to `to`,
    *  to this (foeBase.ts): for whoever has nearly everything there is (D611). */
-  strong: { from: 3600, to: 7000, own: 101 },
+  strong: { from: 3600, to: 7000, own: 102 },
   steps: [
     [g('crowns', 25), g('medal', 8)],
     [g('crowns', 30), g('medal', 10), g('plans', 1)],
