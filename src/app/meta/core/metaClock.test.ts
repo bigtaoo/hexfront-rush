@@ -117,7 +117,7 @@ describe('the meta game\'s clock', () => {
     expect(r.save.meta.pay.card).toBe(day + 30);
     r.at -= 100 * DAY;
     r.clock.moment();
-    expect(r.save.meta.pay.card).toBe(day - 110 + 60);
+    expect(r.save.meta.pay.card).toBe(day - 110 + 59); // sixty days, today counted in
   });
 
   it('a device without a clock (1970) breaks nothing', () => {

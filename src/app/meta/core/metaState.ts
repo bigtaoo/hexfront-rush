@@ -120,6 +120,7 @@ export const META_STATE = shape({
     shopDay: dayStamp(), bought: table(count()),
   }),
   tasks: shape({
+    /** `prog`: one entry per task of the day; `ids`: those tasks, and the one swapped away last. */
     day: dayStamp(), ids: list(8, count()), prog: list(8, count()),
     /** Bit per task: its activity was taken; bit per chest: opened. */
     done: bits(), act: count(), chests: bits(),
@@ -141,8 +142,9 @@ export const META_STATE = shape({
     first: flag(), noAds: flag(), funds: bits(),
     /** The gem packs whose doubled first purchase was used, by product id. */
     doubled: table(flag()),
-    /** The month card's last day, and the day its gems were last taken. */
-    card: untilDay(CARD_DAYS_MAX), cardDay: dayStamp(),
+    /** The month card's last day (today counts, so that many days less one lie ahead), and the day
+     *  its gems were last taken. */
+    card: untilDay(CARD_DAYS_MAX - 1), cardDay: dayStamp(),
     /** The funds' steps already taken, by index. */
     growth: ids(64), tier: ids(64),
     /** US cents ever paid (the telemetry's payer fact), purchases ever, and the last purchases'

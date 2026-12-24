@@ -4,6 +4,8 @@
 //
 // The save says which day and week it holds. The first look on another day (today()) starts them
 // over; a chest that was full and not opened is opened for the player then, never lost (LateNote).
+// `prog` has one entry for each of the day's tasks, fewer than six when the pool has no more for the
+// player; `ids` has the task that was swapped away behind them.
 
 import type { Save } from '../../save';
 import { addUp } from '../commander/addUp';
@@ -15,7 +17,7 @@ import type { MetaHub } from '../core/metaHub';
 import type { Reward } from '../core/reward';
 import { seedOf } from '../core/seed';
 import { LateNote } from './LateNote';
-import { TaskDraw, TASKS_A_DAY } from './TaskDraw';
+import { TaskDraw } from './TaskDraw';
 import { LOGIN, MATCH, taskOf, type TaskDef } from './taskPool';
 
 export type Span = 'day' | 'week';
@@ -55,16 +57,20 @@ export class DayBook {
     if (!hub.gate.open('tasks')) return;
     const now = hub.clock.moment(), { tasks, week } = hub.save.meta;
     const newDay = tasks.day !== now.day, newWeek = week.week !== now.week;
-    if (!newDay && !newWeek && TaskDraw.whole(tasks.ids)) return;
+    const whole = TaskDraw.whole(tasks.ids, tasks.prog.length);
+    if (!newDay && !newWeek && whole) return;
     const late = [...(newDay ? this.chests('day', hub.save) : []), ...(newWeek ? this.chests('week', hub.save) : [])].filter((c) => c.state === 'ready');
     // drawn before anything is given: a level gained by it opens no task of today's
     const ids = this.draw.ids(hub.save, now.day);
     const got = hub.wallet.grant(addUp(late.flatMap((c) => c.rewards)), 'task_chest', () => {
       const m = hub.save.meta;
-      if (newWeek) m.week = { week: now.week, act: 0, chests: 0 };
-      if (newDay) m.tasks = { day: now.day, ids, prog: ids.map(() => 0), done: 0, act: 0, chests: 0 };
+      if (newWeek) Object.assign(m.week, { week: now.week, act: 0, chests: 0 });
+      if (newDay) Object.assign(m.tasks, { day: now.day, done: 0, act: 0, chests: 0 });
       // a list this version does not know, on the same day: what was done and opened stays so
-      else if (!TaskDraw.whole(m.tasks.ids)) Object.assign(m.tasks, { ids, prog: ids.map(() => 0) });
+      if (newDay || !whole) {
+        m.tasks.ids.splice(0, m.tasks.ids.length, ...ids);
+        m.tasks.prog.splice(0, m.tasks.prog.length, ...ids.map(() => 0));
+      }
     });
     if (late.length) {
       new LateNote(hub.save).add(late.length, got);
@@ -80,7 +86,7 @@ export class DayBook {
     if (!this.hub.gate.open('tasks')) return;
     const { tasks } = this.hub.save.meta, full: number[] = [];
     let moved = false;
-    for (let i = 0; i < TASKS_A_DAY; i++) {
+    for (let i = 0; i < tasks.prog.length; i++) {
       const def = taskOf(tasks.ids[i]!), n = def?.on === name ? def.by(e) : 0;
       if (!def || n <= 0 || has(tasks.done, i)) continue;
       tasks.prog[i] = Math.min(def.n, (tasks.prog[i] ?? 0) + n);
@@ -94,8 +100,8 @@ export class DayBook {
   tasks(): TaskView[] {
     this.today();
     const { tasks } = this.hub.save.meta;
-    const free = tasks.ids.length === TASKS_A_DAY;
-    return tasks.ids.slice(0, TASKS_A_DAY).flatMap((id, i) => {
+    const n = tasks.prog.length, free = tasks.ids.length === n;
+    return tasks.ids.slice(0, n).flatMap((id, i) => {
       const def = taskOf(id), done = has(tasks.done, i), swap = free && !done && i >= 2;
       const stuck = swap && this.draw.instead(this.hub.save, tasks.day, tasks.ids, id) === null;
       return def ? [{ def, done, have: done ? def.n : Math.min(def.n, tasks.prog[i] ?? 0), worth: worth(id), swap, stuck }] : [];
@@ -106,12 +112,12 @@ export class DayBook {
   swap(id: number): boolean {
     this.today();
     const { hub } = this, { tasks } = hub.save.meta, i = tasks.ids.indexOf(id);
-    if (!hub.gate.open('tasks') || i < 2 || tasks.ids.length !== TASKS_A_DAY || has(tasks.done, i)) return false;
+    if (!hub.gate.open('tasks') || i < 2 || tasks.ids.length !== tasks.prog.length || has(tasks.done, i)) return false;
     const other = this.draw.instead(hub.save, tasks.day, tasks.ids, id);
     if (other === null) return false;
     tasks.ids[i] = other;
     tasks.prog[i] = 0;
-    tasks.ids.push(id); // the seventh says the day's swap is used, and on what
+    tasks.ids.push(id); // one more than the day has tasks says its swap is used, and on what
     hub.persist();
     return true;
   }

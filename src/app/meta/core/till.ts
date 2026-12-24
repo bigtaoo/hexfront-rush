@@ -15,6 +15,7 @@
 import type { TrackData } from '../../../platform/types';
 import type { CatalogItem, Payments, Purchase } from '../../../platform/payments';
 import { SAVE_KEY, type Save } from '../../save';
+import { drop } from './drop';
 import type { MetaBus } from './metaBus';
 import type { MetaGate } from './metaGate';
 import type { Reward } from './reward';
@@ -159,7 +160,7 @@ export class Till {
     if (!mine) return !left;
     if (left && !(await payments!.consume(left))) return false;
     const { pay } = this.d.save().meta;
-    pay.done = pay.done.filter((k) => k !== id);
+    drop(pay.done, (k) => k === id);
     persist();
     return true;
   }
@@ -197,7 +198,7 @@ export class Till {
     // the host has let go of it. With one it is remembered, should the host list it once more
     const { pay } = this.d.save().meta;
     if (gone && !p.token && pay.done.includes(key)) {
-      pay.done = pay.done.filter((k) => k !== key);
+      drop(pay.done, (k) => k === key);
       persist();
     }
     return got;

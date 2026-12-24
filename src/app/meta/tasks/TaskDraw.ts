@@ -10,13 +10,13 @@ import { seedOf } from '../core/seed';
 import { GROUP_MAX, isDrawn, LOGIN, MATCH, TASK_POOL, type TaskDef } from './taskPool';
 
 const DRAWN = TASKS_ECONOMY.activity.drawnN;
-export const TASKS_A_DAY = 2 + DRAWN;
+const TASKS_A_DAY = 2 + DRAWN;
 
 export class TaskDraw {
   /** `ads`: whether the player can be shown a rewarded ad here. */
   constructor(private readonly gate: MetaGate, private readonly ads: () => boolean, private readonly pool: readonly TaskDef[] = TASK_POOL) {}
 
-  /** The day's six, by id. */
+  /** The day's six, by id; fewer when the pool has no more. */
   ids(save: Save, day: number): number[] {
     const order = this.shuffled(save, 'tasks', day), taken: TaskDef[] = [];
     for (const t of order) if (taken.length < DRAWN && taken.filter((x) => x.group === t.group).length < GROUP_MAX[t.group]) taken.push(t);
@@ -33,10 +33,11 @@ export class TaskDraw {
     return free[0]?.id ?? null;
   }
 
-  /** Whether `ids` is a day as it is written: the six, and the swapped one behind them. */
-  static whole(ids: readonly number[]): boolean {
+  /** Whether `ids` is a day of `n` tasks as it is written: the two fixed ones, up to four drawn
+   *  (a short day is as whole as a full one), and the swapped one behind them. */
+  static whole(ids: readonly number[], n = ids.length): boolean {
     const drawn = ids.slice(2);
-    return (ids.length === TASKS_A_DAY || ids.length === TASKS_A_DAY + 1)
+    return n >= 2 && n <= TASKS_A_DAY && (ids.length === n || ids.length === n + 1)
       && ids[0] === LOGIN.id && ids[1] === MATCH.id && drawn.every(isDrawn) && new Set(drawn).size === drawn.length;
   }
 

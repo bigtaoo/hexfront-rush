@@ -8,6 +8,7 @@
 
 import type { TrackData } from '../../../platform/types';
 import type { Save } from '../../save';
+import { drop } from './drop';
 import { commanderLevel } from './economy/commander';
 import { GEAR_ECONOMY } from './economy/gear';
 import { RELICS_ECONOMY, RELIC_DUP_SHARDS } from './economy/relics';
@@ -184,7 +185,7 @@ export class Wallet {
       return { k: 'forge', n: stones };
     }
     // the save keeps no more than GEAR_MAX entries: what is no piece makes way, or a new one were cut off
-    if (m.gear.items.length + n > GEAR_MAX) m.gear.items = m.gear.items.filter(isPiece);
+    if (m.gear.items.length + n > GEAR_MAX) drop(m.gear.items, (it) => !isPiece(it));
     for (let i = 0; i < n; i++) {
       const uid = ++m.gear.next;
       m.gear.items.push({ uid, id, lv: 0, seed: seedOf(m.salt, 'gear', uid), rolls: 0, aff: [], lock: false });

@@ -4,6 +4,7 @@ import { FakePayments } from '../../../platform/fakePayments';
 import { DAY, grownSave, metaRig, type RigOptions } from '../../../test/metaRig';
 import { SAVE_KEY, loadSave, type Save } from '../../save';
 import { FRAME } from '../core/frames';
+import { META_STATE } from '../core/metaState';
 import { SHOP_ECONOMY as E } from '../core/economy/shop';
 import type { MatchDone } from '../core/metaBus';
 import { PRODUCTS, type ProductId } from '../core/products';
@@ -205,6 +206,14 @@ describe('the month card', () => {
     await r.shop.buy('month_card');
     expect(await r.shop.buy('month_card')).toBeNull();
     expect([r.shop.card.left(r.now().day), windows.mock.calls.length]).toEqual([60, 2]);
+  });
+
+  it('has sixty days left at the most after the clock went back too', async () => {
+    const r = await rig({ ready: true });
+    for (let i = 0; i < 2; i++) await r.shop.buy('month_card');
+    const { day, ms } = r.now();
+    META_STATE.rewind!(r.meta(), { ms: ms - 40 * DAY, day: day - 40, week: 0, season: 0 });
+    expect(r.shop.card.left(day - 40)).toBe(60);
   });
 
   it('pays the days past sixty in gems when cards come late, each once', async () => {

@@ -9,6 +9,7 @@ import { xpAt } from '../core/economy/commander';
 import type { MetaEvents } from '../core/metaBus';
 import type { MetaGate } from '../core/metaGate';
 import { META_STATE } from '../core/metaState';
+import { DayBook } from './DayBook';
 import { LateNote } from './LateNote';
 import { TaskDraw } from './TaskDraw';
 import { LOGIN, MATCH, TASK_POOL, taskOf } from './taskPool';
@@ -34,6 +35,49 @@ function finish(r: Rig): void {
   for (let i = 0; i < 3; i++) r.hub.bus.emit('match', FULL);
   for (const { def } of own(r).day.tasks()) if (def.on && def.on !== 'match') r.hub.bus.emit(def.on, { pool: 'units', n: 1 } as never);
 }
+
+describe('a day the pool is too small to fill (D599)', () => {
+  const POOL = TASK_POOL.filter((t) => ['flip', 'win', 'pull'].includes(t.key));
+  /** A page with `pool`: the day's book, on the save the page before it left. */
+  function page(pool: typeof POOL, save = grownSave()): { r: Rig; day: DayBook } {
+    const r = metaRig({ level: 2, save, makers: { tasks: () => ({ id: 'tasks' }) as never } });
+    r.hub.start();
+    const day = new DayBook(r.hub, new TaskDraw(r.hub.gate, () => true, pool));
+    r.hub.bus.on('match', (e) => day.count('match', e));
+    return { r, day };
+  }
+  const state = (day: DayBook): unknown[] => day.tasks().map((t) => [t.def.id, t.have, t.done]);
+
+  it('keeps what was done, however often it is looked at', () => {
+    const { r, day } = page(POOL.slice(0, 2));
+    expect(day.tasks()).toHaveLength(4);
+    r.hub.bus.emit('match', match({ won: true, flips: 30 }));
+    const was = state(day), kept = JSON.stringify(r.save.meta.tasks), writes = r.writes;
+    expect(day.tasks().map((t) => t.have)).toContain(30);
+    expect([state(day), state(day), JSON.stringify(r.save.meta.tasks), r.writes]).toEqual([was, was, kept, writes]);
+    // and on the page after this one
+    const save = grownSave();
+    save.meta = META_STATE.clean(JSON.parse(JSON.stringify(r.save.meta)));
+    expect(state(page(POOL.slice(0, 2), save).day)).toEqual(was);
+  });
+
+  it('swaps one task, once, and counts the one that came instead', () => {
+    // three to draw, and only two of them there when the day was drawn
+    const { r, day: early } = page(POOL.slice(0, 2));
+    r.hub.bus.emit('match', match({ flips: 30 }));
+    const day = new DayBook(r.hub, new TaskDraw(r.hub.gate, () => true, POOL));
+    const [a, b] = early.tasks().slice(2).map((t) => t.def), third = POOL.find((t) => t !== a && t !== b)!;
+    expect(day.tasks().map((t) => t.swap)).toEqual([false, false, true, true]);
+    expect(day.swap(a!.id)).toBe(true);
+    expect(day.tasks().map((t) => t.def.id)).toEqual([LOGIN.id, MATCH.id, third.id, b!.id]);
+    expect(day.tasks().some((t) => t.swap)).toBe(false);
+    expect([day.swap(b!.id), day.swap(third.id)]).toEqual([false, false]);
+    // each done bit is still its own task's, and the one swapped away is none
+    for (let i = 0; i < 9; i++) for (const n of ['match', 'pull'] as const) day.count(n, n === 'match' ? FULL : { pool: 'units', n: 1 });
+    expect(day.tasks().map((t) => t.done)).toEqual([true, true, true, true]);
+    expect([r.save.meta.tasks.done, r.save.meta.tasks.act]).toEqual([15, T.activity.login + T.activity.match + 2 * T.activity.drawn]);
+  });
+});
 
 describe('the draw', () => {
   it('has the two fixed tasks and four different ones of the pool, the same for the same day', () => {
