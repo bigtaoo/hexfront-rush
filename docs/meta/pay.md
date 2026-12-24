@@ -164,9 +164,9 @@ const rows = await platform.monthScores('arena');    // { rank, name, score }[] 
 
 查文档时用过后台连接器的三个只读查询：Bridge 文档、游戏指南、检查清单。
 
-## 7. 后台商品表草稿
+## 7. 后台商品表
 
-**还没有填进后台。** `replace_in_app_products` 会删掉没列出的商品，填之前先看后台现有的，再由你批准整张表。
+**2026-12-24 已填进后台**（应用 `cmwq4eogl1fwnjx0itl9z8wfb`，18 个，英文，读回来逐项核对过；“游戏内购买”已打开）。`arena_rating` 榜还没建。以后再改：`replace_in_app_products` 会删掉没列出的商品，先读后台现有的，再由你批准整张表。月卡、`pass_king`、`pass_up` 的说明填表时补了几句，下面只改了英文，其他语言没补。
 
 - 编号和类型来自 `src/app/meta/core/products.ts`，价格来自 `src/app/meta/core/economy/shop.ts` 和战令的定价。**以代码为准**，填表前按 `meta` 上的最新值再核对一次。
 - 后台每个商品只有一个名称和一个说明，没有分语言的栏位。建议填英文；其他语言是备用，游戏里的名称由游戏自己翻译。
@@ -205,15 +205,15 @@ const rows = await platform.monthScores('arena');    // { rank, name, score }[] 
 |---|---|---|
 | `gems_1 … gems_6` | 100 gems / 320 gems / 550 gems / 1200 gems / 2600 gems / 7000 gems | The first purchase of each pack gives double gems. |
 | `first_pack` | First purchase pack | A legendary troop card, 300 gems and a frame of its own. Can be bought once. |
-| `month_card` | Month card | 300 gems at once. 100 gems to claim each day, for 30 days. The mine cart holds 4 more hours. The card is kept in your save: on this device and in the platform's cloud save, if it has one. |
+| `month_card` | Month card | 300 gems at once. 100 gems to claim each day, for 30 days. The mine cart holds 4 more hours. Reward cards and Quick haul without ads. A day you do not claim is gone. The card is kept in your save: on this device and in the platform's cloud save, if it has one. |
 | `no_ads` | No ads | No more ads between battles. Bought once, it lasts. Ads you choose to watch for extra rewards stay. |
 | `offer_week` | Offer of the week | One each week, new on Monday. The game shows what is in it before you buy. |
 | `offer_tier` | Promotion pack | You reached a new tier. Well fought! The game shows what is in it before you buy. |
 | `offer_supply` | Supply pack | Lost a few in a row? Restock and try again. The game shows what is in it before you buy. |
 | `offer_cards` | Troop card pack | One of your troops is close to its next level. The missing cards are here. The game shows what is in it before you buy. |
 | `pass_gold` | Advanced pass | A second reward at each of the 30 levels. For this season only. Passes and funds are kept in your save: on this device and in the platform's cloud save, if it has one. |
-| `pass_king` | Supreme pass | A second reward at each of the 30 levels. 10 levels up at once. An avatar frame. For this season only. Passes and funds are kept in your save: on this device and in the platform's cloud save, if it has one. |
-| `pass_up` | Upgrade to the supreme pass | 10 levels up at once. An avatar frame. For this season only. Passes and funds are kept in your save: on this device and in the platform's cloud save, if it has one. |
+| `pass_king` | Supreme pass | A second reward at each of the 30 levels. 10 levels up at once. Ten more levels, 31–40. An avatar frame. For this season only. Passes and funds are kept in your save: on this device and in the platform's cloud save, if it has one. |
+| `pass_up` | Upgrade to the supreme pass | 10 levels up at once. Ten more levels, 31–40. An avatar frame. For this season only. Passes and funds are kept in your save: on this device and in the platform's cloud save, if it has one. |
 | `fund_growth` | Growth fund | Pay once and take gems as your commander levels up. Levels you have reached already count. 5500 gems in all. Passes and funds are kept in your save: on this device and in the platform's cloud save, if it has one. |
 | `fund_tier` | Tier fund | Pay once and take gems for each of these arena tiers. Tiers you have reached already count. 5500 gems in all. Passes and funds are kept in your save: on this device and in the platform's cloud save, if it has one. |
 
