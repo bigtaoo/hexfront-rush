@@ -25,4 +25,6 @@ export default {
   'home.checkin': "Regalo",
   'home.expedSub': "Una volta al giorno: {n} scontri di fila",
   'home.arenaSub': "Vinci per salire di rango",
+  'home.unlocked': "Novità: {name}. {what}",
+  'home.unlockedArena': "Questo pulsante ora porta all’arena. {what} La campagna continua con il pulsante accanto.",
 };

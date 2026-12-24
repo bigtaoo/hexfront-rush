@@ -25,4 +25,6 @@ export default {
   'home.checkin': "ギフト",
   'home.expedSub': "1日1回、{n}連戦",
   'home.arenaSub': "勝ってランクを上げよう",
+  'home.unlocked': "新登場：{name}。{what}",
+  'home.unlockedArena': "このボタンはアリーナに変わりました。{what}キャンペーンの続きは隣のボタンから。",
 };

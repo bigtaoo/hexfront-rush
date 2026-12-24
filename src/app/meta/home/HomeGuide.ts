@@ -10,6 +10,7 @@ import { UNIT_KEYS } from '../../../sim/rules';
 import { STAGES_PER_CHAPTER } from '../../campaign';
 import { backKey } from '../../panelKeys';
 import type { MetaHub } from '../core/metaHub';
+import type { SystemId } from '../core/systems';
 import type { MetaShell } from '../ui/MetaShell';
 import { PAGE_PANEL } from '../ui/panelList';
 import { GuideMark } from './GuideMark';
@@ -38,6 +39,7 @@ export class HomeGuide implements GuideFacts {
   /** The home's one guide for this time was shown. */
   private spent = false;
   private timer: ReturnType<typeof setTimeout> | null = null;
+  readonly fresh = new Set<SystemId>();
 
   /** To be made before the shell is first up: on the window the first listener has the key first, and
    *  the shell's (MetaKeys) begins to listen as it comes up. */
@@ -47,6 +49,7 @@ export class HomeGuide implements GuideFacts {
     readonly hub: MetaHub,
     private readonly steps: readonly GuideStep[] = GUIDE_STEPS,
   ) {
+    hub.bus.on('unlock', ({ id }) => this.fresh.add(id as SystemId));
     window.addEventListener('keydown', this.key, true);
     window.addEventListener('pointerdown', this.tapped, true);
     window.addEventListener('resize', this.moved);
@@ -110,8 +113,9 @@ export class HomeGuide implements GuideFacts {
       }
       this.up = mark;
       this.spent ||= home;
-      const old = home && due.length > MANY && !!this.hub.save.stages[STAGES_PER_CHAPTER - 1];
-      this.noted = (old ? due : [step]).map((s) => s.key);
+      const hints = due.filter((s) => !s.sys && s !== step);
+      const old = home && !step.sys && hints.length >= MANY && !!this.hub.save.stages[STAGES_PER_CHAPTER - 1];
+      this.noted = [step, ...(old ? hints : [])].map((s) => s.key);
       for (const key of this.noted) this.hub.save.meta.seen[key] = 1;
       this.tell(step.key);
       return this.hub.persist();

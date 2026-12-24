@@ -25,4 +25,6 @@ export default {
   'home.checkin': "Подарок",
   'home.expedSub': "Раз в день: {n} боёв подряд",
   'home.arenaSub': "Побеждай и поднимайся в рангах",
+  'home.unlocked': "Новое: {name}. {what}",
+  'home.unlockedArena': "Эта кнопка теперь ведёт на арену. {what} Кампания продолжается по кнопке рядом.",
 };

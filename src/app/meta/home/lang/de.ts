@@ -25,4 +25,6 @@ export default {
   'home.checkin': "Tagesbonus",
   'home.expedSub': "Einmal am Tag: {n} Kämpfe am Stück",
   'home.arenaSub': "Siege bringen dich in höhere Ränge",
+  'home.unlocked': "Neu: {name}. {what}",
+  'home.unlockedArena': "Dieser Knopf führt jetzt in die Arena. {what} Die Kampagne geht mit dem Knopf daneben weiter.",
 };

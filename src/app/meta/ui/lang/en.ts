@@ -97,7 +97,7 @@ export default {
   'ui.what.ascend': "A troop that breaks through is stronger and learns something new.",
   'ui.what.gear': "Pieces for the commander to wear. They make every troop stronger.",
   'ui.what.relics': "Take one relic into each match. It changes how you play.",
-  'ui.what.skins': "New looks for your keep and its flag. Owning one makes you stronger.",
+  'ui.what.skins': "New looks for your castle and its flag. Owning one makes you stronger.",
   'ui.what.mounts': "Hatch eggs and merge mounts. The ones that ride out make every troop stronger.",
   'ui.what.elite': "Harder stages. They pay breakthrough cards.",
 };

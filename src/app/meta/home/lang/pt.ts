@@ -25,4 +25,6 @@ export default {
   'home.checkin': "Presente",
   'home.expedSub': "Uma vez por dia: {n} lutas seguidas",
   'home.arenaSub': "Vença para subir de ranque",
+  'home.unlocked': "Novo: {name}. {what}",
+  'home.unlockedArena': "Este botão agora leva à arena. {what} A campanha continua no botão ao lado.",
 };

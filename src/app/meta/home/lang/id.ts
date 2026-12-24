@@ -25,4 +25,6 @@ export default {
   'home.checkin': "Hadiah",
   'home.expedSub': "Sekali sehari: {n} pertarungan beruntun",
   'home.arenaSub': "Menang untuk naik peringkat",
+  'home.unlocked': "Baru: {name}. {what}",
+  'home.unlockedArena': "Tombol ini sekarang menuju arena. {what} Kampanye berlanjut di tombol sebelahnya.",
 };

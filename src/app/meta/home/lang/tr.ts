@@ -25,4 +25,6 @@ export default {
   'home.checkin': "Hediye",
   'home.expedSub': "Günde bir kez: art arda {n} savaş",
   'home.arenaSub': "Kazan, rütbe atla",
+  'home.unlocked': "Yeni: {name}. {what}",
+  'home.unlockedArena': "Bu düğme artık arenaya götürür. {what} Sefer yandaki düğmeyle sürer.",
 };

@@ -25,4 +25,6 @@ export default {
   'home.checkin': "签到",
   'home.expedSub': "每天一次，连打 {n} 局",
   'home.arenaSub': "赢了升段，段位越高对手越强",
+  'home.unlocked': "新开放：{name}。{what}",
+  'home.unlockedArena': "这个按钮现在进竞技场。{what}战役在旁边的按钮里接着打。",
 };

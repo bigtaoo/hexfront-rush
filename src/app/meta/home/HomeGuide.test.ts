@@ -2,6 +2,9 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { STAGES_PER_CHAPTER } from '../../campaign';
+import { grownSave } from '../../../test/metaRig';
+import { xpAt } from '../core/economy/commander';
+import type { SystemId } from '../core/systems';
 import { M } from '../ui/MetaLang';
 import { ENTER_MS, EXIT_MS } from '../ui/PanelStack';
 import { ARRIVE_MS, TURN_MS } from './HomeGuide';
@@ -66,7 +69,7 @@ describe('the guides', () => {
       await visit(r);
       expect(r.guide()).toBe('');
     }
-    expect(seen(r).sort()).toEqual(GUIDE_STEPS.filter((s) => s.on === 'home').map((s) => s.key).sort());
+    expect(seen(r).sort()).toEqual(GUIDE_STEPS.filter((s) => s.on === 'home' && !s.sys).map((s) => s.key).sort());
   });
 
   it('are told as they come, and how each went: by the thing it meant, past it, or covered', async () => {
@@ -131,6 +134,60 @@ describe('the guides', () => {
     await r.wait(SOON);
     expect(r.guide()).toBe('');
     expect(r.home.lesson).toBe(false);
+  });
+});
+
+describe('what has just opened', () => {
+  /** Every plain guide seen already. */
+  const old = (r: HomeRig) => GUIDE_STEPS.filter((s) => !s.sys).forEach((s) => (r.save.meta.seen[s.key] = 1));
+  /** Far enough for all of them; the day's check-in is done, or its panel comes up first. */
+  const grow = (r: HomeRig): void => {
+    r.save.meta.xp = xpAt(20);
+    r.save.meta.checkin.day = r.hub.clock.dayKey;
+  };
+  const says = (sys: SystemId) => M('home.unlocked', { name: M(`ui.sys.${sys}`), what: M(`ui.what.${sys}`) });
+
+  it('is pointed at once with what it is for, two of them on two visits', async () => {
+    const r = await up({ level: 5, save: played(3) });
+    old(r);
+    r.home.hide(null);
+    grow(r);
+    r.home.show();
+    r.hub.bus.emit('unlock', { id: 'pass' });
+    r.hub.bus.emit('unlock', { id: 'exped' });
+    await r.wait(SOON);
+    const lines = [r.guide()];
+    for (let i = 0; i < 2; i++) {
+      await visit(r);
+      lines.push(r.guide());
+    }
+    expect(lines).toEqual([says('exped'), says('pass'), '']);
+    expect(r.sent.filter(([n]) => n === 'guide_show').map(([, d]) => d.key)).toEqual(expect.arrayContaining(['home.pass', 'home.exped']));
+  });
+
+  it('comes before the older hints, and does not count towards a queue of them', async () => {
+    const r = await homeRig({ level: 5, save: played(STAGES_PER_CHAPTER) });
+    grow(r);
+    r.home.show();
+    for (const id of ['arena', 'tasks', 'pass'] as const) r.hub.bus.emit('unlock', { id });
+    await r.wait(SOON);
+    expect(r.guide()).toBe(M('home.unlockedArena', { what: M('ui.what.arena') }));
+    expect(seen(r)).toEqual(['home.arena']);
+  });
+
+  it('is said of nothing that was open all along', async () => {
+    const r = await up({ level: 5, save: grownSave() });
+    old(r);
+    await visit(r);
+    expect(r.guide()).toBe('');
+  });
+
+  it('each of them has its thing to point at', async () => {
+    const r = await homeRig({ level: 5, save: grownSave(), panels: ['tasks', 'pass', 'arena', 'exped'] });
+    r.home.show();
+    await r.wait(SETTLE);
+    const facts = { hub: r.hub, unit: -1, fresh: new Set<SystemId>() };
+    for (const s of GUIDE_STEPS.filter((x) => x.sys)) expect([s.key, !!s.find(r.host as unknown as HTMLElement, facts)]).toEqual([s.key, true]);
   });
 });
 

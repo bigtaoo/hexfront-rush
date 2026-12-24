@@ -25,4 +25,6 @@ export default {
   'home.checkin': "Regalo",
   'home.expedSub': "Una vez al día: {n} combates seguidos",
   'home.arenaSub': "Gana para subir de rango",
+  'home.unlocked': "Nuevo: {name}. {what}",
+  'home.unlockedArena': "Este botón lleva ahora a la arena. {what} La campaña sigue en el botón de al lado.",
 };

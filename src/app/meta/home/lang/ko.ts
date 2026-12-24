@@ -25,4 +25,6 @@ export default {
   'home.checkin': "선물",
   'home.expedSub': "하루 한 번, {n}연전",
   'home.arenaSub': "이겨서 등급을 올리세요",
+  'home.unlocked': "새로 열림: {name}. {what}",
+  'home.unlockedArena': "이 버튼은 이제 투기장으로 갑니다. {what} 캠페인은 옆 버튼으로 이어집니다.",
 };

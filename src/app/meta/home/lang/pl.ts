@@ -25,4 +25,6 @@ export default {
   'home.checkin': "Prezent",
   'home.expedSub': "Raz dziennie: {n} walk z rzędu",
   'home.arenaSub': "Wygrywaj i awansuj wyżej",
+  'home.unlocked': "Nowość: {name}. {what}",
+  'home.unlockedArena': "Ten przycisk prowadzi teraz na arenę. {what} Kampanię kontynuujesz przyciskiem obok.",
 };

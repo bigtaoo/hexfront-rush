@@ -40,4 +40,8 @@ export default {
   // two more cards of the adventure page: the expedition's fights, the arena
   'home.expedSub': "Once a day: {n} fights in a row",
   'home.arenaSub': "Win to climb the tiers",
+  // a system has just opened. {name}: it; {what}: a sentence on what it is for
+  'home.unlocked': "New: {name}. {what}",
+  // the arena has opened and the big button leads to it now; the campaign has the smaller one beside it. {what}: what the arena is for
+  'home.unlockedArena': "This button now leads to the arena. {what} The campaign goes on with the button beside it.",
 };
