@@ -1,6 +1,7 @@
 // The month's leaderboard, read when it is opened. Only reached where the platform has one the game
 // can draw itself (RatingBoard.ts `ready`).
 
+import { T } from '../../i18n';
 import type { MetaDeps } from '../core/metaDeps';
 import { el } from '../ui/el';
 import { M } from '../ui/MetaLang';
@@ -31,7 +32,7 @@ export class BoardPage implements MetaPanel {
     void this.rows.then((rows) => {
       if (!ctx.alive || !place.isConnected) return;
       place.replaceChildren(rows ? new RowList(rows.map((r, i) => ({
-        key: String(i), rank: r.rank, title: r.name, right: M('arena.points', { n: r.points }),
+        key: String(i), rank: r.rank, title: r.name || T('boardAnon'), right: M('arena.points', { n: r.points }),
       })), M('arena.boardEmpty')).el : el('p', 'm-none', M('ui.failed')));
     });
   }

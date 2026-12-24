@@ -42,8 +42,7 @@ export class ArenaSystem implements MetaSystem {
   /** The leaderboard, where the game gave it the platform's (game.ts); null: there is none. */
   board: RatingBoard | null = null;
   private readonly makes = new RivalMaker(this.names);
-  /** The rival made last and what for: names learned off a board meanwhile do not turn the one the
-   *  player has just been shown into another. */
+  /** The rival made last and what for: it is worked out once a match. */
   private made: { key: string; rival: MetaRival } | null = null;
   /** A match of this visit's is being played: the late save's arrival does not end it. */
   private live = false;
@@ -66,11 +65,12 @@ export class ArenaSystem implements MetaSystem {
   }
 
   /** Whom the next match is played against: the same one until a match was counted. All of it but the
-   *  name comes out of the save's number again; the name can be one read off a board, which a reload
-   *  has not read yet, so the save keeps it as it was shown (D551). */
+   *  name comes out of the save's number again; the name hangs on those met lately too, so the save
+   *  keeps it as it was shown (D551). It is another only where it turns out to be the player's own. */
   rival(): MetaRival {
     const { salt, arena: a } = this.hub.save.meta, key = [salt, a.wins + a.losses, a.rank, a.promo].join();
-    if (this.made?.key !== key) {
+    this.names.notMe(this.board?.playerName);
+    if (this.made?.key !== key || !this.names.keeps(this.made.rival.name)) {
       const rival = this.makes.next(salt, a), [of, name] = a.foe;
       this.made = { key, rival: of === key && name && this.names.keeps(name) ? { ...rival, name } : rival };
     }

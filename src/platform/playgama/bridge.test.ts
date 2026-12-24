@@ -140,6 +140,13 @@ describe('PlaygamaBridge', () => {
     ]);
   });
 
+  it('gives the rows of either list without a name that swears', async () => {
+    const entries = ['Sh1t_Lord', 'Mira', '傻 逼'].map((name, i) => ({ rank: i + 1, name, score: 9 - i })), f = fakeBridge({ board: 'in_game', entries, month: entries });
+    const b = new PlaygamaBridge(f.global, noWait);
+    await b.init();
+    for (const rows of [await b.entries('arena_rating'), await b.monthEntries('arena_rating')]) expect(rows?.map((r) => r.name)).toEqual(['', 'Mira', '']);
+  });
+
   it('gives up an ad that never opens, and opens none over a given-up one until it ends', async () => {
     const f = fakeBridge();
     const t = handTimers();

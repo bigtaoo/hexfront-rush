@@ -31,7 +31,6 @@ export class ArenaPage implements MetaPanel {
     const { hub } = this.deps, arena = hub.registry.get('arena'), a = hub.save.meta.arena;
     // a match left in a way nobody told the arena of is counted here at the latest
     arena.leave();
-    void arena.board?.learn();
     const hero = new HeroHead({ icon: tierIcon(a.rank), name: '' });
     const bar = new ProgressBar(0, 1, 'count', 'gold');
     const streak = el('p', 'm-arena-streak'), promo = el('div', 'm-arena-promo'), land = el('div', 'm-arena-ground');

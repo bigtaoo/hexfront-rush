@@ -1,5 +1,4 @@
-// The arena's leaderboard (META-PLAN.md 6.1, D10), and the one place that reads names off the
-// platform's boards. Every score goes in with the season's number in front of the rating: a host that
+// The arena's leaderboard (META-PLAN.md 6.1, D10). Every score goes in with the season's number in front of the rating: a host that
 // reads by the month ranks the month just the same, and on one that only keeps a board for ever a
 // later season's worst beats an earlier one's best. One way of writing for both, since a host says
 // which of the two it is only by answering, and two ways on one board could not be told apart.
@@ -8,7 +7,6 @@
 import type { ScoreRow } from '../../../platform/types';
 import type { MetaHub } from '../core/metaHub';
 import { ratingOf } from './Ladder';
-import type { RivalNames } from './RivalNames';
 
 /** What the arena asks of the platform (src/platform/types.ts has it as part of Platform). */
 export interface ArenaScores {
@@ -34,8 +32,6 @@ export interface BoardRow {
 const SEASON = 100000;
 
 export class RatingBoard {
-  private learned = false;
-
   constructor(private readonly at: ArenaScores, private readonly hub: MetaHub) {}
 
   /** There is a board to show. */
@@ -55,31 +51,19 @@ export class RatingBoard {
     if (!this.ready) return null;
     try {
       const month = await this.at.monthScores('arena'), all = month ?? (await this.at.topScores('arena')), { from } = this;
-      this.names.learn(all.map((r) => r.name));
       return all.filter((r) => month || r.score >= from).map((r) => ({ rank: r.rank, name: r.name, points: r.score % SEASON }));
     } catch {
       return null;
     }
   }
 
-  /** The rivals' names, which know the player's own from here on. */
-  private get names(): RivalNames {
-    const { names } = this.hub.registry.get('arena');
-    names.notMe(this.at.playerName?.());
-    return names;
+  /** What the player is called on it; null: nobody says. Known without the board being readable. */
+  get playerName(): string | null {
+    return this.at.playerName?.() ?? null;
   }
 
   /** What this season's scores begin at. */
   private get from(): number {
     return this.hub.clock.season * SEASON;
-  }
-
-  /** Reads the boards for the rivals' names, once a visit and in nobody's way. */
-  async learn(): Promise<void> {
-    if (this.learned || !this.ready) return;
-    this.learned = true;
-    const { names } = this;
-    for (const b of ['stars', 'daily'] as const) names.learn((await this.at.topScores(b).catch(() => [])).map((r) => r.name));
-    await this.rows();
   }
 }

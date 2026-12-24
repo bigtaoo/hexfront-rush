@@ -72,7 +72,7 @@
 
 ### D424 对手的名字（2026-12-22）
 
-名字来自手写的名单，少数是「没起名」的默认名；平台允许读榜时，再混入榜上的名字。只取名字，不取分数和名次。正在等的那一个对手的名字写进存档，见 D551。存档记最近 12 个名字的编号，这些名字尽量不再出现。
+名字来自手写的名单，少数是「没起名」的默认名。不用榜上真实玩家的名字（D621，原来平台允许读榜时会混入）。正在等的那一个对手的名字写进存档，见 D551。存档记最近 12 个名字的编号，这些名字尽量不再出现。
 
 ### D425 开了局就算一局（2026-12-22）
 
@@ -123,7 +123,7 @@ Opens after stage 7 (`META_LEVEL` 2). All numbers are in `core/economy/arena.ts`
 
 - **Tiers** (D420): bronze, silver, gold, platinum and diamond with three small tiers each, then the king. A win gives 15 points, a loss takes 6 / 6 / 10 / 10 / 15 / 15 by big tier. From three wins in a row a win gives 5 more, from five 10 more. A big tier is never lost; a small one can be.
 - **Promotion match** (D421): once the last small tier of a big one is full, the next match is against a rival of the next big tier. A win moves up, a loss keeps 80% of the points.
-- **Rivals** (D422–D424): worked out from the save and the number of matches played, so reloading brings the same one. Their style is random and does not depend on the tier.
+- **Rivals** (D422–D424): worked out from the save and the number of matches played, so reloading brings the same one. Their style is random and does not depend on the tier. Their names come from our own list and never off a leaderboard (D621).
 - **A match begun counts** (D425): leaving it, closing the page or reloading is a loss, counted once.
 - **Grounds** (D426): one per big tier, colours only. Arena seeds are 2^31 and up, and `(seed - 2^31) % 6` is the ground, so a replay shows it too.
 - **Tier road** (D427): each small tier reached for the first time ever pays once.

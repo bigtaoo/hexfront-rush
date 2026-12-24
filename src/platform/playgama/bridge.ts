@@ -6,6 +6,7 @@
 // opens over it until its own end arrives or AD_PLAY_MS went by.
 
 import { GAME_VERSION } from '../../app/version';
+import { NameFilter } from '../names/NameFilter';
 import type { ScoreRow } from '../types';
 
 type Listener = (...args: unknown[]) => void;
@@ -114,15 +115,16 @@ function toValues(keys: string[], got: unknown): Map<string, string> | null {
   return out;
 }
 
-/** getEntries' answer as the game's rows, best first; null when it is not a list. */
-function toRows(got: unknown): ScoreRow[] | null {
+/** getEntries' answer as the game's rows, best first; null when it is not a list. `clean` gives the
+ *  name that may be shown (D620). */
+function toRows(got: unknown, clean: (name: string) => string): ScoreRow[] | null {
   if (!Array.isArray(got)) return null;
   const rows: ScoreRow[] = [];
   for (const e of got as Record<string, unknown>[]) {
     const score = Number(e?.score);
     if (!Number.isFinite(score)) continue;
     const rank = Number(e?.rank);
-    rows.push({ rank: Number.isFinite(rank) && rank > 0 ? rank : rows.length + 1, name: typeof e?.name === 'string' ? e.name : '', score });
+    rows.push({ rank: Number.isFinite(rank) && rank > 0 ? rank : rows.length + 1, name: typeof e?.name === 'string' ? clean(e.name) : '', score });
   }
   return rows.sort((a, b) => a.rank - b.rank);
 }
@@ -143,6 +145,8 @@ export class PlaygamaBridge {
   /** A given-up ad may still be playing until then: none opens over it. */
   private strayUntil = 0;
   private readonly subscribed = new Set<AdKind>();
+  private readonly filter = new NameFilter();
+  private readonly clean = (name: string): string => this.filter.clean(name);
 
   constructor(
     private readonly global: BridgeGlobal = globalThis as BridgeGlobal,
@@ -308,7 +312,7 @@ export class PlaygamaBridge {
   /** The leaderboard's rows, best first; empty when it cannot be read. */
   async entries(id: string): Promise<ScoreRow[]> {
     if (!this.leaderboardShown()) return [];
-    return toRows(await settle(() => this.sdk?.leaderboards?.getEntries?.(id))) ?? [];
+    return toRows(await settle(() => this.sdk?.leaderboards?.getEntries?.(id)), this.clean) ?? [];
   }
 
   /** The leaderboard's rows of this calendar month (UTC), best first; null when this platform has
@@ -316,7 +320,7 @@ export class PlaygamaBridge {
   async monthEntries(id: string): Promise<ScoreRow[] | null> {
     if (!this.leaderboardShown()) return null;
     const read = settle(() => this.sdk?.leaderboards?.getEntries?.(id, { period: 'monthly' }));
-    return toRows(await Promise.race([read, this.wait(BOARD_WAIT_MS)]));
+    return toRows(await Promise.race([read, this.wait(BOARD_WAIT_MS)]), this.clean);
   }
 
   private ad(kind: AdKind, started?: () => void, placement: string = PLACEMENT[kind]): Promise<boolean> {

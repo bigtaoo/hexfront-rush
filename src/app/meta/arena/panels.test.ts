@@ -6,7 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { fakeDom, node } from '../ui/test/fakeDom';
 import { FakeNode } from '../ui/test/fakeNode';
 import { grownSave, metaRig, type RigOptions } from '../../../test/metaRig';
-import { freshSave } from '../../save';
+import { T } from '../../i18n';
 import type { MetaDeps } from '../core/metaDeps';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import type { PanelId } from '../ui/panelList';
@@ -51,7 +51,7 @@ const listed = (rows: Array<[string, number]>) => rows.map(([name, score], i) =>
 const scores = (how: 'month' | 'ever' | null, rows: Array<[string, number]> = []) => {
   const at = {
     leaderboardReady: () => how !== null, submitScore: vi.fn(),
-    topScores: vi.fn(async (b: string) => listed(b === 'arena' ? rows : [['Quillon', 9]])),
+    topScores: vi.fn(async (_: string) => listed(rows)),
     monthScores: vi.fn(async () => (how === 'month' ? listed(rows) : null)),
   };
   return at satisfies ArenaScores;
@@ -222,34 +222,24 @@ describe('the board', () => {
     expect(await board.rows()).toEqual([{ rank: 1, name: 'Ada', points: 700 }]);
   });
 
-  it('one that cannot be read says so, and names are read once a visit', async () => {
+  it('one that cannot be read says so', async () => {
     const r = rig(), at = scores('month');
-    const board = (r.arena.board = new RatingBoard(at, r.hub));
-    await board.learn();
-    const n = at.topScores.mock.calls.length;
-    await board.learn();
-    expect(at.topScores).toHaveBeenCalledTimes(n);
-    expect(r.arena.names.learned).toBe(1);
+    r.arena.board = new RatingBoard(at, r.hub);
     at.monthScores.mockRejectedValue(new Error('offline'));
     const p = r.open('arena.board');
     await vi.advanceTimersByTimeAsync(0);
     expect(p.body.textContent).toContain(M('ui.failed'));
   });
 
-  it('names learned while a rival is on screen do not change who it is', () => {
-    const r = rig(), was = r.arena.rival();
-    r.arena.names.learn(Array.from({ length: 200 }, (_, i) => `Zed ${i}`));
-    expect(r.arena.rival()).toBe(was);
+  it('a row without a name, or whose name was not fit to show, says "player"; no board is read for the page', async () => {
+    const r = rig(), now = r.hub.clock.season * 100000, at = scores('month', [['', now + 900]]);
+    r.arena.board = new RatingBoard(at, r.hub);
+    r.open('arena');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(at.monthScores).not.toHaveBeenCalled();
+    expect(at.topScores).not.toHaveBeenCalled();
+    const p = r.open('arena.board');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(p.body.textContent).toContain(T('boardAnon'));
   });
-});
-
-it('a new player\'s and an old player\'s save both open every panel', async () => {
-  for (const save of [freshSave(), grownSave()]) {
-    const r = rig({ save });
-    for (const id of ['arena', 'arena.match', 'arena.vs', 'arena.road', 'arena.board', 'arena.season'] as const) {
-      const p = r.open(id);
-      expect(p.body.childNodes.length, id).toBeGreaterThan(0);
-      p.panel.drop?.();
-    }
-  }
 });

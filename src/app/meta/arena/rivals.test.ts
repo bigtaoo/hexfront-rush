@@ -30,30 +30,20 @@ describe('rivals', () => {
     expect(a().names.length).toBe(12);
   });
 
-  it('are called by three hundred names, none twice or too long, and by what the boards say', () => {
+  it('are called by three hundred names, none twice or too long', () => {
     expect(NAMES.length).toBeGreaterThanOrEqual(300);
     expect(new Set(NAMES).size).toBe(NAMES.length);
     expect(NAMES.filter((n) => !n || [...n].length > 14)).toEqual([]);
-    const names = new RivalNames();
-    names.learn(['Player 3', 'You', '', '  ', 'A name far too long to show', 'Mirabel', 'Mirabel', null as unknown as string]);
-    expect(names.learned).toBe(1);
   });
 });
 
 describe('a rival\'s name', () => {
-  const READ = Array.from({ length: 400 }, (_, i) => `Board_${i}`);
-  /** Plays until the next rival is called by a name read off a board. */
-  const fromBoard = () => {
+  it('is the same after a reload, and so is the rest of the rival', () => {
     const x = rig();
-    x.arena.names.learn(READ);
-    for (let i = 0; i < 60 && !READ.includes(x.arena.rival().name); i++) x.play(i % 2 === 0);
-    expect(READ).toContain(x.arena.rival().name);
-    return x;
-  };
-
-  it('is the same after a reload that has read no board, and so is the rest of the rival', () => {
-    const { r, arena } = fromBoard(), was = arena.rival();
-    expect(rig(2, stored(JSON.parse(r.disk))).arena.rival()).toEqual(was);
+    for (let i = 0; i < 20; i++) {
+      x.play(i % 2 === 0);
+      expect(rig(2, stored(JSON.parse(x.r.disk))).arena.rival()).toEqual(x.arena.rival());
+    }
   });
 
   it('stays through a match that never was, though it is among those met', () => {
@@ -79,35 +69,48 @@ describe('a rival\'s name', () => {
     expect(JSON.parse(r.disk).meta.arena.foe[1]).toBe(next);
   });
 
-  it('of nobody\'s choice fits too, and one no name could be is made anew', () => {
-    const names = new RivalNames();
-    for (const { word, hex } of UNNAMED) expect(names.keeps(word + (hex ? 'a1b2c3' : '91000')), word).toBe(true);
-    const { r, arena } = rig(), was = arena.rival().name;
-    for (const bad of [[], ['x'], [r.save.meta.arena.foe[0]!, 'x'.repeat(150)], ['another key', 'Mirabel']]) {
+  it('is one of the list or of nobody\'s choice, and what an older save took off a board goes', () => {
+    const names = new RivalNames(), rng = new Prng(3);
+    for (let i = 0; i < 3000; i++) {
+      const name = names.pick(rng, []);
+      expect(names.keeps(name), name).toBe(true);
+    }
+    for (const { word } of UNNAMED) for (const end of ['', 'x', '1', 'a1b2c3d4', ' 91000']) expect(names.keeps(word + end), word + end).toBe(false);
+    const { r, arena } = rig(), was = arena.rival().name, [key] = r.save.meta.arena.foe;
+    for (const bad of [[], ['x'], [key!, 'x'.repeat(150)], [key!, 'Board_17'], ['another key', 'Mirabel']]) {
       const save = JSON.parse(r.disk);
       save.meta.arena.foe = bad;
       expect(rig(2, stored(save)).arena.rival().name).toBe(was);
     }
   });
 
-  it('is never the player\'s own on the boards, however late that is known', async () => {
+  it('is never one met lately, however unlucky the draw', () => {
+    const names = new RivalNames(), met = NAMES.slice(0, 12).map((n) => RivalNames.id(n));
+    // a draw that says the same thing every time
+    const stuck = { int: (n: number) => (n === 100 ? 99 : 0) } as unknown as Prng;
+    expect(names.pick(stuck, met)).toBe(NAMES[12]);
+    names.notMe(NAMES[12]);
+    expect(names.pick(stuck, met)).toBe(NAMES[13]);
+  });
+
+  it('is never the player\'s own, however late that is known and where no board can be read', () => {
     const r = metaRig({ level: 2, save: grownSave() }), arena = r.hub.registry.get('arena');
     let me: string | null = null;
-    const rows = [' mirabel ', 'Ada'].map((name, i) => ({ rank: i + 1, name, score: 9 - i }));
-    const board = (arena.board = new RatingBoard({
-      leaderboardReady: () => true, submitScore: () => undefined, topScores: async () => rows, monthScores: async () => rows, playerName: () => me,
-    }, r.hub));
+    arena.board = new RatingBoard({
+      leaderboardReady: () => false, submitScore: () => undefined, topScores: async () => [], monthScores: async () => null, playerName: () => me,
+    }, r.hub);
     r.hub.start();
-    await board.learn();
-    me = 'Mirabel';
-    await board.rows();
-    const met = new Set<string>();
-    for (let i = 0; i < 120; i++) {
-      met.add(arena.rival().name.trim().toLowerCase());
-      arena.begin(arena.rival());
+    for (let i = 0; i < 40; i++) {
+      me = null;
+      const was = arena.rival();
+      me = ` ${was.name.toUpperCase()} `;
+      const now = arena.rival();
+      expect(now.name).not.toBe(was.name);
+      expect(now).toEqual({ ...was, name: now.name });
+      expect(arena.rival()).toBe(now);
+      expect(r.save.meta.arena.foe[1]).toBe(now.name);
+      arena.begin(now);
       r.hub.bus.emit('match', done(i % 2 === 0));
     }
-    expect(met).toContain('ada');
-    expect(met).not.toContain('mirabel');
   });
 });
