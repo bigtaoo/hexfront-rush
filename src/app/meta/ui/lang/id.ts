@@ -58,7 +58,6 @@ export default {
   'ui.lacking': "Kurang: {name}",
   'ui.soldOut': "Habis",
   'ui.empty': "Belum ada apa-apa",
-  'ui.fresh': "Baru",
   'ui.source': "Cara mendapatkan",
   'ui.owned': "Dimiliki: {n}",
   'ui.good.crowns': "Mahkota",
@@ -77,7 +76,5 @@ export default {
   'ui.good.skin': "Tampilan",
   'ui.good.piece': "Barang koleksi",
   'ui.good.frame': "Bingkai avatar",
-  'ui.nav': "Halaman",
   'ui.career': "Profilmu",
-  'ui.ready': "Ada yang bisa diambil",
 };

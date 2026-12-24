@@ -37,6 +37,7 @@ export interface RigOptions {
   makers?: SystemMakers;
   payments?: Payments;
   settled?: () => boolean;
+  waiting?: () => boolean;
 }
 
 export function metaRig(o: RigOptions = {}) {
@@ -65,6 +66,7 @@ export function metaRig(o: RigOptions = {}) {
     level: o.level ?? META_LEVEL_MAX,
     payments: o.payments ?? null,
     settled: o.settled,
+    waiting: o.waiting,
     source: () => rig.at,
     makers: o.makers,
   });

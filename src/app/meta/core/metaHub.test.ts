@@ -65,6 +65,21 @@ describe('the hub', () => {
     for (const id of SYSTEM_IDS) expect(r.hub.registry.get(id).id).toBe(id);
   });
 
+  it('a new day waits while nobody is there to see it, and is said once they are (D595)', () => {
+    let waiting = true;
+    const r = metaRig({ waiting: () => waiting }), said = r.hear('day');
+    r.hub.start();
+    r.at += DAY;
+    const { writes } = r;
+    r.hub.look();
+    r.hub.look();
+    expect([said, r.writes]).toEqual([[], writes]);
+    waiting = false;
+    r.hub.look();
+    r.hub.look();
+    expect([said.length, r.writes > writes]).toEqual([1, true]);
+  });
+
   it('a new day is said once, with how many it has been', () => {
     const r = metaRig(), said = r.hear('day');
     r.hub.start();

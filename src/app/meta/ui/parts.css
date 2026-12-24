@@ -55,7 +55,10 @@
 .m-row.me { border-color: var(--gold-rim); background: var(--q3-lo); }
 .m-row.taken > :not(.m-mark) { opacity: .6; }
 .m-rowText { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.m-rowTitle { font-size: var(--fs-m); line-height: 1.15; overflow-wrap: break-word; }
+.m-rowTitle { font-size: var(--fs-m); line-height: 1.15; }
+/* a sentence without spaces breaks anywhere; a word too long at the smallest size does too */
+.m-rowTitle:is(:lang(ja), :lang(zh)) { word-break: normal; }
+.m-rowTitle.m-cut { overflow-wrap: anywhere; }
 .m-rowText small { color: var(--ink-2); }
 .m-row > .mbtn { flex: 0 1 auto; max-width: 44%; }
 .m-right { flex: none; max-width: 45%; text-align: right; font-size: var(--fs-s); }

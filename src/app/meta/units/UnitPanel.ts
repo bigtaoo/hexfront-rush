@@ -21,7 +21,7 @@ import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { ProgressBar } from '../ui/ProgressBar';
 import { StatTable } from '../ui/StatTable';
-import { rewardName, rewardRarity } from '../ui/words';
+import { decimal, rewardName, rewardRarity } from '../ui/words';
 import { MasteryBar } from './MasteryBar';
 import { statText } from './statText';
 import { unitNumbers } from './unitNumbers';
@@ -97,7 +97,7 @@ export class UnitPanel implements MetaPanel {
   private compared(u: number): CompareRow[] {
     const { hub } = this.deps, next = hub.registry.get('units').next(u) ? hub.trial((meta) => void meta.unitLv[u]!++) : null;
     const now = unitNumbers(u, hub.loadout.compile(hub.save, 'quick')), then = next && unitNumbers(u, hub.loadout.compile(next, 'quick'));
-    const row = (label: string, icon: CompareRow['icon'], a: number, b?: number): CompareRow => ({ label, icon, now: String(a), after: b === undefined ? b : String(b) });
+    const row = (label: string, icon: CompareRow['icon'], a: number, b?: number): CompareRow => ({ label, icon, now: decimal(a), after: b === undefined ? b : decimal(b) });
     return [
       row(M('ui.power'), 'st_power', hub.power(), next ? hub.power(next) : undefined),
       row(T('cs_hp'), 'st_hp', now.hp, then?.hp),
@@ -110,7 +110,7 @@ export class UnitPanel implements MetaPanel {
   private rest(u: number): Array<{ label: string; value: string }> {
     const { hub } = this.deps, key = UNIT_KEYS[u]!;
     // the healer's line tells how often it mends too, so it stays, with what it mends at this level
-    const heal = (s: CodexStat): CodexStat => (s.label === 'cs_heal' ? { ...s, vars: { n: UNITS[key].casts, h: unitNumbers(u, hub.loadout.compile(hub.save, 'quick')).heal } } : s);
+    const heal = (s: CodexStat): CodexStat => (s.label === 'cs_heal' ? { ...s, vars: { n: UNITS[key].casts, h: decimal(unitNumbers(u, hub.loadout.compile(hub.save, 'quick')).heal) } } : s);
     const { stats } = codexEntries('units').find((e) => e.key === key)!;
     return stats.filter((s) => !COMPARED.includes(s.label)).map((s) => ({ label: T(s.label), value: statText(heal(s)) }));
   }

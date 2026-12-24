@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import { buildDefine } from './scripts/buildId.mjs';
 import { WATCH_IGNORED } from './scripts/devWatch.mjs';
 import { codeMeta } from './scripts/codeMeta.mjs';
+import { metaCss } from './scripts/metaCss.mjs';
 import { CHUNK_WARN_KB } from './scripts/pixiPreload.mjs';
 import { PRODUCT_IDS } from './src/app/meta/core/products.ts';
 
@@ -97,5 +98,5 @@ export default defineConfig({
   define: { ...buildDefine(), 'import.meta.env.VITE_REPLAY_URL': JSON.stringify(REPLAY_URL) },
   plugins: [playgama(), codeMeta()],
   server: { port: 5208, strictPort: true, host: true, watch: { ignored: WATCH_IGNORED } },
-  build: { target: 'es2020', outDir: 'dist-playgama', emptyOutDir: true, chunkSizeWarningLimit: CHUNK_WARN_KB },
+  build: { target: 'es2020', outDir: 'dist-playgama', emptyOutDir: true, chunkSizeWarningLimit: CHUNK_WARN_KB, rollupOptions: { output: { manualChunks: metaCss } } },
 });

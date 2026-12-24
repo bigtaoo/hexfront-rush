@@ -58,7 +58,6 @@ export default {
   'ui.lacking': "부족함: {name}",
   'ui.soldOut': "품절",
   'ui.empty': "아직 아무것도 없습니다",
-  'ui.fresh': "신규",
   'ui.source': "획득처",
   'ui.owned': "보유: {n}",
   'ui.good.crowns': "왕관",
@@ -77,7 +76,5 @@ export default {
   'ui.good.skin': "스킨",
   'ui.good.piece': "수집품",
   'ui.good.frame': "프로필 테두리",
-  'ui.nav': "페이지",
   'ui.career': "내 프로필",
-  'ui.ready': "받을 것이 있음",
 };

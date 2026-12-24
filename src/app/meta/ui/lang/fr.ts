@@ -58,7 +58,6 @@ export default {
   'ui.lacking': "Pas assez : {name}",
   'ui.soldOut': "Épuisé",
   'ui.empty': "Rien pour l’instant",
-  'ui.fresh': "Nouveau",
   'ui.source': "Où l’obtenir",
   'ui.owned': "En stock : {n}",
   'ui.good.crowns': "Couronnes",
@@ -77,7 +76,5 @@ export default {
   'ui.good.skin': "Apparence",
   'ui.good.piece': "Objet de collection",
   'ui.good.frame': "Cadre d’avatar",
-  'ui.nav': "Pages",
   'ui.career': "Ton profil",
-  'ui.ready': "Quelque chose à récupérer",
 };

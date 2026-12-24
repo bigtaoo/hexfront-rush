@@ -2,9 +2,7 @@
 // panels over the pages, the words, the fit and the keys. This is all that `home` has to know of the
 // kit to hang it into the menu (docs/meta/kit.md, "The shell").
 
-import './kit.css';
-import './parts.css';
-import './shell.css';
+import './looks';
 import type { Cue } from '../../audio';
 import { el } from './el';
 import { MetaFit } from './MetaFit';

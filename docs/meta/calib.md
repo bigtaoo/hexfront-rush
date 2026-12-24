@@ -391,7 +391,7 @@ $R/calib.ts rivals 60      对手生成
 $R/calib.ts stack 250      第 5 期四样叠在一起
 $R/calib.ts factors 1500   六项全随机，然后 $R/fitFactors.ts 出 7.3 节的权重
 $R/calib.ts finalgrown 400 带上养成的验收线（7.3 节）
-$R/calib.ts relicstack 250 守护石、攻城锤，神器加天赋
+$R/calib.ts relicstack 250 守护石、攻城槌，神器加天赋
 $R/calib.ts topquick 150   快速对局最高档换对手处的跳变
 $R/calib.ts level 150      每级 +6% 和 +4%，差一级
 $R/calib.ts both 100       双方一样高

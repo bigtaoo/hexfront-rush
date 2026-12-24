@@ -86,10 +86,14 @@ export class ExpedPanel implements MetaPanel {
   /** The next rival is brought in sight: on a phone held upright the later ones are below the edge
    *  (D557). Back from a fight won the cards are laid out without being asked for, once. */
   shown(): void {
-    this.list?.el.querySelector('.m-row.me')?.scrollIntoView({ block: 'nearest' });
+    this.sight();
     if (this.dealt || !this.deps.hub.registry.get('exped').hand()) return;
     this.dealt = true;
     this.cards();
+  }
+
+  private sight(): void {
+    this.list?.el.querySelector('.m-row.me')?.scrollIntoView({ block: 'nearest' });
   }
 
   drop(): void {
@@ -103,7 +107,10 @@ export class ExpedPanel implements MetaPanel {
   }
 
   private cards(): void {
-    this.ctx?.open('exped.buffs', () => this.draw());
+    this.ctx?.open('exped.buffs', () => {
+      this.draw();
+      this.sight(); // the card taken is a line more above the list
+    });
   }
 
   private state(run: ExpedRun): string {

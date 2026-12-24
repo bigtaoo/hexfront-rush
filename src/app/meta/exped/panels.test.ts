@@ -152,6 +152,21 @@ describe('the expedition\'s panel', () => {
     expect(seen).toEqual([]); // nobody left: it opens at the top
   });
 
+  it('brings the next rival back in sight once a card is taken: that is a line more above it', () => {
+    let seen = 0;
+    Object.assign(FakeNode.prototype, { scrollIntoView: () => void seen++ });
+    const r = rig();
+    r.open('exped').main.click();
+    r.end(true);
+    const p = r.open('exped');
+    p.panel.shown?.();
+    const [id, taken] = p.ctx.open.mock.calls[0]! as unknown as [PanelId, () => void];
+    expect([id, seen]).toEqual(['exped.buffs', 1]);
+    r.exped.pick(0);
+    taken();
+    expect(seen).toBe(2);
+  });
+
   it('lets go of everything when it closes', () => {
     const r = rig(), p = r.open('exped');
     p.panel.drop!();

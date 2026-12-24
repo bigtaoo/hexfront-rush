@@ -13,7 +13,7 @@ import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { FUND_IDS, FUND_PRODUCT, type FundId } from '../pass/Funds';
 import { PassOffers } from '../pass/PassOffers';
 import { rewardIcon } from '../ui/MetaIcon';
-import { rewardName, short } from '../ui/words';
+import { decimal, rewardName, short } from '../ui/words';
 import { Checkout } from './Checkout';
 import { GoodsTile } from './GoodsTile';
 import { offerId, OFFERS, type Offer } from './offerBook';
@@ -105,7 +105,7 @@ export class ShopPage implements MetaPanel {
       let clock = clocks.get(o);
       if (!clock) clocks.set(o, (clock = new Countdown({ until: shop.offers.until(o), now: () => hub.clock.now(), onEnd: again })));
       else clock.set({ until: shop.offers.until(o) });
-      return { key: o, icon: 'in_offer', title: M(`shop.${offerId(o)}`), sub: M('shop.times', { x: shop.offers.times(o) }), right: clock.el };
+      return { key: o, icon: 'in_offer', title: M(`shop.${offerId(o)}`), sub: M('shop.times', { x: decimal(shop.offers.times(o)) }), right: clock.el };
     };
     return {
       el: box,

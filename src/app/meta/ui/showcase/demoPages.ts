@@ -84,7 +84,7 @@ const adventure = (): MetaPanel => ({
     ctx.body.append(
       banner(ctx, 'exped', 'bn_exped', { sub: M('ui.timeUp'), dot: true }),
       banner(ctx, 'arena', 'bn_arena', { right: new Countdown({ until: now() + 80 * HOUR, now }).el }),
-      banner(ctx, 'elite', 'bn_elite', { locked: M('ui.unlockAt', { n: 20 }) }),
+      banner(ctx, 'home.adventure', 'bn_elite', { title: M('ui.sys.elite'), locked: M('ui.unlockAt', { n: 20 }) }),
       banner(ctx, 'relics', 'in_relics', { sub: M('ui.soonHint') }),
       banner(ctx, 'mounts', 'in_mounts', { locked: M('ui.unlockAt', { n: 45 }) }),
     );

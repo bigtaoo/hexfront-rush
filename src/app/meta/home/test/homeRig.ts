@@ -90,10 +90,11 @@ export async function homeRig({ panels, ...o }: RigOptions & { panels?: readonly
     meta: { home: { board: { touch } } },
   };
   const found = PanelBook.found.bind(PanelBook);
+  let made!: PanelBook;
   const spy = vi.spyOn(PanelBook, 'found').mockImplementation((deps, sets) => {
     const all = found(deps, sets);
-    if (!panels) return all;
-    const book = new PanelBook();
+    if (!panels) return (made = all);
+    const book = (made = new PanelBook());
     for (const id of panels) book.add({ [id]: stand(id) });
     for (const id of PANEL_IDS) if (!LATER.includes(id) && all.has(id)) book.add({ [id]: all.maker(id) });
     return book;
@@ -108,6 +109,8 @@ export async function homeRig({ panels, ...o }: RigOptions & { panels?: readonly
   return Object.assign(r, page, {
     home, game, touch, q,
     shell: home.shell,
+    /** The panels the home was given, its own pages among them. */
+    book: made,
     all: (sel: string) => page.host.querySelectorAll(sel),
     /** The page bar's button. */
     tab: (id: string) => q(`.m-page[data-page="${id}"]`),

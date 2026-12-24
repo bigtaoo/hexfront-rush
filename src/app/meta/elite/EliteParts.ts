@@ -7,8 +7,7 @@ import { MetaButton } from '../ui/MetaButton';
 import { M, metaLang } from '../ui/MetaLang';
 import { RewardRow } from '../ui/RewardRow';
 import { RewardTile } from '../ui/RewardTile';
-import '../ui/kit.css';
-import '../ui/parts.css';
+import '../ui/looks';
 import '../commander/commander.css';
 import './elite.css';
 

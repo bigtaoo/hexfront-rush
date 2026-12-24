@@ -6,7 +6,7 @@ import { T } from '../../i18n';
 import type { TalentDoes } from '../core/economy/talent';
 import type { IconName } from '../ui/iconList';
 import { M } from '../ui/MetaLang';
-import { rewardName } from '../ui/words';
+import { listed, rewardName } from '../ui/words';
 import { LINES, type TalentSpot } from './talentTree';
 
 const ICONS: Record<TalentDoes, IconName> = {
@@ -23,7 +23,7 @@ export const nodeName = ({ does }: TalentSpot): string => (does === 'atk' ? T('c
 
 /** Whose: "Militia, Shieldbearer"; empty where it is nobody's in particular. */
 export function nodeWhose({ does, of }: TalentSpot): string {
-  if (of) return of.map((key) => rewardName({ k: 'card', id: UNIT_KEYS.indexOf(key) })).join(', ');
+  if (of) return listed(of.map((key) => rewardName({ k: 'card', id: UNIT_KEYS.indexOf(key) })));
   return does === 'atk' || does === 'hp' ? M('talent.all') : '';
 }
 
