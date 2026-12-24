@@ -9,8 +9,8 @@ export const EXPED_ECONOMY = {
   /** Each rival's power, percent of the run's base: the base of the player's small arena tier
    *  (tierTable.ts) or `own` percent of the player's own power, whichever is more (D555). As measured over
    *  whole runs (docs/meta/fix/exped.md): the first is won about three times in four or more (D558). */
-  rivals: [86, 97, 108, 119, 130],
-  own: 92,
+  rivals: [80, 94, 108, 122, 136],
+  own: 98,
   steps: [
     [g('crowns', 25), g('medal', 8)],
     [g('crowns', 30), g('medal', 10), g('plans', 1)],
