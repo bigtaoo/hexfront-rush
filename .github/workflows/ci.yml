@@ -1,10 +1,13 @@
 # Every push and pull request runs `npm run check` (typecheck for both tsconfigs, tests, the
-# 500-line limit) and the web build. A push to main that passes then publishes that build to
-# Cloudflare at hexfront.gamestao.com (wrangler/web.jsonc), which is the URL gamestao.com links.
+# 500-line limit, the bundle's size limits) and both builds. A push to main that passes then
+# publishes the web build, the very files the checks ran beside, to Cloudflare at
+# hexfront.gamestao.com (wrangler/web.jsonc), which is the URL gamestao.com links, and waits until
+# the site serves that commit (D686).
 # Same shape as D:\fang's ci.yml.
 #
-# Only the web build ships from here. The Playgama zip (`npm run build:playgama`) and the hosted
-# replay collector (`npm run pack:collector`, server/deploy/README.md) are still done by hand.
+# Only the web build ships from here. The Playgama bundle is built to see that it still builds; its
+# zip (`npm run build:playgama`) and the hosted replay collector (`npm run pack:collector`,
+# server/deploy/README.md) are still made by hand.
 #
 # The deploy needs, in Settings -> Secrets and variables -> Actions:
 #   Secrets    CLOUDFLARE_API_TOKEN   gamestao.com account, at least Workers Scripts:Edit
@@ -39,6 +42,19 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run build
+      # the size limits and the build's own name, asked of the files that would go out
+      - run: node scripts/checkBundle.mjs
+      - run: node scripts/checkLive.mjs dist
+      # into dist-playgama, without the zip (scripts/pack_playgama.py)
+      - run: npx vite build --config vite.playgama.config.js
+      - name: hand the web build to the deploy
+        if: ${{ vars.WEB_DEPLOY_ENABLED == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: web-dist
+          path: dist
+          if-no-files-found: error
+          retention-days: 7
 
   deploy-web:
     needs: check
@@ -48,14 +64,18 @@ jobs:
       group: web-deploy
       cancel-in-progress: true
     steps:
+      # for wrangler/web.jsonc and the scripts; nothing is built or installed here
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      # checked last thing before the deploy: main may move while this builds, and a run that
+      - uses: actions/download-artifact@v7
+        with:
+          name: web-dist
+          path: dist
+      - name: is it this commit's build?
+        run: node scripts/checkLive.mjs dist
+      # checked last thing before the deploy: main may move while this runs, and one that
       # finishes after a newer push's must never put the older build back
       - name: still main's tip?
         id: tip
@@ -70,13 +90,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx -y wrangler@4.118.0 deploy -c wrangler/web.jsonc
+      # any answer would do for the old build too: the site must serve this commit (D686)
       - name: verify from the outside
         if: steps.tip.outputs.go == '1'
-        run: |
-          set -eu
-          for i in $(seq 1 10); do
-            if curl -fsS --max-time 10 -o /dev/null https://hexfront.gamestao.com/; then exit 0; fi
-            sleep 3
-          done
-          echo "hexfront.gamestao.com did not answer" >&2
-          exit 1
+        run: node scripts/checkLive.mjs https://hexfront.gamestao.com

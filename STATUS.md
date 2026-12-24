@@ -113,7 +113,7 @@ These were measured and are known. None of them blocks the release; each is a ta
 
 ## Rules every change keeps
 
-- **`npm run check` passes before every commit.** It runs both typechecks (the browser code, and the erasable TypeScript that Node runs: relay, collector, scripts), every test, the file-length check and the class check. CI runs the same.
+- **`npm run check` passes before every commit.** It runs both typechecks (the browser code, and the erasable TypeScript that Node runs: relay, collector, scripts), every test, the file-length check, the class check, and a web build weighed against the limits in `scripts/bundleBudget.mjs` (D684). CI runs the same.
 - **No file under `src/`, `scripts/` or `server/` is over 500 lines**, test files included. Split a file by what it does instead of raising the limit.
 - **Each feature is a class of its own, one class per file.** No partial classes (a top-level function taking an instance of a project class), no module-level `let`. `npm run check:classes` enforces it; see `ENGINE.md`, **Classes**.
 - **The sim is deterministic.** `src/sim/` uses integers only, with no DOM, clock or `Math.random`; `determinismLint.test.ts` enforces it. `hashState` (`src/sim/hash.ts`) throws on a float, and on `undefined` in tests and the dev build (a shipped build hashes it like null and warns once), so either one fails loudly instead of desyncing two phones.
@@ -132,13 +132,13 @@ These were measured and are known. None of them blocks the release; each is a ta
 
 The web build ships itself:
 1. Push to `main`.
-2. CI runs `npm run check` and the web build.
-3. If both pass, CI publishes the build to Cloudflare.
+2. CI runs `npm run check`, the web build and the Playgama build (without the zip).
+3. If all pass, CI publishes to Cloudflare the very `dist` it checked, then asks the site which version and commit it serves and fails if they are not this push's (D686).
 
 The Playgama build is done by hand:
-1. Raise `version` in `package.json`.
+1. Raise `version` in `package.json`, `package-lock.json` (two fields) and the Version row above; `version.test.ts` holds them together (D687).
 2. Run `npm run check`.
-3. Run `npm run build:playgama`, with `PLAYGAMA_APP_ID=<id>` set to the app you upload to (see the Playgama row above). It writes `dist-playgama/` and zips it into `../dist/hexfront-playgama.zip`, with `index.html` at the archive's root and the Bridge SDK added.
+3. Run `npm run build:playgama`, with `PLAYGAMA_APP_ID=<id>` set to the app you upload to (see the Playgama row above). It writes `dist-playgama/` and zips it into `../dist/hexfront-playgama.zip`, with `index.html` at the archive's root and the Bridge SDK added. It prints the zip's sha256, the same for the same files on one machine (D688).
 4. Try the zip locally first (`npm run dev:playgama` serves the Playgama page on 5208).
 5. Upload in the Playgama developer console:
    - `start_archive_upload`, with the version in the name and the zip's exact size in bytes.
@@ -172,8 +172,9 @@ The hosted replay collector, if it is ever turned on:
 | [art/UNITS.md](art/UNITS.md) | Who the eleven units are (the ten troops and the castle guard), which the poses and motions follow. | current |
 | [server/deploy/README.md](server/deploy/README.md) | Deploying the hosted replay collector and fetching its replays. | current (not deployed) |
 | [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) | Font, sound and music licences, Playgama Bridge. | current |
-| [META-PLAN.md](META-PLAN.md) | The meta game's design: nineteen systems in five phases, the numbers, the shop. | current |
-| [META-DEV-PLAN.md](META-DEV-PLAN.md) | How it is built: the sessions, who owns which files, D numbers and ports, the checks before each release. | current |
+| [CLAUDE.md](CLAUDE.md) | The rules for changing the code, read at the start of every session. | current |
+| [docs/meta/META-PLAN.md](docs/meta/META-PLAN.md) | The meta game's design: nineteen systems in five phases, the numbers, the shop. | **archived**: done with 0.12.1; the manuals below say how it is now |
+| [docs/meta/META-DEV-PLAN.md](docs/meta/META-DEV-PLAN.md) | How it was built: the sessions, who owned which files, D numbers and ports, the checks before each release. | **archived**: done with 0.12.1 |
 | [docs/meta/contract-0.md](docs/meta/contract-0.md) | What the first three sessions agreed on. | current |
 | [docs/meta/core.md](docs/meta/core.md) | Manual of the meta game's core: save, wallet, clock, loadout, payments, ads, tests. | current |
 | [docs/meta/kit.md](docs/meta/kit.md) | Manual of the meta screens' components: parameters, examples, how to add a panel, words and icons. | current |
@@ -202,9 +203,9 @@ The hosted replay collector, if it is ever turned on:
 | [docs/meta/skins.md](docs/meta/skins.md) | Castle skins, city flags and the collection: what each gives and comes from, the castle on the board, the panels. | current |
 | [docs/meta/mounts.md](docs/meta/mounts.md) | The mounts: how two are made one, who rides, the eggs, what the eight are worth in matches. | current |
 | [docs/meta/gear.md](docs/meta/gear.md) | The gear: slots, affixes and what each is worth in matches, drops, forging, rolling again, the panels. | current |
-| [COUNTERPLAY.md](COUNTERPLAY.md) | The fairness and counterplay proposal (v3.2–v4.2, 2026-11-12 to 11-14). | **archived**: numbers from engine 14 |
-| [UI-AUDIT.md](UI-AUDIT.md) | The UI audit of 2026-11-15, with notes to 2026-11-24. | **archived**: the screens have changed since |
-| [UI-FIX-PLAN.md](UI-FIX-PLAN.md) | The plan of the whole-UI fix of 2026-12-03, in three workstreams (D163). | **archived**: done, D163 says what shipped |
+| [docs/archive/COUNTERPLAY.md](docs/archive/COUNTERPLAY.md) | The fairness and counterplay proposal (v3.2–v4.2, 2026-11-12 to 11-14). | **archived**: numbers from engine 14 |
+| [docs/archive/UI-AUDIT.md](docs/archive/UI-AUDIT.md) | The UI audit of 2026-11-15, with notes to 2026-11-24. | **archived**: the screens have changed since |
+| [docs/archive/UI-FIX-PLAN.md](docs/archive/UI-FIX-PLAN.md) | The plan of the whole-UI fix of 2026-12-03, in three workstreams (D163). | **archived**: done, D163 says what shipped |
 
 ## Lab scripts
 

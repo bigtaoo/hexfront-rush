@@ -4,8 +4,8 @@
 > 文中所有数字——兵种血量与战力、胜率、围城参数、"474 测试 / 55 文件"——都是那几天在
 > **`ENGINE_VERSION` 14** 上量的。之后引擎已到 **v24**，兵种、经济和对局流程都改过多轮
 > （例如 D148 起每张图限时、去掉集结），这些数字不能再当现值引用。留着它是为了里面的推理
-> 和实验方法。现行规则看 [GAMEPLAY.md](GAMEPLAY.md)，每次改动的来由看 [DECISIONS.md](DECISIONS.md)，
-> 当前状态看 [STATUS.md](STATUS.md)。文中提到的 `scripts/levers.ts`、`scripts/axes.ts`、
+> 和实验方法。现行规则看 [GAMEPLAY.md](../../GAMEPLAY.md)，每次改动的来由看 [DECISIONS.md](../../DECISIONS.md)，
+> 当前状态看 [STATUS.md](../../STATUS.md)。文中提到的 `scripts/levers.ts`、`scripts/axes.ts`、
 > `scripts/arena.ts`、`scripts/ladder.ts` 现在在 `scripts/lab/` 下，命令名不变。
 
 > 状态：待审。**已发货的代码有三项**：索敌优先级机制（§13.9，`prefer` 全员留空）、

@@ -1,9 +1,7 @@
 // The other end of the road matchLaunch.test.ts begins: what the build comes to is in the
-// EngineConfig, number by number, and nowhere it does not belong. Needs the engine that reads the
-// loadout's fields (v43, META-DEV-PLAN.md 4.3); on an older one, which drops them, it is skipped.
+// EngineConfig, number by number, and nowhere it does not belong.
 
 import { describe, expect, it } from 'vitest';
-import { ENGINE_VERSION } from '../sim/rules';
 import { makeConfig, parseConfig } from '../sim/setup';
 import { DAY, grownSave, metaRig } from '../test/metaRig';
 import { matchConfig, type MatchKind } from './campaignUi';
@@ -23,7 +21,7 @@ function rig(add: (d: LoadoutDraft) => void) {
   return { g, save, hub, launch: new MatchLaunch(g as unknown as Game) };
 }
 
-describe.skipIf(ENGINE_VERSION < 43)('the loadout in the engine\'s config', () => {
+describe('the loadout in the engine\'s config', () => {
   it('every number of the build arrives as it was compiled, at the channel\'s bounds too', () => {
     const some = (d: LoadoutDraft): void => void d.unit(3, 24, 18).more('tower', 30).more('guard', 50).more('raze', 15).relic(2, 4);
     const most = (d: LoadoutDraft): void => void d.all(9999).more('tower', 9999).more('guard', 9999).more('raze', 9999);
