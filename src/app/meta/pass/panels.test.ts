@@ -89,7 +89,8 @@ describe('the pass\'s panel', () => {
     for (const payments of [null, shut]) {
       const p = await rig({ payments }).open('pass', 'offers');
       expect(p.body.textContent).not.toContain(M('pass.gold'));
-      expect(p.body.querySelector('.m-pass-offers')).toBeNull();
+      for (const c of ['.m-pass-offers', '.m-tabs']) expect(p.body.querySelector(c)!.classList.contains('hidden'), c).toBe(true);
+      expect(p.body.querySelector('.m-pass-road')!.classList.contains('hidden')).toBe(false);
       expect(p.body.querySelector('.m-pass-top')).toBeNull();
       expect(sold(p.body)).toEqual([]);
     }

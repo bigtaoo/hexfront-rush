@@ -30,7 +30,9 @@ export class OfferPanel extends GoodsPanel implements MetaPanel {
   build(ctx: PanelCtx, arg?: unknown): void {
     const { shop } = this, { hub } = this.deps, { offers } = shop, standing = offers.standing(hub.clock.now());
     this.ctx = ctx;
-    const o = (this.at ??= standing.find((x) => offerId(x) === arg) ?? offers.due(hub.clock.moment()) ?? standing[0] ?? OFFERS.find((x) => offerId(x) === arg) ?? null);
+    // the one asked for, the one that comes by itself, the one the dot was for, any that stands
+    const now = hub.clock.moment(), first = offers.due(now) ?? (offers.waits(now) ? 'supply' : standing[0]);
+    const o = (this.at ??= standing.find((x) => offerId(x) === arg) ?? first ?? OFFERS.find((x) => offerId(x) === arg) ?? null);
     if (!o) {
       ctx.body.append(el('p', 'm-prose', M('ui.timeUp')));
       return;

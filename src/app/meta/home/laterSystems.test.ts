@@ -45,6 +45,7 @@ async function up(o: Parameters<typeof homeRig>[0] = {}) {
 const offer = (ms: number) => {
   const save = grownSave();
   save.meta.offers.until = { offer_week: NOON + ms };
+  save.meta.loots = 3; // or a promotion's offer does not stand
   return save;
 };
 /** Systems whose dots are what the test says. */

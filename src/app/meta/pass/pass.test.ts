@@ -7,6 +7,7 @@ import { PASS_ECONOMY as P } from '../core/economy/pass';
 import { xpAt } from '../core/economy/commander';
 import { SHOP_ECONOMY } from '../core/economy/shop';
 import type { Reward } from '../core/reward';
+import type { ShopSystem } from '../shop/shop';
 import { PassBook } from './PassBook';
 import { PASS_CENTS, PASS_FRAME } from './PassDeal';
 
@@ -15,8 +16,8 @@ const SEASON = (2026 - 1970) * 12 + 10;
 
 const start = (o: { save?: Save; level?: number; at?: number; payments?: FakePayments; settled?: () => boolean } = {}) => {
   const pay = o.payments ?? new FakePayments();
-  // no tasks: the activity is what the test says, and nothing else comes up on the home page
-  const rig = metaRig({ level: 3, ...o, payments: pay, makers: { tasks: () => ({ id: 'tasks' }) } });
+  // no tasks and no shop: the activity is what the test says, and nothing else comes up on the home page
+  const rig = metaRig({ level: 3, ...o, payments: pay, makers: { tasks: () => ({ id: 'tasks' }), shop: () => ({ id: 'shop' }) as unknown as ShopSystem } });
   rig.hub.start();
   const sys = rig.hub.registry.get('pass');
   return Object.assign(rig, {

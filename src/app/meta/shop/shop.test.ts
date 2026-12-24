@@ -290,16 +290,17 @@ describe('the limited offers', () => {
 
   it('do not come in the tutorial or a player\'s first matches', async () => {
     const r = await rig();
+    r.save.tutorialDone = false;
+    r.hub.bus.emit('promoted', { rank: 3, big: true });
     r.meta().loots = E.offer.matches - 2; // each match pays, and is counted (rewards.ts)
     await r.fight(false);
-    expect(r.shop.offers.standing(r.now().ms)).toEqual([]);
-    r.meta().loots = E.offer.matches;
-    r.save.tutorialDone = false;
-    await r.fight(false);
-    expect(r.shop.greets(r.save, r.now())).toBeNull();
+    expect([r.shop.offers.standing(r.now().ms), r.shop.greets(r.save, r.now())]).toEqual([[], null]);
     r.save.tutorialDone = true;
+    r.meta().loots = E.offer.matches - 2;
+    await r.fight(false);
+    expect(r.shop.offers.standing(r.now().ms)).toEqual(['week']); // it waits for no matches (offerBook.test.ts)
     await r.fight(true);
-    expect(r.shop.offers.standing(r.now().ms)).toEqual(['week']);
+    expect(r.shop.offers.standing(r.now().ms)).toEqual(['tier', 'week']);
   });
 
   it('bring the week\'s own once a week, until its three days or the week are over', async () => {
@@ -319,7 +320,7 @@ describe('the limited offers', () => {
     expect(r.shop.offers.until('week') - r.now().ms).toBe(72 * HOUR);
   });
 
-  it('come up once a day each and twice a visit at most', async () => {
+  it('come up once a day each and twice a day at most', async () => {
     const r = await rig({ ready: true }), said = r.hear('offer');
     expect(r.shop.greets(r.save, r.now())).toBe('shop.offer');
     expect(r.shop.offers.due(r.now())).toBe('week');
@@ -332,21 +333,21 @@ describe('the limited offers', () => {
     expect(r.shop.offers.standing(r.now().ms)).toEqual(['tier', 'supply', 'week']);
     expect(r.shop.offers.due(r.now())).toBeNull(); // twice was enough
     await r.next();
-    expect(r.shop.offers.due(r.now())).toBeNull(); // the page has not been left
+    expect(r.shop.offers.due(r.now())).toBe('week'); // another day, the page left or not
     expect(said.map((x) => `${x.id} ${x.act}`)).toEqual(['offer_week show', 'offer_tier show']);
     expect(r.sent.filter(([n]) => n === 'offer_show').map(([, d]) => d)).toEqual([{ id: 'offer_week' }, { id: 'offer_tier' }]);
   });
 
-  it('count a reload on the same day as the same visit, another day as a new one', async () => {
+  it('are counted over a reload on the same day, and anew on another', async () => {
     const r = await rig({ ready: true });
     r.shop.offers.seen('week');
     r.hub.bus.emit('promoted', { rank: 3, big: true });
     r.shop.offers.seen('tier');
-    r.meta().offers.until['offer_supply'] = r.now().ms + 40 * HOUR;
+    r.meta().offers.shown = {};
     const again = await rig({ save: r.save });
     expect(again.shop.offers.due(again.now())).toBeNull();
     const morrow = await rig({ save: r.save, at: r.at + DAY });
-    expect(morrow.shop.offers.due(morrow.now())).toBe('supply');
+    expect(morrow.shop.offers.due(morrow.now())).toBe('week');
   });
 
   it('bring the promotion\'s for a big tier never reached before', async () => {

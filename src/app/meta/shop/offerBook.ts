@@ -5,6 +5,7 @@
 
 import { UNIT_KEYS, UNITS } from '../../../sim/rules';
 import type { Save } from '../../save';
+import { commanderLevel } from '../core/economy/commander';
 import { SHOP_ECONOMY } from '../core/economy/shop';
 import type { MatchDone } from '../core/metaBus';
 import type { Moment } from '../core/metaClock';
@@ -29,11 +30,14 @@ const HOUR = 3600000, DAY = 24 * HOUR;
 /** Counters among `offers.bought`: matches lost in a row, the highest big tier that brought an offer,
  *  one reached whose offer has not begun yet, the troop picked (its index + 1). */
 const LOSSES = 'losses', TOP = 'tier.top', DUE = 'tier.due', PICK = 'pick';
+/** The one that says the run an offer had last was bought: its end alone would let it stand again on a
+ *  clock that went back (D642). */
+const outKey = (o: Offer): string => `out.${o}`;
+/** The commander's level that brings the week's own offer on the player's first day; from the second
+ *  day on it comes to everyone (D643). */
+export const WEEK_LEVEL = 5;
 
 export class OfferBook {
-  /** How many came up by themselves on this page: the save's own count goes with its day only. */
-  private pops = 0;
-
   /** `sold`: whether the host has a price for it. */
   constructor(private readonly hub: MetaHub, private readonly sold: (id: ProductId) => boolean) {}
 
@@ -70,22 +74,33 @@ export class OfferBook {
 
   /** The offers that can be bought at `ms`, in the order they are shown. */
   standing(ms: number, save: Save = this.hub.save): Offer[] {
-    if (!this.allowed(save)) return [];
-    return OFFERS.filter((o) => this.until(o, save) > ms && this.sold(offerId(o)));
+    const { bought } = save.meta.offers;
+    return OFFERS.filter((o) => this.until(o, save) > ms && !bought[outKey(o)] && this.allowed(o, save) && this.sold(offerId(o)));
   }
 
-  /** The offer that wants to come up by itself; null: none, or they came up often enough. */
+  /** When the next of those that stand is over, in ms; 0: none stands. */
+  ends(ms: number, save: Save = this.hub.save): number {
+    const ends = this.standing(ms, save).map((o) => this.until(o, save));
+    return ends.length ? Math.min(...ends) : 0;
+  }
+
+  /** The offer that wants to come up by itself; null: none, or they came up often enough today. Never
+   *  the supplies: who has just lost three times is not stopped with something to buy (D643). */
   due(now: Moment, save: Save = this.hub.save): Offer | null {
     const { day, pops, shown } = save.meta.offers;
-    if (Math.max(this.pops, day === now.day ? pops : 0) >= E.pops) return null;
-    return this.standing(now.ms, save).find((o) => shown[offerId(o)] !== now.day) ?? null;
+    if (day === now.day && pops >= E.pops) return null;
+    return this.standing(now.ms, save).find((o) => o !== 'supply' && shown[offerId(o)] !== now.day) ?? null;
+  }
+
+  /** Whether the supplies stand and were not looked at today: a dot on the way to them says so. */
+  waits(now: Moment, save: Save = this.hub.save): boolean {
+    return save.meta.offers.shown[offerId('supply')] !== now.day && this.standing(now.ms, save).includes('supply');
   }
 
   /** It is on the screen: it does not come up by itself again today. */
   seen(o: Offer): void {
     const { hub } = this, now = hub.clock.moment(), id = offerId(o), { offers } = hub.save.meta;
     if (this.due(now) === o) {
-      this.pops++;
       offers.pops = offers.day === now.day ? offers.pops + 1 : 1;
       offers.day = now.day;
     }
@@ -103,6 +118,7 @@ export class OfferBook {
   done(o: Offer): void {
     const { until, bought } = this.hub.save.meta.offers, id = offerId(o), now = this.hub.clock.now();
     bought[id] = (bought[id] ?? 0) + 1;
+    bought[outKey(o)] = 1;
     until[id] = Math.min(until[id] ?? now, now);
   }
 
@@ -143,23 +159,33 @@ export class OfferBook {
 
   /** What time brings: the week's own offer, a troop's cards, and a promotion's that could not
    *  begin when the player was promoted. Asked as the page opens, on a new day, after a match and once
-   *  the host has named its prices. */
+   *  the host has named its prices. Not while the save may be about to give way to another tab's: the
+   *  offer's date, written then, would go over what that tab did (D631). The next match asks again. */
   wake(): void {
+    if (this.hub.waiting) return;
     const { hub } = this, now = hub.clock.moment();
-    if (!this.allowed(hub.save)) return;
-    if (this.sold('offer_week') && !this.ranThisWeek(now)) this.begin('week', hub.clock.left('week'));
+    if (this.allowed('week', hub.save) && this.sold('offer_week') && !this.ranThisWeek(now)) this.begin('week', hub.clock.left('week'));
     this.tier();
+    if (!this.allowed('cards', hub.save) || !this.sold('offer_cards') || !this.rested('cards', E.cards.restDays)) return;
     const near = this.near();
-    if (near === null || !this.sold('offer_cards') || !this.rested('cards', E.cards.restDays)) return;
+    if (near === null) return;
     // one at a time of those that follow from what happened: the player is not shown a wall of them
     if (this.standing(now.ms).some((o) => o !== 'week')) return;
     hub.save.meta.offers.bought[PICK] = near + 1;
     this.begin('cards');
   }
 
-  /** Whether offers may come at all: never in the tutorial or a player's first matches. */
-  private allowed(save: Save): boolean {
-    return this.hub.gate.open('shop', save) && this.hub.till.open && save.tutorialDone && save.meta.loots >= E.matches;
+  /** Whether an offer may come at all: never in the tutorial, the week's own not to a beginner on the
+   *  first day, the others not in a player's first matches. */
+  private allowed(o: Offer, save: Save): boolean {
+    if (!this.hub.gate.open('shop', save) || !this.hub.till.open || !save.tutorialDone) return false;
+    return o === 'week' ? this.settledIn(save) : save.meta.loots >= E.matches;
+  }
+
+  /** Past the first steps, by the commander's level or by the day. `firstDay` (telemetry.ts countSession):
+   *  -1 is not counted yet, below that lies a player from before it was. */
+  private settledIn(save: Save): boolean {
+    return commanderLevel(save.meta.xp) >= WEEK_LEVEL || (save.firstDay !== -1 && this.hub.clock.moment().day > save.firstDay);
   }
 
   /** The last run ended, or was bought up, in this week. */
@@ -175,8 +201,9 @@ export class OfferBook {
 
   /** A run from now on; `most`: not longer than this, in ms. */
   private begin(o: Offer, most = Infinity): void {
-    const { hub } = this;
-    hub.save.meta.offers.until[offerId(o)] = hub.clock.now() + Math.min(RULE[o].hours * HOUR, most);
+    const { hub } = this, { until, bought } = hub.save.meta.offers;
+    delete bought[outKey(o)];
+    until[offerId(o)] = hub.clock.now() + Math.min(RULE[o].hours * HOUR, most);
     hub.persist();
   }
 
@@ -187,7 +214,7 @@ export class OfferBook {
       if (!bought[LOSSES]) return;
       delete bought[LOSSES];
     } else bought[LOSSES] = (bought[LOSSES] ?? 0) + 1;
-    if ((bought[LOSSES] ?? 0) >= E.supply.losses && this.allowed(hub.save) && this.sold('offer_supply') && this.rested('supply', E.supply.restDays)) {
+    if ((bought[LOSSES] ?? 0) >= E.supply.losses && this.allowed('supply', hub.save) && this.sold('offer_supply') && this.rested('supply', E.supply.restDays)) {
       delete bought[LOSSES];
       this.begin('supply');
     } else hub.persist();
@@ -205,7 +232,7 @@ export class OfferBook {
    *  for it. */
   private tier(): boolean {
     const { save } = this.hub, { bought } = save.meta.offers, big = bought[DUE];
-    if (!big || !this.allowed(save) || !this.sold('offer_tier')) return false;
+    if (!big || !this.allowed('tier', save) || !this.sold('offer_tier')) return false;
     delete bought[DUE];
     bought[TOP] = big;
     this.begin('tier');

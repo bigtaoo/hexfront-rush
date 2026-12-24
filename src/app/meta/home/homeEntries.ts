@@ -22,16 +22,10 @@ export interface HomeEntry {
   readonly dot?: (hub: MetaHub) => boolean | number;
 }
 
-/** When the next of the limited offers that stand now is over; 0: none stands. The save's word, not
- *  the shop's: the shop writes an end only for what the host sells (metaState.ts `offers`). */
-const nextEnd = (until: Readonly<Record<string, number>>, now: number): number => {
-  const ends = Object.values(until).filter((t) => t > now);
-  return ends.length ? Math.min(...ends) : 0;
-};
-
 /** What is for sale asks the till first: where the host sells nothing it is not
  *  there, and the first pack not before the host has named its price. The pass is
- *  for everyone, its free row included, and asks nothing. Only what waits to be taken has a dot. */
+ *  for everyone, its free row included, and asks nothing. Only what waits to be taken has a dot, and
+ *  the supply offer until it was looked at: it never comes up by itself (D643). */
 export const LEFT: readonly HomeEntry[] = [
   {
     sys: 'shop', panel: 'shop.first', icon: () => 'in_first', label: () => M('home.first'),
@@ -40,8 +34,9 @@ export const LEFT: readonly HomeEntry[] = [
   { sys: 'pass', panel: 'pass', icon: () => 'in_pass', label: () => M('ui.sys.pass') },
   {
     sys: 'shop', panel: 'shop.offer', icon: () => 'in_offer', label: () => M('home.offer'),
-    when: ({ till, save, clock }) => till.open && nextEnd(save.meta.offers.until, clock.now()) > 0,
-    until: ({ save, clock }) => nextEnd(save.meta.offers.until, clock.now()), dot: () => false,
+    when: (hub) => hub.registry.get('shop').offers.ends(hub.clock.now()) > 0,
+    until: (hub) => hub.registry.get('shop').offers.ends(hub.clock.now()),
+    dot: (hub) => hub.registry.get('shop').offers.waits(hub.clock.moment()),
   },
   {
     sys: 'tasks', panel: 'tasks.checkin', icon: () => 'in_checkin', label: () => M('home.checkin'),

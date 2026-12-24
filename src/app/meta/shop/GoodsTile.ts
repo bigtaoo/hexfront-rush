@@ -1,6 +1,6 @@
 // One thing on the shop's shelf: its picture, how much of it, a line about it, and its price, which
 // is the host's own words for money or a count of gems. The whole tile is the button; while its
-// purchase runs it takes no second tap.
+// purchase runs it takes no second tap, and one that went wrong is said (D645).
 
 import { el, fill } from '../ui/el';
 import type { IconName } from '../ui/iconList';
@@ -25,7 +25,8 @@ export class GoodsTile {
   private busy = false;
   private off = false;
 
-  constructor(private readonly onTap: () => void | Promise<unknown>) {
+  /** `failed`: the tap threw; what it was is in the console. */
+  constructor(private readonly onTap: () => void | Promise<unknown>, private readonly failed: () => void) {
     this.el.type = 'button';
     this.el.addEventListener('click', () => void this.press());
   }
@@ -52,6 +53,9 @@ export class GoodsTile {
     this.el.classList.add('busy');
     try {
       await this.onTap();
+    } catch (err) {
+      console.error('shop', err);
+      this.failed();
     } finally {
       this.busy = false;
       this.el.classList.remove('busy');

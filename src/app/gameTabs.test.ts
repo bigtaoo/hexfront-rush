@@ -112,8 +112,17 @@ describe('a tab out of sight (D595)', () => {
     expect(days).toEqual([5]);
   });
 
+  it('nor does an offer, whose date would go over what the other tab wrote (D631)', async () => {
+    const p = player(true), a = p.tab(), b = p.tab(); // the prices are not in yet
+    a.write(5);
+    b.back();
+    for (let i = 0; i < 5; i++) await settle();
+    expect([p.kept().wins, b.save.wins]).toEqual([5, 5]);
+  });
+
   it('nor does one begin while the platform has not said what is stored', async () => {
     const p = player(true), a = p.tab(), b = p.tab(), days: number[] = [];
+    await settle(); // the prices are in, and the week's offer that each began with them is written
     b.hub.bus.on('day', () => days.push(b.save.wins));
     a.write(5);
     vi.setSystemTime(NOON + DAY);

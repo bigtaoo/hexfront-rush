@@ -119,11 +119,16 @@ export class MetaHub {
     if (day === this.told) return;
     const away = this.told < 0 ? 0 : Math.max(0, day - this.told);
     const fresh = day > this.told;
-    if (fresh && this.d.waiting?.()) return; // asked again as soon as the player is back
+    if (fresh && this.waiting) return; // asked again as soon as the player is back
     this.told = day;
     if (!fresh) return; // the clock went back
     this.persist();
     this.bus.emit('day', { day, away });
+  }
+
+  /** Nothing is to begin by itself now, nor be written for it (MetaDeps.waiting). */
+  get waiting(): boolean {
+    return this.d.waiting?.() ?? false;
   }
 
   /** What the systems make better outside the matches (perks.ts). */

@@ -3,52 +3,10 @@ import { describe, expect, it } from 'vitest';
 // @ts-expect-error no declaration file
 import { BRIDGE_CONFIG } from '../../../vite.playgama.config.js';
 import { PRODUCT_IDS } from '../../app/meta/core/products';
-import { grownSave, metaRig } from '../../test/metaRig';
 import { ANSWER_MS, BridgePayments, WINDOW_MS } from './bridgePayments';
 import { HandClock } from './testClock';
+import { Player } from './testPlayer';
 import { TestShop } from './testShop';
-
-/** One player: the host's shop and the save as the host has it, over as many pages as it takes. */
-class Player {
-  readonly shop = new TestShop();
-  readonly clock = new HandClock();
-  /** The save the host holds; only a confirmed write reaches it. */
-  stored = JSON.stringify(grownSave());
-  /** How the host takes a write. */
-  writes: 'ok' | 'fail' | 'hang' = 'ok';
-
-  page(settled: () => boolean = () => true) {
-    const windows: boolean[] = [];
-    const api = this.shop.page();
-    const pay = new BridgePayments({
-      api: () => api,
-      wait: this.clock.wait,
-      saved: async () => {
-        if (this.writes === 'hang') return new Promise<never>(() => {});
-        if (this.writes === 'fail') return false;
-        this.stored = r.disk;
-        this.shop.calls.push('save');
-        return true;
-      },
-      window: (open) => void windows.push(open),
-      stored: async () => this.stored,
-    });
-    const r = metaRig({ payments: pay, settled, save: JSON.parse(this.stored) });
-    const { till } = r.hub;
-    till.sell({ id: 'gems_1', cents: 99, give: () => [{ k: 'gems', n: 100 }] });
-    till.sell({ id: 'gems_2', cents: 299, give: () => [{ k: 'gems', n: 1000 }] });
-    till.sell({ id: 'no_ads', cents: 299, give: () => [], mark: () => (r.save.meta.pay.noAds = true), owned: () => r.save.meta.pay.noAds });
-    // as metaHub.ts is asked to wire it (docs/meta/pay.md)
-    pay.onLate(() => void till.restore());
-    return { pay, till, windows, get gems() { return r.save.meta.gems; }, get noAds() { return r.save.meta.pay.noAds; } };
-  }
-
-  /** What `job` comes to once the clock went on by `ms`. */
-  async after<T>(job: Promise<T>, ms = 0): Promise<T> {
-    await this.clock.pass(ms);
-    return Promise.race([job, Promise.reject(new Error('still waiting'))]);
-  }
-}
 
 describe('Bridge payments behind the till', () => {
   it('sells: window, goods, save, and only then the consumption', async () => {
