@@ -60,7 +60,7 @@ import { ResultPanel } from './result';
 import { Screens } from './screens';
 import { bossBanner, isBoss } from './rival';
 import { OtherTab } from './otherTab';
-import { loadSave, persist, SAVE_KEY, type Save } from './save';
+import { loadSave, metaReadOnly, persist, SAVE_KEY, type Save } from './save';
 import { StepLoop } from './stepLoop';
 import { simPace } from './tickLoop';
 import { AudioTiming } from './audioTiming';
@@ -157,7 +157,7 @@ export class Game {
   ) {
     this.hub = new MetaHub({
       save: () => this.save, persist: () => this.persist(), track: (name, data) => this.tele.metaEvent(name, data),
-      level: dev.meta, payments: platform.payments ?? null, settled: () => platform.saveSettled?.() ?? true,
+      level: dev.meta, payments: platform.payments ?? null, settled: () => (platform.saveSettled?.() ?? true) && !metaReadOnly(platform.storage),
       adsPlay: () => platform.rewardedReady(), waiting: () => this.otherTab.waiting, claim: () => this.otherTab.claim(),
     });
     this.hub.registry.get('arena').board = new RatingBoard(platform, this.hub);

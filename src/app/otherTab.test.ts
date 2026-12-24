@@ -95,4 +95,20 @@ describe('a second tab of the same player', () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(b.save.wins).toBe(8);
   });
+
+  it('asks a slow host nothing as it writes: the answer would come after the write anyway (D637)', async () => {
+    const { store, b } = rig(true);
+    const read = vi.spyOn(store, 'getItem');
+    b.hidden = true;
+    for (let i = 1; i <= 5; i++) b.write(i);
+    expect(read.mock.calls.length).toBeLessThanOrEqual(1);
+    await new Promise((r) => setTimeout(r, 0));
+    b.write(6);
+    expect(read.mock.calls.length).toBeLessThanOrEqual(1);
+    // the goods the other tab's save has are still not written over
+    b.free = false;
+    void b.other.claim();
+    b.write(7);
+    expect(loadSave(store).wins).toBe(6);
+  });
 });

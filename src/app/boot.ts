@@ -35,6 +35,7 @@ import { Recordings } from './replayBar';
 import { replayFromJson } from './replayFile';
 import { ReplayUpload, replayUrl } from './replayUpload';
 import { downloadRecord } from './replayStore';
+import { faultReport } from './faultReport';
 import { loadSave } from './save';
 import { PageTelemetry } from './pageTelemetry';
 import { PageWiring } from './pageWiring';
@@ -176,6 +177,10 @@ export async function boot(
   game.toMenu();
   // a save the host answered with too late for the boot replaces the empty one this session began on
   platform.onLateSave?.(() => game.onLateSave());
+  platform.onStoreFault?.((kind, detail) => {
+    faultReport.report(kind, detail);
+    if (faultReport.count('save_fail') + faultReport.count('store_held') === 1) game.hub.bus.emit('saveFail', {});
+  });
   // what goes on under the start's screen without it going carries on its bar (loading.ts done)
   loading.done(() => {
     // a saved online match rejoins at once (the server forfeits a seat left empty for long), under

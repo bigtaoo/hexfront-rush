@@ -25,7 +25,7 @@ const MADE: Record<Board, readonly number[]> = {
  *  seconds after the purchase. */
 export class WebPlatform implements Platform {
   readonly name: string = 'web';
-  storage: KeyValueStore = new SafeStore(browserStorage());
+  storage: SafeStore = SafeStore.batched(browserStorage());
   private readonly fakeAds: boolean;
   private readonly fakeBoard: boolean;
   private readonly mine: Record<Board, number> = { stars: 0, daily: 0, arena: 0 };
@@ -125,5 +125,10 @@ export class WebPlatform implements Platform {
   stored(key: string): string | null | Promise<string | null> {
     return this.storage.getItem(key);
   }
-  flush(): void {}
+  flush(): void {
+    this.storage.flush();
+  }
+  onStoreFault(listener: (kind: 'save_fail' | 'store_held', detail: string) => void): void {
+    this.storage.onFail((detail) => listener('save_fail', detail));
+  }
 }

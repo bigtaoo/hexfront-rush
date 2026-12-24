@@ -97,6 +97,23 @@ export function loadMeta(r: Record<string, unknown>): MetaSave {
   return { metaV: META_V, codex, starsSeen: seen, boardTheme: theme, banner, title, paint, meta: migrateMeta(r.meta, v) };
 }
 
+/** Whether a stored save was written by a later version of the game than this one (the release was
+ *  taken back, or another tab runs the newer): what its meta holds beyond this version's is not
+ *  known here, and loadMeta would lose it. */
+export const isNewer = (r: Record<string, unknown>): boolean => Number.isSafeInteger(r.metaV) && (r.metaV as number) > META_V;
+
+/** What goes to the disk in place of `save` while `newer`, a later version's save as it was stored,
+ *  is the player's (D635): this session's record and settings, and all of that one's meta part, its
+ *  version and whatever this version has no name for, untouched. */
+export function overNewer(newer: Record<string, unknown>, save: MetaSave): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...newer, ...save };
+  for (const k of Object.keys(freshMeta())) {
+    if (k in newer) out[k] = newer[k];
+    else delete out[k];
+  }
+  return out;
+}
+
 /** A copy of the codex, to tell what a match's counts moved (meta.ts bank). */
 export const copyCodex = (c: Codex): Codex => ({ units: { ...c.units }, builds: { ...c.builds }, events: { ...c.events } });
 

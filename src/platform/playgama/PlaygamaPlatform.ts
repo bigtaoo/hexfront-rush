@@ -39,7 +39,8 @@ export class PlaygamaPlatform extends WebPlatform implements Platform {
     this.name = id && !TEST_PLATFORMS.has(id) ? 'playgama' : 'web';
     this.storage = new SafeStore(saves);
     // the platform's pause (an overlay, the tab hidden) silences and pauses the game, and the save
-    // goes to Bridge at once: a page on its way out may get no next tick
+    // goes to Bridge at once: a page on its way out may get no next tick. Shown again it sends once
+    // more what the host refused (bridgeStore.ts)
     bridge.onPause((paused) => {
       this.hostPaused = paused;
       this.pause();
@@ -49,7 +50,7 @@ export class PlaygamaPlatform extends WebPlatform implements Platform {
       this.mute();
     });
     const flush = () => saves?.flush();
-    doc.addEventListener('visibilitychange', () => doc.visibilityState === 'hidden' && flush());
+    doc.addEventListener('visibilitychange', flush);
     win.addEventListener('pagehide', flush);
     // `?pay=fake` on a local host stays the pretend one (web.ts)
     if (saves && !this.payments) {
@@ -137,6 +138,11 @@ export class PlaygamaPlatform extends WebPlatform implements Platform {
   /** The player's own ask. */
   override rewarded(onStart: () => void, placement?: string): Promise<boolean> {
     return this.bridge.rewarded(onStart, placement);
+  }
+
+  override onStoreFault(listener: (kind: 'save_fail' | 'store_held', detail: string) => void): void {
+    super.onStoreFault(listener);
+    this.saves?.onHeld((detail) => listener('store_held', detail));
   }
 
   saveSettled(): boolean {

@@ -23,10 +23,16 @@ export interface StoreHost extends Pick<PlaygamaBridge, 'load'> {
 // where the writes go again. A read that failed or did not answer is tried again a few times
 // (REREADS, REREAD_MS apart): storage that was down for a moment, or a read the SDK never ends,
 // would otherwise leave a new player's progress unsaved for the whole session.
+//
+// A write the host refused goes again by itself (D634): RESEND_MS later, and with every flush, until
+// the host takes it. One refused again is told (`onHeld`), and so is a session whose reads all went
+// unanswered: neither is saved, and the player may be told so.
 
 /** Tries after a failed read, and the wait before each. */
 export const REREADS = 2;
 export const REREAD_MS = 20_000;
+/** The wait before a refused write goes again. */
+export const RESEND_MS = 30_000;
 
 export class BridgeStore implements KeyValueStore {
   private pending = new Map<string, string>();
@@ -42,6 +48,14 @@ export class BridgeStore implements KeyValueStore {
   /** The writes the host has not answered yet, and the keys whose last one it refused (confirm). */
   private readonly writing = new Set<Promise<void>>();
   private readonly refused = new Set<string>();
+  /** The number of the batch each key last went with: an older one's answer says nothing of it. */
+  private readonly last = new Map<string, number>();
+  private batches = 0;
+  /** Whether a resend is on its way (one timer at most). */
+  private resending = false;
+  private heldListener: ((detail: string) => void) | null = null;
+  /** What onHeld is owed from before it listened. */
+  private unheard: string | null = null;
 
   private constructor(
     private readonly bridge: StoreHost,
@@ -50,6 +64,7 @@ export class BridgeStore implements KeyValueStore {
     private readonly later: (fn: () => void) => void,
     private readonly hidden: () => boolean,
     private readonly retry: (fn: () => void) => void,
+    private readonly resend: (fn: () => void) => void,
     /** True while what the platform holds is unknown, or known to be a save this cache is not. */
     public held: boolean,
   ) {
@@ -62,11 +77,12 @@ export class BridgeStore implements KeyValueStore {
     later: (fn: () => void) => void = (fn) => void setTimeout(fn, 0),
     hidden: () => boolean = () => typeof document !== 'undefined' && document.visibilityState === 'hidden',
     retry: (fn: () => void) => void = (fn) => void setTimeout(fn, REREAD_MS),
+    resend: (fn: () => void) => void = (fn) => void setTimeout(fn, RESEND_MS),
   ): Promise<BridgeStore> {
     let store: BridgeStore | null = null;
     let early: Map<string, string> | null | undefined;
     const got = await bridge.load(keys, (late) => (store ? store.answer(late) : (early = late)));
-    store = new BridgeStore(bridge, keys, got ?? new Map(), later, hidden, retry, got === null);
+    store = new BridgeStore(bridge, keys, got ?? new Map(), later, hidden, retry, resend, got === null);
     if (got === null) console.warn('[hexfront] Bridge storage did not answer: playing without the save, nothing is written');
     if (early) store.answer(early);
     // failed or never answered: ask again later (a hung read that answers after all still counts)
@@ -101,6 +117,19 @@ export class BridgeStore implements KeyValueStore {
     if (this.late) listener();
   }
 
+  /** Called with the key and the reason each time the host refuses a write made again, and once
+   *  when no read was answered (now, if it already happened). */
+  onHeld(listener: (detail: string) => void): void {
+    this.heldListener = listener;
+    if (this.unheard !== null) listener(this.unheard);
+    this.unheard = null;
+  }
+
+  private tellHeld(detail: string): void {
+    if (this.heldListener) this.heldListener(detail);
+    else this.unheard = detail;
+  }
+
   /** The late save takes the place of this session's in the cache, and the writes go again (it is
    *  what the platform holds). False when there is none. The game reads its save again after. */
   adoptLate(): boolean {
@@ -119,7 +148,7 @@ export class BridgeStore implements KeyValueStore {
    *  that timed out is not waited for (an SDK read may never end), so the next goes out beside it,
    *  and whichever answers first counts (`known`): at most REREADS + 1 reads, of the same storage. */
   private reread(): void {
-    if (this.rereads >= REREADS) return;
+    if (this.rereads >= REREADS) return this.known ? undefined : this.tellHeld('unread');
     this.rereads++;
     this.retry(() => {
       if (this.known) return;
@@ -151,33 +180,49 @@ export class BridgeStore implements KeyValueStore {
     this.later(() => this.flush());
   }
 
+  /** Sends what waits, and once more what the host refused. */
   flush(): void {
     this.queued = false;
-    if (this.held || this.pending.size === 0) return;
-    const batch = this.pending;
+    if (this.held) return;
+    const again = new Set(this.refused);
+    this.refused.clear();
+    for (const key of again) {
+      const value = this.cache.get(key);
+      if (value !== undefined && !this.pending.has(key)) this.pending.set(key, value);
+    }
+    if (this.pending.size === 0) return;
+    const batch = this.pending, n = ++this.batches;
     this.pending = new Map();
+    for (const key of batch.keys()) this.last.set(key, n);
     const sent = this.bridge.save(batch);
     if (!sent) return;
     const answered = sent.then((ok) => {
       this.writing.delete(answered);
+      if (ok) return;
       for (const key of batch.keys()) {
-        if (ok) this.refused.delete(key);
-        else this.refused.add(key);
+        if (this.last.get(key) !== n) continue;
+        this.refused.add(key);
+        if (again.has(key)) this.tellHeld(`${key}: refused`);
       }
+      this.sendAgain();
     });
     this.writing.add(answered);
   }
 
-  /** Sends what waits, and once more what the host refused, and answers whether all of it is
+  private sendAgain(): void {
+    if (this.resending || this.refused.size === 0) return;
+    this.resending = true;
+    this.resend(() => {
+      this.resending = false;
+      this.flush();
+    });
+  }
+
+  /** Sends what waits and what was refused (flush), and answers whether all of it is
    *  saved: what a purchase is consumed after (bridgePayments.ts). False at once while the writes
    *  are held back. A host that never answers a write leaves this open: the caller bounds it. */
   async confirm(): Promise<boolean> {
     if (this.held) return false;
-    for (const key of this.refused) {
-      const value = this.cache.get(key);
-      if (value !== undefined && !this.pending.has(key)) this.pending.set(key, value);
-    }
-    this.refused.clear();
     this.flush();
     await Promise.all(this.writing);
     return !this.held && this.refused.size === 0;
