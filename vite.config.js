@@ -3,6 +3,7 @@ import { buildDefine } from './scripts/buildId.mjs';
 import { WATCH_IGNORED } from './scripts/devWatch.mjs';
 import { preloadAtlas } from './scripts/atlasPreload.mjs';
 import { codeMeta } from './scripts/codeMeta.mjs';
+import { metaCss } from './scripts/metaCss.mjs';
 import { CHUNK_WARN_KB } from './scripts/pixiPreload.mjs';
 import { replayDisk } from './server/replayDisk.ts';
 
@@ -17,7 +18,7 @@ export default defineConfig({
   define: buildDefine(),
   plugins: [codeMeta(), preloadAtlas(), replayDisk()],
   server: { port: 5207, strictPort: true, host: true, watch: { ignored: WATCH_IGNORED } },
-  build: { target: 'es2020', outDir: 'dist', chunkSizeWarningLimit: CHUNK_WARN_KB },
+  build: { target: 'es2020', outDir: 'dist', chunkSizeWarningLimit: CHUNK_WARN_KB, rollupOptions: { output: { manualChunks: metaCss } } },
   // 5 s is vitest's default; the long sim runs (whole matches, replays) want more under load.
   // 30 s is for everything else: it is the hang guard, not an allowance, so the tests that
   // genuinely replay or play whole matches carry their own (ai, golden, collect, collector).

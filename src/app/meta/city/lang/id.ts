@@ -24,5 +24,5 @@ export default {
   // the upgrade button was tapped without the price for it: how many of what are missing
   'city.short': "{name} kurang: {n}",
   // where building plans come from
-  'city.source': "Denah bangunan muncul di kartu setelah menang, di kampanye, dari bintangnya, dan di jalan komandan.",
+  'city.source': "Denah bangunan muncul di kartu setelah menang, di kereta tambang, di kampanye, dari bintangnya, dan di jalan komandan.",
 };

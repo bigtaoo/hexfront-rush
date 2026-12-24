@@ -16,5 +16,5 @@ export default {
   // the same: {p} is a percentage, 5.01%
   'recruit.real': "Avec cette garantie, {p} de tous les tirages sont légendaires.",
   // the same: what a pull gives
-  'recruit.full': "Chaque tirage donne des cartes d'une seule troupe. Quand elle est au niveau maximum, ses cartes deviennent des couronnes.",
+  'recruit.full': "Chaque tirage donne des cartes d’une seule troupe. Quand elle est au niveau maximum, ses cartes deviennent des couronnes.",
 };

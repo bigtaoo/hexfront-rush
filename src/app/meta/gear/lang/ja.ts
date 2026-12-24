@@ -24,9 +24,9 @@ export default {
   // On the card in the city when the bag holds no more.
   'gear.bagFull': "バッグがいっぱいです",
   // Above the bag when it is nearly full.
-  'gear.near': "バッグの空き: {n}",
-  // Above the bag when it is full. {n}: the forge stones got in place of each new piece.
-  'gear.full': "バッグがいっぱいです。新しい装備は鍛造石{n}個に変わります。",
+  'gear.near': "バッグの空き：{n}",
+  // Above the bag when it is full. {n}: from the fewest to the most forge stones a piece comes to, "2–50".
+  'gear.full': "バッグがいっぱいです。新しい装備はすぐに分解され、品質に応じて鍛造石{n}個になります。",
   // Where gear comes from: under an empty bag, and on a tap on an empty place.
   'gear.source': "アリーナか遠征で勝つと装備が手に入ることがあります。",
   // How the bag is ordered, three tabs: the best first, the newest first, by place on the body. Short.
@@ -46,7 +46,7 @@ export default {
   // Heading over the bonuses of the piece looked at, beside those of the one worn.
   'gear.this': "この装備",
   // Under the comparison: the level forged into the worn piece goes over to the new one.
-  'gear.moves': "鍛造レベルは引き継がれます: レベル{n}",
+  'gear.moves': "鍛造レベルは引き継がれます：レベル{n}",
   // Button: raises the level of a piece at the anvil.
   'gear.forge': "鍛造する",
   // Small button: keeps a piece from being taken apart; the next one undoes it.

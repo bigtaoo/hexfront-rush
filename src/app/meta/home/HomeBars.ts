@@ -3,6 +3,7 @@
 // home only says whose dot shows where.
 
 import { commanderLevel, COMMANDER_MAX, xpAt, xpStep } from '../core/economy/commander';
+import { CITY_STAGE } from '../core/metaGate';
 import type { MetaHub } from '../core/metaHub';
 import type { SystemId } from '../core/systems';
 import { M } from '../ui/MetaLang';
@@ -12,7 +13,8 @@ import type { PageId } from '../ui/panelList';
 import type { TopState } from '../ui/TopBar';
 import { stageLabel } from '../../campaign';
 
-/** The systems reached through a page: their dots are the page's. */
+/** The systems reached through a page. Its dot counts those with something to do, not what there is
+ *  to take in each: the number says how many places to look in. */
 const ON_PAGE: Readonly<Record<PageId, readonly SystemId[]>> = {
   shop: ['shop', 'recruit'],
   units: ['units', 'ascend', 'relics'],
@@ -20,8 +22,6 @@ const ON_PAGE: Readonly<Record<PageId, readonly SystemId[]>> = {
   city: ['city', 'talent', 'skins', 'mounts', 'gear'],
   adventure: ['exped', 'arena', 'elite'],
 };
-/** The stage whose win opens the city and the mine (metaGate.ts). */
-const CITY_STAGE = 2;
 
 export class HomeBars {
   constructor(private readonly shell: Pick<MetaShell, 'setTop' | 'setPages'>, private readonly hub: MetaHub) {}
@@ -55,7 +55,7 @@ export class HomeBars {
       city: gate.open('city') ? undefined : M('home.lockStage', { s: stageLabel(CITY_STAGE) }),
       adventure: trained ? undefined : M('home.lockTutorial'),
     };
-    const page = (id: PageId) => ({ dot: ON_PAGE[id].reduce((n, s) => n + this.hub.dots(s), 0), locked: why[id] });
+    const page = (id: PageId) => ({ dot: ON_PAGE[id].filter((s) => this.hub.dots(s) > 0).length, locked: why[id] });
     return { shop: page('shop'), units: page('units'), battle: page('battle'), city: page('city'), adventure: page('adventure') };
   }
 }

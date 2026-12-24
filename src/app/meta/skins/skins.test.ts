@@ -133,6 +133,27 @@ describe('stars', () => {
     expect(t.save.meta.gems).toBe(99999);
   });
 
+  it('the price and the skin go into the save in one write, and both are told of', () => {
+    const t = rig(), price = (rowOf(OAK).from as { gems: number }).gems, got = t.hear('grant'), paid = t.hear('spend');
+    t.save.meta.gems = price;
+    const { writes } = t, said = t.sent.length;
+    expect(t.skins.buy(OAK)).toBe(true);
+    expect(t.writes).toBe(writes + 1);
+    const { meta } = JSON.parse(t.disk);
+    expect([meta.gems, meta.skins.stars[OAK]]).toEqual([0, 1]);
+    expect(t.sent.slice(said)).toEqual([['spend', { to: 'skin_trade', gems: price }], ['reward_grant', { from: 'skin_trade', skin: 1 }]]);
+    expect([paid.length, got]).toEqual([1, [{ items: [{ k: 'skin', id: OAK, n: 1 }], from: 'skin_trade' }]]);
+  });
+
+  it('a spare copy made a star of is told of as spent, in one write', () => {
+    const t = rig(), { skins } = t.save.meta;
+    Object.assign(skins, { stars: { [WINTER]: 1 }, spare: { [WINTER]: 2 } });
+    const { writes } = t, said = t.sent.length;
+    expect(t.skins.starUp(WINTER)).toBe(true);
+    expect(t.writes).toBe(writes + 1);
+    expect(t.sent.slice(said)).toEqual([['spend', { to: 'skin_up', skin: 1 }], ['skin_up', { id: WINTER, stars: 2, by: 'spare' }]]);
+  });
+
   it('a spare copy is taken before gems, and either gives one star and says so', () => {
     const t = rig(), ups = t.hear('skinUp'), { skins } = t.save.meta;
     expect(t.skins.starUp(WINTER)).toBe(false);
@@ -210,6 +231,21 @@ describe('the pieces', () => {
     expect(isWhole(t.save, 0)).toBe(true);
     expect(t.skins.trade(6)).toBe(false);
     expect(t.hub.dots('skins')).toBe(0);
+  });
+
+  it('the spares that go are told of as spent, traded or sold, in the write that took them', () => {
+    const t = rig(), { pieces } = t.save.meta, spends = () => t.sent.filter(([name]) => name === 'spend').map(([, d]) => d);
+    pieces[0] = 1 + E.sparesPerPiece;
+    let { writes } = t;
+    expect(t.skins.trade(5)).toBe(true);
+    expect(t.writes).toBe(writes + 1);
+    expect(spends()).toEqual([{ to: 'skin_trade', piece: E.sparesPerPiece }]);
+    for (const id of PIECE_IDS) pieces[id] = 1;
+    pieces[4] = 4;
+    ({ writes } = t);
+    expect(t.skins.sellSpares()).toBe(true);
+    expect(t.writes).toBe(writes + 1);
+    expect(spends().slice(1)).toEqual([{ to: 'skin_trade', piece: 3 }]);
   });
 
   it('and sold for crowns once all twelve are there', () => {

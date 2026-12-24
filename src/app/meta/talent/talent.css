@@ -1,6 +1,6 @@
 /* The talent tree (TalentPanel.ts): three lines side by side and the chosen node under them; on a
    phone lying down the chosen node stands right of them. A tile is as large as its place allows. */
-.m-talent { display: flex; flex-direction: column; gap: 10px; flex: 1 0 auto; --node: 48px; }
+.m-talent { display: flex; flex-direction: column; gap: 8px; flex: 1 0 auto; --node: 48px; }
 .m-talent-lines { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; flex: 1 0 auto; }
 .m-talent-line { display: flex; flex-direction: column; align-items: center; justify-content: space-between; box-sizing: border-box; padding: 4px 0 7px; border-radius: var(--r-m); border: 2px solid var(--rim); background: var(--paper); }
 .m-talent-line.attack { --rim: #a5402a; --field: #f0b39c; }

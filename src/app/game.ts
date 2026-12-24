@@ -59,7 +59,8 @@ import type { ReplayUpload } from './replayUpload';
 import { ResultPanel } from './result';
 import { Screens } from './screens';
 import { bossBanner, isBoss } from './rival';
-import { loadSave, persist, type Save } from './save';
+import { OtherTab } from './otherTab';
+import { loadSave, persist, SAVE_KEY, type Save } from './save';
 import { StepLoop } from './stepLoop';
 import { simPace } from './tickLoop';
 import { AudioTiming } from './audioTiming';
@@ -157,7 +158,7 @@ export class Game {
     this.hub = new MetaHub({
       save: () => this.save, persist: () => this.persist(), track: (name, data) => this.tele.metaEvent(name, data),
       level: dev.meta, payments: platform.payments ?? null, settled: () => platform.saveSettled?.() ?? true,
-      adsPlay: () => platform.rewardedReady(),
+      adsPlay: () => platform.rewardedReady(), waiting: () => this.otherTab.waiting,
     });
     this.hub.registry.get('arena').board = new RatingBoard(platform, this.hub);
     this.renderer = new Renderer(app);
@@ -192,6 +193,7 @@ export class Game {
   }
 
   persist(): void {
+    if (this.otherTab.behind) return;
     persist(this.platform.storage, this.save);
   }
 
@@ -250,10 +252,24 @@ export class Game {
     const auto = this.state === 'match' && this.mode === 'solo' && this.tut !== null;
     if (auto || (this.state !== 'match' && this.state !== 'result' && this.state !== 'online' && this.state !== 'boot')) this.toMenu();
   }
-  /** The late save read in place of the session's: the same object, so every holder of g.save sees it. */
   private takeLateSave(): void {
     this.lateSave = false;
-    if (!this.platform.adoptLateSave?.()) return;
+    if (this.platform.adoptLateSave?.()) this.readSave();
+  }
+  /** What another tab of the player went on with takes the place of this one's, on any screen but a
+   *  match and the way to one online: the map and the results hold nothing that is not written. */
+  readonly otherTab = new OtherTab({
+    rev: () => this.save.rev, stored: () => this.platform.stored(SAVE_KEY), hidden: () => document.hidden,
+    free: () => this.state !== 'match' && this.state !== 'online' && this.state !== 'boot',
+    done: () => void (this.state === 'menu' && this.hub.look()),
+    take: (text) => {
+      this.platform.storage.setItem(SAVE_KEY, text);
+      this.readSave();
+      this.toMenu();
+    },
+  });
+  /** The stored save read in place of the session's: the same object, so every holder of g.save sees it. */
+  private readSave(): void {
     Object.assign(this.save, loadSave(this.platform.storage));
     this.hub.reopen();
     // the labels' flag was read from the save the session began on

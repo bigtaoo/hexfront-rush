@@ -1,9 +1,9 @@
 // A guide on the screen: a ring round the thing meant and a few words beside it. It lies over
 // everything. The ring takes no tap: the thing under it works as if it were not there. A tap on the
-// words only puts them away: they may lie over the main button.
+// words only puts them away. They stand clear of the main button where there is room above it.
 
 import { el, text } from '../ui/el';
-import { markPlace } from './markPlace';
+import { markPlace, type Spot } from './markPlace';
 
 /** The ring stands this far out from the thing. */
 const RING = 4;
@@ -12,7 +12,8 @@ export class GuideMark {
   private readonly ring = el('i', 'm-home-ring');
   private readonly words = el('span');
   private readonly tip = el('i', 'm-home-tip');
-  private readonly say = el('div', 'm-home-say', this.words, this.tip);
+  private readonly stem = el('i', 'm-home-stem');
+  private readonly say = el('div', 'm-home-say', this.words, this.stem, this.tip);
   private readonly el = el('div', 'm-home-mark', this.ring, this.say);
 
   /** `find`: the thing as it is now; the bars build their buttons anew at every change. */
@@ -29,8 +30,10 @@ export class GuideMark {
     if (!at) return false;
     text(this.words, this.line());
     const box = this.host.getBoundingClientRect(), r = at.getBoundingClientRect(), say = this.say.getBoundingClientRect();
-    const t = { x: r.left - box.left, y: r.top - box.top, w: r.width, h: r.height };
-    const p = markPlace(t, { w: this.say.offsetWidth || say.width, h: this.say.offsetHeight || say.height }, box.width, box.height);
+    const spot = (b: DOMRect): Spot => ({ x: b.left - box.left, y: b.top - box.top, w: b.width, h: b.height });
+    const t = spot(r), main = this.host.querySelector<HTMLElement>('[data-main]');
+    const keep = main && main !== at && main.getClientRects().length ? spot(main.getBoundingClientRect()) : null;
+    const p = markPlace(t, { w: this.say.offsetWidth || say.width, h: this.say.offsetHeight || say.height }, box.width, box.height, keep);
     const { style } = this.ring;
     style.left = `${t.x - RING}px`;
     style.top = `${t.y - RING}px`;
@@ -39,9 +42,11 @@ export class GuideMark {
     this.say.style.left = `${p.x}px`;
     this.say.style.top = `${p.y}px`;
     this.say.dataset.side = p.side;
+    this.stem.style.left = `${p.tip}px`;
+    this.stem.style.height = `${p.far}px`;
     const along = p.side === 'above' || p.side === 'below';
     this.tip.style.left = along ? `${p.tip}px` : '';
-    this.tip.style.top = along ? '' : `${p.tip}px`;
+    this.tip.style.top = along ? (p.far ? `calc(100% + ${p.far + 2}px)` : '') : `${p.tip}px`;
     return true;
   }
 

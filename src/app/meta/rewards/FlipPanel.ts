@@ -13,11 +13,17 @@ import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { HAND, type FlipHand } from './FlipHand';
 import './rewards.css';
 
+/** An ad that has said nothing for this long may be asked for again: a tap waiting behind another ad is
+ *  forgotten when a later one takes its place (Ads.watch), and its answer then never comes. Longer than
+ *  a platform is given to bring an ad onto the screen (AD_START_MS, 15 s); under one that is on the
+ *  screen nobody taps here. */
+export const ASK_AGAIN_MS = 20_000;
+
 export class FlipPanel implements MetaPanel {
   private stop: (() => void) | null = null;
-  /** An ad was asked for. A second tap would wait behind it and play another for nothing; one that
-   *  never answers leaves this so: the panel closes as ever, and one opened anew asks anew. */
-  private asked = false;
+  /** An ad was asked for: a second tap would wait behind it and play another for nothing. Until it
+   *  answers, or ASK_AGAIN_MS. */
+  private asked: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private readonly deps: Pick<MetaDeps, 'hub' | 'ads'>) {}
 
@@ -73,15 +79,16 @@ export class FlipPanel implements MetaPanel {
   drop(): void {
     this.stop?.();
     this.stop = null;
+    this.answered();
   }
 
   /** The ad's answer may come after the panel is gone, or never: the button waits for nothing. */
   private takeRest(ctx: PanelCtx, hand: FlipHand, board: FlipBoard, draw: () => void): void {
-    if (this.asked) return;
-    this.asked = true;
+    if (this.asked !== null) return;
+    this.asked = setTimeout(() => this.answered(), ASK_AGAIN_MS);
     const { hub, ads } = this.deps, free = ads.offer('flip_all') === 'free';
     ads.watch('flip_all', (earned) => {
-      this.asked = false;
+      this.answered();
       const got = earned ? hub.registry.get('rewards').takeRest(hand, free) : null;
       if (!ctx.alive) return;
       draw();
@@ -89,6 +96,11 @@ export class FlipPanel implements MetaPanel {
       this.light(board, hand);
       void ctx.gain(got);
     });
+  }
+
+  private answered(): void {
+    if (this.asked !== null) clearTimeout(this.asked);
+    this.asked = null;
   }
 
   /** The cards that were given stand in full colour, the others stay dimmed. */

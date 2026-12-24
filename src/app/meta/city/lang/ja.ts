@@ -24,5 +24,5 @@ export default {
   // the upgrade button was tapped without the price for it: how many of what are missing
   'city.short': "{name}があと {n} 必要です",
   // where building plans come from
-  'city.source': "設計図は、勝利後のカード、キャンペーンの初クリアと星、指揮官の道で手に入ります。",
+  'city.source': "設計図は、勝利後のカード、トロッコ、キャンペーンの初クリアと星、指揮官の道で手に入ります。",
 };

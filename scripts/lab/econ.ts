@@ -13,8 +13,9 @@
 
 import { badCases } from './econChecks';
 import { onceTable } from './econOnce';
-import { books, csv, curves, pace, sources, speed } from './econReport';
-import { BATCH, everybody, type Batch } from './econRuns';
+import { SHORTCUTS } from './econProfiles';
+import { books, csv, curves, pace, shortcuts, sources, speed } from './econReport';
+import { BATCH, everybody, group, type Batch } from './econRuns';
 
 const args = process.argv.slice(2);
 const has = (w: string): boolean => args.includes(w);
@@ -43,6 +44,7 @@ else {
     say('曲线', curves(groups, [1, 3, 7, 14, 30, 60, 90, batch.days].filter((d, i, a) => a.indexOf(d) === i)));
     const free = groups.find((g) => g.activity.key === 'normal' && g.spender.key === 'free')!;
     say('来源和去处（每天）', books(free, ['crowns', 'gems', 'plans', 'card0', 'card1', 'card2', 'card3', 'medal'], [[1, 7], [8, 30], [31, batch.days]]));
+    say('走捷径的玩家（免费）', shortcuts(free, SHORTCUTS.map((a) => group(batch, a, free.spender)), [[2, 7], [8, 30], [31, batch.days]]));
     say('一次性奖励', onceTable());
     say('坏情况', badCases(batch, groups));
   }

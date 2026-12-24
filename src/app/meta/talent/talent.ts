@@ -2,6 +2,13 @@
 // each, and all of them can be taken back at any time for nothing. The save holds the points of each
 // node and nothing else: how many there are to spend is read from the level. The numbers and the tree
 // are in core/economy/talent.ts, its rules in talentTree.ts.
+//
+// Taking points back is free, so what pays by the hour or by the match outside of one (the cart, the
+// crowns: OUTSIDE) counts a point from the day after it was put in: else the economy line would be
+// filled for the minute the cart is emptied and taken out again for every fight. The save notes the
+// points as they stood before the day's first change (talentDay) and today pays by the smaller of the
+// two. No note of today means that nothing was changed today, so an old save, and the first look at a
+// new day, pay by the points as they are, and no timer is needed for a day that ends.
 
 import type { Save } from '../../save';
 import { commanderLevel } from '../core/economy/commander';
@@ -13,6 +20,8 @@ import type { Perks } from '../core/perks';
 import { Power } from '../core/power';
 import { SPOTS, TalentTree } from './talentTree';
 
+/** What a node gives outside the matches (core/perks.ts); all the rest goes into the setup of one. */
+const OUTSIDE = new Set<string>(['crowns', 'idle', 'hours']);
 const sum = (points: readonly number[]): number => points.reduce((a, b) => a + b, 0);
 
 export class TalentSystem implements MetaSystem {
@@ -43,12 +52,23 @@ export class TalentSystem implements MetaSystem {
     return Math.min(E.points - points[at]!, this.budget(save) - sum(points));
   }
 
+  /** The points of node `at` that count from tomorrow on; 0 for what goes into a match. */
+  late(at: number): number {
+    return OUTSIDE.has(SPOTS[at]?.does ?? '') ? Math.max(0, this.points()[at]! - this.standing()[at]!) : 0;
+  }
+
+  /** Whether one more point in node `at` would count from tomorrow on only. */
+  waits(at: number): boolean {
+    return OUTSIDE.has(SPOTS[at]?.does ?? '') && this.points()[at]! >= this.standing()[at]!;
+  }
+
   /** Puts `n` points into node `at`, or as many as it takes; false when it takes none. */
   raise(at: number, n = 1): boolean {
     const { hub } = this, add = Math.min(Math.floor(n), this.room(at));
     if (!(add > 0) || !hub.gate.open(this.id)) return false;
     const points = this.points(), lv = points[at]! + add;
     points[at] = lv;
+    this.note();
     hub.save.meta.talent = points;
     hub.persist();
     hub.bus.emit('talentUp', { node: at, lv });
@@ -60,6 +80,7 @@ export class TalentSystem implements MetaSystem {
   reset(): boolean {
     const { hub } = this, points = sum(this.points());
     if (!points || !hub.gate.open(this.id)) return false;
+    this.note();
     hub.save.meta.talent = hub.save.meta.talent.map(() => 0);
     hub.persist();
     hub.bus.emit('talentReset', { points });
@@ -80,12 +101,26 @@ export class TalentSystem implements MetaSystem {
     this.points(save).forEach((lv, at) => TalentTree.give(at, lv, draft));
   }
 
+  /** Read off the save alone, which may be another than the player's: nothing is written here. */
   perks(save: Save, perks: Perks): void {
-    this.points(save).forEach((lv, at) => {
-      const { does, each } = SPOTS[at]!;
+    const standing = this.standing(save);
+    this.points(save).forEach((now, at) => {
+      const { does, each } = SPOTS[at]!, lv = Math.min(now, standing[at]!);
       if (does === 'crowns' || does === 'idle') perks[does] += lv * each;
       else if (does === 'hours') perks.idleHours += lv * each;
     });
+  }
+
+  /** The points as they stood when the save's day began. */
+  private standing(save: Save = this.hub.save): readonly number[] {
+    const { talentDay, clock } = save.meta;
+    return talentDay.day >= 0 && talentDay.day === clock.day ? talentDay.at : this.points(save);
+  }
+
+  /** Before a change: notes the points as the day began with them, once a day. */
+  private note(): void {
+    const { day } = this.hub.clock.moment(), { meta } = this.hub.save;
+    if (meta.talentDay.day !== day) meta.talentDay = { day, at: this.points() };
   }
 
   /** The points waiting to be spent; none once every one is. */

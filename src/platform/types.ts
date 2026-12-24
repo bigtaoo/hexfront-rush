@@ -76,6 +76,9 @@ export interface Platform {
    *  keeps no months, or did not answer); empty when it can and nobody is on it yet. A player is
    *  on a month's list only once they sent a score in it: send it again in each new month. */
   monthScores(board: Board): Promise<ScoreRow[] | null>;
+  /** The name the player has on the boards; null where the host does not say. For the game's own
+   *  use on this page: it never goes into an event (TrackData). */
+  playerName(): string | null;
   /** Called with the host's mute state now and whenever it changes. */
   onHostMute(listener: (muted: boolean) => void): void;
   /** Called whenever the host pauses (true) or resumes (false) the game. */
@@ -88,6 +91,9 @@ export interface Platform {
   /** Whether the save is the player's for certain: false while the host's storage has not answered
    *  (what is given then may be lost). Hosts that always know leave it out. */
   saveSettled?(): boolean;
+  /** What storage holds under `key` now, written by whichever tab of the player's; null when it holds
+   *  nothing or does not say (app/otherTab.ts). */
+  stored(key: string): string | null | Promise<string | null>;
   /** Sends any batched save at once (the page may be on its way out). */
   flush(): void;
   /** Called once the host's save answered after the game had already started on an empty one

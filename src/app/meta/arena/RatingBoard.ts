@@ -8,6 +8,7 @@
 import type { ScoreRow } from '../../../platform/types';
 import type { MetaHub } from '../core/metaHub';
 import { ratingOf } from './Ladder';
+import type { RivalNames } from './RivalNames';
 
 /** What the arena asks of the platform (src/platform/types.ts has it as part of Platform). */
 export interface ArenaScores {
@@ -19,6 +20,8 @@ export interface ArenaScores {
   topScores(board: 'arena' | 'stars' | 'daily'): Promise<readonly ScoreRow[]>;
   /** The same of this calendar month (UTC, as the seasons are); null where the host cannot say. */
   monthScores(board: 'arena'): Promise<readonly ScoreRow[] | null>;
+  /** The name the player has on the boards; null, or no such method, where the host does not say. */
+  playerName?(): string | null;
 }
 
 export interface BoardRow {
@@ -33,16 +36,15 @@ const SEASON = 100000;
 export class RatingBoard {
   private learned = false;
 
-  constructor(private readonly at: ArenaScores, private readonly hub: MetaHub) {
-    // after a loss too: a player is on a month's list from their first match of it
-    hub.bus.on('arena', () => this.submit());
-  }
+  constructor(private readonly at: ArenaScores, private readonly hub: MetaHub) {}
 
   /** There is a board to show. */
   get ready(): boolean {
     return this.at.leaderboardReady();
   }
 
+  /** Tells it the rating. The arena asks for it after every match, once the season has turned if it was
+   *  to (arena.ts `after`): the number in front is the clock's season, and the rating has to be its. */
   submit(): void {
     const rating = ratingOf(this.hub.save.meta.arena);
     if (rating > 0) this.at.submitScore('arena', this.from + Math.min(rating, SEASON - 1));
@@ -53,11 +55,18 @@ export class RatingBoard {
     if (!this.ready) return null;
     try {
       const month = await this.at.monthScores('arena'), all = month ?? (await this.at.topScores('arena')), { from } = this;
-      this.hub.registry.get('arena').names.learn(all.map((r) => r.name));
+      this.names.learn(all.map((r) => r.name));
       return all.filter((r) => month || r.score >= from).map((r) => ({ rank: r.rank, name: r.name, points: r.score % SEASON }));
     } catch {
       return null;
     }
+  }
+
+  /** The rivals' names, which know the player's own from here on. */
+  private get names(): RivalNames {
+    const { names } = this.hub.registry.get('arena');
+    names.notMe(this.at.playerName?.());
+    return names;
   }
 
   /** What this season's scores begin at. */
@@ -69,7 +78,7 @@ export class RatingBoard {
   async learn(): Promise<void> {
     if (this.learned || !this.ready) return;
     this.learned = true;
-    const { names } = this.hub.registry.get('arena');
+    const { names } = this;
     for (const b of ['stars', 'daily'] as const) names.learn((await this.at.topScores(b).catch(() => [])).map((r) => r.name));
     await this.rows();
   }

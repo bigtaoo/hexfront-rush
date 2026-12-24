@@ -104,6 +104,23 @@ export function books(g: Group, goods: readonly string[], spans: readonly (reado
   return out.join('\n');
 }
 
+/** What the players who look for a shortcut get a day, next to the one who plays everything. */
+export function shortcuts(normal: Group, others: readonly Group[], spans: readonly (readonly [number, number])[]): string {
+  const out = [head(['玩家', '天', '王冠（每天）', '卡（每天）', '图纸（每天）', '每局王冠', '每局卡', '兵种', '建筑'])];
+  for (const g of [normal, ...others]) {
+    for (const [from, to] of spans) {
+      const sum = (k: string, src?: string): number => flow(g, k, 'in', from, to).reduce((s, x) => s + (!src || x.src === src ? x.n : 0), 0);
+      const cards = (src?: string): number => [0, 1, 2, 3].reduce((s, r) => s + sum(`card${r}`, src), 0);
+      let played = 0;
+      for (const r of g.runs) for (const d of r.rows.slice(from - 1, to)) played += d.matches;
+      played /= g.runs.length * (to - from + 1);
+      out.push(row([nameOf(g), `${from}–${to}`, sum('crowns').toFixed(0), f1(cards()), f1(sum('plans')), f1(sum('crowns', 'match') / played), f1(cards('match') / played),
+        f1(dayStat(g, to, (r) => r.units).mid), f1(dayStat(g, to, (r) => r.build).mid)]));
+    }
+  }
+  return out.join('\n');
+}
+
 export function sources(): string {
   const out = [head(['系统', '用的是', '还是建议值的字段', '形状对不上的字段'])];
   for (const s of SOURCES) out.push(row([s.id, !s.real.length ? '建议值' : s.proposed.length ? '一半一半' : '游戏自己的表', s.proposed.join('、') || '无', s.odd.join('、') || '无']));

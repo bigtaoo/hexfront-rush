@@ -25,8 +25,8 @@ export default {
   'gear.bagFull': "Çanta dolu",
   // Above the bag when it is nearly full.
   'gear.near': "Çantada kalan boş yer: {n}",
-  // Above the bag when it is full. {n}: the forge stones got in place of each new piece.
-  'gear.full': "Çanta dolu. Her yeni parça demirci taşına dönüşür: {n}.",
+  // Above the bag when it is full. {n}: from the fewest to the most forge stones a piece comes to, "2–50".
+  'gear.full': "Çanta dolu. Her yeni parça hemen parçalanır. Kalitesine göre demirci taşı: {n}.",
   // Where gear comes from: under an empty bag, and on a tap on an empty place.
   'gear.source': "Teçhizat bulmak için arenada ya da akında kazan.",
   // How the bag is ordered, three tabs: the best first, the newest first, by place on the body. Short.
@@ -57,9 +57,9 @@ export default {
   // Button and title: takes pieces apart for forge stones.
   'gear.salvage': "Parçala",
   // Question before it. {name}: the piece, such as "Boots, epic"; {n}: forge stones.
-  'gear.salvageOne': "{name}: karşılığında demirci taşı alırsın, {n}. Parça temelli yok olur.",
+  'gear.salvageOne': "{name}: {n} demirci taşı alırsın. Parça temelli yok olur.",
   // The same for a piece that has been forged.
-  'gear.salvageForged': "{name}: karşılığında demirci taşı, {n}, ve dövmeye harcanan tüm taçları alırsın. Parça temelli yok olur.",
+  'gear.salvageForged': "{name}: {n} demirci taşı ve dövmeye harcanan tüm taçları alırsın. Parça temelli yok olur.",
   // Question before many go at once. {n}: how many pieces.
   'gear.salvageMany': "Parçalanacak parça sayısı: {n}. Temelli yok olurlar.",
   // Under the choice of what to take apart: what it never touches.

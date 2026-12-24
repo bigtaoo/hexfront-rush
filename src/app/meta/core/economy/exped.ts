@@ -1,13 +1,16 @@
 // The expedition: the numbers (owner: the `exped` session, phase 2; META-PLAN.md 6.2), as `econ`
-// simulated them (docs/meta/econ.md 4.8): the five rivals' strength, what each fight won gives, the
-// medals' shop; and the six buffs, which the simulation leaves out.
+// simulated them (docs/meta/econ.md 4.8, scripts/lab/econExped.ts): the five rivals' strength, what
+// each fight won gives, the medals' shop; and the six buffs.
 // Tables only, no logic and no save: the calibration changes what is in here and nothing else.
 
 import { g } from '../gift';
 
 export const EXPED_ECONOMY = {
-  /** Each rival's power, percent of the base of the player's big arena tier (tierTable.ts). */
-  rivals: [90, 100, 110, 120, 130],
+  /** Each rival's power, percent of the run's base: the base of the player's small arena tier
+   *  (tierTable.ts) or `own` percent of the player's own power, whichever is more (D555). As measured over
+   *  whole runs (docs/meta/fix/exped.md): the first is won about three times in four or more (D558). */
+  rivals: [80, 94, 108, 122, 136],
+  own: 98,
   steps: [
     [g('crowns', 25), g('medal', 8)],
     [g('crowns', 30), g('medal', 10), g('plans', 1)],

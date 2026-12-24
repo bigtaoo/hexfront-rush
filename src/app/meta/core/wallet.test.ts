@@ -5,7 +5,7 @@ import { xpAt } from './economy/commander';
 import { COUNT_MAX } from './fields';
 import type { SystemMakers } from './metaRegistry';
 import { GEAR_MAX, META_STATE } from './metaState';
-import type { Cost, Reward } from './reward';
+import { GEAR_N, gearId, type Cost, type Reward } from './reward';
 
 function rig(goods: Partial<ReturnType<typeof META_STATE.fresh>> = {}) {
   const r = metaRig();
@@ -144,11 +144,39 @@ describe('the wallet: giving', () => {
     expect(r.wallet.grant(none, 't')).toEqual([]);
   });
 
-  it('gear past a full bag comes as forging stones', () => {
-    const r = rig();
+  it('gear past a full bag comes as the stones it would be taken apart for, by its grade', () => {
+    const r = rig(), { salvage } = r.hub.registry.get('gear');
     r.wallet.grant({ k: 'gear', id: 1, n: GEAR_MAX }, 't');
-    expect(r.wallet.grant({ k: 'gear', id: 1, n: 2 }, 't')).toEqual([{ k: 'forge', n: 10 }]);
+    for (const grade of [0, 1, 2, 3]) {
+      const id = gearId(4, grade), had = r.save.meta.forge;
+      const worth = salvage.value([{ uid: 1, id, lv: 0, seed: 1, rolls: 0, aff: [], lock: false }]);
+      expect(r.wallet.grant({ k: 'gear', id, n: 1 }, 't')).toEqual(worth);
+      expect(r.save.meta.forge - had).toBe(worth[0]!.n);
+      expect(r.wallet.grant({ k: 'gear', id, n: 2 }, 't')).toEqual([{ k: 'forge', n: 2 * worth[0]!.n }]);
+    }
     expect(r.save.meta.gear.items).toHaveLength(GEAR_MAX);
+  });
+
+  it('a relic there is no such number of is dropped', () => {
+    const r = rig();
+    expect(r.wallet.grant([0, 6, 99, 1.5].map((id): Reward => ({ k: 'relic', id, n: 2 })), 't')).toEqual([]);
+    expect([r.save.meta.relics.lv, r.save.meta.shards]).toEqual([{}, 0]);
+    const all = [1, 2, 3, 4, 5].map((id): Reward => ({ k: 'relic', id, n: 1 }));
+    expect(r.wallet.grant(all, 't')).toEqual(all);
+  });
+
+  it('says how many places the bag has left, and counts only what is a piece', () => {
+    const r = rig();
+    expect(r.wallet.gearRoom()).toBe(GEAR_MAX);
+    r.wallet.grant({ k: 'gear', id: 1, n: 3 }, 't');
+    expect(r.wallet.gearRoom()).toBe(GEAR_MAX - 3);
+    // a number that stands for no piece shows nowhere, so it takes up nothing
+    r.save.meta.gear.items[1]!.id = GEAR_N;
+    expect(r.wallet.gearRoom()).toBe(GEAR_MAX - 2);
+    r.wallet.grant({ k: 'gear', id: 1, n: GEAR_MAX - 2 }, 't');
+    expect(r.wallet.gearRoom()).toBe(0);
+    // and none of the pieces is lost when the save is read back
+    expect(META_STATE.clean(JSON.parse(r.disk).meta).gear.items.filter((i) => i.id === 1)).toHaveLength(GEAR_MAX);
   });
 
   it('drops what makes no sense and gives the rest', () => {

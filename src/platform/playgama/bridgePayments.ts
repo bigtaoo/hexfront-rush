@@ -17,7 +17,7 @@
 // and from getPurchases(). The documentation names none (docs/meta/pay.md).
 
 import { PRODUCTS, PRODUCT_IDS, type ProductId, type ProductKind } from '../../app/meta/core/products';
-import type { CatalogItem, Payments, Purchase } from '../payments';
+import type { CatalogItem, Payments, Purchase, Unconsumed } from '../payments';
 import type { PaymentsShape, Wait } from './bridge';
 
 /** How long the catalog, the list, a consumption and the save are waited for. */
@@ -31,6 +31,8 @@ export interface BridgePaymentsDeps {
   wait: Wait;
   /** Sends the save now; true once the host has it (bridgeStore.ts confirm). */
   saved: () => Promise<boolean>;
+  /** The save as the host holds it now (bridgeStore.ts fresh). */
+  stored: (key: string) => Promise<string | null>;
   /** The host's purchase window opens (true) and is over (false): pause and mute. */
   window: (open: boolean) => void;
 }
@@ -128,11 +130,17 @@ export class BridgePayments implements Payments {
     return this.ungiven(id) ?? w.got;
   }
 
-  async pending(): Promise<Purchase[]> {
+  /** A list that could not be read is said to be so: what was heard of otherwise is still there to
+   *  be given, but a purchase missing in it may well be open. */
+  async pending(): Promise<Unconsumed> {
     this.asked = true;
-    if (!this.supported) return [];
-    await this.next(() => this.read());
-    return this.unconsumed();
+    if (!this.supported) return { list: [], whole: true };
+    const whole = await this.next(() => this.read());
+    return { list: this.unconsumed(), whole };
+  }
+
+  stored(key: string): Promise<string | null> {
+    return this.d.stored(key);
   }
 
   async consume(p: Purchase): Promise<boolean> {

@@ -2,7 +2,7 @@
 // what was bought and not consumed for the page's life, and can be told to go wrong the ways a
 // host does.
 
-import type { CatalogItem, Payments, Purchase } from './payments';
+import type { CatalogItem, Payments, Purchase, Unconsumed } from './payments';
 
 export class FakePayments implements Payments {
   supported = true;
@@ -10,9 +10,13 @@ export class FakePayments implements Payments {
   refuse = false;
   /** consume() is not confirmed, and the purchase stays listed. */
   stuck = false;
+  /** The list of purchases cannot be read. */
+  unread = false;
   /** Whether purchases carry an id of their own (some hosts give none). */
   tokens = true;
   readonly open: Purchase[] = [];
+  /** The save as the host holds it, where a test lets a second tab write it. */
+  stored?: (key: string) => Promise<string | null>;
   /** Unlike any other page load's: the save remembers the tokens it has paid out for. */
   private readonly run = Date.now().toString(36);
   private n = 0;
@@ -31,8 +35,8 @@ export class FakePayments implements Payments {
     return p;
   }
 
-  async pending(): Promise<Purchase[]> {
-    return [...this.open];
+  async pending(): Promise<Unconsumed> {
+    return this.unread ? { list: [], whole: false } : { list: [...this.open], whole: true };
   }
 
   async consume(p: Purchase): Promise<boolean> {

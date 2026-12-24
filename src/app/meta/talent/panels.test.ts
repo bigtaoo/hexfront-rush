@@ -97,6 +97,30 @@ describe('the talents\' panel', () => {
     expect(buttons(body).one.disabled).toBe(false);
   });
 
+  it('says of a node that pays outside the matches that new points wait for the next day', () => {
+    const r = rig(), { body } = r.show(20);
+    expect(hint(body)).toBe(M('talent.later'));
+    buttons(body).many.click(); // full, and none of it counts yet
+    expect(hint(body)).toBe(M('talent.later'));
+    tiles(body)[21]!.click(); // gold at the start goes into the match: at once
+    expect(hint(body)).toBe('');
+    r.at += 86400000;
+    tiles(body)[20]!.click();
+    expect(hint(body)).toBe('');
+  });
+
+  it('does not say it of points put back where they were this morning', () => {
+    const r = rig();
+    r.save.meta.talent[20] = 2;
+    const { body } = r.show(20);
+    r.talent.reset();
+    expect(hint(body)).toBe('');
+    buttons(body).one.click();
+    expect(hint(body)).toBe('');
+    buttons(body).one.click();
+    expect(hint(body)).toBe(M('talent.later')); // the third would be a new one
+  });
+
   it('a full node says so and compares nothing', () => {
     const r = rig(), { body } = r.show(0);
     r.talent.raise(0, 5);
@@ -167,7 +191,7 @@ describe('the way in from the city\'s page', () => {
     r.talent.raise(0, 3);
     r.talent.raise(20, 1);
     e.card.draw();
-    expect([e.at.textContent.includes(`${lineName(0)} 3 · ${lineName(2)} 1`), e.at.querySelector('.m-right'), e.dot()]).toEqual([true, null, false]);
+    expect([e.at.textContent.includes(`${lineName(0)} 3\u00a0· ${lineName(2)} 1`), e.at.querySelector('.m-right'), e.dot()]).toEqual([true, null, false]);
   });
 
   it('is not there before the talents are open', () => {

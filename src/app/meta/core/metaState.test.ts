@@ -47,7 +47,7 @@ describe('the meta game\'s save', () => {
     const s = META_STATE.fresh();
     s.crowns = 500;
     s.unitLv[3] = 8;
-    const got = META_STATE.clean({ ...s, gems: 'many', arena: 'x', unitLv: s.unitLv.map((v, i) => (i === 1 ? 99 : v)) });
+    const got = META_STATE.clean({ ...s, gems: 'many', arena: 'x', unitLv: s.unitLv.map((v, i) => (i === 1 ? 'x' : v)) });
     expect(got).toEqual(s);
   });
 

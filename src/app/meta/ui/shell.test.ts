@@ -68,7 +68,7 @@ describe('the panels\' list and book', () => {
 
   it('has something to show for a panel nobody has written', () => {
     const ctx = { body: document.createElement('div') } as unknown as PanelCtx;
-    void (new PanelBook().maker('elite')() as MetaPanel).build(ctx);
+    void (new PanelBook().maker('relics')() as MetaPanel).build(ctx);
     expect(node(ctx.body).textContent).not.toBe('');
   });
 });

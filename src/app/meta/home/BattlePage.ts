@@ -2,6 +2,7 @@
 // sides what waits beside the matches (homeEntries.ts). The still board shows through between them (home.css).
 
 import type { MetaHub } from '../core/metaHub';
+import { Checkout } from '../shop/Checkout';
 import { el, fill } from '../ui/el';
 import { MetaButton } from '../ui/MetaButton';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
@@ -42,9 +43,14 @@ export class BattlePage implements MetaPanel {
     };
     draw();
     ctx.body.append(el('div', 'm-home-battle', box, ...rails.map((r) => r.el)));
+    // an entry of something for sale waits for the host to have named its price
+    void this.hub.till.prices().then(() => ctx.alive && draw());
+    // what was paid for and came by itself is shown by whichever is up, this or the shop
+    const desk = new Checkout(this.hub.registry.get('shop'), ctx);
+    void desk.late();
     const stop = this.window(ctx.body, box);
     const timer = setInterval(draw, LOOK_MS);
-    this.off = [bus.on('open', draw), bus.on('grant', draw), bus.on('spend', draw), () => clearInterval(timer), stop];
+    this.off = [bus.on('open', draw), bus.on('grant', draw), bus.on('spend', draw), bus.on('late', () => void desk.late()), () => clearInterval(timer), stop];
   }
 
   drop(): void {

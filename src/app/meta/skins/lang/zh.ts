@@ -37,7 +37,7 @@ export default {
   // where a skin comes from: bought right here
   'skins.from.gems': "在这里用 {n} 宝石购买。",
   // a tier of the arena; {tier} is its name
-  'skins.from.arena': "竞技场升到{tier}的奖励。",
+  'skins.from.arena': "竞技场奖励：升到{tier}。",
   // the pass: this season, the next one, one after that
   'skins.from.passNow': "本赛季进阶战令的最后一级。",
   'skins.from.passNext': "下赛季进阶战令的最后一级。",

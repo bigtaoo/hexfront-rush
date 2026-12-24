@@ -174,7 +174,7 @@ const got = wallet.grant([{ k: 'relic', id: 4, n: 1 }, { k: 'xp', n: 30 }], 'che
 
 - 余额不够、成本不合法（负数、小数、没有的兵种）：返回 `false`，什么都不变。`n: 0` 是免费。
 - 不合法的奖励直接丢掉，其余照发。
-- 重复的东西会折算，所以返回值可能和传入不同：已有的神器 → 每个 10 碎片；已有的皮肤 → 备用件（升星用）；装备背包满 200 → 每件 5 锻造石；已有的头像框 → 丢掉。
+- 重复的东西会折算，所以返回值可能和传入不同：已有的神器 → 每个 10 碎片；已有的皮肤 → 备用件（升星用）；装备背包满 200 → 按品质折成锻造石（2 / 5 / 14 / 50，等于分解值）；已有的头像框 → 丢掉。
 - 奖励是空列表也会执行 `mark` 并写盘，用来"记一笔但没有东西发"。
 - `mark` 里只改存档字段，不要再调钱包，不要抛错。
 - 奖励到手前会问开着的系统 `arrives`：满级兵种的卡变成王冠。所以发卡的系统不用判断满级，但奖励行必须显示 `grant` 的**返回值**。
@@ -197,7 +197,7 @@ if (m.firstWin.day !== clock.dayKey) m.firstWin = { day: clock.dayKey, modes: {}
 
 - 比较用 `!==`，不要用 `<`。
 - 时间差自己夹到 0 以上：`Math.max(0, clock.now() - m.idle.at)`。
-- 钟往回拨：两天以内，天数停在原来那天，等真实时间追上来；超过两天，存档里所有"晚于今天"的时间戳一起降到今天。两种情况都不会白给一天，也不会清掉进度。
+- 钟往回拨：两天以内，天数停在原来那天，等真实时间追上来；超过两天，存档里所有"晚于今天"的时间戳一起降到今天。两种情况都不会白给一天，也不会清掉进度。降的时候改的是原对象，先取出来的 `meta.tasks` 之后照样能写。
 - 钟往前拨照信，当成真过了那么久。拨回来就按上一条处理。
 
 ### MetaBus
@@ -311,7 +311,7 @@ units.hub.gate.level;
 
 ## 4. 存档字段表
 
-存档版本 `metaV` 3，全部字段在 `src/app/meta/core/metaState.ts` 的 `META_STATE`，五期一次定完。读存档时每个字段各自清洗：越界或类型不对的取默认值，不影响别的字段。
+存档版本 `metaV` 3，全部字段在 `src/app/meta/core/metaState.ts` 的 `META_STATE`，五期一次定完。读存档时每个字段各自清洗：类型不对的取默认值；等级、段位这类超过上限的取上限；时间戳和是非位越界当作没有。都不影响别的字段。
 
 "钱包"一栏打勾的**只能由 `Wallet` 写**。其余归标出的系统，别的系统只读。
 
@@ -332,9 +332,10 @@ units.hub.gate.level;
 | `welcomed` | commander | 老玩家补发做过了 |
 | `loots` | rewards | 发过奖的局数，掉落的种子 |
 | `firstWin {day, modes}` | rewards | 今天哪些模式付过首胜 |
+| `online {day, n}` | rewards | 当天按全额付过的联机局数（0.12.2） |
 | `seen` | 各系统 | 看过的指引和"新"标记，键用 `系统.名字` |
 | **第 2 期** | | |
-| `arena {season, rank, pts, peak, best, promo, streak, bestStreak, wins, losses, road, owed, names}` | arena | `rank` 0–15；`peak` 本季最高，`best` 历史最高；`promo` 该打晋级赛；`owed` 上季奖励没领时记段位，−1 是没有；`names` 最近 12 个对手名 |
+| `arena {season, rank, pts, peak, best, promo, streak, bestStreak, wins, losses, road, owed, names, foe, told}` | arena | `rank` 0–15；`peak` 本季最高，`best` 历史最高；`promo` 该打晋级赛；`owed` 上季奖励没领时记段位，−1 是没有；`names` 最近 12 个对手名；`foe` 上次生成的对手 [键, 显示的名字]；`told` 已自动发、还没给玩家看的上季最高段位，−1 是没有（后两个 0.12.2） |
 | `exped {day, step, over, castle, buffs, n, shopDay, bought}` | exped | `step` 今天赢了几场 0–5；`castle` 带进下一场的城堡血量 % |
 | `tasks {day, ids, prog, done, act, chests}` | tasks | 当天任务、进度、已领位、活跃度、宝箱位 |
 | `week {week, act, chests}` | tasks | 每周条 |
@@ -350,8 +351,9 @@ units.hub.gate.level;
 | `relicPull {n, pity, freeDay}` | relics | 神器池 |
 | `relics {lv, worn[2]}` | `lv` 首次获得由钱包写，升级归 relics | 编号 → 等级；带上场的两件 |
 | `talent[30]` | talent | 每点 0–5，三条线各十个 |
+| `talentDay {day, at[30]}` | talent | `day` 那天开始时的点数（0.12.2） |
 | `ascend[10]` | ascend | 位 0、1、2 对应 5、10、15 级的突破 |
-| `elite {goals, best}` | elite | 每关目标位、最好成绩 |
+| `elite {goals, best, day}` | elite | 每关目标位、最好成绩；每日重打上次付奖的那天（0.12.2） |
 | **第 5 期** | | |
 | `gear {next, items, worn[6]}` | `items` 新增由钱包写，其余归 gear | 每件 `{uid, id, lv, seed, rolls, aff, lock}` |
 | `mounts {grid[20], nests, n, worn[3]}` | mounts | 合成格、孵化窝、出战 |
@@ -473,7 +475,7 @@ if (hub.till.open) {                                // 付费入口都先问它�
 - `cents` 只用于统计，**不能显示给玩家**。
 - 商品的 `give()` 在 `mark()` 之前读，所以"首次双倍"可以在 `give` 里看 `doubled`，在 `mark` 里写它。
 
-`pay` 会话要实现的是 `src/platform/payments.ts` 的 `Payments`：`supported`、`catalog(ids)`、`buy(id)`、`pending()`、`consume(p)`，挂在平台的 `payments` 上，所有 Promise 都不许拒绝。`FakePayments` 是可照抄的行为样板，本地用 `?pay=fake` 打开。
+`pay` 会话要实现的是 `src/platform/payments.ts` 的 `Payments`：`supported`、`catalog(ids)`、`buy(id)`、`pending()`（返回 `{ list, whole }`，`whole` 是单子有没有读全）、`consume(p)`，另有可选的 `stored(key)`，挂在平台的 `payments` 上，所有 Promise 都不许拒绝。`FakePayments` 是可照抄的行为样板，只在开发服务器上，用 `?pay=fake` 打开（D574）。
 
 ## 9. 对局
 
@@ -505,7 +507,7 @@ g.launch.rival;  // 正在打或刚打完的对手；结算页用。不是这三
 | `commander.ts` | `COMMANDER_MAX` 60、经验曲线 `xpAt(lv)`、`commanderLevel(xp)` | commander。名字别改，`gate`、`wallet` 在用 |
 | `ads.ts` | 每天次数、月卡免哪些 | rewards、idle、recruit 各管自己那行 |
 | `relics.ts` | `RELIC_DUP_SHARDS` | relics |
-| `gear.ts` | `GEAR_FULL_FORGE` | gear |
+| `gear.ts` | `GEAR_ECONOMY` | gear |
 | `power.ts` | 战力权重 | calib，由集成会话改 |
 | `../tierTable.ts` | 段位基准 | calib，由集成会话改 |
 
@@ -533,7 +535,7 @@ heard.length;
 
 ## 12. 开发工具
 
-只在 localhost 生效。`?meta=N` 临时改期数，`?pay=fake` 打开假支付，可以一起用：`?meta=5&pay=fake`。
+只在 localhost 生效，`?pay=fake` 还要是开发服务器，打好的包里没有它（D574）。`?meta=N` 临时改期数，`?pay=fake` 打开假支付，可以一起用：`?meta=5&pay=fake`。
 
 控制台里有 `HexfrontMeta`：
 
@@ -608,7 +610,7 @@ heard.length;
 **改法。** `Till` 排队处理，记住最近 60 笔已发的购买。平台存档没确认时不卖：写进一份即将被替换的存档，等于付了钱丢了货。平台不给交易号时，同一商品上一笔没消耗掉就不卖下一笔。
 **验证。** 断在每一步都测了补发，不重复、不丢。
 
-**D359 三个广告位、每日次数、外围遥测、开发工具。** 月卡免 `flip_all` 和 `idle_rush` 的广告，次数照算。买了去广告只去插屏。遥测名字预先登记。`?meta=N`、`?pay=fake` 和 `HexfrontMeta` 只在 localhost 有效。
+**D359 三个广告位、每日次数、外围遥测、开发工具。** 月卡免 `flip_all` 和 `idle_rush` 的广告，次数照算。买了去广告只去插屏。遥测名字预先登记。`?meta=N` 和 `HexfrontMeta` 只在 localhost 有效，`?pay=fake` 只在开发服务器上有（D574）。
 
 ### 共享文档要改的段落
 
@@ -619,7 +621,7 @@ heard.length;
   > - **Payments** (`src/platform/payments.ts`, `src/app/meta/core/till.ts`): paid, given and saved, then consumed; what was cut short is given at the next start. Nothing is sold while the host has not said which save is the player's (`Platform.saveSettled`). No host has it yet.
 - **GAMEPLAY.md「Dev switches」**加：
   > - `?meta=N`: the meta game up to phase N (`META_LEVEL` otherwise), with `window.HexfrontMeta` in the console: `give`, `set`, `days`, `hours`, `unit`, `build`, `commander`, `power`, `save`, `clear`.
-  > - `?pay=fake`: a shop that sells everything for nothing (web build only).
+  > - `?pay=fake`: a shop that sells everything for nothing (the dev server only).
 - **STATUS.md「Rules every change keeps」**加：
   > - The meta game (`src/app/meta`, docs/meta/core.md) is off while `META_LEVEL` is 0: nothing shown, saved or sent, and every match's config as it was. Goods change only through `Wallet`, time is read only from `MetaClock`, and the tutorial, the daily challenge and online never carry a loadout.
 - **STATUS.md「Documents」**加 `META-PLAN.md`（设计）、`META-DEV-PLAN.md`（分工）、`docs/meta/*.md`（各部分交付）。

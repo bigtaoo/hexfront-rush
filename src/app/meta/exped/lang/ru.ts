@@ -17,12 +17,12 @@ export default {
   'exped.fightNone': "На сегодня всё",
   'exped.draw': "Взять усиление",
   // the player's power with the buffs and the castle as they are
-  'exped.mine': "Ваша сила",
+  'exped.mine': "Твоя сила",
   // percent as the language writes it, and a bonus
   'exped.share': "{n}%",
   'exped.plus': "+{n}%",
   // the three cards: the panel's title and the line under them
-  'exped.buffs': "Выберите усиление",
+  'exped.buffs': "Выбери усиление",
   'exped.buffsHint': "Действует до конца этой экспедиции.",
   // the six buffs
   'exped.buff.gold': "Военная казна",
@@ -39,7 +39,7 @@ export default {
   'exped.what.wreck': "+{n}% к урону по зданиям",
   'exped.what.income': "+{n}% к доходу золота",
   // the shop
-  'exped.shop': "Лавка экспедиции",
+  'exped.shop': "Лавка",
   'exped.left': "Осталось сегодня: {n}",
   'exped.restock': "Новый товар через {t}",
 };

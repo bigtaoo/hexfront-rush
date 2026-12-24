@@ -14,18 +14,20 @@ export const TASKS_A_DAY = 2 + DRAWN;
 
 export class TaskDraw {
   /** `ads`: whether the player can be shown a rewarded ad here. */
-  constructor(private readonly gate: MetaGate, private readonly ads: () => boolean) {}
+  constructor(private readonly gate: MetaGate, private readonly ads: () => boolean, private readonly pool: readonly TaskDef[] = TASK_POOL) {}
 
   /** The day's six, by id. */
   ids(save: Save, day: number): number[] {
     const order = this.shuffled(save, 'tasks', day), taken: TaskDef[] = [];
     for (const t of order) if (taken.length < DRAWN && taken.filter((x) => x.group === t.group).length < GROUP_MAX[t.group]) taken.push(t);
-    // a player with little open yet: more of a group is better than a short day
-    for (const t of order) if (taken.length < DRAWN && !taken.includes(t)) taken.push(t);
+    // a player with little open yet: more of a group is better than a short day, but never a second
+    // one that may not be possible today
+    for (const t of order) if (taken.length < DRAWN && t.group !== 'need' && !taken.includes(t)) taken.push(t);
     return [LOGIN.id, MATCH.id, ...taken.map((t) => t.id)];
   }
 
-  /** What comes for `out` when the player swaps it: something they are sure to be able to do. */
+  /** What comes for `out` when the player swaps it: something they are sure to be able to do; null
+   *  when the pool has no such task left. */
   instead(save: Save, day: number, ids: readonly number[], out: number): number | null {
     const free = this.shuffled(save, 'tasks.swap', day).filter((t) => !ids.includes(t.id) && t.id !== out && t.group !== 'need');
     return free[0]?.id ?? null;
@@ -39,7 +41,7 @@ export class TaskDraw {
   }
 
   private shuffled(save: Save, what: string, day: number): TaskDef[] {
-    const list = TASK_POOL.filter((t) => (!t.system || this.gate.open(t.system, save)) && t.can(save) && (t.key !== 'ad' || this.ads()));
+    const list = this.pool.filter((t) => (!t.system || this.gate.open(t.system, save)) && t.can(save) && (t.key !== 'ad' || this.ads()));
     const rng = new Prng(seedOf(save.meta.salt, what, day));
     for (let i = list.length - 1; i > 0; i--) {
       const j = rng.int(i + 1);

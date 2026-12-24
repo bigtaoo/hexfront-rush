@@ -16,5 +16,5 @@ export default {
   // the same: {p} is a percentage, 5.01%
   'recruit.real': "Razem z tą gwarancją legendarne to {p} wszystkich losowań.",
   // the same: what a pull gives
-  'recruit.full': "Każde losowanie daje karty jednego rodzaju wojsk. Gdy ma on maksymalny poziom, jego karty zamieniają się w korony.",
+  'recruit.full': "Każde losowanie daje karty jednego oddziału. Gdy ma on maksymalny poziom, jego karty zamieniają się w korony.",
 };

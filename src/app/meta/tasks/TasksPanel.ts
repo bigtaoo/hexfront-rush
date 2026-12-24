@@ -4,7 +4,7 @@
 
 import type { MetaDeps } from '../core/metaDeps';
 import type { Reward } from '../core/reward';
-import { el, fill, tap } from '../ui/el';
+import { el, fill, tap, text } from '../ui/el';
 import type { RowItem } from '../ui/ListRow';
 import { MetaButton } from '../ui/MetaButton';
 import { M } from '../ui/MetaLang';
@@ -40,7 +40,7 @@ export class TasksPanel implements MetaPanel {
     const { hub } = this.deps, { day, check, ach } = this.sys;
     this.bars = (['day', 'week'] as const).map((span) => new ActBar(hub, day, span, (c) => void this.gain(ctx, day.open({ span, i: c.i }))));
 
-    const list = new RowList([]), hint = el('p', 'm-hint m-tasks-hint', M('tasks.swapHint'));
+    const list = new RowList([]), hint = el('p', 'm-hint m-tasks-hint');
     // the whole row is the way there, for a thumb; the button is it for the keyboard
     list.el.addEventListener('click', (e) => {
       const hit = e.target as Element, row = hit.closest('.m-row');
@@ -59,6 +59,7 @@ export class TasksPanel implements MetaPanel {
       const tasks = day.tasks(), now = hub.clock.moment();
       list.set(tasks.map((t) => this.row(ctx, t)));
       hint.classList.toggle('hidden', !tasks.some((t) => t.swap));
+      text(hint, M(tasks.some((t) => t.stuck) ? 'tasks.swapNone' : 'tasks.swapHint'));
       all.set({ off: !day.ready(hub.save, now).length });
       toCheck.set({ dot: check.due(hub.save, now) });
       toAch.set({ dot: ach.waiting(hub.save).length > 0 });
@@ -89,10 +90,11 @@ export class TasksPanel implements MetaPanel {
 
   private row(ctx: PanelCtx, t: TaskView): RowItem {
     const { def } = t, name = taskName(def);
-    let right: HTMLElement | undefined;
+    let right: HTMLButtonElement | undefined;
     if (t.swap) {
       right = tap('m-tasks-swap', () => this.swap(ctx, def.id), `${M('tasks.swap')}: ${name}`);
       right.innerHTML = SWAP_SVG;
+      right.disabled = t.stuck;
     }
     return {
       key: String(def.id), title: name, icon: def.icon, sub: M('tasks.worth', { n: t.worth }), right,

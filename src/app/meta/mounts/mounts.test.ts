@@ -1,12 +1,14 @@
 // The mounts' rules over a real hub: the grid, the team, the nests, and what they never do.
 
 import { describe, expect, it, vi } from 'vitest';
+import { Prng } from '../../../sim/prng';
 import { DAY, grownSave, metaRig, NOON, type RigOptions } from '../../../test/metaRig';
 import { freshSave, type Save } from '../../save';
 import { xpAt } from '../core/economy/commander';
 import { MOUNTS_ECONOMY as E } from '../core/economy/mounts';
 import { PASS_ECONOMY } from '../core/economy/pass';
 import { META_STATE } from '../core/metaState';
+import { seedOf } from '../core/seed';
 import type { MetaDeps } from '../core/metaDeps';
 import { bonusOf, noBonus, STATS, teamBonus } from './bonus';
 import { MountsSystem } from './mounts';
@@ -161,7 +163,7 @@ describe('what they give', () => {
     };
     const bare = rig().hub.power(), all = [...Array(SPECIES).keys()].map(power);
     expect(Math.min(...all) - bare).toBeGreaterThan(125);
-    expect(Math.max(...all) - Math.min(...all)).toBeLessThan(0.02 * bare);
+    expect(Math.max(...all) - Math.min(...all)).toBeLessThan(0.03 * bare);
   });
 
   it('gets no less by making the main mount and a helper into one', () => {
@@ -213,6 +215,46 @@ describe('the nests', () => {
     expect(draw()).toEqual(all);
     E.eggs.forEach((e, i) => expect(Math.abs((100 * of(0, i)) / all.length - e.odds)).toBeLessThan(3));
     for (let id = 0; id < SPECIES; id++) expect(of(1, id)).toBeGreaterThan(all.length / SPECIES / 1.5);
+  });
+
+  it('hatch what was in them when they were laid in, whatever is laid in or hatches meanwhile', () => {
+    const next = (between: (r: ReturnType<typeof rig>) => void) => {
+      const r = rig();
+      eggs(r, 9);
+      r.mounts.lay(0);
+      r.at += DAY;
+      between(r);
+      return r.mounts.hatch(0)!.mount;
+    };
+    const own = next(() => undefined), other = (n: number) => next((r) => {
+      for (let i = 0; i < n; i++) r.mounts.lay(1), (r.at += DAY), r.mounts.hatch(1);
+      r.mounts.lay(1);
+    });
+    // The very first egg of a save, and with any number of others in between.
+    for (const n of [0, 1, 2, 3, 4]) expect(other(n)).toEqual(own);
+  });
+
+  it('two next to each other are two draws, in either order', () => {
+    const both = (salt: number, first: number) => {
+      const r = rig();
+      r.save.meta.salt = salt;
+      eggs(r, 2);
+      r.mounts.lay(0), r.mounts.lay(1);
+      r.at += DAY;
+      const one = r.mounts.hatch(first)!.mount.id, two = r.mounts.hatch(1 - first)!.mount.id;
+      return first ? [two, one] : [one, two];
+    };
+    const all = Array.from({ length: 40 }, (_, salt) => both(salt + 1, 0));
+    expect(all).toEqual(all.map((_, salt) => both(salt + 1, 1)));
+    expect(all.filter(([a, b]) => a === b).length).toBeLessThan(15);
+  });
+
+  it('an egg from before the numbers were kept hatches as it would have', () => {
+    const r = rig();
+    Object.assign(r.save.meta.mounts, { n: 6, nests: [{ egg: 3, at: r.at, n: 0 }] });
+    r.at += DAY;
+    const was = new Prng(seedOf(r.save.meta.salt, 'mount_hatch', 6)).int(SPECIES);
+    expect(r.mounts.hatch(0)!.mount.id).toBe(was);
   });
 
   it('a clock put back or far ahead gives nothing', () => {

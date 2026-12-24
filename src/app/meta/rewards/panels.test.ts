@@ -9,6 +9,7 @@ import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { PanelBook } from '../ui/PanelBook';
 import { fakeDom, node } from '../ui/test/fakeDom';
 import type { FakeNode } from '../ui/test/fakeNode';
+import { ASK_AGAIN_MS } from './FlipPanel';
 import panels from './panels';
 import { RewardsSystem } from './rewards';
 
@@ -106,6 +107,37 @@ describe('the three cards', () => {
     await settled();
     again.foot.children[0]!.click();
     expect(r.asked).toHaveLength(2);
+  });
+
+  it('let the ad be asked for again when it does not answer, and pay once whichever does', async () => {
+    const r = rig();
+    r.win();
+    const p = r.open('rewards.flip'), got = r.hear('grant'), rest = p.foot.children[0]!;
+    p.cards()[0]!.click();
+    await settled();
+    rest.click();
+    await vi.advanceTimersByTimeAsync(ASK_AGAIN_MS - 1);
+    rest.click();
+    expect(r.asked).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+    rest.click();
+    expect(r.asked).toHaveLength(2);
+    r.asked[0]!(true);
+    r.asked[1]!(true);
+    expect(got.map((g) => g.items.length)).toEqual([1, 2]);
+    expect(p.ctx.gain).toHaveBeenCalledTimes(1);
+    expect(shown(p.foot)).toHaveLength(1);
+  });
+
+  it('leave no clock running when the panel goes under an ad', async () => {
+    const r = rig();
+    r.win();
+    const p = r.open('rewards.flip');
+    p.cards()[0]!.click();
+    await settled();
+    p.foot.children[0]!.click();
+    p.panel.drop?.();
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('have no such button where there is no ad to watch', async () => {

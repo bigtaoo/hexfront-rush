@@ -8,7 +8,7 @@ import { iconUrl } from '../ui/MetaIcon';
 import { M } from '../ui/MetaLang';
 import { ENTER_MS, EXIT_MS } from '../ui/PanelStack';
 import { DAY, NOON, grownSave } from '../../../test/metaRig';
-import type { PanelId } from '../ui/panelList';
+import { PANEL_IDS, type PanelId } from '../ui/panelList';
 import { homeRig, played } from './test/homeRig';
 
 vi.mock('../ui/MetaFit', () => ({ MetaFit: class { start = vi.fn(); stop = vi.fn(); } }));
@@ -27,6 +27,12 @@ async function up(o: Parameters<typeof homeRig>[0] = {}) {
   await r.wait(SETTLE);
   return r;
 }
+
+// a button may name any id there is: it must not lead to the sign for a missing panel (ui/ComingSoon.ts)
+it('has a panel behind every id', async () => {
+  const { book } = await up();
+  expect(PANEL_IDS.filter((id) => !book.has(id))).toEqual([]);
+});
 
 describe('where the player stands', () => {
   it('opens on the battle page, with the board showing through it only', async () => {
@@ -175,6 +181,21 @@ describe('the dots', () => {
     r.feed();
     expect(r.hub.dots('units')).toBeGreaterThan(0);
     expect(dotted()).toEqual(['units']);
+  });
+});
+
+describe('a page\'s dot', () => {
+  it('counts the systems with something to do, not what there is to take in them', async () => {
+    const of = { tasks: 7, pass: 5 };
+    const makers = Object.fromEntries((['tasks', 'pass'] as const).map((id) => [id, () => ({ id, dots: () => of[id] })]));
+    const r = await up({ level: 3, save: grownSave(), makers });
+    const other = r.hub.dots('idle') > 0 ? 1 : 0;
+    const said = () => r.tab('battle').querySelector('.m-dot')!.textContent;
+    expect(said()).toBe(String(2 + other));
+    of.pass = 0;
+    r.shell.refresh();
+    await r.wait(5000);
+    expect(said()).toBe(String(1 + (r.hub.dots('idle') > 0 ? 1 : 0)));
   });
 });
 

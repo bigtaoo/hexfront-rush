@@ -5,9 +5,6 @@
 // Every percentage is whole, because the setup of a match is: +0.2% on every troop would be a level
 // that does nothing. What is small is therefore given to a few troops and not to all of them.
 
-/** The forging stones a piece comes as when the bag is full (metaState.ts GEAR_MAX). */
-export const GEAR_FULL_FORGE = 5;
-
 export const GEAR_ECONOMY = {
   slots: 6,
   /** Percent of the arena's and the expedition's won matches that drop a piece, and of which grade
@@ -45,12 +42,13 @@ export const GEAR_ECONOMY = {
   reroll: [0, 10, 15, 25],
   hold: 20,
 
-  /** Stones a piece is taken apart for, by grade; what was forged into it comes back whole on top. */
+  /** Stones a piece is taken apart for, by grade; what was forged into it comes back whole on top.
+   *  Also what a piece comes as when the bag is full (metaState.ts GEAR_MAX). */
   salvage: [2, 5, 14, 50],
 
   /** The same in percent on every troop, hp and damage alike, for the long simulation, which knows no
    *  affixes (scripts/lab/econDepth.ts): a piece by its grade, and a level. Read off the above;
    *  gear.test.ts keeps them to it. */
-  grade: [0.5, 0.64, 0.79, 0.96],
+  grade: [0.5, 0.66, 0.84, 1.06],
   perLevel: 0.1,
 } as const;

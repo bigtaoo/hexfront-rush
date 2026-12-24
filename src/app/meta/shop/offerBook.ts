@@ -26,8 +26,8 @@ const RULE: Readonly<Record<Offer, { cents: number; hours: number; gift: readonl
 };
 const HOUR = 3600000, DAY = 24 * HOUR;
 /** Counters among `offers.bought`: matches lost in a row, the highest big tier that brought an offer,
- *  the troop picked (its index + 1). */
-const LOSSES = 'losses', TOP = 'tier.top', PICK = 'pick';
+ *  one reached whose offer waits for the host's prices, the troop picked (its index + 1). */
+const LOSSES = 'losses', TOP = 'tier.top', DUE = 'tier.due', PICK = 'pick';
 
 export class OfferBook {
   /** How many came up by themselves on this page: the save's own count goes with its day only. */
@@ -140,12 +140,14 @@ export class OfferBook {
     return best;
   }
 
-  /** What time brings: the week's own offer, and a troop's cards. Asked as the page opens, on a new
+  /** What time brings: the week's own offer, a troop's cards, and a promotion's that had no price
+   *  when the player was promoted. Asked as the page opens, on a new
    *  day, after a match and once the host has named its prices. */
   wake(): void {
     const { hub } = this, now = hub.clock.moment();
     if (!this.allowed(hub.save)) return;
     if (this.sold('offer_week') && !this.ranThisWeek(now)) this.begin('week', hub.clock.left('week'));
+    this.tier();
     const near = this.near();
     if (near === null || !this.sold('offer_cards') || !this.rested('cards', E.cards.restDays)) return;
     // one at a time of those that follow from what happened: the player is not shown a wall of them
@@ -192,8 +194,18 @@ export class OfferBook {
 
   private promoted(big: number): void {
     const { hub } = this, { bought } = hub.save.meta.offers;
-    if (big <= (bought[TOP] ?? 0) || !this.allowed(hub.save) || !this.sold('offer_tier')) return;
+    if (big <= Math.max(bought[TOP] ?? 0, bought[DUE] ?? 0) || !this.allowed(hub.save)) return;
+    bought[DUE] = big;
+    if (!this.tier()) hub.persist();
+  }
+
+  /** Begins the offer of a promotion that waits for one, once the host has a price for it. */
+  private tier(): boolean {
+    const { bought } = this.hub.save.meta.offers, big = bought[DUE];
+    if (!big || !this.sold('offer_tier')) return false;
+    delete bought[DUE];
     bought[TOP] = big;
     this.begin('tier');
+    return true;
   }
 }

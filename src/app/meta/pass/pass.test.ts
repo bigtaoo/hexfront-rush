@@ -209,6 +209,26 @@ describe('what is bought', () => {
     expect(t.pass().tier).toBe(2);
   });
 
+  it('is only what the player can still use: no pass twice, no step up from nothing', async () => {
+    const t = start();
+    const tries = async () => {
+      const got = [];
+      for (const id of ['pass_gold', 'pass_king', 'pass_up']) got.push([id, await t.hub.till.buy(id)]);
+      return got;
+    };
+    expect(await t.hub.till.buy('pass_up')).toBeNull();
+    await t.hub.till.buy('pass_gold');
+    expect(await t.hub.till.buy('pass_gold')).toBeNull();
+    expect(await t.hub.till.buy('pass_king')).toBeNull();
+    expect(await t.hub.till.buy('pass_up')).not.toBeNull();
+    expect(await tries()).toEqual([['pass_gold', null], ['pass_king', null], ['pass_up', null]]);
+    expect(t.save.meta.pay.n).toBe(2);
+    // the page stayed open into the next month and nobody looked: it is on sale again
+    t.at += MONTH;
+    expect(await t.hub.till.buy('pass_gold')).not.toBeNull();
+    expect(t.pass()).toMatchObject({ season: SEASON + 1, tier: 1 });
+  });
+
   it('a refused purchase changes nothing', async () => {
     const t = start(), before = JSON.stringify(t.save);
     t.pay.refuse = true;

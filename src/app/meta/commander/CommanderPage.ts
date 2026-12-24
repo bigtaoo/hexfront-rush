@@ -5,7 +5,7 @@
 import { COMMANDER_ECONOMY, COMMANDER_MAX, xpAt, xpStep } from '../core/economy/commander';
 import { POWER } from '../core/economy/power';
 import type { MetaDeps } from '../core/metaDeps';
-import { el, text } from '../ui/el';
+import { el, fill, text } from '../ui/el';
 import { Face } from '../ui/Face';
 import { HeroHead } from '../ui/HeroHead';
 import { MetaButton } from '../ui/MetaButton';
@@ -45,7 +45,9 @@ export class CommanderPage implements MetaPanel {
       if (lv < COMMANDER_MAX) xp.set(save.meta.xp - xpAt(lv), xpStep(lv));
       else xp.set(1, 1, M('ui.max'));
       const from = sys.powerParts();
-      text(parts, from.length ? [`${M('commander.std')} ${POWER.STANDARD}`, ...from.map((p) => `${M(`ui.sys.${p.id}`)} ${p.n < 0 ? '−' : '+'}${Math.abs(p.n)}`)].join(' · ') : M('commander.grow'));
+      const sum = [`${M('commander.std')} ${POWER.STANDARD}`, ...from.map((p) => `${M(`ui.sys.${p.id}`)} ${p.n < 0 ? '−' : '+'}${Math.abs(p.n)}`)];
+      if (from.length) fill(parts, ...sum.flatMap((s, i) => (i < sum.length - 1 ? [el('span', '', `${s} ·`), ' '] : [el('span', '', s)])));
+      else text(parts, M('commander.grow'));
       track.set(lv, LEVELS.map((n) => ({ lv: n, sides: [{ rewards: sys.reward(n), state: LOOKS[sys.state(n)] }] })));
       all.set({ off: !waits, dot: waits });
     };

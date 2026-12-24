@@ -4,13 +4,18 @@ export default {
   // the panel of the three face-down cards after a win: its title
   'rewards.flip': "Reward cards",
   // under the three cards, before one is turned
-  'rewards.flipHint': "One card is yours. All three are the same chance.",
+  'rewards.flipHint': "One card is yours. All three have the same chance.",
   // the button after it: the other two cards as well (for an ad, or free with the month card)
   'rewards.flipRest': "Take the other two",
   // in the experience bar on the results: a level gained
   'rewards.levelUp': "Commander level {n}!",
   // in the experience bar on the results: what the match brought
   'rewards.xp': "+{n} XP",
+  // on the results, one line: a campaign stage won before and far below one's power was played again and
+  // paid less. need: the stage's recommended power, mine: the player's, pct: percent of the usual crowns
+  'rewards.lessStage': "Easy stage again (power {need}, yours {mine}): {pct}% crowns, {cards} cards",
+  // on the results, one line: the day's online matches that pay in full (n) are used up
+  'rewards.lessOnline': "{n} online matches a day pay in full. The rest bring XP only.",
   // the panel with what each of the player's troops did: its title
   'rewards.board': "Battle report",
   // the report's columns: how many of a troop went out

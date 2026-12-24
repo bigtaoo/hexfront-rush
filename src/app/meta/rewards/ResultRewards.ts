@@ -22,6 +22,10 @@ export const FLIP_AT = 1200;
 /** And this long after, for the panel's own entrance over it. */
 export const FLIP_HOLD_MS = 500;
 
+/** While the results are up the strip looks this often whether an ad can be had for the other two
+ *  cards: what it saw as the card was turned is not the last word (D561). */
+const LOOK_MS = 1000;
+
 /** The panels over the results: the home's shell, with its pages away. */
 export interface Desk {
   open(id: 'rewards.flip' | 'rewards.board'): void;
@@ -50,6 +54,8 @@ export class ResultRewards {
   private loading: Promise<void> | null = null;
   /** Which results are up: an older one's timer or late chunk leaves them alone. */
   private turn = 0;
+  /** The strip's looking (LOOK_MS). */
+  private looking: ReturnType<typeof setInterval> | undefined;
   /** Till when the board behind should hold for the cards (performance.now ms). */
   private till = 0;
 
@@ -61,6 +67,7 @@ export class ResultRewards {
     if (!sys) return;
     void this.load();
     this.turn++;
+    clearInterval(this.looking);
     // a strip on its way out does not grow a tile
     sys.onFlip = null;
     sys.settle();
@@ -72,6 +79,7 @@ export class ResultRewards {
     const sys = this.system();
     if (!sys) return;
     const turn = ++this.turn;
+    clearInterval(this.looking);
     this.strip?.el.remove();
     this.strip = null;
     panel.classList.remove('m-rewards-on');
@@ -103,6 +111,7 @@ export class ResultRewards {
     if (globalThis.matchMedia?.(SIDE_BY_SIDE).matches) panel.querySelector('.resL')!.append(strip.el);
     else panel.querySelector('#resStats')!.after(strip.el);
     panel.classList.add('m-rewards-on');
+    if (h.hand) this.looking = setInterval(() => strip.look(), LOOK_MS);
     if (!motion.reduce()) play(strip.el, popFrames(false, 18), 280, Math.max(0, STRIP_AT - (performance.now() - since)));
   }
 

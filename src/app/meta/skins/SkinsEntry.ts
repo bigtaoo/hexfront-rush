@@ -3,6 +3,7 @@
 import type { MetaHub } from '../core/metaHub';
 import { BannerCard, type BannerOpts } from '../ui/BannerCard';
 import { M } from '../ui/MetaLang';
+import { dotted } from '../ui/words';
 import { skinIcon, skinName } from './skinText';
 
 export class SkinsEntry {
@@ -28,7 +29,7 @@ export class SkinsEntry {
       key: 'skins',
       icon: worn.length ? skinIcon(worn[0]!) : 'in_skins',
       title: M('ui.sys.skins'),
-      sub: worn.length ? worn.map(skinName).join(' · ') : M('skins.none'),
+      sub: worn.length ? dotted(worn.map(skinName)) : M('skins.none'),
       dot: this.hub.dots('skins') > 0,
     };
   }

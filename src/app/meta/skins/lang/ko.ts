@@ -39,9 +39,9 @@ export default {
   // a tier of the arena; {tier} is its name
   'skins.from.arena': "투기장 {tier} 달성 보상입니다.",
   // the pass: this season, the next one, one after that
-  'skins.from.passNow': "이번 시즌 고급 패스의 마지막 단계입니다.",
-  'skins.from.passNext': "다음 시즌 고급 패스의 마지막 단계입니다.",
-  'skins.from.passLater': "이후 시즌 고급 패스의 마지막 단계입니다.",
+  'skins.from.passNow': "이번 시즌 고급 패스의 마지막 레벨입니다.",
+  'skins.from.passNext': "다음 시즌 고급 패스의 마지막 레벨입니다.",
+  'skins.from.passLater': "이후 시즌 고급 패스의 마지막 레벨입니다.",
   // where a piece comes from
   'skins.from.piece': "{n}승마다 수집품을 하나 받습니다.",
   // the two tabs; the flags must not be called what the record calls the star-unlocked ones (cx_banners)

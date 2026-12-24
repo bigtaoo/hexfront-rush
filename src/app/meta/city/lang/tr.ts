@@ -24,5 +24,5 @@ export default {
   // the upgrade button was tapped without the price for it: how many of what are missing
   'city.short': "{name}: {n} eksik",
   // where building plans come from
-  'city.source': "Yapı planları zaferden sonraki kartlardan, seferden, seferin yıldızlarından ve komutan yolundan gelir.",
+  'city.source': "Yapı planları zaferden sonraki kartlardan, maden vagonundan, seferden, seferin yıldızlarından ve komutan yolundan gelir.",
 };

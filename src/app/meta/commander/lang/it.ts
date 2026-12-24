@@ -3,7 +3,7 @@
 export default {
   'commander.name': "Comandante",
   'commander.std': "Esercito standard",
-  'commander.grow': "Potenzia truppe ed edifici per aumentare la tua potenza.",
+  'commander.grow': "Migliora truppe ed edifici per aumentare la tua potenza.",
   'commander.rec': "Potenza consigliata {n}",
   'commander.mine': "La tua potenza {n}",
   'commander.hello': "Bentornato!",

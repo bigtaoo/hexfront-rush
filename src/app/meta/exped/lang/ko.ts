@@ -36,7 +36,7 @@ export default {
   'exped.what.army': "부대 피해 +{n}%",
   'exped.what.heal': "성 체력을 바로 {n}% 회복",
   'exped.what.guard': "경비병과 망루 강도 +{n}%",
-  'exped.what.wreck': "건물 피해 +{n}%",
+  'exped.what.wreck': "건물에 주는 피해 +{n}%",
   'exped.what.income': "골드 수입 +{n}%",
   // the shop
   'exped.shop': "원정 상점",

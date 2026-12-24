@@ -30,7 +30,7 @@ export default {
   // ... without the cards for it
   'ascend.short': "Carte ascesa mancanti: {n}",
   // where the breakthrough cards come from
-  'ascend.source': "Vinci una tappa della campagna d’élite per la prima volta o rigiocane una ogni giorno.",
+  'ascend.source': "Vinci un livello della campagna d’élite per la prima volta o rigiocane uno ogni giorno.",
   // under a troop that has made all three: what a card of its is worth from then on
   'ascend.spare': "Le tre ascese sono fatte. Ogni carta in più diventa {n} corone.",
   // the class bonuses on the troops' page: heading, then the rule ({lv}: "5 / 10 / 15", {p}: "+4% / +8% / +12%")

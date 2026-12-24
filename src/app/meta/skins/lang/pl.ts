@@ -73,15 +73,15 @@ export default {
   // a whole set gives its bonus
   'skins.active': "Aktywny",
   // pieces had twice, and what they are good for: a missing piece, or crowns once none is missing
-  'skins.spares': "Powtórki: {n}.",
+  'skins.spares': "Duplikaty: {n}.",
   'skins.sparesTrade': "Wymień {n} na brakujący eksponat.",
-  'skins.sparesSell': "Każda jest warta tyle koron: {n}.",
+  'skins.sparesSell': "Każdy jest wart tyle koron: {n}.",
   // the button that turns all of them into crowns
-  'skins.sell': "Sprzedaj powtórki: {n}",
+  'skins.sell': "Sprzedaj duplikaty: {n}",
   // on a piece's card: {gift} is a line like "Castle health +3%"
   'skins.setFor': "Należy do zestawu „{set}”. Cały zestaw daje: {gift}.",
   // asked before spare pieces are given for a missing one, and its button
-  'skins.trade': "Wymienić powtórki ({n}) na ten eksponat?",
+  'skins.trade': "Wymienić duplikaty ({n}) na ten eksponat?",
   'skins.tradeOk': "Wymień",
   // on the entry while nothing is worn
   'skins.none': "Nowy wygląd dla twojego zamku",

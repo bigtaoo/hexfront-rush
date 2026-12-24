@@ -10,7 +10,12 @@ export default {
   // in the experience bar on the results: a level gained
   'rewards.levelUp': "¡Comandante de nivel {n}!",
   // in the experience bar on the results: what the match brought
-  'rewards.xp': "+{n} de experiencia",
+  'rewards.xp': "+{n} XP",
+  // on the results, one line: a campaign stage won before and far below one's power was played again and
+  // paid less. need: the stage's recommended power, mine: the player's, pct: percent of the usual crowns
+  'rewards.lessStage': "Fase fácil repetida (poder {need}, el tuyo {mine}): {pct}% de coronas, {cards} cartas",
+  // on the results, one line: the day's online matches that pay in full (n) are used up
+  'rewards.lessOnline': "{n} partidas en línea al día dan todo el premio. Después, solo experiencia.",
   // the panel with what each of the player's troops did: its title
   'rewards.board': "Informe de batalla",
   // the report's columns: how many of a troop went out

@@ -24,5 +24,5 @@ export default {
   // the upgrade button was tapped without the price for it: how many of what are missing
   'city.short': "还差 {n} 个{name}",
   // where building plans come from
-  'city.source': "图纸来自获胜后的翻牌、战役首通、战役星星和指挥官之路。",
+  'city.source': "图纸来自获胜后的翻牌、矿车、战役首通、战役星星和指挥官之路。",
 };

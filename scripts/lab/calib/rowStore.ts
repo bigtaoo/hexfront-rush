@@ -39,8 +39,8 @@ export class RowStore {
     appendFileSync(this.dir + id + '.jsonl', '\n' + JSON.stringify(rows));
   }
 
-  /** The case's first `n` pairs, as far as they are played, in order. */
-  first(c: Case, n = Infinity): Row[][] {
-    return [...this.pairs(c.id)].filter(([i]) => i < n).sort((x, y) => x[0] - y[0]).map(([, r]) => r);
+  /** The case's first `n` pairs from pair `from` on, as far as they are played, in order. */
+  first(c: Case, n = Infinity, from = 0): Row[][] {
+    return [...this.pairs(c.id)].filter(([i]) => i >= from && i < from + n).sort((x, y) => x[0] - y[0]).map(([, r]) => r);
   }
 }

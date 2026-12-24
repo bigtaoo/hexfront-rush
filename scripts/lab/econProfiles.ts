@@ -2,7 +2,7 @@
 // (three). Every number is an assumption, not a measurement: docs/meta/econ.md lists them.
 
 export interface Activity {
-  key: 'light' | 'normal';
+  key: 'light' | 'normal' | 'grind' | 'online';
   name: string;
   /** Matches on the first day and on every later one, each strayed by up to `stray` either way. */
   first: number; daily: number; stray: number;
@@ -16,11 +16,22 @@ export interface Activity {
   campaign: number;
   /** Percent of the days they start the expedition on. */
   exped: number;
+  /** The one campaign stage they play and nothing else; left out: everything there is. */
+  only?: number;
+  /** Online matches a day on top of the others, given up by one of the two after a minute. */
+  online: number;
 }
 
 export const ACTIVITIES: readonly Activity[] = [
-  { key: 'light', name: '轻度', first: 8, daily: 4, stray: 1, logins: [20], ads: 1, skip: 25, campaign: 1, exped: 40 },
-  { key: 'normal', name: '正常', first: 14, daily: 10, stray: 3, logins: [8, 20], ads: 4, skip: 5, campaign: 3, exped: 90 },
+  { key: 'light', name: '轻度', first: 8, daily: 4, stray: 1, logins: [20], ads: 1, skip: 25, campaign: 1, exped: 40, online: 0 },
+  { key: 'normal', name: '正常', first: 14, daily: 10, stray: 3, logins: [8, 20], ads: 4, skip: 5, campaign: 3, exped: 90, online: 0 },
+];
+const [, NORMAL] = ACTIVITIES;
+/** Who looks for the cheapest way: as active as the normal one, but only ever on 1-1, or with twenty
+ *  matches a day against a second device that gives up. Free players both (`npm run econ`). */
+export const SHORTCUTS: readonly Activity[] = [
+  { ...NORMAL!, key: 'grind', name: '只刷 1-1', only: 0 },
+  { ...NORMAL!, key: 'online', name: '另加联机对刷 20 局', online: 20 },
 ];
 
 export interface Spender {
@@ -28,7 +39,7 @@ export interface Spender {
   name: string;
   /** The month card, renewed whenever it runs out. */
   card: boolean;
-  /** The first pack, the two funds, the season's supreme pass, one limited offer a week. */
+  /** The first pack, the two funds, the season's supreme pass, every limited offer as it comes. */
   all: boolean;
   /** How many of each of the shop's daily gem trades they take, when they need them. */
   trades: number;

@@ -57,6 +57,7 @@ export class PlaygamaPlatform extends WebPlatform implements Platform {
         api: () => bridge.payments(),
         wait: bridge.wait,
         saved: () => saves.confirm(),
+        stored: (key) => saves.fresh(key),
         window: (open) => {
           this.paying = open;
           this.pause();
@@ -158,6 +159,10 @@ export class PlaygamaPlatform extends WebPlatform implements Platform {
     return this.bridge.monthEntries(LEADERBOARDS[board]);
   }
 
+  override playerName(): string | null {
+    return this.bridge.playerName();
+  }
+
   /** An adblocker stops the ads the platform would play. */
   adBlocked(): boolean {
     return this.bridge.isReady() && this.bridge.hasAdblock();
@@ -181,6 +186,11 @@ export class PlaygamaPlatform extends WebPlatform implements Platform {
 
   override flush(): void {
     this.saves?.flush();
+  }
+
+  /** Past the cache, which is this tab's own; nothing while the host has not answered at all. */
+  override stored(key: string): string | null | Promise<string | null> {
+    return this.saves && !this.saves.held ? this.saves.fresh(key) : null;
   }
 
   onLateSave(listener: () => void): void {

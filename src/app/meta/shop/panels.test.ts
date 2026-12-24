@@ -102,6 +102,18 @@ describe('the shop\'s page', () => {
     p.panel.drop!();
   });
 
+  it('shows the promotion\'s offer beside the fund of the same name, each with its own way', async () => {
+    const r = await rig({ makers: { pass: (h) => new PassSystem(h) } });
+    r.save.meta.offers.until['offer_tier'] = r.hub.clock.now() + 3600000;
+    const p = await r.open('shop'), card = (words: string) => p.body.querySelectorAll('.m-banner').filter((b) => !none(b) && b.textContent.includes(words));
+    expect([card(M('shop.offer_tier')).length, card(M('pass.fund.tier')).length]).toEqual([1, 1]);
+    card(M('shop.offer_tier'))[0]!.click();
+    expect(p.open).toHaveBeenLastCalledWith('shop.offer', 'offer_tier');
+    card(M('pass.fund.tier'))[0]!.click();
+    expect(p.open).toHaveBeenLastCalledWith('pass.rankfund');
+    p.panel.drop!();
+  });
+
   it('says how far the sure legend is, and leaves no word without a text', async () => {
     const r = await rig(), recruit = r.hub.registry.get('recruit'), pool = recruit.pools()[0]!;
     const p = await r.open('shop');
@@ -150,6 +162,12 @@ describe('the shop\'s page', () => {
     await r.hub.till.restore();
     await settle();
     expect(p.gain).toHaveBeenCalledTimes(2);
+    // what holds nothing to show is said in words
+    expect(p.toast).not.toHaveBeenCalled();
+    r.pay.open.push({ id: 'no_ads', token: 'c' }, { id: 'fund_growth', token: 'd' });
+    await r.hub.till.restore();
+    await settle();
+    expect(p.toast.mock.calls).toEqual([[M('shop.noadsOn'), 'in_noads'], [M('shop.late')]]);
     p.panel.drop!();
   });
 

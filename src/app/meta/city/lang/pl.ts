@@ -24,5 +24,5 @@ export default {
   // the upgrade button was tapped without the price for it: how many of what are missing
   'city.short': "{name}: brakuje {n}",
   // where building plans come from
-  'city.source': "Plany budowy trafiają się na kartach po zwycięstwie, w kampanii, za jej gwiazdki i na drodze dowódcy.",
+  'city.source': "Plany budowy trafiają się na kartach po zwycięstwie, w wagoniku, w kampanii, za jej gwiazdki i na drodze dowódcy.",
 };

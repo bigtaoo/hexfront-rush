@@ -6,7 +6,7 @@ import { T } from '../../i18n';
 import type { Building } from '../core/metaState';
 import type { IconName } from '../ui/iconList';
 import { M } from '../ui/MetaLang';
-import { rarityName, type Rarity } from '../ui/words';
+import { decimal, rarityName, type Rarity } from '../ui/words';
 import { NONE } from './gains';
 
 interface Words {
@@ -24,7 +24,7 @@ interface Words {
 
 /** A share more, in the language's own way of writing one. A fraction keeps its point, as the counts do
  *  (ui/words.ts, short). */
-export const percent = (n: number): string => M('city.pct', { n });
+export const percent = (n: number): string => M('city.pct', { n: decimal(n) });
 
 export const WORDS: Readonly<Record<Building, Words>> = {
   castle: { name: () => T('cx_base'), level: () => M('city.level.castle'), levelIcon: 'st_castle', step: () => M('city.step.castle'), stepIcon: 'st_guard', amount: percent },

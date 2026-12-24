@@ -2,11 +2,11 @@
 
 export default {
   'elite.tab': "Seçkin",
-  'elite.side': "Rakibin ordusu, binaları ve kalesi seninkiler gibi geliştirilmiş",
+  'elite.side': "Rakibin ordusu, binaları ve kalesi seninkiler gibi yükseltilmiş",
   'elite.again': "Bugün bir aşamayı yeniden kazan: bir kart ve parçalar",
   'elite.againDone': "Bugünkü tekrar ödülü alındı. Sıradaki yarın",
-  'elite.locked': "Bir aşamayı burada açmak için Zor’da kazan",
+  'elite.locked': "Bir aşamayı burada açmak için Zor'da kazan",
   'elite.today': "Bugünkü tekrar",
-  'elite.grow': "Birlikleri geliştir",
+  'elite.grow': "Birlikleri yükselt",
   'elite.short': "Önerilen güç {n}, seninki {m}",
 };

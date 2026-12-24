@@ -80,7 +80,7 @@ class Page {
     return this.c.eval(`(() => { const m = JSON.parse(localStorage.getItem('hexfront_save')).meta;
       const seen = (id) => !!document.getElementById(id)?.checkVisibility();
       return { title: document.getElementById('resultTitle').textContent, foe: document.getElementById('chipFoe').textContent, tip: seen('resTip') ? document.getElementById('resTip').textContent : '',
-        buttons: ['nextBtn', 'againBtn', 'menuBtn'].filter(seen), goals: m.elite.goals, paid: m.paid.elite, day: m.seen?.['elite.day'], breakcards: m.breakcards, shards: m.shards, crowns: m.crowns, gems: m.gems, plans: m.plans }; })()`);
+        buttons: ['nextBtn', 'againBtn', 'menuBtn'].filter(seen), goals: m.elite.goals, paid: m.paid.elite, day: m.elite.day, breakcards: m.breakcards, shards: m.shards, crowns: m.crowns, gems: m.gems, plans: m.plans }; })()`);
   }
   /** Play again: until the new match is on, the old results are not to be read for its own. */
   async again() {

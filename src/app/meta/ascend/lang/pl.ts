@@ -20,11 +20,11 @@ export default {
   'ascend.s.healer': "Inni ranni sojusznicy w pobliżu leczeni za każdym razem: {n}.",
   'ascend.s.ogre': "Wrogowie obok celu dostają {n} obrażeń ciosu.",
   'ascend.s.adept': "Kula wybucha w promieniu większym o {n}.",
-  'ascend.s.breaker': "Gdy taran się rozpada, wychodzi z niego ochotnik z {n} życia.",
+  'ascend.s.breaker': "Gdy taran się rozpada, wychodzi z niego ochotnik z {n} zdrowia.",
   'ascend.s.colossus': "Upadając, zadaje pobliskim wrogom obrażenia: {n}.",
-  'ascend.s.drake': "Gdy padnie pierwszy raz, wstaje z {n} życia i parzy pobliskich wrogów.",
+  'ascend.s.drake': "Gdy padnie pierwszy raz, wstaje z {n} zdrowia i parzy pobliskich wrogów.",
   // a troop without a trait: what its breakthroughs add
-  'ascend.plain': "Każdy przełom dodaje życie i obrażenia, na razie {p}.",
+  'ascend.plain': "Każdy przełom dodaje zdrowie i obrażenia, na razie {p}.",
   // the button was tapped before the troop has the level
   'ascend.need': "Najpierw oddział musi mieć poziom {n}",
   // ... without the cards for it
@@ -35,13 +35,13 @@ export default {
   'ascend.spare': "Wszystkie trzy przełomy gotowe. Każda kolejna karta zmienia się w korony: {n}.",
   // the class bonuses on the troops' page: heading, then the rule ({lv}: "5 / 10 / 15", {p}: "+4% / +8% / +12%")
   'ascend.classes': "Premia klasy",
-  'ascend.classHint': "Gdy wszystkie oddziały klasy mają poziom {lv}, cała klasa dostaje {p} życia i obrażeń.",
+  'ascend.classHint': "Gdy wszystkie oddziały klasy mają poziom {lv}, cała klasa dostaje {p} zdrowia i obrażeń.",
   // the four classes
   'ascend.c.melee': "Zwarcie",
   'ascend.c.ranged': "Dystans",
   'ascend.c.heavy': "Ciężkie",
   'ascend.c.support': "Wsparcie",
   // a class tapped: {who} its troops, {have} of {of} are at level {lv} already; then the top step reached
-  'ascend.classNext': "{who}. Na poziomie {lv}: {have} z {of}. Gdy będą wszystkie, klasa dostanie {p} życia i obrażeń.",
-  'ascend.classFull': "{who}. Najwyższa premia: {p} życia i obrażeń.",
+  'ascend.classNext': "{who}. Na poziomie {lv}: {have} z {of}. Gdy będą wszystkie, klasa dostanie {p} zdrowia i obrażeń.",
+  'ascend.classFull': "{who}. Najwyższa premia: {p} zdrowia i obrażeń.",
 };

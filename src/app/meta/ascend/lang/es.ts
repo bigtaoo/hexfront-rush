@@ -24,15 +24,15 @@ export default {
   'ascend.s.colossus': "Al caer, causa {n} de daño a los enemigos de alrededor.",
   'ascend.s.drake': "La primera vez que cae, se levanta con el {n} de vida y quema a los enemigos de alrededor.",
   // a troop without a trait: what its breakthroughs add
-  'ascend.plain': "Cada ascenso suma vida y daño: {p} por ahora.",
+  'ascend.plain': "Cada despertar suma vida y daño: {p} por ahora.",
   // the button was tapped before the troop has the level
   'ascend.need': "La tropa debe llegar antes al nivel {n}",
   // ... without the cards for it
-  'ascend.short': "Cartas de ascenso que faltan: {n}",
+  'ascend.short': "Cartas de despertar que faltan: {n}",
   // where the breakthrough cards come from
-  'ascend.source': "Gana una etapa de la campaña élite por primera vez o repite una cada día.",
+  'ascend.source': "Gana una fase de la campaña élite por primera vez o repite una cada día.",
   // under a troop that has made all three: what a card of its is worth from then on
-  'ascend.spare': "Los tres ascensos están hechos. Cada carta de más se convierte en {n} coronas.",
+  'ascend.spare': "Los tres despertares están hechos. Cada carta de más se convierte en {n} coronas.",
   // the class bonuses on the troops' page: heading, then the rule ({lv}: "5 / 10 / 15", {p}: "+4% / +8% / +12%")
   'ascend.classes': "Bono de clase",
   'ascend.classHint': "Cuando todas las tropas de una clase llegan al nivel {lv}, la clase gana {p} de vida y daño.",

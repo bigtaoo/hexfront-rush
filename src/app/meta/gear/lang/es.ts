@@ -25,8 +25,8 @@ export default {
   'gear.bagFull': "La bolsa está llena",
   // Above the bag when it is nearly full.
   'gear.near': "Espacios libres en la bolsa: {n}",
-  // Above the bag when it is full. {n}: the forge stones got in place of each new piece.
-  'gear.full': "La bolsa está llena. Cada pieza nueva se convierte en piedras de forja: {n}.",
+  // Above the bag when it is full. {n}: from the fewest to the most forge stones a piece comes to, "2–50".
+  'gear.full': "La bolsa está llena. Cada pieza nueva se desmonta al momento. Piedras de forja según su calidad: {n}.",
   // Where gear comes from: under an empty bag, and on a tap on an empty place.
   'gear.source': "Gana en la arena o en la expedición para encontrar equipo.",
   // How the bag is ordered, three tabs: the best first, the newest first, by place on the body. Short.
@@ -69,7 +69,7 @@ export default {
   // On that page: the player sees the new ones before giving up the old.
   'gear.safe': "Primero ves los nuevos bonos y luego eliges. Los antiguos no se pierden.",
   // After it, where a tap on a bonus keeps it as it is. {n}: gems for each one kept.
-  'gear.holdHint': "Toca una para conservarla. Gemas por cada una: {n}.",
+  'gear.holdHint': "Toca uno para conservarlo. Gemas por cada uno: {n}.",
   // Read out after a bonus that can be kept that way.
   'gear.hold': "Conservar",
   // Headings over the old and the new bonuses, beside each other.
@@ -78,6 +78,6 @@ export default {
   // Under the two: one of them is to be taken.
   'gear.choose': "¿Con cuáles te quedas?",
   // The two buttons for that.
-  'gear.keepOld': "Las de antes",
-  'gear.takeNew': "Las nuevas",
+  'gear.keepOld': "Los de antes",
+  'gear.takeNew': "Los nuevos",
 };

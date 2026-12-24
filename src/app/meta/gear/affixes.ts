@@ -3,7 +3,8 @@
 // An affix is one whole number: (kind + 1) x 10 + sort, the sort being 1, or 2 for a double one. Kinds
 // are never renumbered, new ones go at the end: 0-9 a troop's hp, 10-19 a troop's damage, then OTHERS.
 // A piece that was never rolled again stores nothing: its affixes come out of its seed. After that `aff`
-// holds the ones it has and, while the player has not chosen yet, the new ones behind them.
+// holds the ones it has and, while the player has not chosen yet, the new ones behind them. What it holds
+// was paid for: when a kind goes out of the table, only the affix of that kind is made up for.
 
 import { Prng } from '../../../sim/prng';
 import { GEAR_ECONOMY as E } from '../core/economy/gear';
@@ -64,12 +65,23 @@ function draw(pick: Dice, grade: number, held: readonly (number | null)[]): numb
 /** How many affixes a piece has, by its grade. */
 export const affixCount = (it: Pick<GearItem, 'id'>): number => E.affixes[gearGrade(it.id)] ?? 0;
 
-/** The numbers in `aff` as the piece's rows, if they are sound; what is not is as good as not written. */
+/** A row with another affix in place of each one that says nothing, or a kind for the second time; the
+ *  others stay. Which it is comes of the piece, the place and the lost number, so it is the same every time. */
+function mend(it: GearItem, row: readonly number[]): number[] {
+  let out = row.map((c, at) => (affixOf(c) && row.findIndex((x) => kindIn(x) === kindIn(c)) === at ? c : null));
+  row.forEach((lost, at) => {
+    if (out[at] !== null) return;
+    const put = draw(from(seedOf(it.seed, `gear.mend.${at}`, lost)), gearGrade(it.id), out)[at]!;
+    out = out.map((c, i) => (i === at ? put : c));
+  });
+  return out as number[];
+}
+
+/** The numbers in `aff` as the piece's rows; null where there are not as many as a piece like it has. */
 function stored(it: GearItem): number[][] | null {
   const n = affixCount(it), { aff } = it;
-  if (!n || (aff.length !== n && aff.length !== 2 * n) || !aff.every(affixOf)) return null;
-  const rows = [aff.slice(0, n), aff.slice(n)].filter((r) => r.length);
-  return rows.every((r) => new Set(r.map(kindIn)).size === n) ? rows : null;
+  if (!n || (aff.length !== n && aff.length !== 2 * n)) return null;
+  return [aff.slice(0, n), aff.slice(n)].filter((r) => r.length).map((r) => mend(it, r));
 }
 
 /** The numbers of the affixes a piece has now. */

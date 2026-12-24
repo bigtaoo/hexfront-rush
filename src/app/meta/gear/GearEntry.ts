@@ -28,7 +28,7 @@ export class GearEntry {
     const n = E.does.filter((_, slot) => bag.worn(slot)).length;
     return {
       key: 'gear', icon: 'in_gear', title: M('ui.sys.gear'), right: `${n}/${E.slots}`, dot: hub.dots('gear') > 0,
-      sub: bag.full ? M('gear.bagFull') : M('gear.entry'),
+      sub: bag.full ? M('gear.bagFull') : bag.low ? M('gear.near', { n: bag.room }) : M('gear.entry'),
     };
   }
 }

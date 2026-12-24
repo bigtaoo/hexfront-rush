@@ -13,7 +13,7 @@ import { MetaButton } from '../ui/MetaButton';
 import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { RewardRow } from '../ui/RewardRow';
-import { rewardName, type Rarity } from '../ui/words';
+import { decimal, rewardName, type Rarity } from '../ui/words';
 import { GoodsPanel } from './GoodsPanel';
 import { offerId, OFFERS, type Offer } from './offerBook';
 
@@ -66,7 +66,7 @@ export class OfferPanel extends GoodsPanel implements MetaPanel {
     const draw = (): void => {
       const on = alive();
       goods.set(offers.gift(o));
-      text(times, M('shop.times', { x: offers.times(o) }));
+      text(times, M('shop.times', { x: decimal(offers.times(o)) }));
       grid?.set(this.troops());
       ends.classList.toggle('hidden', !on); // bought: nothing runs out any more
       buy.set({ label: on ? shop.price(offerId(o))! : M('ui.timeUp'), off: !on });

@@ -23,7 +23,7 @@ export class PassDeal {
 
   start(): void {
     for (const id of ['pass_gold', 'pass_king', 'pass_up'] as const) {
-      this.hub.till.sell({ id, cents: PASS_CENTS[id], give: () => this.give(id), mark: () => this.open(this.after(id)) });
+      this.hub.till.sell({ id, cents: PASS_CENTS[id], give: () => this.give(id), mark: () => this.open(this.after(id)), can: () => this.can(id) });
     }
   }
 
@@ -31,6 +31,11 @@ export class PassDeal {
   offers(): PassProduct[] {
     const { tier } = this.hub.save.meta.pass;
     return tier === FREE ? ['pass_gold', 'pass_king'] : tier === GOLD ? ['pass_up'] : [];
+  }
+
+  private can(id: PassProduct): boolean {
+    this.look();
+    return this.offers().includes(id);
   }
 
   /** The things the supreme pass hands over at once: its frame, or gems from the second time on. */

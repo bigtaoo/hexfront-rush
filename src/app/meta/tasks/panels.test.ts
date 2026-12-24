@@ -2,6 +2,7 @@
 
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DAY, grownSave, metaRig, type RigOptions } from '../../../test/metaRig';
+import { bigName } from '../arena/tierFace';
 import type { MetaDeps } from '../core/metaDeps';
 import type { Reward } from '../core/reward';
 import { metaLang, M } from '../ui/MetaLang';
@@ -11,9 +12,11 @@ import type { PanelId } from '../ui/panelList';
 import { fakeDom, node } from '../ui/test/fakeDom';
 import type { FakeNode } from '../ui/test/fakeNode';
 import { achWords } from './AchievementsPanel';
-import { ACHS } from './achList';
+import { ACHS, NEW_ACHS } from './achList';
+import en from './lang/en';
 import { LateNote } from './LateNote';
 import panels from './panels';
+import { TaskDraw } from './TaskDraw';
 import { LOGIN, MATCH, TASK_POOL } from './taskPool';
 import { taskName } from './TasksPanel';
 
@@ -60,6 +63,13 @@ describe('the words', () => {
       expect(`${w.name} ${w.asks}`, String(a.id)).not.toMatch(/tasks\.|ach_|\{/);
     }
     expect(new Set(ACHS.map((a) => achWords(a).name)).size).toBe(ACHS.length);
+  });
+
+  it('call a tier what the arena calls it, with no names of their own', () => {
+    const tiers = NEW_ACHS.filter((a) => a.feat === 'tier');
+    expect(tiers.length).toBeGreaterThan(0);
+    for (const a of tiers) expect(achWords(a).asks).toBe(M('tasks.ach.tier_d', { name: bigName(a.n) }));
+    expect(Object.keys(en).filter((k) => k.startsWith('tasks.tier.'))).toEqual([]);
   });
 });
 
@@ -113,6 +123,19 @@ describe('the tasks', () => {
     expect(rows(p.body)[2]!.textContent).not.toBe(was);
     expect(p.body.querySelectorAll('.m-tasks-swap')).toHaveLength(0);
     expect(p.ctx.toast).toHaveBeenCalledTimes(1);
+  });
+
+  it('has the arrows off, and says why, when nothing is left to swap for', () => {
+    const none = vi.spyOn(TaskDraw.prototype, 'instead').mockReturnValue(null);
+    const p = rig().open('tasks'), arrows = p.body.querySelectorAll('.m-tasks-swap'), hint = p.body.querySelector('.m-tasks-hint')!;
+    expect(arrows).toHaveLength(4);
+    expect(arrows.every(off)).toBe(true);
+    expect(hidden(hint)).toBe(false);
+    expect(hint.textContent).toBe(M('tasks.swapNone'));
+    none.mockRestore();
+    const q = rig().open('tasks');
+    expect(q.body.querySelectorAll('.m-tasks-swap').some(off)).toBe(false);
+    expect(q.body.querySelector('.m-tasks-hint')!.textContent).toBe(M('tasks.swapHint'));
   });
 
   it('goes over into the next day while it is open, and tells of the chests it opened', () => {

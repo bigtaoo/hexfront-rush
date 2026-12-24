@@ -2,7 +2,7 @@
 export default {
   // The six places on the commander, 0 to 5: names of the pieces of gear.
   'gear.slot.0': "Helmet",
-  'gear.slot.1': "Armor",
+  'gear.slot.1': "Armour",
   'gear.slot.2': "Gloves",
   'gear.slot.3': "Boots",
   'gear.slot.4': "Weapon",
@@ -25,8 +25,8 @@ export default {
   'gear.bagFull': "The bag is full",
   // Above the bag when it is nearly full.
   'gear.near': "Free places left in the bag: {n}",
-  // Above the bag when it is full. {n}: the forge stones got in place of each new piece.
-  'gear.full': "The bag is full. Each new piece now turns into forge stones: {n}.",
+  // Above the bag when it is full. {n}: from the fewest to the most forge stones a piece comes to, "2–50".
+  'gear.full': "The bag is full. Each new piece is salvaged at once. Forge stones: {n}, by its grade.",
   // Where gear comes from: under an empty bag, and on a tap on an empty place.
   'gear.source': "Win in the arena or on an expedition to find gear.",
   // How the bag is ordered, three tabs: the best first, the newest first, by place on the body. Short.

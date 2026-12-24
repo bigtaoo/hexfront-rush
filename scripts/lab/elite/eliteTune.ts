@@ -15,6 +15,9 @@
 // A rival's loadout is one fixed set of troops on one fixed map: a few percent more power is another
 // set, and on the stage's own map that can move the win rate far more than the curve says. So the
 // fit only proposes; what counts is the check of the very loadout the table holds.
+//   npm run campaigntune -- elite scan 80 2-2:0.9/0.95,3-1:1.06/1.12
+//                                             these stages with other loadouts, of the table's own,
+//                                             n matches each: what to pick from, before the check
 //   J=6                                       threads
 // It takes up where it was cut off (elitePool.ts).
 
@@ -30,6 +33,9 @@ const SCOUT = [0.85, 1.08];
 const FRESH = 10_000;
 /** And those of the check of a few stages, after a refit that has used the check's. */
 const AFRESH = 20_000;
+
+/** And those of a scan. */
+const SCAN = 3000;
 
 const ids = Array.from({ length: STAGE_COUNT }, (_, id) => id);
 const ten = (v: number): number => Math.round(v / 10) * 10;
@@ -66,25 +72,37 @@ function refit(pool: ElitePool): void {
   }
 }
 
+/** One line of a check: the win rate of `rows` with its interval, own map and others, and the rest. */
+function line(name: string, rows: readonly Row[], rest = ''): void {
+  const s = share(wins(rows), rows.length), own = rows.filter((r) => ownMap(r.i)), others = rows.filter((r) => !ownMap(r.i));
+  const part = (xs: readonly Row[]): string => String(Math.round((100 * wins(xs)) / (xs.length || 1))).padStart(3);
+  const t = rows.map((r) => r.secs), clock = rows.filter((r) => r.why === 'time').length / (rows.length || 1);
+  const star = rows.filter((r) => r.win && r.events).length / (wins(rows) || 1);
+  console.log(`${name.padEnd(5)} win ${s.pct.toFixed(1).padStart(5)}% [${s.lo.toFixed(0)}-${s.hi.toFixed(0)}] n=${rows.length}  own ${part(own)} others ${part(others)}  length ${fmt(median(t))} clock ${Math.round(100 * clock)}%  events ${Math.round(100 * star)}%  par ${parOf(rows)}${rest}`);
+}
+
 async function check(pool: ElitePool, n: number, only: readonly string[], again: number): Promise<void> {
   const some = only.length ? ids.filter((id) => only.includes(stageLabel(id))) : ids, from = only.length ? again : FRESH;
   const batches = some.map((id): Batch => ({ id, mine: elitePower(id), loadout: ELITE[id]!.loadout, from, n }));
   await pool.play(batches);
-  const everything = batches.flatMap((b) => pool.rows(b));
-  const line = (name: string, rows: readonly Row[], rest = ''): void => {
-    const s = share(wins(rows), rows.length), own = rows.filter((r) => ownMap(r.i)), others = rows.filter((r) => !ownMap(r.i));
-    const part = (xs: readonly Row[]): string => String(Math.round((100 * wins(xs)) / (xs.length || 1))).padStart(3);
-    const t = rows.map((r) => r.secs), clock = rows.filter((r) => r.why === 'time').length / (rows.length || 1);
-    const star = rows.filter((r) => r.win && r.events).length / (wins(rows) || 1);
-    console.log(`${name.padEnd(5)} win ${s.pct.toFixed(1).padStart(5)}% [${s.lo.toFixed(0)}-${s.hi.toFixed(0)}] n=${rows.length}  own ${part(own)} others ${part(others)}  length ${fmt(median(t))} clock ${Math.round(100 * clock)}%  events ${Math.round(100 * star)}%  par ${parOf(rows)}${rest}`);
-  };
   for (const b of batches) line(stageLabel(b.id), pool.rows(b), ` (set ${ELITE[b.id]!.par})  ${b.mine} v ${b.loadout}`);
   for (let c = 0; c < 6 && !only.length; c++) line(`ch ${c + 1}`, batches.slice(7 * c, 7 * c + 7).flatMap((b) => pool.rows(b)));
-  line('all', everything);
+  line('all', batches.flatMap((b) => pool.rows(b)));
+}
+
+async function scan(pool: ElitePool, n: number, wants: readonly string[]): Promise<void> {
+  const batches = wants.flatMap((w): Batch[] => {
+    const [label, times = ''] = w.split(':'), id = ids.find((k) => stageLabel(k) === label);
+    if (id === undefined) throw new Error(`no stage ${label}`);
+    return times.split('/').map((k) => ({ id, mine: elitePower(id), loadout: ten(Number(k) * ELITE[id]!.loadout), from: SCAN, n }));
+  });
+  await pool.play(batches);
+  for (const b of batches) line(stageLabel(b.id), pool.rows(b), `  ${b.mine} v ${b.loadout}`);
 }
 
 const [, what = 'check', nArg, only, from] = process.argv.slice(2);
 if (what === 'tune') await tune(new ElitePool(), Number(nArg) || 80);
 else if (what === 'check') await check(new ElitePool(), Number(nArg) || 200, only?.split(',') ?? [], Number(from) || AFRESH);
+else if (what === 'scan') await scan(new ElitePool(), Number(nArg) || 80, only?.split(',') ?? []);
 else if (what === 'refit') refit(new ElitePool());
-else throw new Error(`campaigntune elite: tune, check or refit, not ${what}`);
+else throw new Error(`campaigntune elite: tune, check, scan or refit, not ${what}`);

@@ -41,6 +41,8 @@
 .m-home-say { position: absolute; pointer-events: auto; cursor: pointer; box-sizing: border-box; width: max-content; max-width: min(236px, 100% - 16px); padding: 9px 13px 10px; border: 3px solid var(--wood-rim); border-radius: var(--r-m); background: var(--paper); color: var(--ink); box-shadow: 0 4px 0 var(--wood-lo); font-size: var(--fs-m); line-height: 1.25; text-align: center; text-wrap: balance; overflow-wrap: break-word; }
 .m-home-tip { position: absolute; width: 14px; height: 14px; box-sizing: border-box; margin: -7px; background: var(--paper); border: solid var(--wood-rim); border-width: 0 3px 3px 0; }
 .m-home-say[data-side='above'] .m-home-tip { top: calc(100% + 2px); transform: rotate(45deg); }
+/* the words stand over the main button: a stem goes down past it to the arrow, and takes no tap */
+.m-home-stem { position: absolute; top: 100%; width: 10px; height: 0; margin-left: -5px; box-sizing: border-box; border: solid var(--wood-rim); border-width: 0 3px; background: var(--paper); pointer-events: none; }
 .m-home-say[data-side='below'] .m-home-tip { top: -2px; transform: rotate(225deg); }
 .m-home-say[data-side='left'] .m-home-tip { left: calc(100% + 2px); transform: rotate(-45deg); }
 .m-home-say[data-side='right'] .m-home-tip { left: -2px; transform: rotate(135deg); }

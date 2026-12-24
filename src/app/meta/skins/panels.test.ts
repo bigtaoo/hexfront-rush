@@ -168,6 +168,6 @@ describe('the way in', () => {
     r.skins.wear(AUTUMN);
     r.skins.wear(OAK);
     entry.draw();
-    expect(root.textContent).toContain(`${skinName(AUTUMN)} · ${skinName(OAK)}`);
+    expect(root.textContent).toContain(`${skinName(AUTUMN)}\u00a0· ${skinName(OAK)}`);
   });
 });

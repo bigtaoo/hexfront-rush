@@ -18,11 +18,11 @@ export default {
   // the same where a single level is too little to count: the next level that does, and what it comes to
   'city.then': "{lv}: {what} {n}",
   // the gold mine's page: its level is in what the mine brings while the player is away (idle)
-  'city.away': "А пока вас нет, рудник приносит больше корон.",
+  'city.away': "А пока тебя нет, рудник приносит больше корон.",
   // over the milestones
   'city.miles': "Этапы",
   // the upgrade button was tapped without the price for it: how many of what are missing
   'city.short': "{name}: не хватает {n}",
   // where building plans come from
-  'city.source': "Чертежи попадаются на картах после победы, в кампании, за её звёзды и на пути командира.",
+  'city.source': "Чертежи попадаются на картах после победы, в вагонетке, в кампании, за её звёзды и на пути командира.",
 };

@@ -6,9 +6,9 @@ export default {
   // the rules, in short
   'exped.rules': "Cinq combats d’affilée. Le château garde ses dégâts d’un combat à l’autre. Une défaite met fin à l’expédition, quitter un combat aussi.",
   // how far the run is: under way, lost, all five won
-  'exped.won': "Victoires : {n} sur {max}",
-  'exped.over': "Expédition terminée. Victoires : {n} sur {max}",
-  'exped.clear': "Les cinq rivaux sont battus !",
+  'exped.won': "Victoires : {n} sur {max}",
+  'exped.over': "Expédition terminée. Victoires : {n} sur {max}",
+  'exped.clear': "Les cinq rivaux sont battus !",
   // how long today's run can still be played; then how long until the next ({t}: 3:12:05)
   'exped.until': "L’expédition du jour se termine dans {t}",
   'exped.next': "Prochaine expédition dans {t}",
@@ -17,12 +17,12 @@ export default {
   'exped.fightNone': "Fini pour aujourd’hui",
   'exped.draw': "Tirer un bonus",
   // the player's power with the buffs and the castle as they are
-  'exped.mine': "Votre puissance",
+  'exped.mine': "Ta puissance",
   // percent as the language writes it, and a bonus
-  'exped.share': "{n} %",
-  'exped.plus': "+{n} %",
+  'exped.share': "{n} %",
+  'exped.plus': "+{n} %",
   // the three cards: the panel's title and the line under them
-  'exped.buffs': "Choisissez un bonus",
+  'exped.buffs': "Choisis un bonus",
   'exped.buffsHint': "Il dure jusqu’à la fin de cette expédition.",
   // the six buffs
   'exped.buff.gold': "Trésor de guerre",
@@ -33,13 +33,13 @@ export default {
   'exped.buff.income': "Percepteurs",
   // what each does
   'exped.what.gold': "+{n} or de départ",
-  'exped.what.army': "+{n} % de dégâts des troupes",
-  'exped.what.heal': "Le château récupère tout de suite {n} % de vie",
-  'exped.what.guard': "+{n} % de force pour la garde et les tours de guet",
-  'exped.what.wreck': "+{n} % de dégâts aux bâtiments",
-  'exped.what.income': "+{n} % de revenu d’or",
+  'exped.what.army': "+{n} % de dégâts des troupes",
+  'exped.what.heal': "Le château récupère tout de suite {n} % de vie",
+  'exped.what.guard': "+{n} % de force pour la garde et les tours de guet",
+  'exped.what.wreck': "+{n} % de dégâts aux bâtiments",
+  'exped.what.income': "+{n} % de revenu d’or",
   // the shop
   'exped.shop': "Boutique",
-  'exped.left': "Reste aujourd’hui : {n}",
+  'exped.left': "Reste aujourd’hui : {n}",
   'exped.restock': "Nouveaux articles dans {t}",
 };

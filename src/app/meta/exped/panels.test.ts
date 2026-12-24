@@ -13,7 +13,7 @@ import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { PanelBook } from '../ui/PanelBook';
 import type { PanelId } from '../ui/panelList';
 import { fakeDom, node } from '../ui/test/fakeDom';
-import type { FakeNode } from '../ui/test/fakeNode';
+import { FakeNode } from '../ui/test/fakeNode';
 import { BUFFS } from './buffs';
 import { ExpedSystem, IN_FIGHT, STEPS } from './exped';
 import { buffIcon, buffName, buffWhat, foeIcon, foeName } from './expedText';
@@ -26,6 +26,7 @@ beforeAll(() => metaLang.load());
 beforeEach(() => {
   vi.useFakeTimers();
   fakeDom();
+  Object.assign(FakeNode.prototype, { scrollIntoView: () => undefined });
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -126,6 +127,44 @@ describe('the expedition\'s panel', () => {
     const p = r.open('exped');
     expect(p.body.textContent).toContain('All five rivals beaten!');
     expect([off(p.main), rows(p.body).map(stateOf)]).toEqual([true, Array(STEPS).fill('taken')]);
+  });
+
+  it('comes up with the next rival in sight, however far down it is (D557)', () => {
+    const seen: string[] = [];
+    Object.assign(FakeNode.prototype, { scrollIntoView(this: FakeNode) { seen.push(this.textContent); } });
+    const r = rig(), at = (n: number): string => `${n}. ${foeName(r.exped.style(n - 1))}`;
+    for (let won = 0; won < STEPS; won++) {
+      const p = r.open('exped');
+      seen.length = 0;
+      p.panel.shown?.();
+      expect(seen).toHaveLength(1);
+      expect(seen[0]).toContain(at(won + 1));
+      p.main.click();
+      r.end(true);
+      // with a card owed too: it is what lies under the cards when they are gone
+      seen.length = 0;
+      r.open('exped').panel.shown?.();
+      if (won + 1 < STEPS) expect(seen[0]).toContain(at(won + 2));
+      if (r.exped.hand()) r.exped.pick(0);
+    }
+    seen.length = 0;
+    r.open('exped').panel.shown?.();
+    expect(seen).toEqual([]); // nobody left: it opens at the top
+  });
+
+  it('brings the next rival back in sight once a card is taken: that is a line more above it', () => {
+    let seen = 0;
+    Object.assign(FakeNode.prototype, { scrollIntoView: () => void seen++ });
+    const r = rig();
+    r.open('exped').main.click();
+    r.end(true);
+    const p = r.open('exped');
+    p.panel.shown?.();
+    const [id, taken] = p.ctx.open.mock.calls[0]! as unknown as [PanelId, () => void];
+    expect([id, seen]).toEqual(['exped.buffs', 1]);
+    r.exped.pick(0);
+    taken();
+    expect(seen).toBe(2);
   });
 
   it('lets go of everything when it closes', () => {

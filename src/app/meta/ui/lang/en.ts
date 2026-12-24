@@ -67,7 +67,6 @@ export default {
   'ui.lacking': "Not enough: {name}",
   'ui.soldOut': "Sold out",
   'ui.empty': "Nothing here yet",
-  'ui.fresh': "New",
   'ui.source': "Where to get it",
   'ui.owned': "Owned: {n}",
   // what the rewards are called (core/reward.ts, one per kind)
@@ -88,7 +87,5 @@ export default {
   'ui.good.piece': "Collectible",
   'ui.good.frame': "Avatar frame",
   // read out, never drawn
-  'ui.nav': "Pages",
   'ui.career': "Your profile",
-  'ui.ready': "Something to collect",
 };

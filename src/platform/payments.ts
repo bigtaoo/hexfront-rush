@@ -20,6 +20,14 @@ export interface Purchase {
   token?: string;
 }
 
+/** What a host still lists. */
+export interface Unconsumed {
+  list: Purchase[];
+  /** False when the host's list could not be read: `list` is what is known without it, and says
+   *  nothing about what else is there. */
+  whole: boolean;
+}
+
 /** Every promise settles, and none rejects: an implementation bounds the host's answers itself, as
  *  the ads do (playgama/bridge.ts). */
 export interface Payments {
@@ -30,11 +38,15 @@ export interface Payments {
   /** The host's own purchase window; null when nothing was bought (closed, refused, failed). */
   buy(id: string): Promise<Purchase | null>;
   /** Everything paid for and not consumed. */
-  pending(): Promise<Purchase[]>;
+  pending(): Promise<Unconsumed>;
   /** The goods are given and saved: takes it off the list. False when the host did not confirm. */
   consume(p: Purchase): Promise<boolean>;
   /** Called when something paid for turned up after the call it belonged to had ended (a purchase
    *  window that answered past its wait, a list that came late, the line back): pending() has it
    *  now. Called at once when that has happened already. Hosts that never do leave it out. */
   onLate?(listener: () => void): void;
+  /** What the host's storage holds under `key` at this moment, past this page's own copy of it: a
+   *  second tab may have written since. Null when it is empty or cannot be read. Left out where the
+   *  save is not the host's. */
+  stored?(key: string): Promise<string | null>;
 }

@@ -2,7 +2,7 @@
 
 export default {
   // a share more, as the language writes one
-  'city.pct': "+{n} %",
+  'city.pct': "+{n} %",
   // what every level raises, a building each
   'city.level.castle': "Leben der Burg",
   'city.level.mine': "Goldeinkommen",
@@ -24,5 +24,5 @@ export default {
   // the upgrade button was tapped without the price for it: how many of what are missing
   'city.short': "Fehlende {name}: {n}",
   // where building plans come from
-  'city.source': "Baupläne liegen nach einem Sieg unter den Karten. Auch die Kampagne, ihre Sterne und der Pfad des Feldherrn bringen welche.",
+  'city.source': "Baupläne liegen nach einem Sieg unter den Karten. Auch die Minenlore, die Kampagne, ihre Sterne und der Pfad des Feldherrn bringen welche.",
 };

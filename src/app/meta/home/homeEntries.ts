@@ -29,12 +29,13 @@ const nextEnd = (until: Readonly<Record<string, number>>, now: number): number =
   return ends.length ? Math.min(...ends) : 0;
 };
 
-/** What is for sale asks the till first: where the host sells nothing it is not there. The pass is
+/** What is for sale asks the till first: where the host sells nothing it is not
+ *  there, and the first pack not before the host has named its price. The pass is
  *  for everyone, its free row included, and asks nothing. Only what waits to be taken has a dot. */
 export const LEFT: readonly HomeEntry[] = [
   {
     sys: 'shop', panel: 'shop.first', icon: () => 'in_first', label: () => M('home.first'),
-    when: (hub) => hub.till.open && !hub.save.meta.pay.first, dot: () => false,
+    when: (hub) => hub.till.priced('first_pack') && !hub.save.meta.pay.first, dot: () => false,
   },
   { sys: 'pass', panel: 'pass', icon: () => 'in_pass', label: () => M('ui.sys.pass') },
   {

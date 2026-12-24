@@ -25,8 +25,8 @@ export default {
   'gear.bagFull': "Сумка полна",
   // Above the bag when it is nearly full.
   'gear.near': "Свободных мест в сумке: {n}",
-  // Above the bag when it is full. {n}: the forge stones got in place of each new piece.
-  'gear.full': "Сумка полна. Новые предметы превращаются в кузнечные камни: {n} за каждый.",
+  // Above the bag when it is full. {n}: from the fewest to the most forge stones a piece comes to, "2–50".
+  'gear.full': "Сумка полна. Новые предметы сразу разбираются. Кузнечные камни в зависимости от качества: {n}.",
   // Where gear comes from: under an empty bag, and on a tap on an empty place.
   'gear.source': "Побеждай на арене и в экспедиции, чтобы находить снаряжение.",
   // How the bag is ordered, three tabs: the best first, the newest first, by place on the body. Short.

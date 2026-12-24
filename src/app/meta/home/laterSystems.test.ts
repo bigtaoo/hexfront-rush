@@ -9,6 +9,7 @@ import type { SystemMakers } from '../core/metaRegistry';
 import { M } from '../ui/MetaLang';
 import type { PanelId } from '../ui/panelList';
 import { ENTER_MS, EXIT_MS } from '../ui/PanelStack';
+import { ShopSystem } from '../shop/shop';
 import { homeRig, played } from './test/homeRig';
 
 vi.mock('../ui/MetaFit', () => ({ MetaFit: class { start = vi.fn(); stop = vi.fn(); } }));
@@ -81,6 +82,44 @@ describe('the entries at the left', () => {
     expect((await up({ save: offer(DAY), payments: pay })).left()).toEqual(['pass', 'tasks.checkin']);
   });
 
+  it('the first pack is there once the host has named its price, and not for another\'s', async () => {
+    const pay = new FakePayments(), all = pay.catalog.bind(pay);
+    let known = false;
+    pay.catalog = async (ids) => (known ? await all(ids) : (await all(ids)).filter((i) => i.id !== 'first_pack'));
+    const r = await up({ save: offer(DAY), payments: pay });
+    expect(r.left()).toEqual(['pass', 'shop.offer', 'tasks.checkin']);
+    known = true;
+    const s = await up({ save: offer(DAY), payments: pay });
+    expect(s.left()).toEqual(['shop.first', 'pass', 'shop.offer', 'tasks.checkin']);
+  });
+
+  it('what was paid for and came by itself is shown on the home, once', async () => {
+    const pay = new FakePayments();
+    pay.open.push({ id: 'gems_1', token: 'late-1' });
+    const r = await up({ payments: pay });
+    await r.hub.till.restore();
+    await r.wait(SETTLE);
+    expect([r.shell.stack.top?.id, r.shell.stack.top?.frame.el.textContent]).toEqual(['gain', expect.stringContaining(M('shop.late'))]);
+    r.key('Escape');
+    r.home.hide(null);
+    r.home.show();
+    await r.wait(SETTLE);
+    expect(r.shell.stack.top?.id).not.toBe('gain');
+  });
+
+  it('the same when it came while a match was on', async () => {
+    const pay = new FakePayments();
+    const r = await up({ payments: pay });
+    r.home.hide(null);
+    pay.open.push({ id: 'gems_1', token: 'late-1' });
+    await r.hub.till.restore();
+    await r.wait(SETTLE);
+    expect(r.shell.stack.depth).toBe(0);
+    r.home.show();
+    await r.wait(SETTLE);
+    expect(r.shell.stack.top?.id).toBe('gain');
+  });
+
   it('the first pack goes once it is bought', async () => {
     const r = await up();
     expect(r.left()).toContain('shop.first');
@@ -112,7 +151,7 @@ describe('the entries at the left', () => {
   });
 
   it('dots: the systems\' own; none on what is only for sale', async () => {
-    const r = await up({ save: offer(DAY), makers: dots({ shop: 1, pass: 3, tasks: 2 }) });
+    const r = await up({ save: offer(DAY), makers: { ...dots({ pass: 3, tasks: 2 }), shop: (h) => Object.assign(new ShopSystem(h), { dots: () => 1 }) } });
     expect(['shop.first', 'pass', 'shop.offer', 'tasks.checkin', 'tasks'].map((id) => r.dot(id as PanelId))).toEqual([null, '3', null, '', '2']);
     // the check-in is done for today, a task's reward still waits
     r.save.meta.checkin.day = r.hub.clock.dayKey;

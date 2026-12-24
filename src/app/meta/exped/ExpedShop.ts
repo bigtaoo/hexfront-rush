@@ -47,20 +47,23 @@ export class ExpedShop {
   }
 
   /** Sells one: what arrived, or null when it is sold out, too dear, not on
-   *  sale yet or of a troop the row has not. */
+   *  sale yet or of a troop the row has not. The goods come in the price's own write (D556): no save
+   *  has it paid and not delivered. */
   buy(row: ShopRow, troop?: number): Reward[] | null {
     const { hub } = this, troops = this.troops(row);
     if (!this.rows().includes(row) || !this.left(row) || (troops.length && !troops.includes(troop ?? -1))) return null;
     const day = hub.clock.dayKey;
-    const paid = hub.wallet.spend(this.cost(row), 'exped_shop', () => {
+    let got: Reward[] | null = null;
+    hub.wallet.spend(this.cost(row), 'exped_shop', () => {
       const { exped } = hub.save.meta;
       if (exped.shopDay !== day) {
         exped.shopDay = day;
         exped.bought = {};
       }
       exped.bought[row] = (exped.bought[row] ?? 0) + 1;
+      got = hub.wallet.grant(this.raw(row, troop), 'exped_shop');
     });
-    return paid ? hub.wallet.grant(this.raw(row, troop), 'exped_shop') : null;
+    return got;
   }
 
   private raw(row: ShopRow, troop?: number): Reward {

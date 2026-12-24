@@ -16,9 +16,10 @@ export interface Climb {
   /** Before and after. */
   from: { rank: number; pts: number };
   to: { rank: number; pts: number };
-  /** Points as the player is told them, the streak's included; 0 for a promotion match won. */
+  /** What the climb moved by, the streak's included: what went over a promotion match's door is not in
+   *  it. 0 for a promotion match won. */
   points: number;
-  /** Of `points`, the streak's. */
+  /** Of `points`, the streak's: the first to go where not all of them had room. */
   more: number;
   /** Wins in a row, this one counted; 0 after a loss. */
   streak: number;
@@ -58,8 +59,7 @@ export class Ladder {
     else a.losses++;
     a.streak = won ? a.streak + 1 : 0;
     a.bestStreak = Math.max(a.bestStreak, a.streak);
-    const more = won && !promo ? streakMore(a.streak) : 0;
-    let points = 0;
+    let points = 0, more = 0;
     if (promo) {
       a.promo = false;
       if (won) Ladder.climb(a, nextBig(a.rank).rank);
@@ -68,8 +68,9 @@ export class Ladder {
         points = a.pts - from.pts;
       }
     } else {
-      points = won ? ARENA_ECONOMY.win[big]! + more : -ARENA_ECONOMY.lose[big]!;
-      points = Ladder.add(a, points);
+      const base = won ? ARENA_ECONOMY.win[big]! : -ARENA_ECONOMY.lose[big]!, on = won ? streakMore(a.streak) : 0;
+      points = Ladder.add(a, base + on);
+      more = on && Math.max(0, points - base);
     }
     return { won, promo, from, to: { rank: a.rank, pts: a.pts }, points, more, streak: a.streak, due: a.promo && !promo, fresh: a.rank > peak };
   }
@@ -82,7 +83,8 @@ export class Ladder {
     a.peak = a.rank;
   }
 
-  /** Adds `points` and says how many it came to: none are lost below a big tier's floor. */
+  /** Adds `points` and says how many it came to. What a small tier has no room for goes into the next
+   *  one (D549); at the promotion match's door they stop at full, and below a big tier's floor at none. */
   private static add(a: ArenaRecord, points: number): number {
     const had = a.pts;
     a.pts += points;
@@ -96,17 +98,21 @@ export class Ladder {
       a.pts = 0;
       return had ? -had : 0;
     }
-    if (a.rank >= KING || a.pts < roomOf(a.rank)) return points;
-    if (a.rank % 3 === 2) {
-      a.pts = roomOf(a.rank);
-      a.promo = true;
-    } else Ladder.climb(a, a.rank + 1);
+    while (a.rank < KING && a.pts >= roomOf(a.rank)) {
+      const over = a.pts - roomOf(a.rank);
+      if (a.rank % 3 === 2) {
+        a.pts = roomOf(a.rank);
+        a.promo = true;
+        return points - over;
+      }
+      Ladder.climb(a, a.rank + 1, over);
+    }
     return points;
   }
 
-  private static climb(a: ArenaRecord, rank: number): void {
+  private static climb(a: ArenaRecord, rank: number, pts = 0): void {
     a.rank = rank;
-    a.pts = 0;
+    a.pts = pts;
     a.peak = Math.max(a.peak, rank);
     a.best = Math.max(a.best, rank);
   }

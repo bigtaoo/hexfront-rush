@@ -48,6 +48,8 @@ export interface MetaEvents {
   ad: { placement: string; free: boolean };
   /** Something was paid for and given. */
   purchase: { id: string; cents: number; first: boolean };
+  /** Something paid for earlier arrived only now (till.ts restore), with what it brought. */
+  late: { id: string; items: readonly Reward[] };
 
   // ---- phase 1 ----
   unitUp: { unit: number; lv: number };
