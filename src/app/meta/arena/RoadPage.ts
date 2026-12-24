@@ -2,7 +2,7 @@
 // are kept as a count, so taking one takes those before it as well (arena.ts takeRoad).
 
 import type { MetaDeps } from '../core/metaDeps';
-import { KING } from '../core/tierTable';
+import { KING, SMALL_TIERS } from '../core/tierTable';
 import { el } from '../ui/el';
 import type { RowItem } from '../ui/ListRow';
 import { MetaButton } from '../ui/MetaButton';
@@ -36,7 +36,7 @@ export class RoadPage implements MetaPanel {
         const rank = i + 1, open = rank <= best;
         return {
           key: String(rank), title: tierName(rank), icon: tierIcon(rank), rewards: arena.road(rank),
-          ...(rank % 3 ? {} : { sub: M('arena.newGround', { s: groundName(rank) }) }),
+          ...(rank % SMALL_TIERS ? {} : { sub: M('arena.newGround', { s: groundName(rank) }) }),
           ...(rank <= road ? { state: 'taken' as const } : open ? { button: { label: M('ui.claim'), kind: 'gold' as const, dot: true, onTap: () => take(rank) } } : {}),
         };
       }));

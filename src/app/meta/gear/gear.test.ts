@@ -312,8 +312,9 @@ describe('taking apart', () => {
     rich(r);
     for (let i = 0; i < 3; i++) r.gear.forge.forge(WEAPON);
     r.gear.bag.off(WEAPON);
-    const writes = r.writes, heard = r.hear('salvaged');
+    const writes = r.writes, heard = r.hear('salvaged'), held = r.save.meta.gear.items;
     r.gear.salvage.take([worn.uid, locked.uid, it.uid]);
+    expect(r.save.meta.gear.items).toBe(held);
     expect([r.save.meta.forge, r.save.meta.crowns, r.writes - writes]).toEqual([1e6 + E.salvage[1]!, 1e6, 1]);
     expect(heard).toEqual([{ n: 1 }]);
     expect(r.gear.bag.items().map((i) => i.uid)).toEqual([worn.uid, locked.uid]);

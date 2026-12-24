@@ -164,7 +164,10 @@ describe('the shop\'s page', () => {
     expect(p.gain).toHaveBeenCalledTimes(2);
     // what holds nothing to show is said in words
     expect(p.toast).not.toHaveBeenCalled();
-    r.pay.open.push({ id: 'no_ads', token: 'c' }, { id: 'fund_growth', token: 'd' });
+    r.hub.till.sell({ id: 'pass_gold', cents: 499, give: () => [] });
+    r.pay.refuse = true;
+    await r.shop.buy('no_ads'); // its window came to nothing, and then it had been paid for
+    r.pay.open.push({ id: 'no_ads', token: 'c' }, { id: 'pass_gold', token: 'd' });
     await r.hub.till.restore();
     await settle();
     expect(p.toast.mock.calls).toEqual([[M('shop.noadsOn'), 'in_noads'], [M('shop.late')]]);

@@ -337,14 +337,14 @@ units.hub.gate.level;
 | **第 2 期** | | |
 | `arena {season, rank, pts, peak, best, promo, streak, bestStreak, wins, losses, road, owed, names, foe, told}` | arena | `rank` 0–15；`peak` 本季最高，`best` 历史最高；`promo` 该打晋级赛；`owed` 上季奖励没领时记段位，−1 是没有；`names` 最近 12 个对手名；`foe` 上次生成的对手 [键, 显示的名字]；`told` 已自动发、还没给玩家看的上季最高段位，−1 是没有（后两个 0.12.2） |
 | `exped {day, step, over, castle, buffs, n, shopDay, bought}` | exped | `step` 今天赢了几场 0–5；`castle` 带进下一场的城堡血量 % |
-| `tasks {day, ids, prog, done, act, chests}` | tasks | 当天任务、进度、已领位、活跃度、宝箱位 |
+| `tasks {day, ids, prog, done, act, chests}` | tasks | 当天任务、进度、已领位、活跃度、宝箱位。`prog` 有几项，当天就有几条任务；`ids` 比它多一个就是换过了（D599） |
 | `week {week, act, chests}` | tasks | 每周条 |
 | `checkin {n, day}` | tasks | 累计签到天数、最后一次 |
 | `ach {got, paid}` | tasks | 新增成就（前十二个仍在 `save.ach`）；领过奖的全部成就 |
 | `stats` | tasks | 成就要的累计数，按名字 |
 | `ads {day, used}` | AdQuota | 广告位当天用量。不要直接写 |
 | **第 3 期** | | |
-| `pay {first, noAds, funds, doubled, card, cardDay, growth, tier, cents, n, done}` | shop；`funds growth tier` 归 pass；`cents n done` 归 Till | `funds` 位 1 成长、位 2 段位；`card` 月卡最后一天；`growth`、`tier` 是基金领过的档 |
+| `pay {first, noAds, funds, doubled, card, cardDay, growth, tier, cents, n, done, late}` | shop；`funds growth tier` 归 pass；`cents n done late` 归 Till | `funds` 位 1 成长、位 2 段位；`card` 月卡最后一天；`growth`、`tier` 是基金领过的档；`late` 是已经给了、还没告诉玩家的迟到货 `{id, items}`，最多 20 笔（D601） |
 | `offers {day, pops, shown, until, bought}` | shop | 限时特惠 |
 | `pass {season, xp, tier, free, paid, top}` | pass | `tier` 0 免费、1 高级、2 至尊；三轨领过的等级 |
 | **第 4 期** | | |
@@ -535,7 +535,7 @@ heard.length;
 
 ## 12. 开发工具
 
-只在 localhost 生效，`?pay=fake` 还要是开发服务器，打好的包里没有它（D574）。`?meta=N` 临时改期数，`?pay=fake` 打开假支付，可以一起用：`?meta=5&pay=fake`。
+只在 localhost 生效，`?pay=fake` 还要是开发服务器，打好的包里没有它（D574）。`?meta=N` 临时改期数，`?pay=fake` 打开假支付，可以一起用：`?meta=5&pay=fake`。`?pay=late` 是会迟到的假支付：付款窗口说没买成，5 秒后货才到。没消耗的假购买记在浏览器存储的 `hexfront_fake_pay` 里，两个标签页看到的是同一份。
 
 控制台里有 `HexfrontMeta`：
 

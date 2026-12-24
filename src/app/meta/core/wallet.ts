@@ -8,6 +8,7 @@
 
 import type { TrackData } from '../../../platform/types';
 import type { Save } from '../../save';
+import { drop } from './drop';
 import { commanderLevel } from './economy/commander';
 import { GEAR_ECONOMY } from './economy/gear';
 import { RELICS_ECONOMY, RELIC_DUP_SHARDS } from './economy/relics';
@@ -91,7 +92,7 @@ export class Wallet {
   /** Gives the rewards and returns what really arrived, for the reward row to show: a relic owned
    *  already comes as shards, a skin's second copy as a spare, a card of a troop at its top level as
    *  crowns. `mark` writes down that they were taken, in the same save. `from` names the source ('match', 'task', 'pass'). */
-  grant(rewards: Reward | readonly Reward[], from: string, mark?: () => void): Reward[] {
+  grant(rewards: Reward | readonly Reward[], from: string, mark?: (got: readonly Reward[]) => void): Reward[] {
     const was = commanderLevel(this.meta.xp);
     const got: Reward[] = [];
     for (const r of 'k' in rewards ? [rewards] : rewards) {
@@ -99,7 +100,7 @@ export class Wallet {
       const g = whole(r.n) ? this.take(this.d.arrives?.(r) ?? r) : null;
       if (g) got.push(g);
     }
-    mark?.();
+    mark?.(got);
     this.d.persist();
     if (!got.length) return got;
     this.d.track('reward_grant', { from, ...sums(got) });
@@ -184,7 +185,7 @@ export class Wallet {
       return { k: 'forge', n: stones };
     }
     // the save keeps no more than GEAR_MAX entries: what is no piece makes way, or a new one were cut off
-    if (m.gear.items.length + n > GEAR_MAX) m.gear.items = m.gear.items.filter(isPiece);
+    if (m.gear.items.length + n > GEAR_MAX) drop(m.gear.items, (it) => !isPiece(it));
     for (let i = 0; i < n; i++) {
       const uid = ++m.gear.next;
       m.gear.items.push({ uid, id, lv: 0, seed: seedOf(m.salt, 'gear', uid), rolls: 0, aff: [], lock: false });

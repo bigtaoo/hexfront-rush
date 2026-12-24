@@ -38,6 +38,7 @@ export interface RigOptions {
   payments?: Payments;
   settled?: () => boolean;
   waiting?: () => boolean;
+  claim?: () => Promise<boolean>;
 }
 
 export function metaRig(o: RigOptions = {}) {
@@ -67,6 +68,7 @@ export function metaRig(o: RigOptions = {}) {
     payments: o.payments ?? null,
     settled: o.settled,
     waiting: o.waiting,
+    claim: o.claim,
     source: () => rig.at,
     makers: o.makers,
   });

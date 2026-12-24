@@ -158,7 +158,7 @@ export class Game {
     this.hub = new MetaHub({
       save: () => this.save, persist: () => this.persist(), track: (name, data) => this.tele.metaEvent(name, data),
       level: dev.meta, payments: platform.payments ?? null, settled: () => platform.saveSettled?.() ?? true,
-      adsPlay: () => platform.rewardedReady(), waiting: () => this.otherTab.waiting,
+      adsPlay: () => platform.rewardedReady(), waiting: () => this.otherTab.waiting, claim: () => this.otherTab.claim(),
     });
     this.hub.registry.get('arena').board = new RatingBoard(platform, this.hub);
     this.renderer = new Renderer(app);
@@ -312,6 +312,7 @@ export class Game {
 
   /** The menu's panel (screens.ts); menuBoard.ts comes back to it from the menu's leaderboard. */
   menuPanel(): void {
+    this.otherTab.settle();
     this.hub.look();
     this.screens.menu();
   }
