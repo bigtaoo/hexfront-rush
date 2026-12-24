@@ -17,6 +17,9 @@ export const STAR_EVENTS = 0.42, STAR_PAR = 0.77, STAR_CHASED = 0.75;
  *  (docs/meta/calib.md 4.3): +5% wins 5 points more, +20% 23, inside META-PLAN.md 7.3's 8 and 25.
  *  ECON_STEEP overrides it. */
 export const STEEP = Number(process.env.ECON_STEEP) || STAGE_POWER.steep;
+/** UNSOLD=1: a host without payments, where the season's skin is on the pass's free side (D695). Only
+ *  the free players' rows mean anything then. */
+export const UNSOLD = process.env.UNSOLD === '1';
 export const winChance = (mine: number, theirs: number, steep: number = STEEP): number => 1 / (1 + (theirs / mine) ** steep);
 
 /** The power a stage's rival is worth, read back from the stand-in's win rate on it (npm run

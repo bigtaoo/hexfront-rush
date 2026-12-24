@@ -88,9 +88,10 @@ export class RecruitPanel implements MetaPanel {
       tickets.set(sys.tickets(pool));
       tabs?.set(this.tabs(sys, open));
       text(words, table.waiting ? M('ui.flipOne') : told);
-      const offer = pool.ad ? this.deps.ads.offer(pool.ad) : null, later = !offer && pool.freeDaily > 0 && !sys.free(pool);
+      const offer = pool.ad ? this.deps.ads.offer(pool.ad) : null, turn = pool.freeDaily > 0 ? 'day' : pool.freeWeekly ? 'week' : null;
+      const later = !offer && !sys.free(pool) && turn;
       ad.set({ ad: offer === 'ad' });
-      if (later) again.set({ until: hub.clock.now() + hub.clock.left('day') });
+      if (later) again.set({ until: hub.clock.now() + hub.clock.left(later) });
       else again.stop();
       fill(slot, offer ? ad.el : later && again.el);
       const how = sys.how(pool, 1), idle = !table.waiting;

@@ -11,8 +11,11 @@ import type { MetaSystem } from '../core/metaSystem';
 import type { Cost } from '../core/reward';
 import { APPLY, isRelic, relicLevel, relicStats } from './effects';
 
-/** The one place there is for a relic. The save has room for a second, which nothing opens yet. */
+/** The one place there is for a relic, so that which one goes is a choice (D490). The save has room for a second,
+ *  kept on purpose and not open. */
 const SLOT = 0;
+/** save.meta.seen: the first relic has been given. A mark, not a moment: no clock takes it back. */
+export const FIRST_KEY = 'relics.first';
 const RARITY_MAX = 3;
 
 /** What the next level of a relic asks for. */
@@ -25,6 +28,18 @@ export class RelicsSystem implements MetaSystem {
   readonly id = 'relics';
 
   constructor(readonly hub: MetaHub) {}
+
+  start(): void {
+    for (const at of ['open', 'match', 'level'] as const) this.hub.bus.on(at, () => this.begin());
+  }
+
+  /** The first relic, once, as soon as there is a chest for it. A player who had found that one by then
+   *  gets the shards it comes as. */
+  begin(): void {
+    const { hub } = this;
+    if (!hub.gate.open(this.id) || hub.save.meta.seen[FIRST_KEY]) return;
+    hub.wallet.grant({ k: 'relic', id: E.first, n: 1 }, 'relic_first', () => void (hub.save.meta.seen[FIRST_KEY] = 1));
+  }
 
   /** The level of relic `id` in `save`; 0: not owned, or no such relic. */
   level(id: number, save: Save = this.hub.save): number {

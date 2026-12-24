@@ -1,6 +1,6 @@
 // The commander's numbers (owner: the `commander` session). The curve is a first draft: a match is
-// worth 10 to 20 experience, so level 5 (tasks) comes on the first day, 8 (the expedition) on the
-// second or third, 30 in about a month, 60 in about four.
+// worth 10 to 20 experience, so level 6 (tasks) comes on the first day or the next, 8 (the expedition)
+// on the second or third, 30 in about a month, 60 in about four.
 
 import { FRAME } from '../frames';
 import { g, type Gift } from '../gift';

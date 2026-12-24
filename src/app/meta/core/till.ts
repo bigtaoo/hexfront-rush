@@ -81,6 +81,12 @@ export class Till {
     return this.d.gate.built('shop') && this.d.payments?.supported === true && this.d.settled();
   }
 
+  /** There is no way to pay here, for certain: `open` is false as well while the host has not answered,
+   *  and that is no answer (D695). */
+  get none(): boolean {
+    return this.d.settled() && this.d.payments?.supported !== true;
+  }
+
   /** Puts a product on sale; a system does it in start(). */
   sell(p: Product): void {
     this.products.set(p.id, p);

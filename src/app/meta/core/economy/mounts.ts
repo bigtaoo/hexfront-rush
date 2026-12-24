@@ -55,7 +55,7 @@ export const MOUNTS_ECONOMY = {
   /** An expedition's match that gives an egg when it is won, once a day. */
   expedAt: 3, expedEggs: 1,
   /** The commander's level of each nest. */
-  nestAt: [18, 18, 25],
+  nestAt: [16, 16, 25],
   /** Hatching sooner: gems for each hour left, and the hours an ad takes off. */
   gemsPerHour: 5, adHours: 2,
 };

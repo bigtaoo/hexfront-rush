@@ -4,7 +4,7 @@
 
 ## 1. 做了什么
 
-- **十件皮肤**：城堡 0–5（秋叶、冰雪、丰收、巨龙、废墟、王家），城旗 6–9（橡树、狼、太阳、王冠）。指挥官 10 级解锁。
+- **十件皮肤**：城堡 0–5（秋叶、冰雪、丰收、巨龙、废墟、王家），城旗 6–9（橡树、狼、太阳、王冠）。指挥官 11 级解锁。
 - **加成按拥有算**，穿不穿都一样，每件 1–3 星，每星 +1%。
 - **穿戴**：城堡一套、城旗一面，存「编号 + 1」，0 是默认。默认城堡随时能换回来。
 - **棋盘上的城堡**：玩家自己打的对局（单人、联机）里，自己的城堡换图。对手、回放、菜单背后的棋盘都是默认城堡。
@@ -97,7 +97,7 @@
 
 | 入口 | 放哪儿 | 什么时候显示 | 图标 | 红点 |
 |---|---|---|---|---|
-| 皮肤 → `skins` | 主城页，天赋旁边，`SkinsEntry` | 自己判断 `gate.open('skins')`（指挥官 10 级、第 5 期） | `in_skins` | 自己画；底栏用 `hub.dots('skins')` |
+| 皮肤 → `skins` | 主城页，天赋旁边，`SkinsEntry` | 自己判断 `gate.open('skins')`（指挥官 11 级、第 5 期） | `in_skins` | 自己画；底栏用 `hub.dots('skins')` |
 | 藏品柜 → `skins.sets` | 皮肤面板里的按钮 | 同上 | `in_sets` | 自己画 |
 
 ## 5. D 条目草稿
@@ -128,7 +128,7 @@
 
 ## 6. `GAMEPLAY.md` 要加的
 
-> - **Skins and the collection** (`src/app/meta/skins`, D520–D525): from commander level 10. Six castle skins and four city flags; each has up to three stars and gives +1% a star for as long as it is owned, worn or not (castle health, watchtower damage, income, troops' damage, troops' health, damage to buildings, guard). They come from gems, the paid pass's level 30 (one of three castles, by season) and the arena's road; a further copy is a star, and with all three stars there 300 gems. The castle worn stands on the board in the player's own matches, in the side's colour; the rival, replays and the menu's board show the plain one. Flags show in the menu only and are not the ones unlocked with stars. Every 15 matches won bring one of twelve pieces; a set of three gives its bonus for good, three spare pieces buy a missing one, and with none missing a spare is worth 200 crowns.
+> - **Skins and the collection** (`src/app/meta/skins`, D520–D525): from commander level 11. Six castle skins and four city flags; each has up to three stars and gives +1% a star for as long as it is owned, worn or not (castle health, watchtower damage, income, troops' damage, troops' health, damage to buildings, guard). They come from gems, the paid pass's level 30 (one of three castles, by season; on the free side where the host takes no payments, D695) and the arena's road; a further copy is a star, and with all three stars there 300 gems. The castle worn stands on the board in the player's own matches, in the side's colour; the rival, replays and the menu's board show the plain one. Flags show in the menu only and are not the ones unlocked with stars. Every 15 matches won bring one of twelve pieces; a set of three gives its bonus for good, three spare pieces buy a missing one, and with none missing a spare is worth 200 crowns.
 
 ## 7. 验证过的
 

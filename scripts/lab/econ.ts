@@ -9,7 +9,7 @@
 //   npm run econ -- pace            only the comparison with 7.2, for every release
 //   npm run econ -- days            every day's middle values; -- csv: every seed's every day
 //   npm run econ -- tables          which numbers are the game's own and which proposals
-//   DAYS=120, SKILL=0.95 (the player's own play as a factor on power), ECON_STEEP=5
+//   DAYS=120, SKILL=0.95 (the player's own play as a factor on power), ECON_STEEP=5, UNSOLD=1 (a host without payments)
 
 import { badCases } from './econChecks';
 import { onceTable } from './econOnce';

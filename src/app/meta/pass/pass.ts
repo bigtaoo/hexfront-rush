@@ -42,7 +42,8 @@ export class PassSystem implements MetaSystem {
   }
 
   book(save: Save = this.hub.save): PassBook {
-    return new PassBook(save, this.hub.gate.built('skins'), this.hub.gate.open('mounts', save));
+    const { gate, till } = this.hub;
+    return new PassBook(save, gate.built('skins'), gate.open('mounts', save), till.none);
   }
 
   // ---------------- levels and rewards ----------------

@@ -85,4 +85,8 @@ export default {
   'skins.tradeOk': "交換",
   // on the entry while nothing is worn
   'skins.none': "城の見た目を変えよう",
+  // the pass where nothing is sold, its one track: this season, the next one, one after that
+  'skins.from.freeNow': "今シーズンのバトルパスの最後のレベル。",
+  'skins.from.freeNext': "次のシーズンのバトルパスの最後のレベル。",
+  'skins.from.freeLater': "この先のシーズンのバトルパスの最後のレベル。",
 };

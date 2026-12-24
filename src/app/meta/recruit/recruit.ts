@@ -5,7 +5,7 @@
 
 import type { Save } from '../../save';
 import type { MetaDeps } from '../core/metaDeps';
-import type { Moment } from '../core/metaClock';
+import { weekOf, type Moment } from '../core/metaClock';
 import type { MetaHub } from '../core/metaHub';
 import type { MetaSystem } from '../core/metaSystem';
 import type { Cost, Reward } from '../core/reward';
@@ -38,9 +38,11 @@ export class RecruitSystem implements MetaSystem {
     return pullsLeft(pool, save.meta[pool.save].pity);
   }
 
-  /** Today's free pull is still there. */
+  /** Today's free pull is still there, or the week's. The day of the last one is kept for both, and one from
+   *  a later week than now is no free pull either. */
   free(pool: Pool, save: Save = this.hub.save, now: Moment = this.hub.clock.moment()): boolean {
-    return pool.freeDaily > 0 && save.meta[pool.save].freeDay !== now.day;
+    const { freeDay } = save.meta[pool.save];
+    return pool.freeDaily > 0 ? freeDay !== now.day : !!pool.freeWeekly && weekOf(freeDay) < now.week;
   }
 
   /** The tickets in hand for `pool`. */

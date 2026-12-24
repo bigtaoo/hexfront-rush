@@ -2,12 +2,12 @@
 
 写给集成会话，以及要接着这里写的 `pass`、`arena`、`exped`、`shop`。
 
-系统没开时（现在 `META_LEVEL` 是 1，这里要 2；或指挥官不到 5 级），玩家看不到任何新东西，`meta` 里的 `tasks`、`week`、`checkin`、`ach` 一个字节不变。老界面的 12 个成就照旧。
+系统没开时（现在 `META_LEVEL` 是 1，这里要 2；或指挥官不到 6 级），玩家看不到任何新东西，`meta` 里的 `tasks`、`week`、`checkin`、`ach` 一个字节不变。老界面的 12 个成就照旧。
 
 ## 1. 做了什么
 
-- **每日：** 打开游戏 +10、打完一局 +20 两条固定，另外四条按日期从 12 条的任务池里抽，每条 +20，合计 110。30 / 60 / 100 三个箱子，「全部领取」一次开完。每天可以免费换掉一条抽到的任务。
-- **每周：** 活跃度同时进周条，150 / 300 / 500 三个箱子。
+- **每日：** 打开游戏 +10、打完一局 +20 两条固定，另外四条按日期从 12 条的任务池里抽，每条 +20，合计 110。30 / 60 / 90 三个箱子，「全部领取」一次开完。每天可以免费换掉一条抽到的任务。
+- **每周：** 活跃度同时进周条，150 / 300 / 420 三个箱子。
 - **跨天、跨周：** 懒重置。攒够了没领的箱子自动补发，面板上有一条说明。
 - **签到：** 七天一轮，断签不清零，一天一次；当天没签时主界面自己弹出来。
 - **成就：** 原有 12 个补上奖励，老玩家已达成的也能领，只领一次；新加 22 个，分容易、中等、长期三组。
@@ -106,7 +106,7 @@
 
 **等 `META_LEVEL` 升到 2 再改 `GAMEPLAY.md`**，「Achievements」那条之后加：
 
-> - **Tasks** (`src/app/meta/tasks`, numbers in `src/app/meta/core/economy/tasks.ts`; D440–D445), from commander level 5: opening the game is worth 10 activity a day, a match played to its end 20, and each of four tasks drawn for the day 20 more. Chests open at 30, 60 and 100 activity; the same activity fills a week's bar with chests at 150, 300 and 500. One drawn task a day may be swapped for another. A task is only drawn when it can be done: its system is open, the host plays rewarded ads. Days and weeks turn at 00:00 UTC; chests that were full and not opened by then are given by themselves, and the panel says so.
+> - **Tasks** (`src/app/meta/tasks`, numbers in `src/app/meta/core/economy/tasks.ts`; D440–D445), from commander level 6: opening the game is worth 10 activity a day, a match played to its end 20, and each of four tasks drawn for the day 20 more. Chests open at 30, 60 and 90 activity; the same activity fills a week's bar with chests at 150, 300 and 420 (D692). One drawn task a day may be swapped for another. A task is only drawn when it can be done: its system is open, the host plays rewarded ads. Days and weeks turn at 00:00 UTC; chests that were full and not opened by then are given by themselves, and the panel says so.
 > - **Check-in**: seven days of gifts, then the first again. A missed day costs nothing, the next visit goes on where the last one stopped. It comes up by itself once a day.
 > - **Achievement rewards**: each of the twelve pays 30 gems and 60 crowns, once, also when it was earned before the update. Twenty-two more in three groups are read from what the save has (troop and building levels, recruits, the cart, the arena, the expedition, the commander, check-ins) and pay 20 gems and 60 crowns, 40 and 150, or 80 and 400.
 
@@ -119,7 +119,7 @@
 
 浏览器里的真游戏（`localhost:5243`，真的 `MetaHub` 和存档，过天过周用开发入口的 `days()`，没有改系统时间）：
 
-- **空存档，`?meta=2`：** 指挥官 5 级之前没有入口、没有弹窗；到 5 级后入口带红点，签到自己弹出，领到 50 王冠后自己关掉。
+- **空存档，`?meta=2`：** 指挥官 6 级之前没有入口、没有弹窗；到 6 级后入口带红点，签到自己弹出，领到 50 王冠后自己关掉。
 - **打一局（1-1，自动对战，胜）：** 活跃度 10 → 30，翻牌 18、史诗兵 14、事件 1、胜 1 都记上；三个旧成就达成，红点 4。
 - **领箱子、换任务、领成就：** 王冠 +40；翻牌换成了造金矿，之后换按钮消失；三个成就 +90 宝石、+180 王冠。
 - **过一天：** 活跃度手工设成 60、只领了第一个箱子，过天后只补第二个，有说明；换了新任务，周条接着算，签到到第 2 天。

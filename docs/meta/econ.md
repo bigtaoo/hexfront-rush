@@ -12,6 +12,7 @@ META_LEVEL=1 npm run econ       只算第 1 期有的系统（1–5）；每次�
 npm run econ -- pace            一到五期各跑一遍，只看对照 7.2 的表和付费快多少
 npm run econ -- tables          每张表哪些字段已经是游戏里的，哪些还是建议值
 npm run econ -- days | csv      每天的中间值 | 每个种子每天一行
+UNSOLD=1 npm run econ           平台不收付款：当季皮肤在免费轨 30 级（D695）
 SKILL=0.95  ECON_STEEP=5  DAYS=120  npm run econ -- 100     玩家手法、战力差换胜率的陡度、天数、种子数
 ```
 
@@ -227,7 +228,7 @@ shop: {                                // 勋章商店：一次的价格、给�
   rare:      { price: 12, n: 3, daily: 2 },
   epic:      { price: 18, n: 2, daily: 2 },
   legendary: { price: 30, n: 1, daily: 2 },
-  shards:    { price: 12, n: 2, daily: 1 },         // 神器碎片，指挥官 10 级起（0.12.1，D548）
+  shards:    { price: 12, n: 2, daily: 1 },         // 神器碎片，指挥官 9 级起（0.12.1，D548）
   plansForCrowns: { price: 400, n: 2, daily: 2 },   // 唯一一行收王冠的，见下
 },
 ```

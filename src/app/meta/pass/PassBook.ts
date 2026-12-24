@@ -24,8 +24,10 @@ export interface Step {
 
 export class PassBook {
   /** `skins`: whether this version has skins to put on (the gate's word, pass.ts).
-   *  `mounts`: whether the player has them, so that the rows' eggs stand (economy/pass.ts). */
-  constructor(private readonly save: Save, private readonly skins = false, private readonly mounts = false) {}
+   *  `mounts`: whether the player has them, so that the rows' eggs stand (economy/pass.ts).
+   *  `unsold`: whether there is no way to pay here, so that the season's skin is on the free side. Whoever
+   *  holds a pass all the same has it on the paid one. */
+  constructor(private readonly save: Save, private readonly skins = false, private readonly mounts = false, private readonly unsold = false) {}
 
   get tier(): number {
     return this.save.meta.pass.tier;
@@ -64,7 +66,7 @@ export class PassBook {
    *  often asked, so the track shows what the button gives. */
   reward(track: Track, lv: number): Reward[] {
     const { mounts } = this;
-    const list = track === 'free' ? P.free(lv, mounts) : track === 'paid' ? P.paid(lv, mounts) : P.free(lv - P.levels, mounts);
+    const list = track === 'free' ? P.free(lv, mounts, this.unsold && this.tier === FREE) : track === 'paid' ? P.paid(lv, mounts) : P.free(lv - P.levels, mounts);
     const { salt, pass } = this.save.meta;
     return new GiftDraw(seedOf(salt, `pass_${track}`, Math.max(0, pass.season) * 100 + lv)).out(list.map((x) => this.real(x)));
   }

@@ -225,12 +225,14 @@ hub.gate.built('shop');  // 这个版本有没有，不管解锁
 | units、recruit | 教程完成 |
 | city、idle、shop | 通过 1-3 |
 | arena | 通过第一章（第 7 关） |
-| tasks、pass | 指挥官 5 级 |
+| tasks / pass | 指挥官 6 / 7 级（D690） |
 | exped | 8 级 |
-| relics、talent、skins | 10 级 |
+| relics / talent / skins | 9 / 10 / 11 级 |
 | ascend | 12 级 |
 | elite | 通过第二章（第 14 关） |
-| gear / mounts | 15 / 18 级 |
+| gear / mounts | 13 / 16 级（D691） |
+
+改高的三个（tasks、pass、skins）对老存档仍按原来的等级算：`meta.seen['gate.from']` 记着这份存档第一次遇到新等级时的指挥官等级，当时已经开了的不锁回去（D690）。
 
 ### 出战配置
 

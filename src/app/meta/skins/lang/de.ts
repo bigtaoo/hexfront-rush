@@ -85,4 +85,8 @@ export default {
   'skins.tradeOk': "Tauschen",
   // on the entry while nothing is worn
   'skins.none': "Ein neues Aussehen für deine Burg",
+  // the pass where nothing is sold, its one track: this season, the next one, one after that
+  'skins.from.freeNow': "Letzte Stufe des Saisonpasses dieser Saison.",
+  'skins.from.freeNext': "Letzte Stufe des Saisonpasses der nächsten Saison.",
+  'skins.from.freeLater': "Letzte Stufe des Saisonpasses in einer späteren Saison.",
 };

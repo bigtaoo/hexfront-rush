@@ -9,6 +9,8 @@ export const RELICS_P = {
   /** The first set: 5 of them. A pull gives a relic (percent, one at the latest on the pity's
    *  pull) or shards. */
   n: 5, one: 150, odds: 6, pity: 20, shards: 3, lvMax: 10,
+  /** The one given when the relics open; pulls a week for nothing. */
+  first: 1, freeWeekly: 1,
   /** Shards and crowns from level i + 1 to i + 2. */
   up: [10, 15, 22, 30, 40, 52, 66, 82, 100],
   crowns: [200, 300, 450, 600, 800, 1000, 1300, 1600, 2000],

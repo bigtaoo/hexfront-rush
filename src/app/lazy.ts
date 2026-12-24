@@ -14,10 +14,17 @@ import { faultReport, type FaultReport } from './faultReport';
 export const RETRY_MS = 400;
 
 export class Lazy {
+  // Written out, not as parameter properties: `npm run econ` has node read this file as it is.
+  private readonly faults: Pick<FaultReport, 'report'>;
+  private readonly wait: (ms: number) => Promise<void>;
+
   constructor(
-    private readonly faults: Pick<FaultReport, 'report'>,
-    private readonly wait: (ms: number) => Promise<void> = (ms) => new Promise((done) => setTimeout(done, ms)),
-  ) {}
+    faults: Pick<FaultReport, 'report'>,
+    wait: (ms: number) => Promise<void> = (ms) => new Promise((done) => setTimeout(done, ms)),
+  ) {
+    this.faults = faults;
+    this.wait = wait;
+  }
 
   /** The part `fetch` brings; `name` is a fixed word of ours for the report, never a URL. */
   async load<T>(fetch: () => Promise<T>, name: string): Promise<T> {

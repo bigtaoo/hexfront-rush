@@ -103,6 +103,9 @@ describe('one skin', () => {
     const now = passSkin(0);
     expect(whence(now, 0)).toBe(M('skins.from.passNow'));
     expect(whence(now, 1)).not.toBe(M('skins.from.passNow'));
+    // where nothing is sold it is on everybody's side of the pass (D695)
+    expect([whence(now, 0, true), whence(now, 0, true) === whence(now, 0)]).toEqual([M('skins.from.freeNow'), false]);
+    expect(M('skins.from.freeNow')).not.toContain('skins.');
   });
 
   it('sells the one for gems, and says what is short', () => {

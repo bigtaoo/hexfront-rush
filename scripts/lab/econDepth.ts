@@ -26,6 +26,8 @@ export class Depth {
   /** All mounts made into as few as can be, counted in ones of grade 1: two of a grade make the next. */
   herd = 0;
   private nested = false;
+  /** The relics were open yesterday: the one they open with has been given. */
+  private chest = false;
   /** Relic levels, 0: not owned. */
   readonly relics: number[] = new Array<number>(T.relics.n).fill(0);
   private relicPity = 0;
@@ -136,7 +138,17 @@ export class Depth {
       this.nested = true;
       this.herd += T.mounts.first; // all of grade 1
     }
+    if (p.open('relics') && !this.chest) {
+      this.chest = true;
+      this.gainRelic(T.relics.first - 1);
+      this.week();
+    }
     if (p.open('skins')) this.skins.dayEnd((gems) => p.pay('skins', { gems }));
+  }
+
+  /** The relics' free pulls of a week. */
+  week(): void {
+    for (let i = 0; this.chest && i < T.relics.freeWeekly; i++) this.pullRelic();
   }
 
   private pullRelic(): void {
@@ -146,7 +158,10 @@ export class Depth {
       return;
     }
     this.relicPity = 0;
-    const i = this.rng.int(this.relics.length);
+    this.gainRelic(this.rng.int(this.relics.length));
+  }
+
+  private gainRelic(i: number): void {
     if (this.relics[i]) this.shards += 10; // economy/relics.ts RELIC_DUP_SHARDS
     else this.relics[i] = 1;
   }
@@ -190,9 +205,8 @@ export class Depth {
       });
     }
     if (p.open('relics')) {
-      const [one = 0, two = 0] = [...this.relics].sort((a, b) => b - a);
-      if (one) d.relic(1, one);
-      if (two) d.all(1.4 * two); // the second one worn: as much power as the first
+      const best = Math.max(...this.relics); // one goes along, the second place is not open (D490)
+      if (best) d.relic(1, best);
     }
     if (p.open('gear')) d.all(this.gear.reduce((sum, s) => sum + (s.grade < 0 ? 0 : T.gear.grade[s.grade]! + s.lv * T.gear.perLevel), 0));
     if (p.open('mounts')) {
