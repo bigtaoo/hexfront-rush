@@ -60,9 +60,10 @@ export class TodayLine {
     return new Intl.DateTimeFormat(i18n.lang, { hour: 'numeric', minute: '2-digit' }).format(clock.now() + clock.left('day'));
   }
 
-  /** Whole hours, then whole minutes in the last one, rounded up, as the player's language writes them. */
+  /** Whole hours, then whole minutes in the last one, rounded up, as the player's language writes them.
+   *  Turkish has "s" for an hour at its shortest, which reads as a second. */
   private static span(ms: number): string {
     const m = Math.ceil(ms / MINUTE), hours = m > 60;
-    return new Intl.NumberFormat(i18n.lang, { style: 'unit', unit: hours ? 'hour' : 'minute', unitDisplay: 'narrow' }).format(hours ? Math.ceil(m / 60) : m);
+    return new Intl.NumberFormat(i18n.lang, { style: 'unit', unit: hours ? 'hour' : 'minute', unitDisplay: i18n.lang === 'tr' ? 'short' : 'narrow' }).format(hours ? Math.ceil(m / 60) : m);
   }
 }

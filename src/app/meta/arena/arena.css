@@ -67,6 +67,9 @@
   .m-arena-reel { gap: 30px; }
   :is(.m-arena-side, .m-arena-reel) > .m-portrait { --face: 78px; }
   .m-arena-ring { width: 118px; height: 118px; margin-left: -59px; }
+  /* the rule is read without scrolling: the shield beside its name */
+  .m-sec:has(> .m-arena-rule) > .m-hero { flex-direction: row; }
+  .m-sec:has(> .m-arena-rule) > .m-hero > .m-stand { width: auto; flex: none; --ico: 72px; }
   .m-arena-vs { margin-bottom: 8px; }
   .m-arena-odds { margin: -2px 0 8px; font-size: var(--fs-s); }
   /* face beside words: the ground stays in sight under them */

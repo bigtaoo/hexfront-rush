@@ -7,6 +7,7 @@ import { xpAt } from '../core/economy/commander';
 import { IdleSystem } from '../idle/idle';
 import { ExpedSystem, STEPS } from '../exped/exped';
 import { RewardsSystem } from '../rewards/rewards';
+import { i18n } from '../../i18n';
 import { M } from '../ui/MetaLang';
 import { ENTER_MS } from '../ui/PanelStack';
 import { homeRig, played } from './test/homeRig';
@@ -68,6 +69,16 @@ describe('the line on the day', () => {
     expect(r.line()).toContain(`${M('home.todayWins')} 0/`);
   });
 
+  it('does not write a Turkish hour as a second', async () => {
+    const lang = i18n.lang;
+    i18n.lang = 'tr';
+    try {
+      expect((await up(20)).line()).toMatch(/\d sa/);
+    } finally {
+      i18n.lang = lang;
+    }
+  });
+
   it('says when the cart is full, or that it is', async () => {
     const r = await up(20);
     expect(r.line()).toMatch(/cart full in \d+h/);
@@ -75,5 +86,12 @@ describe('the line on the day', () => {
     r.hub.save.meta.seen = {};
     await r.wait(5000);
     expect(r.line()).toContain(M('idle.full'));
+  });
+});
+
+describe('the plate of the line', () => {
+  it('has a rule stronger than the kit\'s own for a paragraph, which takes its padding', async () => {
+    const { readFileSync } = await import('node:fs');
+    expect(readFileSync('src/app/meta/home/home.css', 'utf8')).toMatch(/\.m-root \.m-home-today \{[^}]*padding: 3px 12px 4px/);
   });
 });
