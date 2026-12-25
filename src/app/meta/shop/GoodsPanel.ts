@@ -3,7 +3,7 @@
 // so and has no button.
 
 import type { MetaDeps } from '../core/metaDeps';
-import type { ProductId } from '../core/products';
+import type { ProductId } from '../../../shared/products';
 import { el } from '../ui/el';
 import { HeroHead, type HeroOpts } from '../ui/HeroHead';
 import { MetaButton } from '../ui/MetaButton';

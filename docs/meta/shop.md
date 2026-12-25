@@ -42,7 +42,7 @@
 
 ### 后台商品表：18 个商品
 
-照 `src/app/meta/core/products.ts` 的编号和表里的美元价列的，没有增减。最后五个由 `pass` 登记，商店页只放两只基金的入口（`ctx.open` 打开 `pass` 的面板）。名称和说明的 13 种语言在 `docs/meta/pay.md`。
+照 `src/shared/products.ts` 的编号和表里的美元价列的，没有增减。最后五个由 `pass` 登记，商店页只放两只基金的入口（`ctx.open` 打开 `pass` 的面板）。名称和说明的 13 种语言在 `docs/meta/pay.md`。
 
 | 编号 | 类型 | 美元 | 给什么 |
 |---|---|---|---|

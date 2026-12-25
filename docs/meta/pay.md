@@ -179,7 +179,7 @@ const rows = await platform.monthScores('arena');    // { rank, name, score }[] 
 
 **2026-12-24 已填进后台**（应用 `cmwq4eogl1fwnjx0itl9z8wfb`，18 个，英文，读回来逐项核对过；“游戏内购买”已打开）。`arena_rating` 榜同日也建好了。以后再改：`replace_in_app_products` 会删掉没列出的商品，先读后台现有的，再由你批准整张表。月卡、`pass_king`、`pass_up` 的说明填表时补了几句，下面只改了英文，其他语言没补。
 
-- 编号和类型来自 `src/app/meta/core/products.ts`，价格来自 `src/app/meta/core/economy/shop.ts` 和战令的定价。**以代码为准**，填表前按 `meta` 上的最新值再核对一次。
+- 编号和类型来自 `src/shared/products.ts`，价格来自 `src/app/meta/core/economy/shop.ts` 和战令的定价。**以代码为准**，填表前按 `meta` 上的最新值再核对一次。
 - 后台每个商品只有一个名称和一个说明，没有分语言的栏位。建议填英文；其他语言是备用，游戏里的名称由游戏自己翻译。
 - 名称和游戏内一致，取自 `shop`、`pass` 两个分支当前的文案，那边再改，这里要跟着改。除中文、英文外没有母语者看过。
 

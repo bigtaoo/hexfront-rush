@@ -3,7 +3,7 @@
 // Every piece is built once and written over in place, so a tap never lands on one just replaced.
 
 import type { MetaDeps } from '../core/metaDeps';
-import type { ProductId } from '../core/products';
+import type { ProductId } from '../../../shared/products';
 import { SHOP_ECONOMY as E } from '../core/economy/shop';
 import { BannerCard, type BannerOpts } from '../ui/BannerCard';
 import { Countdown } from '../ui/Countdown';
