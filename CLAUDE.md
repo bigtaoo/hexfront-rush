@@ -5,7 +5,7 @@ A 1v1 real-time territory game: a deterministic simulation in TypeScript, drawn 
 - [STATUS.md](STATUS.md): the current version, the known misses, the rules every change keeps, how a version is released, and a list of every document.
 - [ENGINE.md](ENGINE.md): the layers and folders, the simulation, the netcode, the build.
 - [GAMEPLAY.md](GAMEPLAY.md): the rules of the game as they are.
-- [DECISIONS.md](DECISIONS.md): why things are as they are, by D number.
+- [DECISIONS.md](DECISIONS.md): why things are as they are, by D number: the index, with the entries in `docs/decisions/`.
 
 ## Classes
 
@@ -53,7 +53,7 @@ npm run check:classes
 
 - Each session works in its own worktree, on its own branch, and changes only the files its task names. Run `npm ci` there; never link another folder's `node_modules`, because removing the worktree would delete it.
 - These files belong to the session that integrates the work. Everyone else writes the lines they need into their hand-over note (`docs/meta/fix/<version>/<task>.md`):
-  - `DECISIONS.md`, `STATUS.md`, `package.json`
+  - `DECISIONS.md`, `docs/decisions/`, `STATUS.md`, `package.json`
   - `src/app/game.ts`, `src/app/boot.ts`
   - `src/app/meta/core/metaState.ts`, `src/app/meta/core/metaBus.ts`
 - D numbers are handed out in blocks. Use only your own block.
