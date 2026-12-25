@@ -1,14 +1,6 @@
 // Where everything came from and went to, by day: the simulation's books. Reports and the checks for
 // bad cases read these and nothing else.
 
-export interface Entry {
-  day: number;
-  /** What moved ('crowns', 'gems', 'card0' to 'card3' by rarity) and why ('match', 'idle'). */
-  k: string;
-  src: string;
-  n: number;
-}
-
 export class Ledger {
   private readonly sums = new Map<string, number[]>();
 
@@ -17,7 +9,8 @@ export class Ledger {
   }
   readonly days: number;
 
-  /** `n` below 0: spent. */
+  /** `k`: what moved ('crowns', 'gems', 'card0' to 'card3' by rarity); `src`: why ('match', 'idle');
+   *  `n` below 0: spent. */
   add(day: number, k: string, src: string, n: number): void {
     if (!n) return;
     const key = `${k}|${src}|${n > 0 ? 'in' : 'out'}`;

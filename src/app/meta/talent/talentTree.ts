@@ -8,7 +8,6 @@ import type { LoadoutDraft } from '../core/loadoutDraft';
 import { TALENT_NODES } from '../core/metaState';
 
 export const LINES = ['attack', 'defence', 'economy'] as const;
-export type LineId = (typeof LINES)[number];
 export const TIERS = E.gates.length;
 export const PER_TIER = E.nodes / TIERS;
 

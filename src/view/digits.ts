@@ -33,11 +33,6 @@ export function setDigitDensity(d: number): void {
   digitSheet.density = d;
 }
 
-/** The sheet height a number `px` device pixels tall is drawn from. */
-export function digitSize(px: number): number {
-  return SIZES[tier(px)]!;
-}
-
 /** A screen coordinate moved to the nearest whole device pixel, so what is drawn there keeps its
  *  hard edges instead of being spread over two pixels. For screen-space numbers (hud.ts,
  *  overlays.ts); a number on the board moves with the camera and cannot be pinned to the grid. */

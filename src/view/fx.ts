@@ -41,9 +41,6 @@ import { fxRouter } from './fxRouter';
 import { fxSheet } from './fxSheet';
 import { COL, SQUASH, teamLight, teamSpark } from './viewConst';
 
-/** Loads the particle sheet (fxSheet.ts); resolves once its frames are there. */
-export const loadFx = (): Promise<void> => fxSheet.load();
-
 // The quality level's share of the effects (fxLevel.ts), for the views that only read it.
 /** The level's count multiplier (effects.ts scales its trail rates by it). */
 export const fxMul = (): number => fxLevel.mul;
