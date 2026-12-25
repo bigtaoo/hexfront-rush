@@ -187,6 +187,7 @@ describe('what a level is worth', () => {
     expect(was).toBe(Power.STANDARD);
     for (let lv = 2; lv <= UNIT_LV_MAX; lv++) {
       r.save.meta.unitLv[OGRE] = lv;
+      r.hub.persist();
       expect(r.hub.power()).toBeGreaterThan(was);
       was = r.hub.power();
     }

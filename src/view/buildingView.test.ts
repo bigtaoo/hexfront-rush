@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { installCanvas } from '../test/canvasFakes';
 import { FRAMES } from './atlasPages';
+import '../test/atlasTables'; // every page's table, the late ones' too
 import { PPU, TILE_FOOT } from './art';
 import { BADGE_R, badgeSpot, bldScale, BLD_BOX } from './buildingView';
 import { CARD_BOX } from './offers';

@@ -9,17 +9,16 @@ import { MetaButton } from '../ui/MetaButton';
 import { icon } from '../ui/MetaIcon';
 import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
+import { SecondClock } from '../ui/SecondClock';
 import { bonusOf } from './bonus';
 import { eggIcon, eggName, gifts, gradeRarity, mountIcon, mountTitle } from './mountText';
 import { NestRow, type NestAct } from './NestRow';
 import type { Mount } from './Stable';
 import './mounts.css';
 
-const TICK_MS = 1000;
 
 export class NestPanel implements MetaPanel {
   private off: Array<() => void> = [];
-  private timer: ReturnType<typeof setInterval> | null = null;
   private ctx!: PanelCtx;
   private rows: NestRow[] = [];
   private gems!: CurrencyPill;
@@ -60,13 +59,10 @@ export class NestPanel implements MetaPanel {
       this.show();
       this.draw();
     };
-    this.off = [bus.on('open', again), bus.on('level', draw), bus.on('grant', draw), bus.on('spend', draw), bus.on('hatched', draw)];
-    this.timer = setInterval(draw, TICK_MS);
+    this.off = [bus.on('open', again), bus.on('level', draw), bus.on('grant', draw), bus.on('spend', draw), bus.on('hatched', draw), SecondClock.page.each(draw)];
   }
 
   drop(): void {
-    if (this.timer !== null) clearInterval(this.timer);
-    this.timer = null;
     for (const stop of this.off.splice(0)) stop();
   }
 

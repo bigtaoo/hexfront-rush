@@ -6,6 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { FRAMES } from './atlasPages';
+import '../test/atlasTables'; // every page's table, the late ones' too
 import { awayNext, BACK_FRAMES, backSign, screenVy, WALK_FRAMES } from './gait';
 
 const NAMES = Object.keys(FRAMES);

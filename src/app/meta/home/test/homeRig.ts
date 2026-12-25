@@ -101,6 +101,8 @@ export async function homeRig({ panels, ...o }: RigOptions & { panels?: readonly
   });
   const home = await HomeScreen.make(game as unknown as Game, touch, page.host as unknown as HTMLElement);
   spy.mockRestore();
+  // the chunks take real time to come, and the tests' clock is their own
+  await Promise.all(made.parts.map((p) => p.warm()));
   const q = (sel: string): FakeNode => {
     const e = page.host.querySelector(sel);
     if (!e) throw new Error(`nothing there: ${sel}`);

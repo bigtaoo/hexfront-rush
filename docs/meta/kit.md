@@ -76,6 +76,7 @@ export class TasksPanel implements MetaPanel {
 - 每个 `await` 之后先看 `ctx.alive`：面板可能已经关了。
 - 面板 id 已经全部登记在 `ui/panelList.ts`（48 个），没写的打开是“敬请期待”。id 的前半截必须是自己的系统。同一个 id 登记两次会直接抛错。
 - `panels.ts` 会随壳一起加载，所以它只该引用小东西；大面板用上面的 `import()`。
+- 一个系统有好几个面板时，整个系统做成一个包（D678）：`<系统>Screens.ts` 只写 `export { … } from`，`panels.ts` 里 `const chunk = new LazyPanels(() => import('./gearScreens'), 'gear')`，每个面板写 `() => chunk.panel((m) => new m.GearPanel(deps))`，并且 `export const parts = [chunk]`，主页空闲时会先取。下载时的转圈、15 秒的上限和失败的提示都由壳负责。照 `gear/panels.ts` 抄。
 
 ### 面板接口（`ui/panel.ts`）
 
@@ -284,7 +285,7 @@ export default {
 
 ## 5. 图标（Icons）
 
-清单在 `src/app/meta/ui/iconList.ts`，一共 199 个，五期都在里面，名字冻结。每条有用途（决定尺寸）和画什么的描述。陈列页 `?kit=1&at=tasks.achievements` 能一次看全，已画的和没画的都在。
+清单在 `src/app/meta/ui/iconList.ts`，一共 199 个，五期都在里面，名字冻结。每条有用途（决定尺寸）；画什么的描述在 `tools/art3d/icondesc.json`（键是同一个名字，新加图标两边都写）。陈列页 `?kit=1&at=tasks.achievements` 能一次看全，已画的和没画的都在。
 
 **拼面板的会话**：`icon('in_tasks')`、`rewardIcon(reward)`。名字写错编译不过。没有图时显示木块加首字母，不报错，不用等美术。
 

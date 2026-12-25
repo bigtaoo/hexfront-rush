@@ -6,6 +6,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Texture, TextureSource } from 'pixi.js';
 import { FRAMES } from './atlasPages';
+import '../test/atlasTables'; // every page's table, the late ones' too
 import { installCanvas } from '../test/canvasFakes';
 import { FLAG, FlagPicture, FLAGS, flagDy, flagsOf, heldCrouch, HOP, kick, payHop, PUSH_S, RELAX_S, shotHop, trainHop } from './bldIdle';
 

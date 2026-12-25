@@ -13,6 +13,7 @@ import { el, fill, text } from '../ui/el';
 import { MetaButton } from '../ui/MetaButton';
 import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
+import { SecondClock } from '../ui/SecondClock';
 import { bonusOf, teamBonus } from './bonus';
 import { DragBoard, type DragHost } from './DragBoard';
 import { MountCell } from './MountCell';
@@ -21,7 +22,6 @@ import { POSTS, Stable, type Drop, type Mount } from './Stable';
 import './mounts.css';
 
 const COLUMNS = 5;
-const TICK_MS = 1000;
 const STEP: Readonly<Record<string, readonly [number, number]>> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 /** Bringing one place onto another, or having one ride at a post. */
@@ -38,7 +38,6 @@ interface Card {
 
 export class MountsPanel implements MetaPanel, DragHost {
   private off: Array<() => void> = [];
-  private timer: ReturnType<typeof setInterval> | null = null;
   private ctx!: PanelCtx;
   private cells: MountCell[] = [];
   private posts: MountCell[] = [];
@@ -95,13 +94,11 @@ export class MountsPanel implements MetaPanel, DragHost {
     this.off = [bus.on('open', again), bus.on('hatched', again), bus.on('grant', () => this.draw()), bus.on('spend', () => this.draw())];
     window.addEventListener('keydown', this.key, true);
     this.off.push(() => window.removeEventListener('keydown', this.key, true));
-    this.timer = setInterval(() => this.foot(), TICK_MS); // an egg's time may end while this is up
+    this.off.push(SecondClock.page.each(() => this.foot())); // an egg's time may end while this is up
   }
 
   drop(): void {
     this.board.stop();
-    if (this.timer !== null) clearInterval(this.timer);
-    this.timer = null;
     for (const stop of this.off.splice(0)) stop();
   }
 

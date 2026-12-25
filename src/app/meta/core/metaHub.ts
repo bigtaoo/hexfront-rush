@@ -57,11 +57,15 @@ export class MetaHub {
   readonly registry: MetaRegistry;
   readonly loadout: Loadout;
   readonly tally: MatchTally;
+  /** The live save's power, and what was the save then. */
+  private might: { save: Save; meta: MetaState; rev: number; writes: number; power: number } | null = null;
+  /** The saves asked for here. `rev` alone misses one that is not written: a tab that has been overtaken. */
+  private writes = 0;
   /** The last day `day` was said for. */
   private told = -1;
 
   constructor(private readonly d: HubDeps) {
-    const { save, persist, track } = d;
+    const { save, track } = d, persist = (): void => this.persist();
     const { bus } = this;
     this.gate = new MetaGate(save, d.level ?? META_LEVEL);
     this.clock = new MetaClock(save, d.source);
@@ -80,6 +84,7 @@ export class MetaHub {
   }
 
   persist(): void {
+    this.writes++;
     this.d.persist();
   }
 
@@ -151,9 +156,15 @@ export class MetaHub {
     return this.gate.built('shop') && this.save.meta.pay.noAds;
   }
 
-  /** The player's power: that of the side they bring to the arena, where nothing is added to it. */
+  /** The player's power: that of the side they bring to the arena, where nothing is added to it. The
+   *  live save's is kept until something is written (D680): the bars and the panels all ask for it. So
+   *  whoever changes the save writes it before anybody is told. */
   power(save: Save = this.save): number {
-    return Power.of(this.loadout.compile(save, 'arena'));
+    const of = (): number => Power.of(this.loadout.compile(save, 'arena'));
+    if (save !== this.save) return of();
+    const { might: m, writes } = this, { meta, rev } = save;
+    if (m?.save === save && m.meta === meta && m.rev === rev && m.writes === writes) return m.power;
+    return (this.might = { save, meta, rev, writes, power: of() }).power;
   }
 
   /** `save` with `change` made to its meta game, in a copy: what a level or a piece would bring is

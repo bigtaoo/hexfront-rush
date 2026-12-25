@@ -13,6 +13,7 @@ import type { PanelBook } from './PanelBook';
 import { PanelLayer } from './PanelLayer';
 import { PAGE_PANEL, type PageId, type PanelId } from './panelList';
 import { EXIT_MS, PanelStack } from './PanelStack';
+import { SecondClock } from './SecondClock';
 import { TopBar, type TopState } from './TopBar';
 
 export interface ShellOpts {
@@ -67,6 +68,7 @@ export class MetaShell {
     host.classList.add('m-root', 'hidden');
     host.append(this.shell, this.stack.el);
     this.fit = new MetaFit(host);
+    SecondClock.page.show(false); // not up yet
     this.unwatch = metaLang.watch(() => this.redraw());
   }
 
@@ -164,10 +166,19 @@ export class MetaShell {
     const filled = layer.fill(this.o.book.maker(id));
     this.stage.replaceChildren(layer.frame.el);
     void filled.then((ok) => {
-      if (!ok) return this.layer === layer && this.stack.toast(M('ui.failed'));
+      if (!ok) return this.layer === layer && this.missing(page);
       layer.shown();
       onIn?.(layer.ms);
     });
+  }
+
+  /** A page could not be made (its chunk did not come): a word, and the battle page instead of an
+   *  empty one (D678). */
+  private missing(page: PageId): void {
+    this.stack.toast(M('ui.failed'));
+    if (page === 'battle') return;
+    this.turn('battle');
+    this.o.onPage?.('battle');
   }
 
   private leave(): void {
@@ -183,6 +194,7 @@ export class MetaShell {
     const any = this.open || depth > 0;
     if (any === this.busy) return;
     this.busy = any;
+    SecondClock.page.show(any);
     // it lets taps through at once, and goes a moment later: the last panel still fades
     this.host.toggleAttribute('inert', !any);
     if (any) this.host.classList.remove('hidden');

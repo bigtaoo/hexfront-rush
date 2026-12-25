@@ -12,11 +12,11 @@ import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { ProgressBar } from '../ui/ProgressBar';
 import { RewardRow } from '../ui/RewardRow';
+import { SecondClock } from '../ui/SecondClock';
 import { clockText, decimal } from '../ui/words';
 import { cartIcon } from './cartIcon';
 import './idle.css';
 
-const TICK_MS = 1000;
 
 /** A line of the table whose value moves on by itself; with '' for a value it is not there. */
 function line(cls = '') {
@@ -32,7 +32,6 @@ function line(cls = '') {
 }
 
 export class IdlePanel implements MetaPanel {
-  private timer: ReturnType<typeof setInterval> | null = null;
   private off: Array<() => void> = [];
   /** Writes the panel's numbers as they are now. */
   private drawn: () => void = () => undefined;
@@ -93,13 +92,10 @@ export class IdlePanel implements MetaPanel {
       el('div', 'm-sec', el('dl', 'm-stats', rate.el, base.el, mine.el, arena.el, bonus.el, card.el, plan.el), quick),
     ));
     ctx.foot.append(claim.el, rush.el);
-    this.off = [hub.bus.on('open', draw), hub.bus.on('grant', draw)];
-    this.timer = setInterval(draw, TICK_MS);
+    this.off = [hub.bus.on('open', draw), hub.bus.on('grant', draw), SecondClock.page.each(draw)];
   }
 
   drop(): void {
-    if (this.timer !== null) clearInterval(this.timer);
-    this.timer = null;
     for (const stop of this.off.splice(0)) stop();
   }
 

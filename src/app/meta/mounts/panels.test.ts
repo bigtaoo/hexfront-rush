@@ -14,10 +14,11 @@ import { eggName, mountName, mountTitle } from './mountText';
 import { MountsEntry } from './MountsEntry';
 import { MountsSystem } from './mounts';
 import { FIRST_KEY, HOUR_MS } from './Nests';
-import panels from './panels';
+import panels, { parts } from './panels';
 import { SPECIES, Stable } from './Stable';
 
-beforeAll(() => metaLang.load());
+// the panels' chunk is here, as it is a moment after the home is up
+beforeAll(() => Promise.all([metaLang.load(), ...parts.map((p) => p.warm())]));
 beforeEach(() => {
   vi.useFakeTimers();
   fakeDom();

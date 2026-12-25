@@ -7,25 +7,29 @@
 
 import { i18n, type I18n, type Lang } from '../../i18n';
 import { lazy } from '../../lazy';
-import type { MetaTable } from './metaTable';
+import { merge, type MetaTable, type TableFiles } from './metaTable';
 
 type Pack = () => Promise<{ default: MetaTable }>;
 
+/** The pack's files put together here, not in the pack: thirteen chunks sharing one small function
+ *  would fetch a chunk of its own for it. */
+const whole = async (files: Promise<{ default: TableFiles }>): Promise<{ default: MetaTable }> => ({ default: merge((await files).default) });
+
 /** One chunk per language, spelled out so the bundler sees thirteen imports and not a folder. */
 export const PACKS: Readonly<Record<Lang, Pack>> = {
-  en: () => import('./langPack/en'),
-  zh: () => import('./langPack/zh'),
-  ru: () => import('./langPack/ru'),
-  es: () => import('./langPack/es'),
-  pt: () => import('./langPack/pt'),
-  de: () => import('./langPack/de'),
-  fr: () => import('./langPack/fr'),
-  tr: () => import('./langPack/tr'),
-  ja: () => import('./langPack/ja'),
-  ko: () => import('./langPack/ko'),
-  it: () => import('./langPack/it'),
-  pl: () => import('./langPack/pl'),
-  id: () => import('./langPack/id'),
+  en: () => whole(import('./langPack/en')),
+  zh: () => whole(import('./langPack/zh')),
+  ru: () => whole(import('./langPack/ru')),
+  es: () => whole(import('./langPack/es')),
+  pt: () => whole(import('./langPack/pt')),
+  de: () => whole(import('./langPack/de')),
+  fr: () => whole(import('./langPack/fr')),
+  tr: () => whole(import('./langPack/tr')),
+  ja: () => whole(import('./langPack/ja')),
+  ko: () => whole(import('./langPack/ko')),
+  it: () => whole(import('./langPack/it')),
+  pl: () => whole(import('./langPack/pl')),
+  id: () => whole(import('./langPack/id')),
 };
 
 /** The meta words in the game's language (one shared instance, `metaLang`). */

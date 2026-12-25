@@ -61,6 +61,11 @@
 .m-layer.full .m-card { max-width: 680px; background: var(--grain), var(--paper-lo); }
 .m-layer.dialog { align-items: center; background: rgba(27, 16, 7, .74); padding: calc(12px + var(--safe-t)) calc(12px + var(--safe-r)) calc(12px + var(--safe-b)) calc(12px + var(--safe-l)); }
 .m-layer.dialog .m-card { max-width: 440px; max-height: 100%; overflow: hidden; border-radius: var(--r-l); border: 4px solid var(--wood-rim); background: var(--grain), var(--paper); }
+/* a panel on its way (its chunk is being fetched): a ring, once it takes long enough to be noticed */
+.m-layer.m-wait .m-body { justify-content: center; align-items: center; min-height: 132px; }
+.m-layer.m-wait .m-body::after { content: ''; width: 34px; height: 34px; border-radius: 50%; border: 5px solid var(--wood-rim); border-top-color: var(--gold); animation: m-wait-in .2s .25s both, m-wait-turn .9s linear infinite; }
+@keyframes m-wait-in { from { opacity: 0; } }
+@keyframes m-wait-turn { to { transform: rotate(1turn); } }
 
 @media (max-width: 380px) {
   .m-purse { gap: 3px; }
@@ -80,4 +85,9 @@
   .m-layer.dialog { padding: calc(6px + var(--safe-t)) calc(12px + var(--safe-r)) calc(6px + var(--safe-b)) calc(12px + var(--safe-l)); }
   .m-body { padding-top: 10px; padding-bottom: 10px; }
   .m-foot { padding: 6px 12px 10px; }
+}
+
+.calm .m-layer.m-wait .m-body::after { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .m-layer.m-wait .m-body::after { animation: none !important; }
 }

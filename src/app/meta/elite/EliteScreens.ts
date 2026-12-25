@@ -94,9 +94,9 @@ export class EliteScreens {
 
   /** A network that fails is asked again next time. */
   private load(): Promise<void> {
-    return (this.loading ??= lazy(() => import('./EliteParts'), 'elite').then(async (m) => {
-      await m.ready();
-      this.parts = m;
+    return (this.loading ??= lazy(() => import('../ui/besideGame'), 'elite').then(async ({ EliteParts }) => {
+      await EliteParts.ready();
+      this.parts = EliteParts;
     }).catch(() => {
       this.loading = null;
     }));

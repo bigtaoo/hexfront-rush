@@ -1,5 +1,6 @@
 // The new home: the kit's shell hung into the game, the home's own pages in it, and the bars kept
-// true. A chunk of its own, with every system's panels in it; HomeLink.ts is what asks for it.
+// true. A chunk of its own, with most systems' panels in it (the rest are fetched while it is up:
+// ui/PanelWarmer.ts); HomeLink.ts is what asks for it.
 
 import type { Panel } from '../../dom';
 import type { Game } from '../../game';
@@ -8,6 +9,7 @@ import { MetaShell } from '../ui/MetaShell';
 import { metaLang } from '../ui/MetaLang';
 import { PanelBook } from '../ui/PanelBook';
 import type { PageId, PanelId } from '../ui/panelList';
+import { PanelWarmer } from '../ui/PanelWarmer';
 import { AdventurePage } from './AdventurePage';
 import { BattlePage } from './BattlePage';
 import { CareerPanel } from './CareerPanel';
@@ -27,9 +29,12 @@ const FROM_CAREER: ReadonlySet<Panel | null> = new Set<Panel | null>(['settings'
 export class HomeScreen {
   private readonly bars: HomeBars;
   private readonly guide: HomeGuide;
+  private readonly warmer: PanelWarmer;
   private timer: ReturnType<typeof setInterval> | null = null;
   /** A panel has come up by itself since the home did: one each time (D536). */
   private greeted = false;
+  /** A drawing is on its way (`soon`). */
+  private due = false;
   /** Opened again when the pages are next up. */
   private again: PanelId | null = null;
 
@@ -58,7 +63,8 @@ export class HomeScreen {
   private constructor(readonly shell: MetaShell, private readonly book: PanelBook, private readonly hub: MetaHub, private readonly host: HTMLElement, private readonly touch: () => void) {
     this.bars = new HomeBars(shell, hub);
     this.guide = new HomeGuide(host, shell, hub);
-    const { bus } = hub, again = (): void => this.look();
+    this.warmer = new PanelWarmer(book.parts);
+    const { bus } = hub, again = (): void => this.soon();
     for (const e of ['open', 'day', 'grant', 'spend', 'level', 'unitUp', 'buildUp', 'frameWorn'] as const) bus.on(e, again);
     bus.on('open', () => this.greet());
     metaLang.watch(again);
@@ -75,6 +81,7 @@ export class HomeScreen {
     if (again) this.shell.stack.open(again);
     this.greet();
     this.guide.arrive();
+    this.warmer.start();
     this.timer ??= setInterval(() => this.look(), DOTS_MS);
   }
 
@@ -88,6 +95,7 @@ export class HomeScreen {
     if (this.shell.shown) this.again = FROM_CAREER.has(to) && this.shell.stack.top?.id === 'home.career' ? 'home.career' : null;
     this.shell.hide();
     this.guide.leave();
+    this.warmer.stop();
     if (this.timer !== null) clearInterval(this.timer);
     this.timer = null;
   }
@@ -101,6 +109,17 @@ export class HomeScreen {
     if (!panel || !this.book.has(panel)) return;
     this.greeted = true;
     stack.open(panel);
+  }
+
+  /** Draws once for all that happens at one go, before the page is painted: a chest of ten things is
+   *  a dozen events (D680). */
+  private soon(): void {
+    if (this.due) return;
+    this.due = true;
+    queueMicrotask(() => {
+      this.due = false;
+      this.look();
+    });
   }
 
   private look(): void {

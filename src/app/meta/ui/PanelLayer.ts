@@ -9,6 +9,9 @@ import type { MetaPanel, PanelCtx, PanelHost, PanelMaker } from './panel';
 import { PanelFrame } from './PanelFrame';
 import type { Layout } from './panelList';
 
+/** What a panel's chunk is waited for (ms); after that the frame goes, with a word. */
+export const CHUNK_WAIT_MS = 15_000;
+
 export interface LayerOpts {
   id: string;
   layout: Layout;
@@ -40,7 +43,7 @@ export class PanelLayer {
   async fill(make: PanelMaker): Promise<boolean> {
     try {
       const made = make();
-      const panel = made instanceof Promise ? await made : made;
+      const panel = made instanceof Promise ? await this.coming(made) : made;
       if (this.gone) return false;
       this.panel = panel;
       this.build();
@@ -50,6 +53,20 @@ export class PanelLayer {
       console.error(`[meta] panel ${this.id}`, err);
       faultReport.report('panel', `${this.id}: ${faultDetail(err)}`);
       return false;
+    }
+  }
+
+  /** A panel whose chunk is on its way, with the waiting mark up; given up after CHUNK_WAIT_MS, as a
+   *  line that hangs never says so. */
+  private async coming(made: Promise<MetaPanel>): Promise<MetaPanel> {
+    this.frame.wait(true);
+    let late!: ReturnType<typeof setTimeout>;
+    const over = new Promise<never>((_, no) => (late = setTimeout(() => no(new Error(`not here after ${CHUNK_WAIT_MS} ms`)), CHUNK_WAIT_MS)));
+    try {
+      return await Promise.race([made, over]);
+    } finally {
+      clearTimeout(late);
+      this.frame.wait(false);
     }
   }
 

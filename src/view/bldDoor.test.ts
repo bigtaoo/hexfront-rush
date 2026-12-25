@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { FRAMES } from './atlasPages';
+import '../test/atlasTables'; // every page's table, the late ones' too
 import { Engine } from '../sim/engine';
 import { TICK_RATE } from '../sim/fixed';
 import { TEAM_BLUE, UNITS } from '../sim/rules';

@@ -357,6 +357,7 @@ describe('what the nodes give', () => {
       expect(r.talent.raise(at, n)).toBe(true);
       expect(r.hub.power()).toBe(says);
       r.save.meta.talent = down(0, 40);
+      r.hub.persist();
     }
     // A node that is not open yet is worth something all the same.
     expect(r.talent.powerWith(18, 5)).toBeGreaterThan(r.hub.power());

@@ -8,14 +8,28 @@
 /** How long after the last touch the board is still drawn (ms). */
 export const SETTLE_MS = 1500;
 
+/** Where the camera is (view/camera.ts); no `cam` before it was placed. */
+export interface Eye {
+  readonly cam: { readonly x: number; readonly y: number } | null;
+  readonly scale: number;
+}
+
+/** To a hundredth of a unit: the glide closes in on its end for ever. */
+const step = (n: number): number => Math.round(n * 100);
+
 export class StillBoard {
   private touched = -Infinity;
-  private last = '';
+  /** What was on the canvas at the last look: its size and the camera's place, in whole numbers. */
+  private width = NaN;
+  private height = NaN;
+  private x = NaN;
+  private y = NaN;
+  private scale = NaN;
 
   constructor(
-    /** The canvas's size and where the camera is, as one word: a canvas sized anew is empty, whoever
-     *  sized it. */
-    private readonly view: () => string,
+    /** A canvas sized anew is empty, whoever sized it. */
+    private readonly canvas: () => { width: number; height: number },
+    private readonly eye: () => Eye,
     private readonly now: () => number = () => performance.now(),
   ) {}
 
@@ -34,11 +48,21 @@ export class StillBoard {
 
   /** The picture on the canvas is the right one. */
   get settled(): boolean {
-    const view = this.view();
-    if (view !== this.last) {
-      this.last = view;
-      this.touch();
-    }
+    if (this.moved()) this.touch();
     return this.now() - this.touched > SETTLE_MS;
+  }
+
+  /** Whether the canvas or the camera is not as at the last look. Numbers only: it is asked before every
+   *  frame, and a word made each time is rubbish to be collected (D683). */
+  private moved(): boolean {
+    const { width, height } = this.canvas(), { cam, scale } = this.eye();
+    const x = cam ? step(cam.x) : Infinity, y = cam ? step(cam.y) : Infinity, s = step(scale);
+    if (width === this.width && height === this.height && x === this.x && y === this.y && s === this.scale) return false;
+    this.width = width;
+    this.height = height;
+    this.x = x;
+    this.y = y;
+    this.scale = s;
+    return true;
   }
 }

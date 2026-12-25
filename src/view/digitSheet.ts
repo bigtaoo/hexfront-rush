@@ -1,13 +1,16 @@
 // The picture numbers' glyph sheet (digits.ts draws with it): what tools/art/digits.py wrote about
 // the glyphs, and the one DigitSheet that holds a texture per glyph, loads the picture behind them
 // and knows the screen's pixel density. Its state lives on that instance (ENGINE.md "Classes": no
-// module-level state), shared as `digitSheet`.
+// module-level state), shared as `digitSheet`. Where each glyph is on the picture comes in with the
+// picture (D677); how wide each is, all a number is laid out by, is in the code (digitSizes.json).
 
 import { Assets, Rectangle, Texture } from 'pixi.js';
-import digitsJson from '../assets/digits.json';
+import sizesJson from '../assets/digitSizes.json';
+import tableUrl from '../assets/digits.json?url';
 import digitsUrl from '../assets/digits.webp?url';
+import { AssetTable } from './assetTable';
 
-/** What tools/art/digits.py wrote about the glyphs it drew, next to the frames themselves. */
+/** What tools/art/digits.py wrote about the glyphs it drew, beside the sheet. */
 interface DigitsMeta {
   /** Glyph heights in the sheet, texture pixels (digits.py SIZES), ascending. */
   sizes: number[];
@@ -17,15 +20,18 @@ interface DigitsMeta {
   mids: number[];
   /** Per size: how much of a glyph's height its neighbours cover, so their outlines merge into one rim. */
   overlaps: number[];
+  /** The glyphs' names, and per size how wide each is, in that order. */
+  glyphs: string[];
+  widths: number[][];
 }
-export const META = (digitsJson as unknown as { meta: DigitsMeta }).meta;
+export const META: DigitsMeta = sizesJson;
 export const SIZES = META.sizes;
 
 export const NAMES: Record<string, string> = { '+': 'plus', '-': 'minus', ':': 'colon', '/': 'slash', '%': 'pct', x: 'x' };
 for (let d = 0; d <= 9; d++) NAMES[String(d)] = String(d);
 
 type SheetFrame = { frame: { x: number; y: number; w: number; h: number } };
-const SHEET_FRAMES = (digitsJson as unknown as { frames: Record<string, SheetFrame> }).frames;
+const TABLE = new AssetTable<{ frames: Record<string, SheetFrame> }>(tableUrl);
 
 /** A sheet not in after this long is given up for now (art.ts STALL_MS: a dropped line). */
 const SHEET_WAIT_MS = 20_000;
@@ -56,10 +62,12 @@ export class DigitSheet {
   density = 1;
 
   constructor() {
-    for (const [name, f] of Object.entries(SHEET_FRAMES)) {
-      const r = f.frame;
-      this.frames[name] = new Texture({ source: Texture.EMPTY.source, label: name, frame: new Rectangle(r.x, r.y, r.w, r.h), orig: new Rectangle(0, 0, r.w, r.h), dynamic: true });
-    }
+    SIZES.forEach((h, i) =>
+      META.glyphs.forEach((glyph, k) => {
+        const name = `d${h}_${glyph}`, w = META.widths[i]![k]!;
+        this.frames[name] = new Texture({ source: Texture.EMPTY.source, label: name, frame: new Rectangle(0, 0, w, h), orig: new Rectangle(0, 0, w, h), dynamic: true });
+      }),
+    );
   }
 
   /** The glyph for character `ch` at sheet height `size`. */
@@ -77,11 +85,14 @@ export class DigitSheet {
       this.loading = null;
     }
     // Assets forgets a failed load, so the second try is a fresh request
-    this.loading ??= fetchSheet()
-      .catch(fetchSheet)
-      .then((tex) => {
+    this.loading ??= Promise.all([fetchSheet().catch(fetchSheet), TABLE.load()])
+      .then(([tex, table]) => {
         tex.source.autoGarbageCollect = false; // never unloaded and uploaded again mid-match (art.ts, D192)
-        for (const t of Object.values(this.frames)) {
+        for (const [name, t] of Object.entries(this.frames)) {
+          const at = table.frames[name]?.frame;
+          if (!at) continue; // a table of another build: no glyph rather than a wrong one
+          t.frame.x = at.x;
+          t.frame.y = at.y;
           t.source = tex.source;
           t.update();
         }
