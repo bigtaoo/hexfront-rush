@@ -216,7 +216,7 @@ Ported from Potion Siege's replay pipeline (`D:\fang`: replayUpload, the collect
 ## Meta screens — `src/app/meta/ui/`
 The meta systems' screens are DOM, apart from the menu's own overlays. `MetaShell` holds the five pages and the panel stack; each system hands in its panels through `src/app/meta/<system>/panels.ts` and its words through `lang/<code>.ts`, both found by glob. The components take plain data and callbacks and import nothing from `meta/core` but its contract files. Mounts, gear, shop, skins, arena and the pass are a chunk each (`LazyPanels.ts`), fetched while the home idles (`PanelWarmer.ts`); the late atlas pages' and the digits' tables are fetched with their pictures (`assetTable.ts`) (D677, D678). What changes the save writes it (`hub.persist()`) before it tells anybody: the power is kept until then (D680). Manual: `docs/meta/kit.md`.
 
-## Client frame loop — `src/view/qualityRuntime.ts`, `src/app/game.ts`
+## Client frame loop — `src/view/qualityRuntime.ts`, `src/app/matchLoop.ts`
 After Potion Siege and Holy Kicker:
 - **Frame gate:** Pixi's ticker is stopped and stepped from our own `requestAnimationFrame` loop behind a `FrameGate` (`frameGate.ts`). Pixi's `maxFPS` cannot be used, because it measures each delta from the last skipped frame.
   - Calm screens (menu, results, paused) get a lower cap and stay out of the quality governor's measure.

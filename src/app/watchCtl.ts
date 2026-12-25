@@ -96,7 +96,7 @@ export class WatchCtl {
   setPaused(p: boolean): void {
     this.g.watchMode.setSpeed(p ? 0 : this.speed);
     // a paused frame draws the tick it stands on, not partway to the next
-    if (p) this.g.loop.acc = 0.999;
+    if (p) this.g.loop.standOnTick();
   }
 
   setSpeed(s: number): void {
@@ -145,12 +145,12 @@ export class WatchCtl {
       while (g.eng.tick < t) {
         const cmds = g.source.take(g.eng.tick);
         if (!cmds) break;
-        g.simStep(cmds, fx);
+        g.loop.simStep(cmds, fx);
       }
     } finally {
       this.seekTo = -1;
     }
-    g.loop.acc = 0.999;
+    g.loop.standOnTick();
   }
 
   /** Select the troop nearest the world point (x, y), within `r` world units; 0 clears. */

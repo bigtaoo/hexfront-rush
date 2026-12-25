@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { simPace } from './tickLoop';
 
-// One pace for the sim and the view (tickLoop.ts): game.ts steps the sim at it and the renderer runs
+// One pace for the sim and the view (tickLoop.ts): matchLoop.ts steps the sim at it and the renderer runs
 // the effects at it, so a 4x replay's damage numbers live as many ticks as at 1x instead of piling up.
 
 describe('sim pace', () => {

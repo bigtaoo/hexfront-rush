@@ -1,9 +1,10 @@
-// The two places where the game and its page wiring do otherwise for the new home (game.ts `frame`,
+// The two places where the game and its page wiring do otherwise for the new home (matchLoop.ts `frame`,
 // pageWiring.ts), each run as it is on a stand-in for the rest of the game.
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Platform } from '../../../platform/types';
-import { Game } from '../../game';
+import type { Game } from '../../game';
+import { MatchLoop } from '../../matchLoop';
 import { PageWiring } from '../../pageWiring';
 import { FakeNode } from '../ui/test/fakeNode';
 import { homePage } from './test/homeRig';
@@ -16,12 +17,14 @@ afterEach(() => void vi.unstubAllGlobals());
 describe('a frame of the game', () => {
   const frame = (home: { asleep: boolean; still: boolean }) => {
     const f = {
-      meta: { home }, mode: 'demo', state: 'menu', paused: false, ui: {}, clock: {}, watchMode: { speed: 1, update: vi.fn() }, dev: { speed: 1 },
+      meta: { home }, mode: 'demo', state: 'menu', paused: false, ui: {}, watchMode: { speed: 1, update: vi.fn() }, dev: { speed: 1 },
       sound: { update: vi.fn() }, timers: { demo: vi.fn(), update: vi.fn() }, hints: { update: vi.fn() }, controls: { keyPan: vi.fn() },
-      renderer: { draw: vi.fn() }, canLook: () => false, catchUp: () => 0, advance: vi.fn(() => 1),
+      renderer: { draw: vi.fn() }, canLook: () => false,
+      input: null, eng: { tick: 0 }, source: { backlog: () => 0, take: vi.fn(() => null) },
     };
-    Game.prototype.frame.call(f as unknown as Game, { deltaMS: 16 } as Parameters<Game['frame']>[0]);
-    return { engine: f.advance.mock.calls.length, hints: f.hints.update.mock.calls.length, drawn: f.renderer.draw.mock.calls.length, sound: f.sound.update.mock.calls.length };
+    // long enough for one tick: the engine asks for its commands once
+    new MatchLoop(f as unknown as Game).frame({ deltaMS: 40 });
+    return { engine: f.source.take.mock.calls.length, hints: f.hints.update.mock.calls.length, drawn: f.renderer.draw.mock.calls.length, sound: f.sound.update.mock.calls.length };
   };
 
   it('plays the demo match behind the old menu', () => {

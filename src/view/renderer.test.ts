@@ -29,7 +29,7 @@ const settle = (r: Renderer, eng: Engine): void => {
 describe('renderer', () => {
   it('clears the juice of a match without moving the camera', () => {
     // online, a lag spike: the sim is fast-forwarded through the backlog and the juice of those
-    // ticks is thrown away (game.ts). The camera is not juice -- clearing `overview` and `zoomK`
+    // ticks is thrown away (matchLoop.ts). The camera is not juice -- clearing `overview` and `zoomK`
     // but not the scale left the match drawn at the overview's zoom for good, with `fitAll` true,
     // so nothing panned at all.
     const r = new Renderer(fakeApp());

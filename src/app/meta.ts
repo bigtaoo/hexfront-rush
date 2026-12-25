@@ -1,6 +1,6 @@
 // The long game outside the matches (D242–D244): the unit codex's counts, the cosmetics the
 // campaign's stars unlock, and the lobby's title drawn from the board's own toys. Game owns one;
-// it reads the engine's events after each tick (Game.simStep) and the results bank them
+// it reads the engine's events after each tick (MatchLoop.simStep) and the results bank them
 // (result.ts), so nothing here touches the sim or the board's drawing. The match's own counts
 // are kept apart until the match is counted: a match left halfway (or watched as a replay, or the
 // lobby's demo) puts nothing in the codex. Since D301–D305 the codex's counts are also mastery
@@ -144,7 +144,7 @@ export class Meta {
     return s;
   }
 
-  /** After each tick (Game.simStep): the player's own troops, buildings and map events. */
+  /** After each tick (MatchLoop.simStep): the player's own troops, buildings and map events. */
   step(eng: Engine): void {
     const g = this.g;
     if (g.mode !== 'solo' && g.mode !== 'online') return;

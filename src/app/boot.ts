@@ -177,7 +177,7 @@ export async function boot(
   });
   game.toMenu();
   // a save the host answered with too late for the boot replaces the empty one this session began on
-  platform.onLateSave?.(() => game.onLateSave());
+  platform.onLateSave?.(() => game.late.came());
   platform.onStoreFault?.((kind, detail) => {
     faultReport.report(kind, detail);
     if (faultReport.count('save_fail') + faultReport.count('store_held') === 1) game.hub.bus.emit('saveFail', {});

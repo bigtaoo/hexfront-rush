@@ -126,7 +126,7 @@ export class Tutorial {
   }
 
   /** One frame: the line, the hand and the mark for this step, and the next step when it is due.
-   *  pace: the sim's (game.ts frame), which the banners' clock runs at too (renderer.ts draw). */
+   *  pace: the sim's (matchLoop.ts frame), which the banners' clock runs at too (renderer.ts draw). */
   update(dt: number, pace = 1): void {
     const g = this.g;
     const eng = g.eng;

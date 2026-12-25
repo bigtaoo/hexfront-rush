@@ -29,7 +29,7 @@ import { matchSecs, ONLINE_TAG } from './telemetry';
 export const ROOM_KEY = 'hexfront_room';
 /** Two taps on the leave flag inside this window forfeit. */
 const LEAVE_ARM_MS = 2500;
-/** Online, this far behind (a reload, a long background), the loop (game.ts) plays up to the
+/** Online, this far behind (a reload, a long background), the loop (matchLoop.ts) plays up to the
  *  clock in one frame without effects; so a checkpoint that far back is sure to be overtaken by a
  *  later one before the frame ends, and is not hashed (sendHash). */
 export const JUMP_BACKLOG = 150;
@@ -431,7 +431,7 @@ export class Online {
     if (this.desync) return { text: T('desync'), color: '#fca5a5' };
     if (!this.client || this.client.state !== 'open') return { text: T('reconnecting'), color: COL.coin };
     if (!this.peerOnline) return { text: T('rivalOffline'), color: '#fdba74' };
-    if (this.g.backlog() > 30) return { text: T('syncing'), color: COL.coin };
+    if (this.g.loop.backlog() > 30) return { text: T('syncing'), color: COL.coin };
     return { text: `${Math.round(this.client.rtt)} ms`, color: 'rgba(203,213,225,0.8)' };
   }
 }

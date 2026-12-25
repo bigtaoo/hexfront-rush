@@ -70,7 +70,7 @@ export interface FxOpts {
 }
 
 /** The longest step an effect takes in one frame (s), against a stall. A frame's dt is the real
- *  frame (capped at 0.05 in game.ts) times the sim's pace, up to 0.4 in an 8× replay: a cap of 0.1
+ *  frame (capped at 0.05 in matchLoop.ts) times the sim's pace, up to 0.4 in an 8× replay: a cap of 0.1
  *  ran the particles at a quarter of the fight's pace there, and they piled up against the cap. */
 export const FX_DT_MAX = 0.5;
 /** Start an effect at a view position, in the layer that drew last (fxRouter.ts). See the file head. */
