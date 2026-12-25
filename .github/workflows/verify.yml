@@ -1,0 +1,45 @@
+# The long checks of the built game, started by hand (D712): Actions -> verify -> Run workflow.
+# They play real matches, so they take from minutes to hours, and a match lost by chance is not a
+# reason to hold a release: nothing waits for them. What every push asks is in ci.yml, job `ui`.
+name: verify
+
+on:
+  workflow_dispatch:
+    inputs:
+      which:
+        description: online = two browsers in one match; loop = from an empty browser to the first gear; loop-late = the same and on to the fifth expedition fight
+        type: choice
+        options: [online, loop, loop-late]
+        default: online
+
+permissions:
+  contents: read
+
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - if: ${{ inputs.which == 'online' }}
+        run: node scripts/lab/verify/online.mjs
+      - if: ${{ inputs.which != 'online' }}
+        run: node scripts/lab/verify/loop.mjs
+      # goes on from the save the loop played itself
+      - if: ${{ inputs.which == 'loop-late' }}
+        run: node scripts/lab/verify/late.mjs
+      - name: keep the pictures, saves and logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: verify-${{ inputs.which }}
+          path: |
+            verify-out
+            !verify-out/**/chrome-*/**
+          retention-days: 14

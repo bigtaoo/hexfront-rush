@@ -44,6 +44,8 @@ function install() {
           out.presses++;
           b.click();
           await wait(25);
+          // a quick match starts a frame after its tap: come too late, it shut the next panel (Linux)
+          for (; g.launch.waiting; await wait(10));
           // a question or a popup says something of its own
           for (; stack.depth > depth; await wait(10)) {
             hear(`${from} > ${stack.top.id}`, stack.top.frame.el);

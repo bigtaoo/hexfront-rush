@@ -3,22 +3,25 @@
 // from the save the loop played itself (save-end.json), so that the two together are one player's
 // way from an empty browser; a grown save made for the tests is not what it is for.
 //
-//   node scripts/lab/verify/late.mjs --root=<dist> --out=<folder> --save=<loop's save-end.json>
-//     [--port=5225] [--debug=9470] [--skill=1] [--most=160] [--day=8]
+//   node scripts/lab/verify/late.mjs --save=<loop's save-end.json> [--root=<dist>] [--out=<folder>]
+//     [--port=] [--debug=] [--skill=1] [--most=160] [--day=8]
 //
 // `--day`: matches a day besides the expedition's; after them the page's clock is put a day on, for the
-// expedition is one run a day. Writes late.json, late-NN-*.png and save-<step>.json.
+// expedition is one run a day. Ends with 1 when something of the list was not reached. Writes late.json, late-NN-*.png and save-<step>.json.
 
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { sleep } from '../../cdp.mjs';
 import { LateTrip } from './lateTrip.mjs';
+import { REPO, Run, arg } from './run.mjs';
 import { HUB } from './trip.mjs';
-import { Walk, arg } from './walk.mjs';
+import { Walk } from './walk.mjs';
 
+const run = new Run('late');
 const most = Number(arg('most', 160)), day = Number(arg('day', 8));
 const w = await new Walk({
-  name: 'late', port: Number(arg('port', 5225)), debug: Number(arg('debug', 9470)), root: arg('root'), out: arg('out'),
-  save: JSON.parse(readFileSync(arg('save'), 'utf8')),
+  name: 'late', port: Number(arg('port', 0)), debug: Number(arg('debug', 0)), root: run.root, out: run.out,
+  save: JSON.parse(readFileSync(arg('save', join(REPO, 'verify-out/loop/save-end.json')), 'utf8')),
 }).open();
 const t = new LateTrip(w, Number(arg('skill', 1)));
 const done = { hard: false, elite: false, ascend: false, mounts: false, exped: false };
@@ -92,11 +95,13 @@ try {
   }
   w.note('end', { played: t.played, days: t.days, done, ...(await t.now()), ...(await t.far()) });
   await t.keep('end');
-  if (Object.values(done).includes(false)) process.exitCode = 1;
+  for (const [what, had] of Object.entries(done)) if (!had) run.fault('late', `${what} not reached in ${t.played} matches`);
 } catch (e) {
   w.note('stopped', { error: String(e), state: await w.eval('Hexfront?.game?.state').catch(() => null), top: await t.top().catch(() => null) });
   await w.shot('stopped').catch(() => {});
-  process.exitCode = 1;
+  run.fault(`match ${t.played}`, `stopped: ${e}`);
 } finally {
+  for (const e of w.errors) run.fault('page error', e.slice(0, 300));
   await w.close();
 }
+run.end();
