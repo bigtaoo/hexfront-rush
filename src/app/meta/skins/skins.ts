@@ -29,10 +29,7 @@ export class SkinsSystem implements MetaSystem {
 
   start(): void {
     const { bus } = this.hub;
-    bus.on('open', () => {
-      this.hub.gate.keep(); // here for want of a better place: the gate hears no bus
-      this.catchUp();
-    });
+    bus.on('open', () => this.catchUp());
     bus.on('level', () => this.catchUp());
     bus.on('match', (e) => {
       if (e.won) this.count();

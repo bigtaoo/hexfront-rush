@@ -37,7 +37,7 @@ describe('what of the meta game is there', () => {
     s.stages = [1, 1, 1, 1, 1, 1, 1];
     expect(g.open('arena', s)).toBe(true);
     expect(g.open('tasks', s)).toBe(false);
-    g.keep(s); // the page's first look at the save (skins.ts start)
+    g.keep(s); // the page's first look at the save (MetaHub.reopen)
     s.meta.xp = xpAt(6);
     expect([g.open('tasks', s), g.open('pass', s), g.open('exped', s)]).toEqual([true, false, false]);
     // the shop is not in this build however far the player is
