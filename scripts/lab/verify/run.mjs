@@ -9,7 +9,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:net';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const REPO = fileURLToPath(new URL('../../../', import.meta.url));
@@ -42,7 +42,7 @@ export class Run {
     this.name = name;
     this.began = Date.now();
     this.root = arg('root', join(REPO, 'dist'));
-    this.out = arg('out', join(REPO, 'verify-out', name));
+    this.out = resolve(arg('out', join(REPO, 'verify-out', name))); // Chrome takes no profile folder by a relative path
     this.faults = [];
     mkdirSync(this.out, { recursive: true });
   }

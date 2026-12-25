@@ -198,16 +198,16 @@ node --import ./scripts/tsResolve.mjs scripts/lab/verify/fullSave.ts > full.json
 
 | 验证什么 | 命令（都在 `scripts/lab/verify/` 下） | 约多久 |
 |---|---|---|
-| 1.1 样式 | `styles.mjs --root=<dist> --full=full.json --out=<目录>`，有差异时退出码 1 | 2 分钟 |
+| 1.1 样式 | `styles.mjs` | 1 分钟 |
 | 1.2、1.3 两个标签页 | `tabs.mjs --root=<dist> --out=<目录>`，看每行的 `lost` | 10 分钟 |
 | 第 1 条 | `upgrade.mjs --old=<0.7.4 的 dist> --new=<dist> --out=<目录>` | 10 分钟 |
 | 第 3 条整圈 | `loop.mjs --root=<dist> --out=<目录>`；停了用 `--save=<目录>/save-<步骤>.json` 接着走 | 1 小时以上 |
 | 第 3 条，15 级以后 | `late.mjs --root=<dist> --out=<目录> --save=<loop 的目录>/save-end.json`：接着整圈自己打出来的存档，打到坐骑、突破、精英 1-1 和远征五场全胜；一天一轮远征，过天只拨页面的时钟 | 1 小时以上 |
 | 第 3 条只看远征 | `loop.mjs --root=<dist> --out=<目录> --save=full.json --stop=exped --skill=0.3` | 5 分钟 |
-| 第 4、5 条 | `sweep.mjs --root=<dist> --full=full.json --out=<目录>` | 5 分钟 |
-| 第 6 条 | `online.mjs --root=<dist> --full=full.json --out=<目录> --cut=1` | 8 分钟 |
+| 第 4、5 条 | `sweep.mjs` | 2 分钟 |
+| 第 6 条 | `online.mjs` | 2 分钟 |
 
-同时跑几个时，用 `--port` 和 `--debug` 错开端口。
+0.12.5 起（D710），`sweep`、`styles`、`online`、`loop`、`late` 不带参数就能跑：默认用 `dist/`，自己生成满级存档，自己找空端口，输出放进 `verify-out/<名字>/`，有问题时退出码 1。`sweep` 和 `styles` 已经进了 `ci.yml`，另外三个在 `verify.yml` 里手动触发。`tabs` 和 `upgrade` 还是老用法，同时跑时用 `--port` 和 `--debug` 错开端口。
 
 ## 5. 检查
 
