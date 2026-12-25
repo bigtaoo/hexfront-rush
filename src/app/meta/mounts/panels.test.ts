@@ -146,6 +146,8 @@ describe('the stable', () => {
   it('says what to do with nothing, and with everything full', () => {
     expect(words(rig().open('mounts'), '.m-hint')).toBe(M('mounts.none'));
     expect(words(rig(Array.from({ length: 20 }, () => [BOAR, 1] as const)).open('mounts'), '.m-hint')).toBe(M('mounts.full'));
+    // nothing left to merge: it does not ask for it (D713)
+    expect(words(rig(Array.from({ length: 20 }, () => [BOAR, E.gradeMax] as const)).open('mounts'), '.m-hint')).toBe(M('mounts.top', { n: E.gradeMax }));
   });
 });
 

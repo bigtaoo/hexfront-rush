@@ -113,6 +113,16 @@ describe('the gear page', () => {
     expect(locked()).toBe(true);
   });
 
+  it('counts no pieces over a bag that is empty because all of them are worn (D713)', () => {
+    const r = rig();
+    for (let slot = 0; slot < 6; slot++) r.add(slot, 1);
+    r.gear.bag.wearBest();
+    const title = () => r.open('gear').body.querySelector('.m-gear-top .m-secTitle')!.textContent;
+    expect(title()).toBe(M('gear.bag'));
+    r.add(0, 0);
+    expect(title()).toBe(`${M('gear.bag')} 7/${GEAR_MAX}`);
+  });
+
   it('with two hundred pieces keeps the cells it has and touches only what changed', async () => {
     const r = rig();
     for (let i = 0; i < GEAR_MAX; i++) r.add(i % 6, i % 4);

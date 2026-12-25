@@ -41,6 +41,15 @@ describe('a guide on a thing in a list', () => {
     }
   });
 
+  it('has its words over the main button and the line above it, not on them (D713)', () => {
+    const at = box('', 580, 60), main = box('', 500, 60), line = box('', 460, 30);
+    main.dataset.main = line.dataset.keep = '';
+    host.append(line, main, at);
+    const m = mark(at), say = Object.assign(host.querySelector('.m-home-say')!, { getBoundingClientRect: () => ({ width: 200, height: 60 }) });
+    m.place();
+    expect(parseFloat(say.style.top!) + 60).toBeLessThan(460);
+  });
+
   it('does not ask for a list where there is none', () => {
     const at = box('', 700, 60);
     host.append(at);

@@ -34,11 +34,18 @@ describe('a guide\'s words beside its thing', () => {
 
   it('stand over the main button, not on it, with the arrow still at the thing (D596)', () => {
     const say = { w: 200, h: 60 }, thing = { x: 80, y: 580, w: 60, h: 60 }, main = { x: 60, y: 500, w: 240, h: 64 };
-    const near = markPlace(thing, say, 360, 640), p = markPlace(thing, say, 360, 640, main);
+    const near = markPlace(thing, say, 360, 640), p = markPlace(thing, say, 360, 640, [main]);
     expect([p.y + say.h, p.x, p.tip, p.far]).toEqual([main.y - EDGE, near.x, near.tip, near.y - p.y]);
     // out of their way already, or no room above it: as without one
-    expect(markPlace(thing, say, 360, 640, { ...main, x: 320, w: 40 })).toEqual(near);
-    expect(markPlace(thing, say, 360, 640, { ...main, y: 40, h: 520 })).toEqual(near);
+    expect(markPlace(thing, say, 360, 640, [{ ...main, x: 320, w: 40 }])).toEqual(near);
+    expect(markPlace(thing, say, 360, 640, [{ ...main, y: 40, h: 520 }])).toEqual(near);
+  });
+
+  it('stand over the line above the main button as well, or on it where there is no room (D713)', () => {
+    const say = { w: 200, h: 60 }, thing = { x: 80, y: 580, w: 60, h: 60 }, main = { x: 60, y: 500, w: 240, h: 64 };
+    const line = { x: 40, y: 450, w: 280, h: 40 }, over = (s: typeof line) => markPlace(thing, say, 360, 640, [s, main]);
+    expect(over(line).y + say.h).toBe(line.y - EDGE);
+    expect(over({ ...line, y: 60, h: 430 })).toEqual(markPlace(thing, say, 360, 640, [main]));
   });
 
   it('stay on the screen even where no side has the room', () => {

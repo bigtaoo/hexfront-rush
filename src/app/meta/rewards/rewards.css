@@ -52,8 +52,10 @@
 @media (max-height: 560px) {
   .m-rewards-on .card.res .row { --pad: 12px; }
 }
+/* upright the table is the last thing over the buttons: what the match paid and what is still missing
+   for the next thing is seen without scrolling (D713) */
 @media (max-height: 700px) and (max-aspect-ratio: 5/4) {
-  .m-rewards-on .resR:has(#retryBoost:not(.hidden)) > .stats { order: 1; }
+  .m-rewards-on .resR > .stats { order: 1; }
 }
 /* the two halves side by side: one taller than the card begins at its top, where centred it lost its
    first lines above the scroll */

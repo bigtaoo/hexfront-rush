@@ -1,6 +1,6 @@
 // A guide on the screen: a ring round the thing meant and a few words beside it. It lies over
 // everything. The ring takes no tap: the thing under it works as if it were not there. A tap on the
-// words only puts them away. They stand clear of the main button where there is room above it.
+// words only puts them away. They stand clear of the main button and of the line over it where there is room above.
 
 import { el, text } from '../ui/el';
 import { markPlace, type Spot } from './markPlace';
@@ -31,8 +31,8 @@ export class GuideMark {
     text(this.words, this.line());
     const box = this.host.getBoundingClientRect(), r = at.getBoundingClientRect(), say = this.say.getBoundingClientRect();
     const spot = (b: DOMRect): Spot => ({ x: b.left - box.left, y: b.top - box.top, w: b.width, h: b.height });
-    const t = spot(r), main = this.host.querySelector<HTMLElement>('[data-main]');
-    const keep = main && main !== at && main.getClientRects().length ? spot(main.getBoundingClientRect()) : null;
+    const t = spot(r), keep = [...this.host.querySelectorAll<HTMLElement>('[data-main], [data-keep]')]
+      .filter((e) => e !== at && e.getClientRects().length).map((e) => spot(e.getBoundingClientRect()));
     const p = markPlace(t, { w: this.say.offsetWidth || say.width, h: this.say.offsetHeight || say.height }, box.width, box.height, keep);
     const { style } = this.ring;
     style.left = `${t.x - RING}px`;

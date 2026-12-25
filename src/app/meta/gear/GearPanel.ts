@@ -67,7 +67,8 @@ export class GearPanel implements MetaPanel {
       best.set({ off: !better.length || !hub.gate.open('gear'), dot: better.length > 0 });
       const items = sorted(bag.items().filter((it) => !bag.isWorn(it)), tabs.current as Sort);
       list.sync(items.map((it) => ({ key: String(it.uid), slot: gearSlot(it.id), it, better: up.has(it.uid), dot: !!waiting(it) })));
-      text(title, `${M('gear.bag')} ${bag.used}/${GEAR_MAX}`);
+      // the count is of the worn ones too: over a bag with nothing in it, it reads as a mistake (D713)
+      text(title, items.length ? `${M('gear.bag')} ${bag.used}/${GEAR_MAX}` : M('gear.bag'));
       text(warn, bag.full ? M('gear.full', { n: STONES }) : bag.near ? M('gear.near', { n: bag.room }) : '');
       warn.classList.toggle('full', bag.full);
       for (const [e, there] of [[none, !items.length], [tabs.el, items.length > 1], [clear.el, items.length > 0]] as const) e.classList.toggle('hidden', !there);

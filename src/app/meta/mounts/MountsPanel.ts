@@ -262,8 +262,10 @@ export class MountsPanel implements MetaPanel, DragHost {
   /** Nothing in hand: what the three give together, and what there is to do. */
   private team(): Card {
     const { stable } = this, { taken } = stable;
-    const note = !taken.length ? 'mounts.none' : stable.room < 0 ? 'mounts.full' : 'mounts.hint';
-    return { title: M('mounts.team'), gifts: gifts(teamBonus(stable.team().map((p) => stable.at(p))), false), note: M(note), power: this.deps.hub.power() };
+    // with nothing but the highest grade there is nothing to merge, full grid or not (D713)
+    const top = taken.every((p) => stable.at(p)!.grade >= E.gradeMax);
+    const note = !taken.length ? M('mounts.none') : top ? M('mounts.top', { n: E.gradeMax }) : M(stable.room < 0 ? 'mounts.full' : 'mounts.hint');
+    return { title: M('mounts.team'), gifts: gifts(teamBonus(stable.team().map((p) => stable.at(p))), false), note, power: this.deps.hub.power() };
   }
 
   private inHand(): Card {

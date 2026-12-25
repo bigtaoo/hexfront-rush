@@ -20,6 +20,7 @@ export class TodayLine {
   private said = '';
 
   constructor(private readonly hub: MetaHub) {
+    this.el.dataset.keep = ''; // a guide's words go over it (GuideMark.ts)
     this.draw();
   }
 

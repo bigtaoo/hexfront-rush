@@ -2,8 +2,10 @@
 // locks and what they say, the dots, the words changed in place, and the ways out of it.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { STAGES_PER_CHAPTER } from '../../campaign';
+import { GOAL_WIN, STAGES_PER_CHAPTER } from '../../campaign';
 import { i18n, loadLang, setLang } from '../../../shared/i18n';
+import { META_LEVEL } from '../core/metaGate';
+import { EliteSystem } from '../elite/elite';
 import { iconUrl } from '../ui/MetaIcon';
 import { M } from '../ui/MetaLang';
 import { ENTER_MS, EXIT_MS } from '../ui/PanelStack';
@@ -337,6 +339,19 @@ describe('the ways out', () => {
     r.press(r.tab('adventure'));
     await r.wait(SETTLE);
     expect(r.all('.m-home-card')).toHaveLength(3);
+  });
+
+  it('the elite card is locked and says what opens it until a stage is won on Hard (D713)', async () => {
+    const r = await homeRig({ level: META_LEVEL, save: played(2 * STAGES_PER_CHAPTER), makers: { elite: (h) => new EliteSystem(h) } });
+    r.home.show();
+    r.press(r.tab('adventure'));
+    await r.wait(SETTLE);
+    const card = () => r.all('.m-banner').find((c) => c.textContent.includes(M('ui.sys.elite')))!;
+    expect([card().classList.contains('locked'), card().textContent.includes(M('elite.locked'))]).toEqual([true, true]);
+    r.save.hard[0] = GOAL_WIN;
+    r.shell.refresh();
+    await r.wait(SETTLE);
+    expect([card().classList.contains('locked'), card().textContent.includes(M('elite.locked'))]).toEqual([false, false]);
   });
 
   it('a first win of the day shows what it pays until it is paid', async () => {

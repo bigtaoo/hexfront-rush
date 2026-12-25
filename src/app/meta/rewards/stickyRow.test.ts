@@ -24,8 +24,8 @@ describe('the buttons of the results', () => {
   });
 });
 
-describe('the ad for a better retry', () => {
-  it('is seen over the buttons on a low upright screen: the table goes below it', () => {
-    expect(body('.m-rewards-on .resR:has(#retryBoost:not(.hidden)) > .stats')).toMatch(/order: 1/);
+describe('what the match paid, and the ad for a better retry', () => {
+  it('are seen over the buttons on a low upright screen: the table goes below them (D713)', () => {
+    expect(body('.m-rewards-on .resR > .stats')).toMatch(/order: 1/);
   });
 });

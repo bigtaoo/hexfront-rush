@@ -2,7 +2,7 @@
 // day's challenge, a quick match, and a match against somebody where there is a relay for it. On a
 // card's corner is what its first win of the day still pays. Last is the next system to come, locked.
 
-import { CHAPTERS, nextStage, SKIRMISH_LEVELS, starCount, stageLabel } from '../../campaign';
+import { CHAPTERS, eliteOpen, nextStage, SKIRMISH_LEVELS, starCount, stageLabel } from '../../campaign';
 import { chapterOfNext } from '../../campaignUi';
 import { T } from '../../../shared/i18n';
 import { REWARDS_ECONOMY } from '../core/economy/rewards';
@@ -95,13 +95,15 @@ export class AdventurePage implements MetaPanel {
     return this.card(b, id);
   }
 
-  /** The elite stages, once they are open: the next one and what it asks. */
+  /** The elite stages, once they are open: the next one and what it asks, or what opens the first
+   *  (D713). A tap leads to their map all the same. */
   private elite(): HTMLElement | false {
     const { gate, registry } = this.hub;
     if (!gate.open('elite')) return false;
-    const elite = registry.get('elite'), id = elite.next();
+    const id = registry.get('elite').next(), shut = !eliteOpen(this.hub.save.hard, id);
     return this.card(new BannerCard({
       key: 'elite', icon: 'bn_elite', title: M('ui.sys.elite'), sub: M('commander.rec', { n: elitePower(id) }), right: stageLabel(id), dot: this.hub.dots('elite') > 0,
+      ...(shut && { locked: M('elite.locked') }),
     }, () => this.door.elite()));
   }
 

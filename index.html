@@ -287,10 +287,10 @@
   #brief .card > .boost { flex: none; align-self: center; }
   #brief .card > .row { flex: none; }
   /* scroll bars on the cream cards are a thin walnut groove, not the system's grey */
-  .card * { scrollbar-width: thin; scrollbar-color: #a8763f rgba(110,67,32,.12); }
-  .card *::-webkit-scrollbar { width: 8px; }
-  .card *::-webkit-scrollbar-track { background: rgba(110,67,32,.12); border-radius: 4px; }
-  .card *::-webkit-scrollbar-thumb { background: linear-gradient(90deg, #b9864c, #8a5a2e); border-radius: 4px; }
+  .card, .card * { scrollbar-width: thin; scrollbar-color: #a8763f rgba(110,67,32,.12); }
+  .card::-webkit-scrollbar, .card *::-webkit-scrollbar { width: 8px; }
+  .card::-webkit-scrollbar-track, .card *::-webkit-scrollbar-track { background: rgba(110,67,32,.12); border-radius: 4px; }
+  .card::-webkit-scrollbar-thumb, .card *::-webkit-scrollbar-thumb { background: linear-gradient(90deg, #b9864c, #8a5a2e); border-radius: 4px; }
   /* each step with its picture: the card, the pickaxe, the magnifier, the castle, the chest */
   #howto ol { list-style: none; padding: 0; }
   #howto li { display: flex; align-items: flex-start; gap: 12px; text-align: left; }
@@ -310,7 +310,7 @@
   #resultTitle { font-size: var(--fs-hero); margin: 0; font-weight: 400; -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill;
     text-shadow: 0 4px 0 var(--ink), 0 8px 14px rgba(0,0,0,.25); line-height: 1.05; }
   /* the results board */
-  .card.res { display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 480px; }
+  .card.res { display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 480px; overflow-x: hidden; }
   .card.res > div { display: flex; flex-direction: column; align-items: center; gap: inherit; min-width: 0; }
   .card.res .sub { margin: 0; }
   /* the buttons on a two-column grid: "Play again" and "Menu" share a row at one width, and "Next
