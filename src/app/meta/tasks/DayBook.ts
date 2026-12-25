@@ -8,7 +8,7 @@
 // player; `ids` has the task that was swapped away behind them.
 
 import type { Save } from '../../save';
-import { addUp } from '../commander/addUp';
+import { addUp } from '../core/addUp';
 import { TASKS_ECONOMY as T } from '../core/economy/tasks';
 import { GiftDraw } from '../core/giftDraw';
 import type { MetaEventName } from '../core/metaBus';

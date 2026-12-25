@@ -2,7 +2,7 @@
 // matches are on, the ways to the tier road, the season and the board, and the button to the next match.
 
 import type { MetaDeps } from '../core/metaDeps';
-import { KING, nextBig } from '../core/tierTable';
+import { bigOf, KING, nextBig } from '../core/tierTable';
 import { ARENA_ECONOMY } from '../core/economy/arena';
 import { Countdown } from '../ui/Countdown';
 import { el, fill } from '../ui/el';
@@ -15,8 +15,8 @@ import { ProgressBar } from '../ui/ProgressBar';
 import { RowList } from '../ui/RowList';
 import type { ArenaSystem } from './arena';
 import { GroundTile } from './GroundTile';
-import { bigOf, roomOf, streakMore } from './Ladder';
-import { groundName, signed, tierIcon, tierName } from './tierFace';
+import { roomOf, streakMore } from './Ladder';
+import { groundName, signed, tierIcon, tierName } from '../ui/tierFace';
 import type { SeasonArg } from './SeasonPanel';
 import './arena.css';
 

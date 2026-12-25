@@ -8,7 +8,7 @@ import { REWARDS_ECONOMY } from '../core/economy/rewards';
 import { GiftDraw } from '../core/giftDraw';
 import type { Reward } from '../core/reward';
 import { seedOf } from '../core/seed';
-import { addUp } from './addUp';
+import { addUp } from '../core/addUp';
 
 /** What a one-time reward is for: a stage won, its events' star, its par's, the tutorial's match,
  *  and (the welcome's alone) every star held. */

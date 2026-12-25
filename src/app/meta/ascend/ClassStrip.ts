@@ -9,9 +9,9 @@ import { icon } from '../ui/MetaIcon';
 import { M } from '../ui/MetaLang';
 import type { PanelCtx } from '../ui/panel';
 import { ProgressBar } from '../ui/ProgressBar';
+import { percent } from '../ui/percent';
 import { rewardName } from '../ui/words';
 import { CLASS_IDS, membersOf, type ClassId } from './classes';
-import { percent } from './traitText';
 import './ascend.css';
 
 export class ClassStrip {
@@ -30,7 +30,7 @@ export class ClassStrip {
       'div', 'm-sec m-ascend',
       el('h3', 'm-secTitle', M('ascend.classes')),
       el('div', 'm-ascend-chips', ...parts.map((p) => p.el)),
-      el('p', 'm-hint m-ascend-says', M('ascend.classHint', { lv: at.join(' / '), p: pct.map((n) => percent(n, true)).join(' / ') })),
+      el('p', 'm-hint m-ascend-says', M('ascend.classHint', { lv: at.join(' / '), p: pct.map((n) => percent(n, { plus: true })).join(' / ') })),
     );
     this.draw();
   }
@@ -41,7 +41,7 @@ export class ClassStrip {
     if (!open) return;
     for (const { c, pct, bar } of this.chips) {
       const now = this.hub.registry.get('ascend').classState(c);
-      text(pct, percent(now.pct, now.pct > 0));
+      text(pct, percent(now.pct, { plus: now.pct > 0 }));
       if (now.next) bar.set(now.next.have, now.of);
       else bar.set(1, 1, M('ui.max'));
     }
@@ -50,7 +50,7 @@ export class ClassStrip {
   private tell(c: ClassId): void {
     const { pct, next, of } = this.hub.registry.get('ascend').classState(c);
     const who = membersOf(c).map((u) => rewardName({ k: 'card', id: u })).join(['zh', 'ja'].includes(i18n.lang) ? '、' : ', ');
-    const says = next ? M('ascend.classNext', { who, have: next.have, of, lv: next.at, p: percent(next.pct, true) }) : M('ascend.classFull', { who, p: percent(pct, true) });
+    const says = next ? M('ascend.classNext', { who, have: next.have, of, lv: next.at, p: percent(next.pct, { plus: true }) }) : M('ascend.classFull', { who, p: percent(pct, { plus: true }) });
     this.ctx.info({ icon: `cls_${c}`, name: M(`ascend.c.${c}`), text: says });
   }
 }

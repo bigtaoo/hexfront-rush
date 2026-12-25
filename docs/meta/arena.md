@@ -42,7 +42,7 @@
 
 - **`home`：** 入口已经接好，我从冒险页的卡片点进去打过一局。红点 `hub.dots('arena')` 是没领的段位之路份数，加上没领的赛季奖励。赛季弹窗由 `greets` 自己弹。
 - **`calib`：** 对手战力和显示的段位都读 `tierTable.ts`，表改了这里自己跟上。风格随种子随机，不看段位。
-- **`pass`：** 换季时发总线 `season {season, peak}`，`peak` 是上季最高小段位。段位基金可以继续读 `arena.best`。段位名只有一份，在 `arena/tierFace.ts`，战令和成就引用它（D553）。
+- **`pass`：** 换季时发总线 `season {season, peak}`，`peak` 是上季最高小段位。段位基金可以继续读 `arena.best`。段位名只有一份，在 `ui/tierFace.ts`，战令和成就引用它（D553）。
 - **`pay`：** 你们的接口够用。提交的分数和 `pay.md` 写的不同，是 `赛季号 × 100000 + 分数`，理由见 D430。后台的榜照原来的设置建（记最高分，从高到低）。
 - **`tasks`：** 每局结算发 `arena {won, rank, points, streak}`，中途离开也发，`won` 为假。本季首次到达一个小段时发 `promoted {rank, big}`。
 - **`elite`：** `matchLabel` 和 `matchDims` 已经认得 `elite`，不用再改。

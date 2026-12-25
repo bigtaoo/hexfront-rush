@@ -48,6 +48,7 @@ export default {
   'ui.flipAll': "Scopri tutte",
   'ui.cardBack': "Carta coperta",
   'ui.lv': "Liv. {n}",
+  'ui.pct': "+{n}%",
   'ui.power': "Potenza",
   'ui.now': "Ora",
   'ui.after': "Migliorato",

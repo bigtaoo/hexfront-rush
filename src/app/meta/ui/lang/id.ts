@@ -48,6 +48,7 @@ export default {
   'ui.flipAll': "Buka semua",
   'ui.cardBack': "Kartu tertutup",
   'ui.lv': "Lv. {n}",
+  'ui.pct': "+{n}%",
   'ui.power': "Kekuatan",
   'ui.now': "Sekarang",
   'ui.after': "Setelahnya",

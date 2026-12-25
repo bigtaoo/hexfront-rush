@@ -4,7 +4,7 @@
 import type { MetaState } from '../core/metaState';
 import { GiftDraw } from '../core/giftDraw';
 import { seedOf } from '../core/seed';
-import type { Lot, Pool, Prize } from './poolType';
+import type { Lot, Pool, Prize } from '../core/poolType';
 
 export interface Rolled {
   lot: Lot;

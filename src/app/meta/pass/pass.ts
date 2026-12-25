@@ -3,7 +3,7 @@
 // shop.ts, what a save says about its pass in PassBook.ts.
 
 import type { Save } from '../../save';
-import { addUp } from '../commander/addUp';
+import { addUp } from '../core/addUp';
 import { PASS_ECONOMY as P } from '../core/economy/pass';
 import type { Moment } from '../core/metaClock';
 import type { MetaHub } from '../core/metaHub';

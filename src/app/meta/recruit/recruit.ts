@@ -10,7 +10,7 @@ import type { MetaHub } from '../core/metaHub';
 import type { MetaSystem } from '../core/metaSystem';
 import type { Cost, Reward } from '../core/reward';
 import { POOLS } from './poolList';
-import type { Pool } from './poolType';
+import type { Pool } from '../core/poolType';
 import { pullsLeft, roll, type Rolled } from './roll';
 
 export const TEN = 10;

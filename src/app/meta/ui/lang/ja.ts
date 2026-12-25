@@ -48,6 +48,7 @@ export default {
   'ui.flipAll': "すべてめくる",
   'ui.cardBack': "裏向きのカード",
   'ui.lv': "Lv. {n}",
+  'ui.pct': "+{n}%",
   'ui.power': "戦力",
   'ui.now': "現在",
   'ui.after': "強化後",

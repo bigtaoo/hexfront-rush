@@ -1,7 +1,7 @@
 // Every achievement with what it pays: those that wait to be taken, those under way, the taken.
 
 import { T } from '../../../shared/i18n';
-import { bigName } from '../arena/tierFace';
+import { bigName } from '../ui/tierFace';
 import type { MetaDeps } from '../core/metaDeps';
 import type { Reward } from '../core/reward';
 import { el, text } from '../ui/el';

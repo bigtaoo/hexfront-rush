@@ -11,7 +11,7 @@ import { MetaButton } from '../ui/MetaButton';
 import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { RewardRow } from '../ui/RewardRow';
-import { tierIcon, tierName } from './tierFace';
+import { tierIcon, tierName } from '../ui/tierFace';
 import './arena.css';
 
 /** What the panel is opened with (PanelCtx.open's `arg`); nothing: the reward that waits. */

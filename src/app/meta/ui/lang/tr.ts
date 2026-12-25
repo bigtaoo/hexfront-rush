@@ -48,6 +48,7 @@ export default {
   'ui.flipAll': "Hepsini çevir",
   'ui.cardBack': "Kapalı kart",
   'ui.lv': "Sv. {n}",
+  'ui.pct': "+%{n}",
   'ui.power': "Güç",
   'ui.now': "Şimdi",
   'ui.after': "Sonra",

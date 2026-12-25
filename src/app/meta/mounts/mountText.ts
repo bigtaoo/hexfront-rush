@@ -1,7 +1,7 @@
 // The mounts in words and pictures: names, grades and what they give. What the city or a relic raises
 // too goes by the name it has there, so that one number has one name everywhere.
 
-import { percent } from '../city/buildingText';
+import { added } from '../ui/percent';
 import { MOUNTS_ECONOMY as E } from '../core/economy/mounts';
 import { el } from '../ui/el';
 import type { IconName } from '../ui/iconList';
@@ -35,10 +35,10 @@ const NAMES: Readonly<Record<Stat, { key: string; icon: IconName }>> = {
 /** What is given, a piece each: picture and amount, with its name beside it where there is room. */
 export function gifts(b: Tenths, named: boolean): HTMLElement[] {
   return STATS.filter((s) => b[s] > 0).map((s) => {
-    const { key, icon: pic } = NAMES[s], piece = el('span', 'm-mounts-gift', icon(pic), el('b', '', percent(b[s] / 10)), named && el('span', '', M(key)));
+    const { key, icon: pic } = NAMES[s], piece = el('span', 'm-mounts-gift', icon(pic), el('b', '', added(b[s] / 10)), named && el('span', '', M(key)));
     if (!named) {
       piece.setAttribute('role', 'img');
-      piece.setAttribute('aria-label', `${M(key)} ${percent(b[s] / 10)}`);
+      piece.setAttribute('aria-label', `${M(key)} ${added(b[s] / 10)}`);
       piece.title = M(key);
     }
     return piece;

@@ -2,7 +2,7 @@
 // player has reached already (before buying too: they can be taken right after), and one button, to
 // buy it or to take all that waits.
 
-import { tierIcon, tierName } from '../arena/tierFace';
+import { tierIcon, tierName } from '../ui/tierFace';
 import type { MetaDeps } from '../core/metaDeps';
 import { el, fill } from '../ui/el';
 import { HeroHead } from '../ui/HeroHead';

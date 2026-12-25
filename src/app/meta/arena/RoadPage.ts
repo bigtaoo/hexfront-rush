@@ -9,7 +9,7 @@ import { MetaButton } from '../ui/MetaButton';
 import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { RowList } from '../ui/RowList';
-import { groundName, tierIcon, tierName } from './tierFace';
+import { groundName, tierIcon, tierName } from '../ui/tierFace';
 import './arena.css';
 
 export class RoadPage implements MetaPanel {

@@ -3,7 +3,7 @@
 import { UNIT_KEYS, UNITS } from '../../../sim/rules';
 import { RECRUIT_ECONOMY as E } from '../core/economy/recruit';
 import type { Rarity } from '../ui/words';
-import type { Pool } from './poolType';
+import type { Pool } from '../core/poolType';
 
 const pool: Pool = {
   id: 'units',

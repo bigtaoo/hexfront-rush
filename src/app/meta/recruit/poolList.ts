@@ -2,7 +2,7 @@
 // two (META-PLAN.md 5.3): the troops', and from phase 4 the relics'.
 
 import { SYSTEM_IDS } from '../core/systems';
-import type { Pool } from './poolType';
+import type { Pool } from '../core/poolType';
 
 type PoolFiles = Readonly<Record<string, { default: Pool }>>;
 const FILES: PoolFiles = import.meta.glob<{ default: Pool }>('../*/pool.ts', { eager: true });

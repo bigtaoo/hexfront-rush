@@ -1,7 +1,7 @@
 // The avatar frames: the player's portrait in the one that was tapped, how to come by it, and all of
 // them under it. A tap on one of the player's own puts it on; on another it is only looked at.
 
-import { bigName } from '../arena/tierFace';
+import { bigName } from '../ui/tierFace';
 import { FRAME_LV } from '../core/economy/commander';
 import type { MetaDeps } from '../core/metaDeps';
 import { el, text } from '../ui/el';

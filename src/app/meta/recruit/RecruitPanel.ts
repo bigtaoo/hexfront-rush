@@ -19,7 +19,7 @@ import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { ProgressBar } from '../ui/ProgressBar';
 import { TabBar } from '../ui/TabBar';
 import { rewardName } from '../ui/words';
-import type { Pool } from './poolType';
+import type { Pool } from '../core/poolType';
 import { pullFace } from './pullFace';
 import { PullTable } from './PullTable';
 import { TEN, type PullCount, type RecruitSystem } from './recruit';

@@ -6,7 +6,7 @@ import type { IconName } from '../ui/iconList';
 import { rewardIcon } from '../ui/MetaIcon';
 import { M } from '../ui/MetaLang';
 import { rarityName, rewardName, short } from '../ui/words';
-import type { Lot, Prize } from './poolType';
+import type { Lot, Prize } from '../core/poolType';
 import type { Pulled } from './recruit';
 
 export const prizeName = (p: Prize): string => (p.word ? M(p.word) : rewardName(p.give));

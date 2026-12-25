@@ -10,8 +10,8 @@ import { icon } from '../ui/MetaIcon';
 import { M } from '../ui/MetaLang';
 import { RedDot } from '../ui/RedDot';
 import { short } from '../ui/words';
-import { BuildingPic } from './BuildingPic';
-import { stepText, WORDS } from './buildingText';
+import { BuildingPic } from '../ui/BuildingPic';
+import { frameOf, stepText, WORDS } from './buildingText';
 import type { BuildStep } from './city';
 import { nextMilestone } from './gains';
 
@@ -42,7 +42,7 @@ export class BuildingCard implements Row<BuildingItem> {
   private readonly dot = new RedDot();
 
   constructor(item: BuildingItem, onTap: (b: Building) => void) {
-    this.pic = new BuildingPic(item.key, item.lv);
+    this.pic = new BuildingPic(frameOf(item.key, item.lv));
     this.level = new LevelBadge(item.lv);
     const cost = (name: IconName, n: HTMLElement): HTMLElement => el('span', 'm-city-cost', icon(name), n);
     this.price = el('span', 'm-city-price', cost('rw_plans', this.plans), cost('rw_crowns', this.crowns));
@@ -62,7 +62,7 @@ export class BuildingCard implements Row<BuildingItem> {
   }
 
   set({ key, lv, step, plans, crowns, dot }: BuildingItem): void {
-    this.pic.set(key, lv);
+    this.pic.set(frameOf(key, lv));
     this.level.set(lv);
     this.dot.set(dot);
     this.price.classList.toggle('hidden', !step);

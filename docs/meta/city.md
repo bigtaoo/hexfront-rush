@@ -19,7 +19,7 @@
 | `city/gains.ts` | 某一级给什么（可以带小数）、里程碑有哪些。`contribute` 和里程碑列表都问它 |
 | `city/CityPage.ts`、`BuildingCard.ts` | 王城页 |
 | `city/BuildingPanel.ts`、`MilestoneList.ts` | 建筑页 |
-| `city/BuildingPic.ts`、`buildingText.ts`、`city.css` | 图集里的建筑图、数字的写法、样式 |
+| `city/buildingText.ts`、`city.css` | 用图集里的哪张建筑图（画它的是 `ui/BuildingPic.ts`）、名字和里程碑的写法（百分比在 `ui/percent.ts`）、样式 |
 
 ## 2. 给别的系统
 

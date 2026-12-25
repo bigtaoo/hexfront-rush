@@ -48,6 +48,7 @@ export default {
   'ui.flipAll': "Tout retourner",
   'ui.cardBack': "Carte cachée",
   'ui.lv': "Niv. {n}",
+  'ui.pct': "+{n} %",
   'ui.power': "Puissance",
   'ui.now': "Actuel",
   'ui.after': "Amélioré",

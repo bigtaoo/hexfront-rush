@@ -15,10 +15,10 @@ import { PanelBook } from '../ui/PanelBook';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { clockText } from '../ui/words';
 import { UnitsSystem } from '../units/units';
-import { percent } from './OddsPanel';
+import { odds } from './OddsPanel';
 import panels from './panels';
 import pool from './pool';
-import type { Pool } from './poolType';
+import type { Pool } from '../core/poolType';
 import { RecruitSystem, TEN } from './recruit';
 import { realShare } from './roll';
 
@@ -231,15 +231,15 @@ describe('the ad, the pools, the odds', () => {
   it('writes the odds out of the table: every rarity, every troop, the cards, the real share', () => {
     const p = rig().open('recruit.odds', 'units');
     const heads = p.body.querySelectorAll('h3 b').map((x) => x.textContent), lines = p.body.querySelectorAll('.m-recruit-lot li');
-    expect(heads).toEqual(E.odds.map((o) => percent(o / 100)));
+    expect(heads).toEqual(E.odds.map((o) => odds(o / 100)));
     expect(lines.length).toBe(UNIT_KEYS.length);
     pool.lots.forEach((lot, i) => {
       const own = p.body.querySelectorAll('.m-recruit-lot')[i]!.querySelectorAll('li');
-      for (const li of own) expect(li.textContent).toContain(`×${E.cards[i]}${percent(E.odds[i]! / 100 / lot.prizes.length)}`);
+      for (const li of own) expect(li.textContent).toContain(`×${E.cards[i]}${odds(E.odds[i]! / 100 / lot.prizes.length)}`);
     });
     const rules = p.body.querySelectorAll('.m-recruit-rules li').map((x) => x.textContent).join(' ');
     expect(rules).toContain(String(E.pity));
-    expect(rules).toContain(percent(realShare(pool)));
+    expect(rules).toContain(odds(realShare(pool)));
     expect(rules).not.toMatch(/[{}]/);
   });
 

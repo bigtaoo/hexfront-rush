@@ -48,6 +48,7 @@ export default {
   'ui.flipAll': "Virar todas",
   'ui.cardBack': "Carta virada",
   'ui.lv': "Nv. {n}",
+  'ui.pct': "+{n}%",
   'ui.power': "Poder",
   'ui.now': "Agora",
   'ui.after': "Melhorado",

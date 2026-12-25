@@ -13,7 +13,7 @@ import { arenaSeed, arenaTheme } from '../view/arenaGround';
 import { matchConfig, type MatchKind } from './campaignUi';
 import { openPanel } from './dom';
 import type { Game } from './game';
-import { bigOf } from './meta/arena/Ladder';
+import { bigOf } from './meta/core/tierTable';
 import { ClimbShow } from './meta/arena/ClimbShow';
 import type { MetaSide } from './meta/core/loadoutDraft';
 import { rivalSide, type MetaRival } from './meta/core/metaRival';

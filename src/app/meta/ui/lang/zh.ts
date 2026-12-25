@@ -48,6 +48,7 @@ export default {
   'ui.flipAll': "全部翻开",
   'ui.cardBack': "未翻开的牌",
   'ui.lv': "{n} 级",
+  'ui.pct': "+{n}%",
   'ui.power': "战力",
   'ui.now': "现在",
   'ui.after': "升级后",

@@ -14,7 +14,7 @@ import { RewardRow } from '../ui/RewardRow';
 import { RowList } from '../ui/RowList';
 import { PASS_ECONOMY as P } from '../core/economy/pass';
 import type { PassSystem } from './pass';
-import { tierIcon, tierName } from '../arena/tierFace';
+import { tierIcon, tierName } from '../ui/tierFace';
 import { passName, seasonName } from './passWords';
 import './pass.css';
 

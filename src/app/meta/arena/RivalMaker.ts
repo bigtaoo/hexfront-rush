@@ -9,8 +9,8 @@ import type { MetaRival } from '../core/metaRival';
 import { Power } from '../core/power';
 import { RivalLoadout, RIVAL_STYLES } from '../core/rivalLoadout';
 import { seedOf } from '../core/seed';
-import { KING, rivalPower, tierOf } from '../core/tierTable';
-import { bigOf, Ladder, type ArenaRecord } from './Ladder';
+import { bigOf, KING, rivalPower, tierOf } from '../core/tierTable';
+import { Ladder, type ArenaRecord } from './Ladder';
 import type { RivalNames } from './RivalNames';
 
 /** Fineness of the roll that strays a rival's power. */

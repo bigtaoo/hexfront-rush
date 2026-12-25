@@ -3,7 +3,7 @@
 // sides' castles in it, of which the player's own is the left one. Without it (no net), the skin's icon.
 
 import { CASTLE_URLS } from '../../../view/castleSkins';
-import { BuildingPic } from '../city/BuildingPic';
+import { BuildingPic } from '../ui/BuildingPic';
 import { SKINS_ECONOMY as E } from '../core/economy/skins';
 import { el, fill, text } from '../ui/el';
 import { MetaIcon } from '../ui/MetaIcon';
@@ -51,7 +51,7 @@ export class SkinStage {
   }
 
   private picture(kind: SkinKind, id: number): HTMLElement {
-    if (id < 0) return kind === 'castle' ? new BuildingPic('castle', 1).el : new MetaIcon(plainIcon(kind)).el;
+    if (id < 0) return kind === 'castle' ? new BuildingPic('base_blue').el : new MetaIcon(plainIcon(kind)).el;
     const url = CASTLE_URLS[CASTLES[id] ?? ''];
     if (!url) return new MetaIcon(skinIcon(id)).el;
     const img = el('img'), box = el('span', 'm-ico m-skins-castle', img);

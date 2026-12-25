@@ -3,11 +3,11 @@
 
 import { beforeAll, describe, expect, it } from 'vitest';
 import { KING } from '../core/tierTable';
-import { M, metaLang } from '../ui/MetaLang';
+import { M, metaLang } from './MetaLang';
 import { bigName, tierIcon, tierName } from './tierFace';
 
 beforeAll(() => metaLang.load());
-const TABLES = import.meta.glob<{ default: Record<string, string> }>('./lang/*.ts', { eager: true });
+const TABLES = import.meta.glob<{ default: Record<string, string> }>('../arena/lang/*.ts', { eager: true });
 const BIG = ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'king'];
 
 describe('a tier', () => {

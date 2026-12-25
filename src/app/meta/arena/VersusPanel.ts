@@ -3,7 +3,7 @@
 
 import type { MetaDeps } from '../core/metaDeps';
 import type { MetaRival } from '../core/metaRival';
-import { nextBig } from '../core/tierTable';
+import { bigOf, nextBig } from '../core/tierTable';
 import { commanderLevel } from '../core/economy/commander';
 import { T } from '../../../shared/i18n';
 import { el } from '../ui/el';
@@ -14,9 +14,8 @@ import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { short } from '../ui/words';
 import { GroundTile } from './GroundTile';
-import { bigOf } from './Ladder';
 import { RivalFace } from './RivalFace';
-import { groundName, tierIcon, tierName } from './tierFace';
+import { groundName, tierIcon, tierName } from '../ui/tierFace';
 import './arena.css';
 
 /** Two powers nearer to each other than this are even: at one power the
