@@ -64,6 +64,9 @@ export interface MetaPanel {
   build(ctx: PanelCtx, arg?: unknown): void;
   /** The panel is on the screen and can be measured: scroll to a row, start a turn. */
   shown?(): void;
+  /** A page only: every few seconds while the home is up, for what comes with the time and no event
+   *  says. The home has one timer for the page and its own bars (HomeScreen.ts). */
+  tick?(): void;
   /** Its frame is about to go, or to be built anew: stop timers, let go of listeners. */
   drop?(): void;
 }

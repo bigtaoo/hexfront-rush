@@ -83,6 +83,11 @@ export class PanelLayer {
     if (!this.gone) this.panel?.shown?.();
   }
 
+  /** Time has passed (`MetaPanel.tick`). */
+  tick(): void {
+    if (!this.gone) this.panel?.tick?.();
+  }
+
   /** The panel lets go; the frame may stay a moment longer to fade. */
   drop(): void {
     if (this.gone) return;

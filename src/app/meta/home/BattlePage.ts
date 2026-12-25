@@ -18,11 +18,9 @@ import { SaveNote } from './SaveNote';
 import { TierCentre } from './TierCentre';
 import { TodayLine } from './TodayLine';
 
-/** How often the dots and the cart are looked at again while the page is up (ms). */
-const LOOK_MS = 5000;
-
 export class BattlePage implements MetaPanel {
   private readonly subs = new Subs();
+  private draw: () => void = () => {};
 
   constructor(private readonly hub: MetaHub, private readonly door: HomeDoor, private readonly book: Pick<PanelBook, 'has'>) {}
 
@@ -46,6 +44,7 @@ export class BattlePage implements MetaPanel {
       unsaved.draw();
       for (const r of rails) r.draw();
     };
+    this.draw = draw;
     draw();
     ctx.body.append(el('div', 'm-home-battle', box, ...rails.map((r) => r.el)));
     // an entry of something for sale waits for the host to have named its price
@@ -54,13 +53,17 @@ export class BattlePage implements MetaPanel {
     const desk = new Checkout(this.hub.registry.get('shop'), ctx);
     void desk.late();
     const stop = this.window(ctx.body, box);
-    const timer = setInterval(draw, LOOK_MS);
     this.subs
       .on(bus, ['open'], () => { draw(); void desk.late(); })
       .on(bus, ['grant', 'spend', 'day'], draw)
       .on(bus, ['saveFail'], () => unsaved.draw())
       .on(bus, ['late'], () => void desk.late())
-      .add(() => clearInterval(timer), stop);
+      .add(stop);
+  }
+
+  /** The dots and the cart, and the day may have turned. */
+  tick(): void {
+    this.draw();
   }
 
   drop(): void {

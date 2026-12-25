@@ -85,6 +85,7 @@ export class TasksPanel implements MetaPanel {
 | `build(ctx, arg?)` | 往 `ctx.body` / `foot` / `head` 里放东西。`arg` 是 `open(id, arg)` 带来的 |
 | `title?()` | 标题；不写就用系统名 `ui.sys.<系统>` |
 | `shown?()` | 已经在屏幕上，可以量尺寸、滚动、开始翻牌 |
+| `tick?()` | 只有整页（`page`）有：主页在屏幕上时每 5 秒叫一次，给随时间变、没有事件的东西（红点、跨零点）用。每秒走的倒计时用 `Countdown` 或 `SecondClock` |
 | `drop?()` | 框要没了或要重建：停计时器、取消订阅 |
 
 | `ctx` | |

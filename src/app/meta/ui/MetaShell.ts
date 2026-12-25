@@ -139,6 +139,11 @@ export class MetaShell {
     this.layer?.rebuild();
   }
 
+  /** Tells the page that time has passed, a panel over it or not. */
+  tick(): void {
+    this.layer?.tick();
+  }
+
   /** For good: the showcase and the tests. */
   destroy(): void {
     this.hide();

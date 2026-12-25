@@ -214,6 +214,19 @@ describe('what the systems have to say on the pages', () => {
     expect([cart(), r.hub.dots('idle')]).toEqual([iconUrl('cart_full'), 1]);
   });
 
+  it('page and bars go by one timer, a panel over them or not, and it ends with the home', async () => {
+    const made = vi.spyOn(globalThis, 'setInterval');
+    const r = await up(), page = vi.spyOn(r.shell, 'tick');
+    expect(made.mock.calls.filter(([, ms]) => ms === 5000)).toHaveLength(1);
+    r.shell.stack.open('home.career');
+    await r.wait(5000);
+    expect(page).toHaveBeenCalledTimes(1);
+    r.home.hide(null);
+    await r.wait(10_000);
+    expect(page).toHaveBeenCalledTimes(1);
+    made.mockRestore();
+  });
+
   it('the shop tells the free pull, the tickets and the sure legendary as recruiting does', async () => {
     const r = await up();
     r.press(r.tab('shop'));

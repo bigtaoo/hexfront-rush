@@ -18,8 +18,8 @@ import { HomeDoor } from './HomeDoor';
 import { HomeGuide } from './HomeGuide';
 import './home.css';
 
-/** How often the red dots are asked for again while the pages are up (ms): some come with the time
- *  (the mine is full, a free pull is back), and no event says so. */
+/** How often the page and the red dots are looked at again while the pages are up (ms): some things
+ *  come with the time (the mine is full, a free pull is back), and no event says so. */
 const DOTS_MS = 5000;
 /** On the shell's host while the battle page is up: the board shows through it (home.css). */
 const WINDOW = 'm-homeBoard';
@@ -82,7 +82,7 @@ export class HomeScreen {
     this.greet();
     this.guide.arrive();
     this.warmer.start();
-    this.timer ??= setInterval(() => this.look(), DOTS_MS);
+    this.timer ??= setInterval(() => this.tick(), DOTS_MS);
   }
 
   /** The way on from the tutorial is by the home: there is a troop to raise. */
@@ -120,6 +120,11 @@ export class HomeScreen {
       this.due = false;
       this.look();
     });
+  }
+
+  private tick(): void {
+    this.shell.tick();
+    this.look();
   }
 
   private look(): void {
