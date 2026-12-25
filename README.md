@@ -66,7 +66,7 @@ Start with [STATUS.md](STATUS.md): the version and engine version, the rules eve
 - [STATUS.md](STATUS.md): where things stand, the working rules, release steps, the doc map and the lab scripts.
 - [GAMEPLAY.md](GAMEPLAY.md): rules, map, units, economy, controls, platform and audio.
 - [ENGINE.md](ENGINE.md): fixed-point sim, PRNG streams, hashing, replay, the lockstep netcode and relay protocol (with what the relay will not take), and the client frame loop.
-- [DECISIONS.md](DECISIONS.md): every design decision, numbered from D1, with the change and its reason (in Chinese).
+- [DECISIONS.md](DECISIONS.md): the index of every design decision, numbered from D1, with the change and its reason (in Chinese).
 - [ANIMATION.md](ANIMATION.md): how the map characters became Blender-rendered frame sequences, and the follow-ups (in Chinese).
 - [art/STYLE.md](art/STYLE.md): the art style and the render-and-look rules every model passes.
 - [art/UNITS.md](art/UNITS.md): who the eleven units are (the ten troops and the castle guard), which their poses and motions follow (in Chinese).

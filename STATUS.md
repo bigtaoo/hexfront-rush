@@ -1,16 +1,16 @@
 # Hexfront Rush — where things stand
 
-The page to read first: what is current, the rules every change keeps, how a version goes out, and which document says what. As of 2026-12-24.
+The page to read first: what is current, the rules every change keeps, how a version goes out, and which document says what. As of 2026-12-25.
 
 ## Now
 
 | | |
 |---|---|
-| Version | **0.12.4** in `package.json`; the branch `fix-0.12.5` is on its way to 0.12.5, **not pushed and not merged into `main`**. |
+| Version | **0.12.5** on the branch `fix-0.12.5` ([what it brings](docs/meta/fix/0.12.5.md), in Chinese), **not pushed and not merged into `main`**; it holds 0.12.3 and 0.12.4, which are not in `main` either. |
 | Engine | **`ENGINE_VERSION` 44** in the code and on the web build; it also plays the replays of 42 and 43. The Playgama page is on 42. A replay or an online peer from another engine is refused. |
 | Latest decision | **D713**; the numbers of 0.12.5 are D624–D713 ([docs/decisions/](docs/decisions/)). |
 | Web | `hexfront.gamestao.com` serves **0.12.2** (70b37aab, 2026-12-24). CI publishes every push to `main` that passes (`.github/workflows/ci.yml`). |
-| Playgama | The page `playgama.ai/play/qlkukwuoqdopnt` serves **0.7.3**, engine 42, since 2026-12-20. Uploaded and passed, not published: 0.12.2 and 0.12.3. The app is `cmwq4eogl1fwnjx0itl9z8wfb`; the zip is built for it with `PLAYGAMA_APP_ID=<id>`. The other app, `cmxbtngh31wl8il0hvbomt0ba`, belongs to another console organization and is not used. |
+| Playgama | The page `playgama.ai/play/qlkukwuoqdopnt` serves **0.7.3**, engine 42, since 2026-12-20. Uploaded and passed, not published: 0.12.2 and 0.12.3. Never uploaded: 0.12.4 and 0.12.5. The app is `cmwq4eogl1fwnjx0itl9z8wfb`; the zip is built for it with `PLAYGAMA_APP_ID=<id>`. The other app, `cmxbtngh31wl8il0hvbomt0ba`, belongs to another console organization and is not used. |
 | Online | No relay is hosted. `server/relay.ts` runs by hand (`npm start`); elsewhere online is hidden unless the page is opened with `?server=`. |
 | Replay collector | Built and tested (`server/collect.ts`, `server/deploy/`), **not deployed**; the Playgama build sends no replays. |
 
@@ -28,7 +28,7 @@ These were measured and are known. None of them blocks the release; each is a ta
 
 ## Rules every change keeps
 
-- **`npm run check` passes before every commit.** It runs both typechecks (the browser code, and the erasable TypeScript that Node runs: relay, collector, scripts), every test, the file-length check, the class check, and a web build weighed against the limits in `scripts/bundleBudget.mjs` (D684). CI runs the same.
+- **`npm run check` passes before every commit.** It runs both typechecks (the browser code, and the erasable TypeScript that Node runs: relay, collector, scripts), every test, the file-length check, the class check, eslint's five rules (D706), and a web build weighed against the limits in `scripts/bundleBudget.mjs` (D684). CI runs the same.
 - **No file under `src/`, `scripts/` or `server/` is over 500 lines**, test files included. Split a file by what it does instead of raising the limit.
 - **Each feature is a class of its own, one class per file.** No partial classes (a top-level function taking an instance of a project class), no module-level `let`. `npm run check:classes` enforces it; see `ENGINE.md`, **Classes**.
 - **The sim is deterministic.** `src/sim/` uses integers only, with no DOM, clock or `Math.random`; `determinismLint.test.ts` enforces it. `hashState` (`src/sim/hash.ts`) throws on a float, and on `undefined` in tests and the dev build (a shipped build hashes it like null and warns once), so either one fails loudly instead of desyncing two phones.

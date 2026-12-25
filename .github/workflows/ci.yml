@@ -1,5 +1,5 @@
 # Every push and pull request runs `npm run check` (typecheck for both tsconfigs, tests, the
-# 500-line limit, the bundle's size limits) and both builds, and beside it the built game is walked
+# 500-line limit, eslint, the bundle's size limits) and both builds, and beside it the built game is walked
 # through in a Chrome (job `ui`, D711). A push to main that passes both then
 # publishes the web build, the very files the checks ran beside, to Cloudflare at
 # hexfront.gamestao.com (wrangler/web.jsonc), which is the URL gamestao.com links, and waits until

@@ -61,7 +61,7 @@
 | `commander_up` | lv | 新，外围。指挥官升级 |
 | `home_ready` | ms fallback | 新，外围。主页第一次画完；`fallback` 是走了 8 秒旧菜单兜底。页面在后台时不计 |
 | `home_leave` | to sec long longest | 新，外围。离开主页：去哪、待了几秒、长任务几次、最长几毫秒。浏览器不支持长任务时后两个是 -1 |
-| `reward_grant` | from skin … | 外围。到账。`…` 是各种货物的数量：crowns gems xp card plans 等，只写有的 |
+| `reward_grant` | from skin … | 外围。到账。开局送的战旗 `from` 是 `relic_first`。`…` 是各种货物的数量：crowns gems xp card plans 等，只写有的 |
 | `spend` | to skin? piece? … | 外围。付出，`…` 同上 |
 | `purchase` | id cents first | 外围。付款到账 |
 | `unit_up` | unit lv | 外围。兵种升级 |
