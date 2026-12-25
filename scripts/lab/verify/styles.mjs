@@ -83,7 +83,10 @@ async function withDev(job) {
       if (i > 150 || vite.exitCode !== null) throw new Error(`the development server does not answer on port ${port}`);
       await sleep(200);
     }
-    return await job(port);
+    // without it every later wait only times out
+    const died = new Promise((_, fail) => vite.once('exit', (code) => fail(new Error(`the development server stopped by itself (${code})`))));
+    died.catch(() => {});
+    return await Promise.race([job(port), died]);
   } finally {
     kill();
   }
