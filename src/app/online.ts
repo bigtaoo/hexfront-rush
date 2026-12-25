@@ -22,7 +22,7 @@ import { COL } from '../view/viewConst';
 import { $ } from './dom';
 import { playgamaBuild } from './host';
 import type { AppState, Game } from './game';
-import { T } from './i18n';
+import { T } from '../shared/i18n';
 import { matchSecs, ONLINE_TAG } from './telemetry';
 
 /** sessionStorage: { code, seat, token } of the live online match. */

@@ -34,7 +34,7 @@ import { hasBrief, type MatchKind } from './campaignUi';
 import { $ } from './dom';
 import type { Game } from './game';
 import { HeadStart, headStartSecs, keyOf } from './headStart';
-import { T } from './i18n';
+import { T } from '../shared/i18n';
 import type { MetaAd } from './meta/core/economy/ads';
 import { pageToast } from './pageToast';
 import { levelTag, ONLINE_TAG } from './telemetry';

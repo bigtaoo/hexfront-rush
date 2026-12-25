@@ -5,7 +5,7 @@ import type { MetaDeps } from '../core/metaDeps';
 import type { MetaRival } from '../core/metaRival';
 import { nextBig } from '../core/tierTable';
 import { commanderLevel } from '../core/economy/commander';
-import { T } from '../../i18n';
+import { T } from '../../../shared/i18n';
 import { el } from '../ui/el';
 import { Face } from '../ui/Face';
 import { MetaButton } from '../ui/MetaButton';

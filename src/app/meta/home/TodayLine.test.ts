@@ -7,7 +7,7 @@ import { xpAt } from '../core/economy/commander';
 import { IdleSystem } from '../idle/idle';
 import { ExpedSystem, STEPS } from '../exped/exped';
 import { RewardsSystem } from '../rewards/rewards';
-import { i18n } from '../../i18n';
+import { i18n } from '../../../shared/i18n';
 import { M } from '../ui/MetaLang';
 import { ENTER_MS } from '../ui/PanelStack';
 import { homeRig, played } from './test/homeRig';

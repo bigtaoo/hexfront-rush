@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { metaRig } from '../../../test/metaRig';
-import { faultReport } from '../../faultReport';
+import { faultReport } from '../../../shared/faultReport';
 
 const broken = (): never => {
   throw new RangeError('of player Q');

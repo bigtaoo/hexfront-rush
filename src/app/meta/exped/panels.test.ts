@@ -3,7 +3,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DAY, grownSave, metaRig, type RigOptions } from '../../../test/metaRig';
 import type { MatchKind } from '../../campaignUi';
-import { LANGS } from '../../i18n';
+import { LANGS } from '../../../shared/i18n';
 import { loadSave, SAVE_KEY } from '../../save';
 import { EXPED_ECONOMY as E } from '../core/economy/exped';
 import type { MatchDone } from '../core/metaBus';

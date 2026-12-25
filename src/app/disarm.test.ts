@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { disarm } from './dom';
-import { T } from './i18n';
+import { T } from '../shared/i18n';
 
 // The pause card's Restart and Menu each act on a second tap: the first arms the button (class
 // "armed", its text asks for the second tap). Tapping Restart and then Menu once left both armed,

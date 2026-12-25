@@ -21,7 +21,7 @@ import { BUILD } from '../sim/rules';
 import { sideSetup, type ConfigInput } from '../sim/setup';
 import { matchConfig, type MatchKind } from './campaignUi';
 import { $ } from './dom';
-import { T } from './i18n';
+import { T } from '../shared/i18n';
 import type { Save } from './save';
 
 export const HEAD_START_GOLD = 60;

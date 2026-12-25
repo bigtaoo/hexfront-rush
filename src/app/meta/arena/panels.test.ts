@@ -6,7 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { fakeDom, node } from '../ui/test/fakeDom';
 import { FakeNode } from '../ui/test/fakeNode';
 import { grownSave, metaRig, type RigOptions } from '../../../test/metaRig';
-import { T } from '../../i18n';
+import { T } from '../../../shared/i18n';
 import type { MetaDeps } from '../core/metaDeps';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import type { PanelId } from '../ui/panelList';

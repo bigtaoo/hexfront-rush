@@ -3,7 +3,7 @@
 // the pool that is pulled from, so there is no second table to forget.
 
 import type { MetaDeps } from '../core/metaDeps';
-import { i18n } from '../../i18n';
+import { i18n } from '../../../shared/i18n';
 import { el } from '../ui/el';
 import { icon } from '../ui/MetaIcon';
 import { M } from '../ui/MetaLang';

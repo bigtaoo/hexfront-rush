@@ -1,7 +1,7 @@
 // Numbers and lists the way the player's language writes them.
 
 import { afterEach, describe, expect, it } from 'vitest';
-import { i18n, type Lang } from '../../i18n';
+import { i18n, type Lang } from '../../../shared/i18n';
 import { decimal, dotted, listed, sentences, short } from './words';
 
 const at = <T>(lang: Lang, says: () => T): T => {

@@ -2,7 +2,7 @@
 // overlays.ts, one class to a file; overlays.ts places it and fades it).
 
 import { Container } from 'pixi.js';
-import { T } from '../app/i18n';
+import { T } from '../shared/i18n';
 import { FP } from '../sim/fixed';
 import { RARITY, UNITS, type UnitKey } from '../sim/rules';
 import { fitWidth, label, liveGraphics, setLabel } from './pen';

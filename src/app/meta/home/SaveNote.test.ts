@@ -2,7 +2,7 @@
 // gone at a tap, back at the next one.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { faultReport } from '../../faultReport';
+import { faultReport } from '../../../shared/faultReport';
 import { M } from '../ui/MetaLang';
 import { ENTER_MS } from '../ui/PanelStack';
 import { homeRig, played } from './test/homeRig';

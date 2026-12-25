@@ -2,7 +2,7 @@
 // and how many more to field for the next. What it opens is as it was: from the second tier on the page
 // shows all of the troop's numbers.
 
-import { T } from '../../i18n';
+import { T } from '../../../shared/i18n';
 import { nextAt, TIERS, tierOf } from '../../mastery';
 import { el, fill, text } from '../ui/el';
 import { ProgressBar } from '../ui/ProgressBar';

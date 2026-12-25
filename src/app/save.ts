@@ -1,8 +1,8 @@
 import type { KeyValueStore } from '../platform/types';
 import { QUALITY_MODES } from '../view/quality';
 import { GOAL_ALL, SKIRMISH, SKIRMISH_STD, STAGE_COUNT } from './campaign';
-import { faultReport } from './faultReport';
-import { LANGS } from './i18n';
+import { faultReport } from '../shared/faultReport';
+import { LANGS } from '../shared/i18n';
 import { SLUMP_MAX } from './luckModel';
 import { freshMeta, isNewer, loadMeta, overNewer, type MetaSave } from './metaSave';
 

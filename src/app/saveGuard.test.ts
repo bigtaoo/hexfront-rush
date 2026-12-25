@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SafeStore } from '../platform/types';
 import { fullSave } from '../test/fullSave';
-import { faultReport } from './faultReport';
+import { faultReport } from '../shared/faultReport';
 import { BAD_KEY, SAVE_KEY, freshSave, loadSave, metaReadOnly, persist } from './save';
 import { META_V } from './metaSave';
 

@@ -6,7 +6,7 @@
 
 import { STAGES_PER_CHAPTER, type Stage } from './campaign';
 import type { MatchKind } from './campaignUi';
-import { T } from './i18n';
+import { T } from '../shared/i18n';
 import type { BannerOpts } from '../view/overlays';
 import { FRAMES, PAGES, pageOf } from '../view/atlasPages';
 import { atlas } from '../view/art';

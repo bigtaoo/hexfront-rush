@@ -47,7 +47,7 @@ npm run check:classes
 - A test that times out while other sessions are busy on this computer: run that one file alone (`npx vitest run <file>`) before calling it broken.
 - Write the test that fails first, then the fix.
 - A change to a screen is looked at in the browser, upright at 360×640 and sideways at 640×360, in Chinese and in German.
-- Words go into all thirteen languages at once: `src/app/lang/`, or the system's own `lang/` folder.
+- Words go into all thirteen languages at once: `src/shared/lang/`, or the system's own `lang/` folder.
 
 ## Several sessions at once
 

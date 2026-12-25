@@ -9,7 +9,7 @@ import { dayNumber } from './campaign';
 import { updateMenu } from './campaignUi';
 import { $, disarm, openPanel, refit, updateMuteIcon } from './dom';
 import type { Game } from './game';
-import { T } from './i18n';
+import { T } from '../shared/i18n';
 import { MEDAL } from './result';
 import type { Save } from './save';
 import { SoundSwitch } from './soundSwitch';

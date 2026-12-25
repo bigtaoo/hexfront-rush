@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import en from './lang/en';
+import en from '../shared/lang/en';
 import { lookHowKey, markHowto, playgamaBuild, touchDevice } from './host';
 
 const media = (matches: boolean) => () => ({ matches });
@@ -73,7 +73,7 @@ describe('the how-to names the device controls (rule 1.4.7)', () => {
       tr: /boşluk|kaydır|tuş|fare/i,
       zh: /空格|滚轮|方向键|键盘|鼠标/,
     };
-    const dir = fileURLToPath(new URL('./lang/', import.meta.url));
+    const dir = fileURLToPath(new URL('../shared/lang/', import.meta.url));
     const files = readdirSync(dir).filter((n) => n.endsWith('.ts'));
     expect(files.map((f) => f.slice(0, -3)).sort()).toEqual(Object.keys(KEYS).sort());
     for (const f of files) {

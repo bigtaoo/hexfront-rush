@@ -12,7 +12,7 @@ import type { MetaPanel, PanelCtx } from '../ui/panel';
 import type { PanelId } from '../ui/panelList';
 import { RewardRow } from '../ui/RewardRow';
 import { RowList } from '../ui/RowList';
-import { T } from '../../i18n';
+import { T } from '../../../shared/i18n';
 import { ActBar } from './ActBar';
 import type { TaskView } from './DayBook';
 import { LateNote } from './LateNote';

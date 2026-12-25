@@ -13,7 +13,7 @@
 // shakes; the fades and the colours stay, since they are what says something happened.
 
 import { Container, Graphics, type Text } from 'pixi.js';
-import { T } from '../app/i18n';
+import { T } from '../shared/i18n';
 import { TICK_RATE } from '../sim/fixed';
 import type { Engine } from '../sim/engine';
 import type { QuestKind } from '../sim/rules';

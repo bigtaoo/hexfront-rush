@@ -7,7 +7,7 @@
 // came back: restartMark.ts, which also says where the mark is kept), it rests for STRIKE_MS and
 // then recovers again, so a fault on every frame never turns into a reload loop.
 
-import { faultReport } from './faultReport';
+import { faultReport } from '../shared/faultReport';
 import { faultDetail } from './faultText';
 import { RestartMark } from './restartMark';
 

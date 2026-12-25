@@ -5,7 +5,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { LANGS } from '../../i18n';
+import { LANGS } from '../../../shared/i18n';
 import { SYSTEM_IDS } from '../core/systems';
 import { MetaLang, PACKS } from './MetaLang';
 import { merge, tableOwner, type TableFiles } from './metaTable';

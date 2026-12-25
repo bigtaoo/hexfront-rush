@@ -9,7 +9,7 @@
 import { GOAL_WIN, STAGES_PER_CHAPTER, eliteOpen } from '../../campaign';
 import { showBrief, showChapter, type BriefKind, type EliteLook } from '../../campaignUi';
 import { $ } from '../../dom';
-import { lazy } from '../../lazy';
+import { lazy } from '../../../shared/lazy';
 import type { MetaHub } from '../core/metaHub';
 import { M } from '../ui/MetaLang';
 import { ElitePay, eliteDaily, elitePays } from './ElitePay';

@@ -11,7 +11,7 @@ import { PAGE_PANEL, PAGES, PANEL_IDS, PANELS, panelSystem } from './panelList';
 import { ENTER_MS, EXIT_MS, PanelStack } from './PanelStack';
 import { wantsKit } from './kitFlag';
 import { SYSTEM_IDS } from '../core/systems';
-import { faultReport } from '../../faultReport';
+import { faultReport } from '../../../shared/faultReport';
 import { fakeDom, node, type FakePage } from './test/fakeDom';
 
 // it measures, and there is nothing here to measure

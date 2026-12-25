@@ -28,7 +28,7 @@
 // first match also hangs a word under each for a few seconds (hudIntro.ts).
 
 import { Container, Graphics, type FillGradient, type Text } from 'pixi.js';
-import { T } from '../app/i18n';
+import { T } from '../shared/i18n';
 import { enemyOf, PHASE_PLAY, siegeLevel, siegePct, unitCap } from '../sim/rules';
 import type { Engine } from '../sim/engine';
 import type { Num } from './digits';

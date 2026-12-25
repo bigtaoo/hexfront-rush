@@ -2,7 +2,7 @@
 // What the city or the relics raise too is called what they call it.
 
 import { UNIT_KEYS } from '../../../sim/rules';
-import { T } from '../../i18n';
+import { T } from '../../../shared/i18n';
 import { percent } from '../city/buildingText';
 import type { GearItem } from '../core/metaState';
 import { gearGrade, gearSlot } from '../core/reward';

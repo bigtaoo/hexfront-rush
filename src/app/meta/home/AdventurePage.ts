@@ -4,7 +4,7 @@
 
 import { CHAPTERS, nextStage, SKIRMISH_LEVELS, starCount, stageLabel } from '../../campaign';
 import { chapterOfNext } from '../../campaignUi';
-import { T } from '../../i18n';
+import { T } from '../../../shared/i18n';
 import { REWARDS_ECONOMY } from '../core/economy/rewards';
 import type { MetaHub } from '../core/metaHub';
 import type { MetaMode } from '../core/metaMode';

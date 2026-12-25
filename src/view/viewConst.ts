@@ -4,7 +4,7 @@
 // side: for red the view flips vertically (the grid is mirrored top to bottom, so it maps onto
 // itself) and sprites stay upright.
 
-import { systemFont } from '../app/i18n';
+import { systemFont } from '../shared/i18n';
 import { FP } from '../sim/fixed';
 import { COLS, hexY, ROWS } from '../sim/hex';
 import { TEAM_BLUE } from '../sim/rules';

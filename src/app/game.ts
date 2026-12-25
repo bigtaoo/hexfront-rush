@@ -48,7 +48,7 @@ import { Ads } from './ads';
 import { MatchEvents, type Fx } from './events';
 import { FaultGuard } from './faultGuard';
 import { Hints } from './hints';
-import { T } from './i18n';
+import { T } from '../shared/i18n';
 import { MatchStats } from './matchStats';
 import { LuckModel } from './luckModel';
 import { JUMP_BACKLOG, Online } from './online';

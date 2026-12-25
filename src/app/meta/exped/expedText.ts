@@ -2,7 +2,7 @@
 // languages by panels.test.ts, for the check of written-out keys cannot see them.
 
 import { EXPED_ECONOMY as E } from '../core/economy/exped';
-import { T } from '../../i18n';
+import { T } from '../../../shared/i18n';
 import type { IconName } from '../ui/iconList';
 import { M } from '../ui/MetaLang';
 import type { Buff } from './buffs';

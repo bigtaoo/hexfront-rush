@@ -21,7 +21,7 @@ import { OFFER_LIST, PHASE_PLAY } from '../sim/rules';
 import type { Game } from './game';
 import { HINT_MINE } from './hints';
 import { BANNER_LIFE } from '../view/banners';
-import { T } from './i18n';
+import { T } from '../shared/i18n';
 
 /** The tutorial's map: a meadow. */
 export const TUTORIAL_SEED = 2;

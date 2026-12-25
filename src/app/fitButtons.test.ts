@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fitFont, squeeze, wordRoom } from './dom';
-import { LANGS, T, loadLang, setLang } from './i18n';
+import { LANGS, T, loadLang, setLang } from '../shared/i18n';
 
 // A row of buttons shares its width between them (index.html, `.btn { flex: 1 1 0 }` on the narrow
 // screens), so a long word in one language does not wrap and does not widen its button -- it

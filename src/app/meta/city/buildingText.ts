@@ -2,7 +2,7 @@
 // brings at its milestones, with the amounts written as they are to read. Both pages say it with these,
 // as a name and an amount side by side: a sentence round them would need a grammar per language.
 
-import { T } from '../../i18n';
+import { T } from '../../../shared/i18n';
 import type { Building } from '../core/metaState';
 import type { IconName } from '../ui/iconList';
 import { M } from '../ui/MetaLang';

@@ -2,7 +2,7 @@
 // own: it is called what it raises and whose, which is all there is to know about it.
 
 import { UNIT_KEYS } from '../../../sim/rules';
-import { T } from '../../i18n';
+import { T } from '../../../shared/i18n';
 import type { TalentDoes } from '../core/economy/talent';
 import type { IconName } from '../ui/iconList';
 import { M } from '../ui/MetaLang';

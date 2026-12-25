@@ -6,7 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { fullSave } from '../../../test/fullSave';
 import { FakePayments } from '../../../platform/fakePayments';
 import type { Payments } from '../../../platform/payments';
-import { loadLang, setLang } from '../../i18n';
+import { loadLang, setLang } from '../../../shared/i18n';
 import { SYSTEM_LEVEL, type SystemId } from '../core/systems';
 import { metaLang } from '../ui/MetaLang';
 import { FakeNode } from '../ui/test/fakeNode';

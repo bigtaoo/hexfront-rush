@@ -3,7 +3,7 @@
 
 import { ASCEND_ECONOMY } from '../core/economy/ascend';
 import type { MetaHub } from '../core/metaHub';
-import { i18n } from '../../i18n';
+import { i18n } from '../../../shared/i18n';
 import { el, tap, text } from '../ui/el';
 import { icon } from '../ui/MetaIcon';
 import { M } from '../ui/MetaLang';

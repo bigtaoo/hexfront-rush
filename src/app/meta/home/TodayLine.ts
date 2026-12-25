@@ -2,7 +2,7 @@
 // modes there are, and when the mine cart is full; with the first two done, when they are new again.
 // It reads everything anew each time the page looks round, so a midnight that passes shows by itself.
 
-import { i18n } from '../../i18n';
+import { i18n } from '../../../shared/i18n';
 import type { MetaHub } from '../core/metaHub';
 import type { MetaMode } from '../core/metaMode';
 import type { SystemId } from '../core/systems';

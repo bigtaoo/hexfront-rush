@@ -12,7 +12,7 @@ import { BOOT_KEYS } from './app/bootKeys';
 import { CodeLoad } from './app/codeLoad';
 import { LoadMarks } from './app/loadMarks';
 import { Loading, STAGES } from './app/loading';
-import { GAME_VERSION } from './app/version';
+import { GAME_VERSION } from './shared/version';
 import { PlaygamaBridge } from './platform/playgama/bridge';
 import { PlaygamaPlatform } from './platform/playgama/PlaygamaPlatform';
 

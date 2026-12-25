@@ -3,7 +3,7 @@
 
 import type { UnitKey } from '../../../sim/rules';
 import { TRAITS } from '../../../sim/traits';
-import { i18n } from '../../i18n';
+import { i18n } from '../../../shared/i18n';
 import { ASCEND_ECONOMY } from '../core/economy/ascend';
 import { M } from '../ui/MetaLang';
 

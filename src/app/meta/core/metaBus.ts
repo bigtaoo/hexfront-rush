@@ -6,7 +6,7 @@
 // or spent, bought things, a new day and the commander's level are said by the core itself
 // (wallet.ts, till.ts, metaHub.ts); the rest by the system it is about.
 
-import { faultReport } from '../../faultReport';
+import { faultReport } from '../../../shared/faultReport';
 import type { MatchKind } from '../../campaignUi';
 import type { MetaMode } from './metaMode';
 import type { Cost, Reward } from './reward';

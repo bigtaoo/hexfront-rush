@@ -3,11 +3,11 @@
 // game had already chosen. Keys and {placeholders} are metaLang.test.ts's.
 
 import { describe, expect, it } from 'vitest';
-import { LANGS } from '../../i18n';
+import { LANGS } from '../../../shared/i18n';
 import { PACKS } from './MetaLang';
 
 type Words = Record<string, string>;
-const GAME = import.meta.glob<{ default: Words }>('../../lang/*.ts', { eager: true });
+const GAME = import.meta.glob<{ default: Words }>('../../../shared/lang/*.ts', { eager: true });
 const game = (lang: string): Words => Object.entries(GAME).find(([p]) => p.endsWith(`/${lang}.ts`))![1].default;
 const meta = async (lang: (typeof LANGS)[number]): Promise<Words> => (await PACKS[lang]()).default;
 const bare = (s: string): string => s.replace(/\{\w+\}/g, '');

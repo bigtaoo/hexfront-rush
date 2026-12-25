@@ -2,7 +2,7 @@
 // than its frame (a chunk of its own), the frame may be gone by then, and a language change builds it
 // again; all of that is here, so a panel only ever has to know how to fill a clean frame.
 
-import { faultReport } from '../../faultReport';
+import { faultReport } from '../../../shared/faultReport';
 import { faultDetail } from '../../faultText';
 import { M } from './MetaLang';
 import type { MetaPanel, PanelCtx, PanelHost, PanelMaker } from './panel';

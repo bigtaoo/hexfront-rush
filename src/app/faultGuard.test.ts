@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { faultReport } from './faultReport';
+import { faultReport } from '../shared/faultReport';
 import { FaultGuard, RECOVER_GAP_MS, REPORT_GAP_MS, STRIKE_MS, STRIKES } from './faultGuard';
 import { RestartMark } from './restartMark';
 

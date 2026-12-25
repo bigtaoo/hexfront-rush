@@ -2,7 +2,7 @@
 // stars. A tap opens the chapter map. The chapter's own picture is the board behind it.
 
 import { CHAPTERS, chapterStars, GOAL_WIN, nextStage, STAGES_PER_CHAPTER, stageLabel } from '../../campaign';
-import { T } from '../../i18n';
+import { T } from '../../../shared/i18n';
 import type { MetaHub } from '../core/metaHub';
 import { el, fill, tap } from '../ui/el';
 import type { ButtonOpts } from '../ui/MetaButton';

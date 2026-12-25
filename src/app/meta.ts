@@ -17,7 +17,7 @@ import { $, updateRecord } from './dom';
 import { figureSvg, fillFigures } from './atlasFigure';
 import { featEvents, freshFeats, type Feats } from './feats';
 import type { Game } from './game';
-import { T } from './i18n';
+import { T } from '../shared/i18n';
 import { masteryTotal, tierUps, topUnit, type TierUp } from './mastery';
 import { newMasteryRewards, shownPaint, type MasteryReward } from './masteryRewards';
 import { HomeLink } from './meta/home/HomeLink';

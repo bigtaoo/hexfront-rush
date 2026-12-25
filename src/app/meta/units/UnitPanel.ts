@@ -7,7 +7,7 @@
 
 import { UNIT_KEYS, UNITS, type UnitKey } from '../../../sim/rules';
 import { codexCount, codexEntries, type CodexStat } from '../../codex';
-import { T } from '../../i18n';
+import { T } from '../../../shared/i18n';
 import { tierOf } from '../../mastery';
 import { AscendBlock } from '../ascend/AscendBlock';
 import type { MetaDeps } from '../core/metaDeps';

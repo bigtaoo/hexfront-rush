@@ -13,7 +13,7 @@ import { $ } from './dom';
 import { LuckModel } from './luckModel';
 import { markStage, placeBoth, placeMine } from './meta/commander/powerMarks';
 import { fillRivalCard, rivalStyle } from './rival';
-import { T } from './i18n';
+import { T } from '../shared/i18n';
 import type { Board, ScoreRow } from '../platform/types';
 import type { Save } from './save';
 import type { Status } from '../view/hud';

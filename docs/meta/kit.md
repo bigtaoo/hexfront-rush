@@ -253,7 +253,7 @@ export default {
 };
 ```
 
-用 `M('tasks.left', { n: 3 })` 取（从 `ui/MetaLang` 引入）。不要用游戏本体的 `T`，也不要改 `src/app/lang/*.ts`。
+用 `M('tasks.left', { n: 3 })` 取（从 `ui/MetaLang` 引入）。不要用游戏本体的 `T`，也不要改 `src/shared/lang/*.ts`。
 
 - 键以自己的系统 id 开头。
 - 十三个文件一起写：缺文件、缺键、多键、`{占位符}` 对不上、有 emoji、代码里 `M('…')` 写了不存在的键，`metaLang.test.ts` 都会失败。新系统不用改测试，它自己找。

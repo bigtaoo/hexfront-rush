@@ -22,8 +22,9 @@ The design follows Holy Kicker (`D:\standing`) and its daydayup lineage, cut dow
 |---|---|---|
 | `src/sim/` | browser, Node tests, (could run on a server) | integers only; no DOM, clock or `Math.random` |
 | `src/net/` | browser; `frameBroadcast.ts` also in the relay | timers and sockets, but never writes sim state |
+| `src/shared/` | browser, Node | nothing of the other folders: what the view, the platform and the app all say or read, i.e. the words (`i18n.ts`, `lang/`), the version, the fault report, `lazy` for a chunk that is fetched, the ids of what is sold (`products.ts`) |
 | `src/view/` | browser | Pixi and the DOM; draws the match, only reads the sim |
-| `src/app/` | browser | anything; boot, the menu and match flow, saves, sound, the words (`lang/`). Changes a match only through commands |
+| `src/app/` | browser | anything; boot, the menu and match flow, saves, sound. Changes a match only through commands |
 | `src/app/meta/` | browser | the meta game: `core/` (save, wallet, clock, loadout, `economy/`), `ui/` (the screens' shell and components), one folder per system (`arena`, `ascend`, `city`, `commander`, `elite`, `exped`, `gear`, `home`, `idle`, `mounts`, `pass`, `recruit`, `relics`, `rewards`, `shop`, `skins`, `talent`, `tasks`, `units`). Reaches a match only as a loadout in its setup |
 | `src/platform/` | browser | the host behind one interface (`types.ts`): the plain web, or Playgama Bridge (`playgama/`) |
 | `server/` | Node | the relay, the replay shelf and the collector; `deploy/` is how the collector is hosted |

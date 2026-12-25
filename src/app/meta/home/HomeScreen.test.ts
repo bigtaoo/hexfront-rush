@@ -3,7 +3,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { STAGES_PER_CHAPTER } from '../../campaign';
-import { i18n, loadLang, setLang } from '../../i18n';
+import { i18n, loadLang, setLang } from '../../../shared/i18n';
 import { iconUrl } from '../ui/MetaIcon';
 import { M } from '../ui/MetaLang';
 import { ENTER_MS, EXIT_MS } from '../ui/PanelStack';
