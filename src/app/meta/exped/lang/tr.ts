@@ -29,7 +29,7 @@ export default {
   'exped.buff.army': "Keskin kılıçlar",
   'exped.buff.heal': "Onarım",
   'exped.buff.guard': "Güçlü muhafız",
-  'exped.buff.wreck': "Koçbaşları",
+  'exped.buff.wreck': "Yıkım ekibi",
   'exped.buff.income': "Vergi memurları",
   // what each does
   'exped.what.gold': "+{n} başlangıç altını",

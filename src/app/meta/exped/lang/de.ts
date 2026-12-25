@@ -29,7 +29,7 @@ export default {
   'exped.buff.army': "Scharfe Klingen",
   'exped.buff.heal': "Reparatur",
   'exped.buff.guard': "Starke Wache",
-  'exped.buff.wreck': "Rammböcke",
+  'exped.buff.wreck': "Abrisstrupp",
   'exped.buff.income': "Steuereintreiber",
   // what each does
   'exped.what.gold': "+{n} Startgold",

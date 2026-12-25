@@ -28,9 +28,10 @@ export default {
   'talent.shut': "Bu dalın eksik puanı: {n}",
   'talent.none': "Her komutan seviyesi bir puan verir.",
   // under a node that pays outside the matches (crowns, the mine cart): the points just put in wait for the next UTC day
-  'talent.later': "Buradaki yeni puanlar yarından itibaren sayılır (UTC).",
+  'talent.later': "Buradaki yeni puanlar {t} sonra sayılır.",
   // takes every point back: its button, and what is asked first
   'talent.reset': "Sıfırla",
   'talent.ask': "Tüm puanlar geri alınsın mı?",
   'talent.askText': "Geri gelen puan: {n}. Yeniden dağıtabilirsin. Ücretsiz, istediğin kadar.",
+  'talent.askLate': "Maç dışı bonuslar yarın geri gelir.",
 };

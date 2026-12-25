@@ -19,6 +19,10 @@ import { RivalFace } from './RivalFace';
 import { groundName, tierIcon, tierName } from './tierFace';
 import './arena.css';
 
+/** Two powers nearer to each other than this are even: at one power the
+ *  styles are not equally strong either (RivalMaker.ts). */
+const EVEN = 0.05;
+
 export class VersusPanel implements MetaPanel {
   constructor(private readonly deps: Pick<MetaDeps, 'hub' | 'launch'>) {}
 
@@ -38,12 +42,19 @@ export class VersusPanel implements MetaPanel {
         el('b', 'm-arena-v', 'VS'),
         this.side('foe', new RivalFace().rival(rival.name, rival.frame), rival.name, rival.commander, rival.tier, rival.power),
       ),
+      this.odds(rival.power / mine - 1),
       el('div', 'm-arena-ground', new GroundTile(bigOf(a.rank)).el, el(
         'div', '', el('b', '', groundName(a.rank)),
         el('small', '', a.promo ? M('arena.due', { s: tierName(nextBig(a.rank).rank) }) : M('arena.leaveLoses')),
       )),
     );
     ctx.foot.append(new MetaButton({ label: M('arena.start'), onTap: () => launch.meta({ kind: 'arena' }, rival) }).el);
+  }
+
+  /** Who has the edge, by how far the other's power is over this one's. */
+  private odds(over: number): HTMLElement {
+    const [cls, says] = Math.abs(over) <= EVEN ? (['', 'arena.oddsEven'] as const) : over < 0 ? (['up', 'arena.oddsUp'] as const) : (['down', 'arena.oddsDown'] as const);
+    return el('p', `m-arena-odds ${cls}`, M(says));
   }
 
   private side(cls: string, face: Face, name: string, lv: number, rank: number, power: number): HTMLElement {

@@ -11,6 +11,9 @@ export default {
   'rewards.levelUp': "指揮官レベル{n}！",
   // in the experience bar on the results: what the match brought
   'rewards.xp': "経験値 +{n}",
+  'rewards.nextLevel': "レベル{n}まであと{xp}",
+  'rewards.nextOpens': "レベル{n}まであと{xp}、{name}が開放",
+  'rewards.nextChest': "活躍度あと{n}で次の宝箱",
   // on the results, one line: a campaign stage won before and far below one's power was played again and
   // paid less. need: the stage's recommended power, mine: the player's, pct: percent of the usual crowns
   'rewards.lessStage': "やさしいステージの再挑戦（推奨戦力 {need}、自分 {mine}）：クラウン {pct}%、カード {cards}枚",

@@ -42,7 +42,9 @@ const buttons = (body: FakeNode) => {
   return { back: back!, many: many!, one: one! };
 };
 const rows = (body: FakeNode): string[] => body.querySelectorAll('.m-cmpRow').map((x) => x.textContent);
-const hint = (body: FakeNode): string => body.querySelector('.m-talent-hint')!.textContent;
+/** What is under the node, the clock in it as a mark. */
+const late = (): string => M('talent.later', { t: '#' }), clocked = (s: string): string => s.replace(/\d+(:\d\d)+/, '#');
+const hint = (body: FakeNode): string => clocked(body.querySelector('.m-talent-hint')!.textContent);
 
 describe('the talents\' panel', () => {
   it('is found by the shell', () => {
@@ -99,9 +101,9 @@ describe('the talents\' panel', () => {
 
   it('says of a node that pays outside the matches that new points wait for the next day', () => {
     const r = rig(), { body } = r.show(20);
-    expect(hint(body)).toBe(M('talent.later'));
+    expect(hint(body)).toBe(late());
     buttons(body).many.click(); // full, and none of it counts yet
-    expect(hint(body)).toBe(M('talent.later'));
+    expect(hint(body)).toBe(late());
     tiles(body)[21]!.click(); // gold at the start goes into the match: at once
     expect(hint(body)).toBe('');
     r.at += 86400000;
@@ -113,11 +115,11 @@ describe('the talents\' panel', () => {
     const r = rig();
     r.save.meta.talent[20] = 2;
     const { body } = r.show(20);
-    expect(hint(body)).toBe(M('talent.later')); // a third would be a new one
+    expect(hint(body)).toBe(late()); // a third would be a new one
     r.talent.reset();
-    expect(hint(body)).toBe(M('talent.later'));
+    expect(hint(body)).toBe(late());
     buttons(body).one.click();
-    expect(hint(body)).toBe(M('talent.later'));
+    expect(hint(body)).toBe(late());
   });
 
   it('a full node says so and compares nothing', () => {
@@ -137,6 +139,12 @@ describe('the talents\' panel', () => {
     await vi.waitFor(() => expect(r.confirm).toHaveBeenCalledTimes(1));
     await Promise.resolve();
     expect(r.talent.free()).toBe(54);
+    // only points that pay outside the matches are missed until tomorrow
+    const asked = (): string => (r.confirm.mock.calls.at(-1) as unknown as [{ text: string }])[0].text;
+    expect(asked()).not.toContain(M('talent.askLate'));
+    r.save.meta.talent[20] = 1;
+    buttons(body).back.click();
+    await vi.waitFor(() => expect(asked()).toContain(M('talent.askLate')));
     r.answer(true);
     await vi.waitFor(() => {
       buttons(body).back.click();

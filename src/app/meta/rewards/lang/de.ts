@@ -11,6 +11,9 @@ export default {
   'rewards.levelUp': "Feldherrnstufe {n}!",
   // in the experience bar on the results: what the match brought
   'rewards.xp': "+{n} EP",
+  'rewards.nextLevel': "Noch {xp} EP bis Stufe {n}",
+  'rewards.nextOpens': "Noch {xp} EP bis Stufe {n}, dann neu: {name}",
+  'rewards.nextChest': "+{n} Aktivität öffnet die nächste Truhe",
   // on the results, one line: a campaign stage won before and far below one's power was played again and
   // paid less. need: the stage's recommended power, mine: the player's, pct: percent of the usual crowns
   'rewards.lessStage': "Leichte Stufe wiederholt (Stärke {need}, deine {mine}): {pct} % Kronen, {cards} Karten",

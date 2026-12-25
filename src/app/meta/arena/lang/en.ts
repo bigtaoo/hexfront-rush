@@ -29,6 +29,8 @@ export default {
   'arena.streak': "Win streak ×{n}",
   // after it: what they add to each win ("+5")
   'arena.streakMore': "{n} per win",
+  // the whole rule in one line, always on the arena's page
+  'arena.rule': "Wins give points, win streaks give more, and a full bar takes you up. Once you reach a new metal (Silver, Gold…), no loss takes it away.",
   // the match that leads into the next big tier: a title
   'arena.promo': "Promotion match",
   // under it. {s}: the tier it leads to; {n}: per cent of the points kept after a loss
@@ -49,6 +51,10 @@ export default {
   'arena.found': "Opponent found!",
   // the button that starts the match
   'arena.start': "Fight",
+  // before the match, by the two powers: mine is clearly the higher, they are near, the other is higher
+  'arena.oddsUp': "You have the edge",
+  'arena.oddsEven': "An even match",
+  'arena.oddsDown': "Your opponent is stronger",
   // before the match: leaving it is losing it
   'arena.leaveLoses': "Leaving a match counts as a loss.",
   // a match was left. {n}: the points ("−6")

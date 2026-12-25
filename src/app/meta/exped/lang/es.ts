@@ -29,7 +29,7 @@ export default {
   'exped.buff.army': "Hojas afiladas",
   'exped.buff.heal': "Reparaciones",
   'exped.buff.guard': "Guardia fuerte",
-  'exped.buff.wreck': "Arietes",
+  'exped.buff.wreck': "Demoledores",
   'exped.buff.income': "Recaudadores",
   // what each does
   'exped.what.gold': "+{n} de oro inicial",

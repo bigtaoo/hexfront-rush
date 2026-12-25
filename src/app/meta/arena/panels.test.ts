@@ -101,6 +101,20 @@ describe('from the page into a match', () => {
     expect(p.open).not.toHaveBeenCalled();
   });
 
+  it('the page keeps the rule of the climb in sight, on every tier', () => {
+    for (const rank of [0, 7, 15]) {
+      const r = rig();
+      Object.assign(r.a(), { rank, best: rank });
+      expect(r.open('arena').body.querySelector('.m-arena-rule')!.textContent, String(rank)).toBe(M('arena.rule'));
+    }
+  });
+
+  it('the versus screen says under the two powers who has the edge', () => {
+    const r = rig(), mine = r.hub.power();
+    const odds = (x: number) => r.open('arena.vs', { ...r.arena.rival(), power: Math.round(mine * x) }).body.querySelector('.m-arena-odds')!.textContent;
+    expect([0.8, 0.97, 1, 1.03, 1.2].map(odds)).toEqual([M('arena.oddsUp'), M('arena.oddsEven'), M('arena.oddsEven'), M('arena.oddsEven'), M('arena.oddsDown')]);
+  });
+
   it('the versus screen shows both and starts against this one', async () => {
     const r = rig(), rival = r.arena.rival(), p = r.open('arena.vs', rival);
     expect(p.body.textContent).toContain(rival.name);
@@ -126,10 +140,10 @@ describe('the rewards', () => {
     Object.assign(r.a(), { rank: 3, best: 3 });
     const p = r.open('arena.road'), rows = () => p.body.querySelectorAll('.m-row');
     expect(rows()).toHaveLength(15);
-    await press(button(rows()[2]!));
+    await press(rows()[2]!.querySelector('.mbtn')!);
     expect(p.gain).toHaveBeenCalledTimes(1);
     expect([r.a().road, r.save.meta.frames.length, r.arena.dots(r.save)]).toEqual([3, 1, 0]);
-    expect(rows()[2]!.querySelectorAll('button')).toHaveLength(0);
+    expect(rows()[2]!.querySelectorAll('.mbtn')).toHaveLength(0);
     await press(button(p.foot));
     expect(p.gain).toHaveBeenCalledTimes(1);
   });

@@ -5,7 +5,7 @@ export default {
   'relics.name.1': "Sztandar",
   'relics.name.2': "Złoty kielich",
   'relics.name.3': "Kamień strażnik",
-  'relics.name.4': "Taran",
+  'relics.name.4': "Kruszymur",
   'relics.name.5': "Róg wojenny",
   // what each is good for, a sentence under its name
   'relics.what.1': "Co minutę z twojego zamku wyrusza oddział.",

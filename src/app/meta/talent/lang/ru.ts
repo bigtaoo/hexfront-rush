@@ -28,9 +28,10 @@ export default {
   'talent.shut': "Ветке не хватает очков: {n}",
   'talent.none': "Каждый уровень командира даёт одно очко.",
   // under a node that pays outside the matches (crowns, the mine cart): the points just put in wait for the next UTC day
-  'talent.later': "Новые очки здесь действуют с завтрашнего дня (UTC).",
+  'talent.later': "Новые очки начнут здесь действовать через {t}.",
   // takes every point back: its button, and what is asked first
   'talent.reset': "Сброс",
   'talent.ask': "Вернуть все очки?",
   'talent.askText': "Вернётся очков: {n}. Их можно распределить заново. Это бесплатно, сколько угодно раз.",
+  'talent.askLate': "Бонусы вне боёв вернутся только завтра.",
 };

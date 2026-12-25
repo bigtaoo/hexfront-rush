@@ -15,6 +15,8 @@ export interface TileOpts {
   name?: string;
   size?: 's' | 'm' | 'l';
   onTap?: (r: Reward) => void;
+  /** Within a button of its own, or under one: a tap is that button's. */
+  still?: boolean;
 }
 
 const MARK: Readonly<Record<string, string>> = {
@@ -30,14 +32,18 @@ export function mark(kind: 'taken' | 'locked'): HTMLElement {
 }
 
 export class RewardTile {
+  /** What a tap on a tile that does nothing else shows: the card about it. The shell's (MetaShell),
+   *  for a tile may stand outside of it: under a match's results, in the campaign's screens. */
+  static about: ((r: Reward) => void) | null = null;
+
   readonly el: HTMLElement;
 
   constructor(private r: Reward, private o: TileOpts = {}) {
     // a tile that does nothing is no button: Tab goes past it
-    this.el = el(o.onTap ? 'button' : 'span', '');
-    if (o.onTap) {
+    this.el = el(o.still ? 'span' : 'button', '');
+    if (!o.still) {
       (this.el as HTMLButtonElement).type = 'button';
-      this.el.addEventListener('click', () => this.o.onTap?.(this.r));
+      this.el.addEventListener('click', () => (this.o.onTap ?? RewardTile.about)?.(this.r));
     }
     this.draw();
   }
@@ -53,7 +59,7 @@ export class RewardTile {
     const q = this.o.rarity ?? rewardRarity(this.r);
     this.el.className = `m-tile ${state} ${size}${q === null ? '' : ` q${q}`}`;
     this.el.setAttribute('aria-label', `${this.o.name ?? rewardName(this.r)} ×${this.r.n}`);
-    if (!this.o.onTap) this.el.setAttribute('role', 'img');
+    if (this.o.still) this.el.setAttribute('role', 'img');
     fill(this.el, icon(rewardIcon(this.r)), el('b', 'm-n', short(this.r.n)), (state === 'taken' || state === 'locked') && mark(state));
   }
 }

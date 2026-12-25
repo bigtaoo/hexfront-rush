@@ -29,6 +29,7 @@ export default {
   'arena.streak': "连胜 ×{n}",
   // after it: what they add to each win ("+5")
   'arena.streakMore': "每胜 {n}",
+  'arena.rule': "赢了加分，连胜加得更多，分满就升段。升到的大段位（白银、黄金…）输了也不会掉。",
   // the match that leads into the next big tier: a title
   'arena.promo': "晋级赛",
   // under it. {s}: the tier it leads to; {n}: per cent of the points kept after a loss
@@ -49,6 +50,9 @@ export default {
   'arena.found': "找到对手！",
   // the button that starts the match
   'arena.start': "开战",
+  'arena.oddsUp': "你占优",
+  'arena.oddsEven': "势均力敌",
+  'arena.oddsDown': "对手更强",
   // before the match: leaving it is losing it
   'arena.leaveLoses': "中途离开算输。",
   // a match was left. {n}: the points ("−6")

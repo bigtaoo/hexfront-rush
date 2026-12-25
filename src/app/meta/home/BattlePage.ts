@@ -13,7 +13,9 @@ import { EntryRail } from './EntryRail';
 import type { HomeCentre } from './HomeCentre';
 import type { HomeDoor } from './HomeDoor';
 import { LEFT, RIGHT } from './homeEntries';
+import { SaveNote } from './SaveNote';
 import { TierCentre } from './TierCentre';
+import { TodayLine } from './TodayLine';
 
 /** How often the dots and the cart are looked at again while the page is up (ms). */
 const LOOK_MS = 5000;
@@ -27,18 +29,20 @@ export class BattlePage implements MetaPanel {
     const { bus } = this.hub, open = (id: PanelId): void => ctx.open(id);
     const rails = [new EntryRail('left', LEFT, this.hub, this.book, open), new EntryRail('right', RIGHT, this.hub, this.book, open)];
     let arena: boolean | null = null, mid: HomeCentre;
-    const box = el('div', 'm-home-mid');
+    const box = el('div', 'm-home-mid'), today = new TodayLine(this.hub), unsaved = new SaveNote();
     const draw = (): void => {
       const now = this.hub.gate.open('arena');
       if (now !== arena) {
         arena = now;
         mid = now ? new TierCentre(this.hub, this.door, open) : new ChapterCentre(this.hub, this.door);
-        fill(box, mid.el);
+        fill(box, unsaved.el, mid.el, today.el);
         const second = mid.second(), main = new MetaButton(mid.main()).el;
         main.dataset.main = '';
         main.classList.add('m-home-play');
         fill(ctx.foot, second && new MetaButton(second).el, main);
       } else mid.draw();
+      today.draw();
+      unsaved.draw();
       for (const r of rails) r.draw();
     };
     draw();
@@ -50,7 +54,7 @@ export class BattlePage implements MetaPanel {
     void desk.late();
     const stop = this.window(ctx.body, box);
     const timer = setInterval(draw, LOOK_MS);
-    this.off = [bus.on('open', () => { draw(); void desk.late(); }), bus.on('grant', draw), bus.on('spend', draw), bus.on('late', () => void desk.late()), () => clearInterval(timer), stop];
+    this.off = [bus.on('open', () => { draw(); void desk.late(); }), bus.on('grant', draw), bus.on('spend', draw), bus.on('day', draw), bus.on('saveFail', () => unsaved.draw()), bus.on('late', () => void desk.late()), () => clearInterval(timer), stop];
   }
 
   drop(): void {

@@ -52,6 +52,11 @@ export class TalentSystem implements MetaSystem {
     return Math.min(E.points - points[at]!, this.budget(save) - sum(points));
   }
 
+  /** Whether some points stand where they pay outside the matches: taken back, they are gone until tomorrow. */
+  paysOutside(): boolean {
+    return SPOTS.some((s) => OUTSIDE.has(s.does) && this.points()[s.at]! > 0);
+  }
+
   /** The points of node `at` that count from tomorrow on; 0 for what goes into a match. */
   late(at: number): number {
     return OUTSIDE.has(SPOTS[at]?.does ?? '') ? Math.max(0, this.points()[at]! - this.standing()[at]!) : 0;

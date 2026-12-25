@@ -5,7 +5,7 @@ export default {
   'relics.name.1': "전투 깃발",
   'relics.name.2': "황금 잔",
   'relics.name.3': "수호석",
-  'relics.name.4': "공성추",
+  'relics.name.4': "성벽 분쇄추",
   'relics.name.5': "전투 나팔",
   // what each is good for, a sentence under its name
   'relics.what.1': "1분마다 성에서 소대가 출격합니다.",

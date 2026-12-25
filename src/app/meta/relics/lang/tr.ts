@@ -5,7 +5,7 @@ export default {
   'relics.name.1': "Savaş sancağı",
   'relics.name.2': "Altın kupa",
   'relics.name.3': "Koruyucu taş",
-  'relics.name.4': "Koçbaşı",
+  'relics.name.4': "Duvar Yıkan",
   'relics.name.5': "Savaş borusu",
   // what each is good for, a sentence under its name
   'relics.what.1': "Her dakika kalenden bir manga yola çıkar.",

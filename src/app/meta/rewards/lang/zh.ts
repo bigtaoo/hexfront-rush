@@ -11,9 +11,12 @@ export default {
   'rewards.levelUp': "指挥官升到 {n} 级！",
   // in the experience bar on the results: what the match brought
   'rewards.xp': "+{n} 经验",
+  'rewards.nextLevel': "还差 {xp} 经验升到 {n} 级",
+  'rewards.nextOpens': "还差 {xp} 经验升到 {n} 级，开放{name}",
+  'rewards.nextChest': "活跃度再 +{n} 开下一个箱",
   // on the results, one line: a campaign stage won before and far below one's power was played again and
   // paid less. need: the stage's recommended power, mine: the player's, pct: percent of the usual crowns
-  'rewards.lessStage': "重复打简单关卡（推荐战力 {need}，你 {mine}）：王冠 {pct}%，卡牌 {cards} 张",
+  'rewards.lessStage': "重复打简单关卡（推荐战力 {need}，你 {mine}）：王冠 {pct}%，兵种卡 {cards} 张",
   // on the results, one line: the day's online matches that pay in full (n) are used up
   'rewards.lessOnline': "联机每天 {n} 局有全额奖励，之后只给经验。",
   // the panel with what each of the player's troops did: its title

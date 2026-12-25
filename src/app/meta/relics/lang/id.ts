@@ -5,7 +5,7 @@ export default {
   'relics.name.1': "Panji perang",
   'relics.name.2': "Piala emas",
   'relics.name.3': "Batu penjaga",
-  'relics.name.4': "Pendobrak",
+  'relics.name.4': "Penghancur Tembok",
   'relics.name.5': "Sangkakala perang",
   // what each is good for, a sentence under its name
   'relics.what.1': "Setiap menit satu regu berangkat dari kastelmu.",

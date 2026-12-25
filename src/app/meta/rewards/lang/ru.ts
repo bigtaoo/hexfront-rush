@@ -11,6 +11,9 @@ export default {
   'rewards.levelUp': "Уровень командира: {n}!",
   // in the experience bar on the results: what the match brought
   'rewards.xp': "+{n} опыта",
+  'rewards.nextLevel': "До уровня {n}: {xp} опыта",
+  'rewards.nextOpens': "До уровня {n}: {xp} опыта, откроется: {name}",
+  'rewards.nextChest': "Ещё {n} активности — и следующий сундук",
   // on the results, one line: a campaign stage won before and far below one's power was played again and
   // paid less. need: the stage's recommended power, mine: the player's, pct: percent of the usual crowns
   'rewards.lessStage': "Повтор лёгкого этапа (сила {need}, твоя {mine}): короны {pct}%, карты: {cards}",

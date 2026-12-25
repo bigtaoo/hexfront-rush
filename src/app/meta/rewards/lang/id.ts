@@ -11,6 +11,9 @@ export default {
   'rewards.levelUp': "Komandan level {n}!",
   // in the experience bar on the results: what the match brought
   'rewards.xp': "+{n} XP",
+  'rewards.nextLevel': "{xp} XP lagi ke level {n}",
+  'rewards.nextOpens': "{xp} XP lagi ke level {n}, membuka: {name}",
+  'rewards.nextChest': "+{n} aktivitas membuka peti berikutnya",
   // on the results, one line: a campaign stage won before and far below one's power was played again and
   // paid less. need: the stage's recommended power, mine: the player's, pct: percent of the usual crowns
   'rewards.lessStage': "Mengulang tahap mudah (kekuatan {need}, milikmu {mine}): mahkota {pct}%, {cards} kartu",

@@ -29,7 +29,7 @@ export default {
   'exped.buff.army': "鋭い刃",
   'exped.buff.heal': "修理",
   'exped.buff.guard': "精鋭の衛兵",
-  'exped.buff.wreck': "破城槌",
+  'exped.buff.wreck': "解体屋",
   'exped.buff.income': "徴税官",
   // what each does
   'exped.what.gold': "開始時のゴールド +{n}",

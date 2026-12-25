@@ -51,7 +51,7 @@ export default {
   'tasks.ach.expedRuns_d': "出发远征：{n} 次",
   'tasks.ach.expedClears': "开路先锋",
   'tasks.ach.expedClears_d': "通关远征：{n} 次",
-  'tasks.ach.commander': "统帅",
+  'tasks.ach.commander': "军衔高升",
   'tasks.ach.commander_d': "指挥官达到 {n} 级",
   'tasks.ach.checkins': "常客",
   'tasks.ach.checkins_d': "累计签到 {n} 天",

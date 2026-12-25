@@ -28,9 +28,10 @@ export default {
   'talent.shut': "Punti che mancano a questo ramo: {n}",
   'talent.none': "Ogni livello del comandante dà un punto.",
   // under a node that pays outside the matches (crowns, the mine cart): the points just put in wait for the next UTC day
-  'talent.later': "Qui i punti nuovi valgono da domani (UTC).",
+  'talent.later': "Qui i punti nuovi valgono tra {t}.",
   // takes every point back: its button, and what is asked first
   'talent.reset': "Azzera",
   'talent.ask': "Riprendere tutti i punti?",
   'talent.askText': "Punti che tornano: {n}. Distribuiscili di nuovo. È gratis, quante volte vuoi.",
+  'talent.askLate': "I bonus fuori dalle partite tornano domani.",
 };

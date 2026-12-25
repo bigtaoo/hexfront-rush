@@ -56,7 +56,7 @@ export class ArenaPage implements MetaPanel {
       list.set(this.rows(ctx, arena, clock));
     };
     draw();
-    ctx.body.append(el('div', 'm-split', el('div', 'm-sec', hero.el, bar.el, streak, promo), el('div', 'm-sec', land, list.el)));
+    ctx.body.append(el('div', 'm-split', el('div', 'm-sec', hero.el, bar.el, streak, el('p', 'm-arena-rule', M('arena.rule')), promo), el('div', 'm-sec', land, list.el)));
     ctx.foot.append(new MetaButton({ label: M('ui.page.battle'), icon: 'nav_battle', onTap: () => ctx.open('arena.match') }).el);
     this.off = [...(['open', 'grant', 'spend', 'arena', 'season'] as const).map((e) => hub.bus.on(e, draw)), () => clock?.stop()];
     if (arena.left) {

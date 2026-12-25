@@ -37,7 +37,7 @@ export interface Desk {
 /** What it needs of the game. */
 export interface ResultHost {
   readonly state: string;
-  readonly hub: Pick<MetaHub, 'gate' | 'registry'>;
+  readonly hub: Pick<MetaHub, 'gate' | 'registry' | 'save'>;
   /** `stack` is null until the home is there: the results then offer no panel, and a card still
    *  owed is turned when they are left. */
   readonly meta: { readonly home: { readonly stack: Desk | null } };
@@ -108,6 +108,7 @@ export class ResultRewards {
     const strip = (this.strip = new this.Strip(h, {
       flip: () => this.flipState(h.hand),
       open: this.g.meta.home.stack && ((id) => this.open(id, h.hand)),
+      hub: this.g.hub,
     }));
     if (globalThis.matchMedia?.(SIDE_BY_SIDE).matches) panel.querySelector('.resL')!.append(strip.el);
     else panel.querySelector('#resStats')!.after(strip.el);

@@ -214,3 +214,42 @@ describe('the expedition and the arena among the ways to play', () => {
     expect(cards[2]!.querySelector('.m-dot')).toBeNull();
   });
 });
+
+describe('the next one to come', () => {
+  const next = (r: Awaited<ReturnType<typeof up>>) => r.all('.m-lockNext').filter((c) => !c.classList.contains('hidden')).map((c) => c.querySelector('b')!.textContent);
+
+  it('stands last on the page, locked, one only', async () => {
+    const r = await up({ save: played(4) });
+    await r.ways();
+    expect(next(r)).toEqual([M('ui.sys.arena')]);
+  });
+
+  it('is gone once all are open, and is none that has no panel', async () => {
+    const all = await up({ level: 5 });
+    await all.ways();
+    expect(next(all)).toEqual([]);
+    const none = await up({ level: 3, save: played(4), panels: [] });
+    await none.ways();
+    expect(next(none)).toEqual([]);
+  });
+});
+
+describe('a midnight that passes on the page', () => {
+  it('brings the day\'s challenge back to no stars, and the first wins back', async () => {
+    const save = grownSave(), today = Math.floor(NOON / DAY);
+    save.dailyDay = today;
+    save.dailyGoals = 7;
+    save.meta.firstWin = { day: today, modes: { daily: true } };
+    const r = await up({ save });
+    vi.setSystemTime(NOON);
+    await r.ways();
+    const card = r.all('.m-home-card').find((c) => c.querySelector('.m-right')?.textContent.startsWith('★'))!;
+    const corner = () => !!card.querySelector('.m-home-first');
+    r.hub.wallet.grant([{ k: 'gems', n: 1 }], 'test');
+    expect([card.querySelector('.m-right')!.textContent, corner()]).toEqual(['★ 3/3', false]);
+    r.at = NOON + DAY;
+    vi.setSystemTime(NOON + DAY);
+    await r.wait(6000);
+    expect([card.querySelector('.m-right')!.textContent, corner()]).toEqual(['★ 0/3', true]);
+  });
+});

@@ -1,6 +1,6 @@
 // The ways to play, a card each: the campaign, the expedition and the arena once they are there, the
 // day's challenge, a quick match, and a match against somebody where there is a relay for it. On a
-// card's corner is what its first win of the day still pays.
+// card's corner is what its first win of the day still pays. Last is the next system to come, locked.
 
 import { CHAPTERS, nextStage, SKIRMISH_LEVELS, starCount, stageLabel } from '../../campaign';
 import { chapterOfNext } from '../../campaignUi';
@@ -16,6 +16,7 @@ import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import type { PanelBook } from '../ui/PanelBook';
 import type { HomeDoor } from './HomeDoor';
+import { LockedNext } from './LockedNext';
 
 /** Fights in a day's expedition (metaState.ts `exped.step`). */
 const EXPED_STEPS = 5;
@@ -39,7 +40,7 @@ export class AdventurePage implements MetaPanel {
     const tell = (): void => this.tell.forEach((say) => say());
     draw();
     ctx.body.append(ways);
-    this.off = [bus.on('open', draw), bus.on('day', tell), bus.on('grant', tell)];
+    this.off = [bus.on('open', draw), bus.on('day', tell), bus.on('grant', tell), bus.on('level', tell)];
   }
 
   drop(): void {
@@ -47,9 +48,11 @@ export class AdventurePage implements MetaPanel {
   }
 
   private cards(ctx: PanelCtx): Array<HTMLElement | false> {
-    const { save, clock } = this.hub, { door } = this, today = door.today, exped = () => this.hub.save.meta.exped, ch = chapterOfNext(save);
-    const daily = save.dailyDay === today ? starCount(save.dailyGoals) : 0;
-    const streak = save.streak > 0 && save.streakDay >= today - 1;
+    const { save, clock } = this.hub, { door } = this, exped = () => this.hub.save.meta.exped, ch = chapterOfNext(save);
+    const daily = new BannerCard(this.daily(), () => door.daily());
+    this.tell.push(() => daily.set(this.daily()));
+    const next = new LockedNext(this.hub, (['arena', 'exped', 'elite'] as const).filter((id) => id === 'elite' || this.book.has(id)), ctx);
+    this.tell.push(() => next.draw());
     const levels = this.levels();
     const quick = new BannerCard({ key: 'quick', icon: 'bn_quick', title: T('quick'), sub: M('home.quickSub') }, () => {
       this.picking = !this.picking;
@@ -67,13 +70,19 @@ export class AdventurePage implements MetaPanel {
         sub: M('home.expedSub', { n: EXPED_STEPS }), right: `${exped().day === clock.dayKey ? exped().step : 0}/${EXPED_STEPS}`,
       })),
       this.way(ctx, 'arena', () => ({ sub: M('home.arenaSub'), right: M('home.points', { n: this.hub.save.meta.arena.pts }) })),
-      this.card(new BannerCard({
-        key: 'daily', icon: 'bn_daily', title: T('daily'),
-        sub: streak ? T('streak', { n: save.streak }) : T('dailyNew'), right: `★ ${daily}/3`,
-      }, () => door.daily()), 'daily'),
+      this.card(daily, 'daily'),
       el('div', 'm-home-way', this.card(quick, 'quick'), levels),
       door.has('onlineBtn') && this.card(new BannerCard({ key: 'online', icon: 'bn_online', title: T('online'), sub: M('home.onlineSub') }, () => door.press('onlineBtn'))),
+      next.el,
     ];
+  }
+
+  /** The day's challenge as it stands now: a new one begins while the page is up. */
+  private daily(): BannerOpts {
+    const { save } = this.hub, { today } = this.door;
+    const stars = save.dailyDay === today ? starCount(save.dailyGoals) : 0;
+    const streak = save.streak > 0 && save.streakDay >= today - 1;
+    return { key: 'daily', icon: 'bn_daily', title: T('daily'), sub: streak ? T('streak', { n: save.streak }) : T('dailyNew'), right: `★ ${stars}/3` };
   }
 
   /** A way that is a system of its own: there once it is open to the player and its panel is in. */
@@ -100,8 +109,13 @@ export class AdventurePage implements MetaPanel {
   private card(b: BannerCard, mode?: MetaMode): HTMLElement {
     const { gate, registry } = this.hub;
     const crowns = REWARDS_ECONOMY.firstWin.find((g) => g.k === 'crowns')?.n;
-    const due = !!mode && !!crowns && gate.open('rewards') && registry.get('rewards').firstWinOpen(mode);
-    return el('div', 'm-home-card', b.el, due && el('span', 'm-tag m-home-first', M('home.firstWin'), icon('rw_crowns'), `+${crowns}`));
+    if (!mode || !crowns || !gate.open('rewards')) return el('div', 'm-home-card', b.el);
+    const corner = el('span', 'm-tag m-home-first', M('home.firstWin'), icon('rw_crowns'), `+${crowns}`);
+    const card = el('div', 'm-home-card', b.el);
+    const say = (): void => (registry.get('rewards').firstWinOpen(mode) ? card.append(corner) : corner.remove());
+    say();
+    this.tell.push(say);
+    return card;
   }
 
   private levels(): HTMLElement {

@@ -7,6 +7,7 @@ import { CITY_STAGE } from '../core/metaGate';
 import type { MetaHub } from '../core/metaHub';
 import type { SystemId } from '../core/systems';
 import { M } from '../ui/MetaLang';
+import { GoodsInfo } from './GoodsInfo';
 import type { MetaShell } from '../ui/MetaShell';
 import type { PageStates } from '../ui/PageBar';
 import type { PageId } from '../ui/panelList';
@@ -24,15 +25,27 @@ const ON_PAGE: Readonly<Record<PageId, readonly SystemId[]>> = {
 };
 
 export class HomeBars {
-  constructor(private readonly shell: Pick<MetaShell, 'setTop' | 'setPages'>, private readonly hub: MetaHub) {}
+  /** The day the systems were last told of. */
+  private day: number;
 
+  constructor(private readonly shell: Pick<MetaShell, 'setTop' | 'setPages' | 'go' | 'stack'>, private readonly hub: MetaHub) {
+    this.day = hub.clock.dayKey;
+    const goods = new GoodsInfo(hub);
+    shell.stack.about = (r) => goods.of(r);
+    hub.bus.on('day', ({ day }) => (this.day = day));
+  }
+
+  /** The bars are drawn again every few seconds while the home is up: that is also how a midnight
+   *  that passes meanwhile is noticed. */
   draw(): void {
+    if (this.hub.clock.dayKey !== this.day) this.hub.look();
     this.shell.setTop(this.top());
     this.shell.setPages(this.pages());
   }
 
   top(): Partial<TopState> {
-    const { hub } = this, { xp } = hub.save.meta, lv = commanderLevel(xp);
+    const { hub } = this, more = this.pages().shop.locked ? undefined : (): void => this.shell.go('shop');
+    const { xp } = hub.save.meta, lv = commanderLevel(xp);
     return {
       lv,
       xp: lv >= COMMANDER_MAX ? { value: 1, max: 1 } : { value: xp - xpAt(lv), max: xpStep(lv) },
@@ -40,8 +53,8 @@ export class HomeBars {
       frame: hub.save.meta.frame,
       dot: hub.dots('commander') > 0,
       pills: [
-        { icon: 'rw_crowns', value: hub.wallet.count('crowns'), name: M('ui.good.crowns') },
-        { icon: 'rw_gems', value: hub.wallet.count('gems'), name: M('ui.good.gems') },
+        { icon: 'rw_crowns', value: hub.wallet.count('crowns'), name: M('ui.good.crowns'), onMore: more },
+        { icon: 'rw_gems', value: hub.wallet.count('gems'), name: M('ui.good.gems'), onMore: more },
       ],
     };
   }

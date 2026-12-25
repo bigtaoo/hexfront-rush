@@ -16,6 +16,7 @@ import { RewardTile } from '../ui/RewardTile';
 import { dotted } from '../ui/words';
 import type { Haul } from './Haul';
 import type { Less } from './MatchPay';
+import { type NextHub, NextUp } from './NextUp';
 import '../ui/looks';
 import './rewards.css';
 
@@ -25,11 +26,13 @@ export interface StripOpts {
   flip: () => FlipState;
   /** Null: nothing opens a panel here (no shell yet), and there are no buttons. */
   open: ((id: 'rewards.flip' | 'rewards.board') => void) | null;
+  hub: NextHub;
 }
 
 export class ResultStrip {
   readonly el: HTMLElement = el('div', 'm-root m-rewards-bar');
   private readonly goods = el('div', 'm-rewards-goods');
+  private readonly next: HTMLElement = el('p', 'm-rewards-next');
   private readonly report: HTMLElement | null;
   /** What the button to the cards was drawn for. */
   private drawn: FlipState = 'none';
@@ -38,7 +41,9 @@ export class ResultStrip {
     this.report = o.open && tap('m-rewards-report', () => o.open?.('rewards.board'), M('rewards.board'), icon('in_record'));
     this.draw();
     const says = this.says();
-    fill(this.el, this.goods, says && el('p', 'm-rewards-why', says), haul.xp > 0 && this.road());
+    fill(this.el, this.goods, says && el('p', 'm-rewards-why', says), haul.xp > 0 && this.road(), this.next);
+    // the day's tasks count the match after the rewards do: read once all have heard of it
+    queueMicrotask(() => this.ahead());
   }
 
   /** The words are there (the kit's and this system's, in the game's language). */
@@ -50,11 +55,17 @@ export class ResultStrip {
   add(items: readonly Reward[]): void {
     this.haul.add(items);
     this.draw();
+    this.ahead();
   }
 
   /** The way to the cards has come or gone since it was drawn (an ad is there now, or was watched). */
   look(): void {
     if (this.flip() !== this.drawn) this.draw();
+  }
+
+  /** What the next match is good for. */
+  private ahead(): void {
+    fill(this.next, ...new NextUp(this.o.hub).lines().map((s) => el('span', '', s)));
   }
 
   /** The tiles and the button to the cards. */
@@ -64,7 +75,7 @@ export class ResultStrip {
       `m-tile s m-rewards-cards${flip === 'pick' ? ' ready' : ''}`, () => this.o.open?.('rewards.flip'),
       flip === 'pick' ? M('rewards.flip') : M('rewards.flipRest') + (flip === 'ad' ? ` (${M('ui.ad')})` : ''), icon('card_back'), el('b', 'm-n', flip === 'pick' ? '?' : '+2'), flip === 'ad' && film(),
     );
-    fill(this.goods, ...this.haul.items.map((r) => new RewardTile(r, { size: 's' }).el), cards, this.report);
+    fill(this.goods, ...this.haul.items.map((r) => new RewardTile(r, { size: 's', still: !this.o.open }).el), cards, this.report);
   }
 
   private flip(): FlipState {

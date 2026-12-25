@@ -12,6 +12,7 @@
 
 .m-arena-streak { text-align: center; font-size: var(--fs-s); color: var(--win); }
 .m-arena-streak:empty, .m-arena-promo:empty { display: none; }
+.m-arena-rule { text-align: center; text-wrap: pretty; font-size: var(--fs-s); line-height: 1.25; color: var(--ink-2); }
 .m-arena-promo { padding: 8px 12px; border-radius: var(--r-m); border: 2px solid var(--gold-rim); background: var(--q3-lo); text-align: center; line-height: 1.2; }
 .m-arena-promo p { font-size: var(--fs-s); color: var(--ink-2); }
 .m-arena-pay { display: flex; justify-content: center; }
@@ -39,6 +40,11 @@
 .m-arena-tier, .m-arena-might { display: flex; align-items: center; justify-content: center; gap: 4px; max-width: 100%; font-size: var(--fs-s); line-height: 1.15; text-align: center; }
 .m-arena-might { font-size: var(--fs-m); }
 
+/* who has the edge, under both powers */
+.m-arena-odds { margin: -4px 0 12px; text-align: center; font-size: var(--fs-m); line-height: 1.15; }
+.m-arena-odds.up { color: var(--win); }
+.m-arena-odds.down { color: var(--brick); }
+
 /* on the results (ClimbStrip.ts): the kit's root, but in the card's flow */
 .m-arena-bar.m-root { position: relative; inset: auto; z-index: auto; overflow: visible; display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(100%, 420px); }
 .m-arena-climb { display: flex; align-items: center; gap: 10px; width: 100%; }
@@ -61,7 +67,11 @@
   .m-arena-reel { gap: 30px; }
   :is(.m-arena-side, .m-arena-reel) > .m-portrait { --face: 78px; }
   .m-arena-ring { width: 118px; height: 118px; margin-left: -59px; }
+  /* the rule is read without scrolling: the shield beside its name */
+  .m-sec:has(> .m-arena-rule) > .m-hero { flex-direction: row; }
+  .m-sec:has(> .m-arena-rule) > .m-hero > .m-stand { width: auto; flex: none; --ico: 72px; }
   .m-arena-vs { margin-bottom: 8px; }
+  .m-arena-odds { margin: -2px 0 8px; font-size: var(--fs-s); }
   /* face beside words: the ground stays in sight under them */
   .m-arena-side { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; row-gap: 2px; align-content: center; }
   .m-arena-side > * { justify-content: flex-start; text-align: left; }

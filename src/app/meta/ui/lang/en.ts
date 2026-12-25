@@ -7,11 +7,11 @@ export default {
   'ui.page.shop': "Shop",
   'ui.page.units': "Troops",
   'ui.page.battle': "Battle",
-  'ui.page.city': "Castle",
+  'ui.page.city': "City",
   'ui.page.adventure': "Adventure",
   // the systems' names: what a panel is called until its session gives it words of its own
   'ui.sys.units': "Troops",
-  'ui.sys.city': "Castle",
+  'ui.sys.city': "City",
   'ui.sys.recruit': "Recruit",
   'ui.sys.idle': "Mine cart",
   'ui.sys.rewards': "Rewards",
@@ -88,4 +88,16 @@ export default {
   'ui.good.frame': "Avatar frame",
   // read out, never drawn
   'ui.career': "Your profile",
+  // what a system is for, in one sentence: on a locked card, and when it has just opened
+  'ui.what.arena': "Fight rivals about as strong as you. Wins bring points and a higher tier.",
+  'ui.what.tasks': "A few small goals each day. They fill the chests.",
+  'ui.what.pass': "Play and do tasks to level it up. Every level has a reward.",
+  'ui.what.exped': "One run a day: several fights in a row, with a buff to pick on the way.",
+  'ui.what.talent': "Each level gives a point to put into attack, defence or economy.",
+  'ui.what.ascend': "A troop that breaks through is stronger and learns something new.",
+  'ui.what.gear': "Pieces for the commander to wear. They make every troop stronger.",
+  'ui.what.relics': "Take one relic into each match. It changes how you play.",
+  'ui.what.skins': "New looks for your castle and its flag. Owning one makes you stronger.",
+  'ui.what.mounts': "Hatch eggs and merge mounts. The ones that ride out make every troop stronger.",
+  'ui.what.elite': "Harder stages. They pay breakthrough cards.",
 };

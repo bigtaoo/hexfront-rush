@@ -13,6 +13,7 @@ import type { PanelBook } from './PanelBook';
 import { PanelLayer } from './PanelLayer';
 import { PAGE_PANEL, type PageId, type PanelId } from './panelList';
 import { EXIT_MS, PanelStack } from './PanelStack';
+import { RewardTile } from './RewardTile';
 import { SecondClock } from './SecondClock';
 import { TopBar, type TopState } from './TopBar';
 
@@ -67,6 +68,7 @@ export class MetaShell {
     this.shell = el('div', 'm-shell hidden', this.top.el, this.stage, this.bar.el);
     host.classList.add('m-root', 'hidden');
     host.append(this.shell, this.stack.el);
+    RewardTile.about = (r) => this.stack.info(r);
     this.fit = new MetaFit(host);
     SecondClock.page.show(false); // not up yet
     this.unwatch = metaLang.watch(() => this.redraw());
@@ -191,6 +193,7 @@ export class MetaShell {
   private under(depth: number, covered: boolean): void {
     this.shell.toggleAttribute('inert', depth > 0);
     this.shell.classList.toggle('m-under', covered);
+    this.top.hold(!this.open || depth > 0);
     const any = this.open || depth > 0;
     if (any === this.busy) return;
     this.busy = any;

@@ -2,11 +2,13 @@
 // A tap opens the building (BuildingPanel.ts).
 //
 // The ways into the later systems that belong to the city (the talents; gear and mounts in phase 5) go
-// below the four, as banners (ui/BannerCard.ts); each is hidden until its system is open.
+// below the four, as banners (ui/BannerCard.ts); each is hidden until its system is open. The next one
+// to come stands under them, locked (home/LockedNext.ts).
 
 import type { MetaDeps } from '../core/metaDeps';
 import { BUILDINGS } from '../core/metaState';
 import { GearEntry } from '../gear/GearEntry';
+import { LockedNext } from '../home/LockedNext';
 import { MountsEntry } from '../mounts/MountsEntry';
 import { SkinsEntry } from '../skins/SkinsEntry';
 import { TalentEntry } from '../talent/TalentEntry';
@@ -28,15 +30,17 @@ export class CityPage implements MetaPanel {
     const skins = new SkinsEntry(this.deps.hub, () => ctx.open('skins'));
     const mounts = new MountsEntry(this.deps.hub, () => ctx.open('mounts'));
     const gear = new GearEntry(this.deps.hub, () => ctx.open('gear'));
+    const next = new LockedNext(this.deps.hub, ['talent', 'skins', 'gear', 'mounts'], ctx);
     const draw = (): void => {
       list.sync(this.items());
       talent.draw();
       skins.draw();
       mounts.draw();
       gear.draw();
+      next.draw();
     };
     draw();
-    ctx.body.append(four, el('div', 'm-city-more', talent.el, skins.el, mounts.el, gear.el));
+    ctx.body.append(four, el('div', 'm-city-more', talent.el, skins.el, mounts.el, gear.el, next.el));
     // the page stays under a building's panel and is not told when that closes: it follows the save itself
     const { bus } = this.deps.hub;
     this.off = [bus.on('open', draw), bus.on('grant', draw), bus.on('spend', draw), bus.on('level', draw), bus.on('talentUp', draw), bus.on('talentReset', draw), bus.on('mountMerged', draw), bus.on('hatched', draw),

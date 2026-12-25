@@ -5,7 +5,7 @@ export default {
   'relics.name.1': "Боевое знамя",
   'relics.name.2': "Золотой кубок",
   'relics.name.3': "Камень-хранитель",
-  'relics.name.4': "Таран",
+  'relics.name.4': "Стенобой",
   'relics.name.5': "Боевой рог",
   // what each is good for, a sentence under its name
   'relics.what.1': "Каждую минуту из замка выходит отряд.",

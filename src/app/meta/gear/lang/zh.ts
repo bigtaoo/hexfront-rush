@@ -12,9 +12,9 @@ export default {
   // The same for its damage.
   'gear.unitAtk': "{name}伤害",
   // Heading over the extra bonuses that a piece of gear carries.
-  'gear.affixes': "词条",
+  'gear.affixes': "附加属性",
   // In place of those bonuses, on an ordinary piece that has none.
-  'gear.plain': "没有词条",
+  'gear.plain': "没有附加属性",
   // Under the word "Gear" on its card in the city.
   'gear.entry': "让全军更强",
   // Title of the page about one piece of gear.
@@ -65,9 +65,9 @@ export default {
   // Under the choice of what to take apart: what it never touches.
   'gear.spared': "锁定的、比穿着更好的装备不会被分解。",
   // Button and title: draws the bonuses of a piece anew.
-  'gear.reroll': "洗练",
+  'gear.reroll': "重置属性",
   // On that page: the player sees the new ones before giving up the old.
-  'gear.safe': "先看到新词条再选，旧的不会丢。",
+  'gear.safe': "先看到新的附加属性再选，旧的不会丢。",
   // After it, where a tap on a bonus keeps it as it is. {n}: gems for each one kept.
   'gear.holdHint': "点一下可以保留某条，每条 {n} 宝石。",
   // Read out after a bonus that can be kept that way.
