@@ -26,7 +26,7 @@ function build(e: Engine, team: number, type: 'mine' | 'tower'): Building {
 
 /** What every place that spawns or strikes gets, for one side: the whole reach of a loadout. */
 function numbers(e: Engine, team: number): Record<string, number> {
-  const out: Record<string, number> = { guardHp: e.power.guardHp(team), madeGuard: e.makeGuard(team).maxhp };
+  const out: Record<string, number> = { guardHp: e.power.guardHp(team), madeGuard: e.entities.guard(team).maxhp };
   for (const k of UNIT_KEYS) {
     // a new troop for each: the first blow or cast of one that carries nothing yet
     const p = at(6, MID_ROW), make = () => e.spawnUnit(team, k, p.x, p.y, 0);
@@ -35,7 +35,7 @@ function numbers(e: Engine, team: number): Record<string, number> {
     out[`blow ${k}`] = e.power.unitBlow(make());
     if (UNITS[k].heal) out[`heal ${k}`] = e.power.unitHeal(make());
   }
-  out.guardBlow = e.power.guardBlow(e.makeGuard(team));
+  out.guardBlow = e.power.guardBlow(e.entities.guard(team));
   out.tower = e.power.towerBlow(build(e, team, 'tower'));
   const b = build(e, team === TEAM_BLUE ? TEAM_RED : TEAM_BLUE, 'mine');
   e.combat.damage(b, 100, team, 1);

@@ -10,7 +10,8 @@
 // or the record is broken; either way what is on screen is no longer what was played, and the
 // replay bar says so instead of playing on quietly.
 
-import { Engine, type EngineState } from '../sim/engine';
+import { Engine } from '../sim/engine';
+import type { EngineState } from '../sim/engineCodec';
 import type { Replay } from '../sim/replay';
 import { ENGINE_VERSION } from '../sim/rules';
 

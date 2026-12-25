@@ -16,9 +16,11 @@
 // claiming tiles), CastleGuard (guard.ts), Troops (troops.ts: marching, separation),
 // Projectiles (projectiles.ts), AiPlayer (ai.ts), Muster (muster.ts: who a barracks trains),
 // Remnants (remnants.ts: the castle, and what a side has left once it falls), Paths (path.ts:
-// the BFS) and UnitDebug (unitDebug.ts, read-only). They hold only the engine and scratch buffers
-// (Remnants a cache made from the buildings): every bit of state that is hashed or snapshotted
-// lives here, in the fields below.
+// the BFS) and UnitDebug (unitDebug.ts, read-only). Two more keep what is not a rule of the match:
+// EntityFactory (entities.ts: every guard, building and troop is made there) and EngineCodec
+// (engineCodec.ts: the state as plain data, its hash, snapshot and restore). They hold only the
+// engine and scratch buffers (Remnants a cache made from the buildings): every bit of state that is
+// hashed or snapshotted lives here, in the fields below.
 
 import { AiPlayer } from './ai';
 import { Claims } from './claims';
@@ -27,8 +29,9 @@ import { Combat } from './combat';
 import { Economy } from './economy';
 import { Fortune } from './fortune';
 import { ticks, TICK_RATE } from './fixed';
-import { hashState } from './hash';
 import { NTILES, worldToTile } from './hex';
+import { EngineCodec, type EngineState, type RngKey } from './engineCodec';
+import { EntityFactory } from './entities';
 import { distanceField, Paths } from './path';
 import type { Cmd, PackedCmd } from './input';
 import { baseTile, generateMap, type ThemeKey, type Tile } from './map';
@@ -38,7 +41,7 @@ import { SidePower } from './sidePower';
 import { Traits } from './traitWork';
 import { Muster } from './muster';
 import {
-  BLD_RADIUS, BUILD, ENGINE_VERSION, enemyOf, GUARD, INTRO_TICKS, SIEGE, siegeLevel,
+  BLD_RADIUS, ENGINE_VERSION, enemyOf, GUARD, INTRO_TICKS, SIEGE, siegeLevel,
   PHASE_END, PHASE_INTRO, PHASE_PLAY, TEAM_BLUE, TEAM_NONE, TEAM_RED, TEAMS, UNITS,
   type BuildingType, type UnitKey,
 } from './rules';
@@ -52,35 +55,6 @@ import {
   isDown, type AiState, type Building, type EndReason, type EngineConfig, type Entity, type Guard, type MatchResult,
   type Projectile, type SimEvent, type SimEventType, type TeamState, type Unit,
 } from './types';
-
-const RNG_KEYS = ['offer', 'loot', 'unit', 'ai1', 'ai2', 'quest', 'guard1', 'guard2'] as const;
-type RngKey = (typeof RNG_KEYS)[number];
-
-/** Every mutable field of the engine, as plain data (JSON-safe once copied). */
-export interface EngineState {
-  v: number;
-  config: EngineConfig;
-  tick: number;
-  phase: number;
-  introT: number;
-  playT: number;
-  /** Ticks of the opening hold so far; present only in a config with a hold (setup.ts hold). */
-  held?: number;
-  /** The opening hold is over for good; present only in a config with a hold. */
-  holdOver?: boolean;
-  lastCount: number;
-  nextId: number;
-  result: MatchResult | null;
-  tiles: { owner: number[]; bld: number[]; rubble: number[]; event: number[] };
-  guards: Guard[];
-  units: Unit[];
-  blds: Building[];
-  projs: Projectile[];
-  team: TeamState[];
-  ai: AiState[];
-  quests: number[];
-  rng: Record<RngKey, number>;
-}
 
 export class Engine {
   readonly config: EngineConfig;
@@ -135,6 +109,8 @@ export class Engine {
 
   // The systems: no state of their own (see the header). Field initialisers, so they exist before
   // the constructor body, which already claims tiles and deals cards.
+  readonly codec = new EngineCodec(this);
+  readonly entities = new EntityFactory(this);
   readonly claims = new Claims(this);
   readonly economy = new Economy(this);
   readonly fortune = new Fortune(this);
@@ -181,7 +157,7 @@ export class Engine {
       const b = this.addBuilding(t, 'base', baseTile(t), null);
       b.hp = b.maxhp = Math.max(1, Math.trunc((b.maxhp * this.setupOf(t).castle) / 100));
     }
-    this.guards = [null as unknown as Guard, this.makeGuard(TEAM_BLUE), this.makeGuard(TEAM_RED)];
+    this.guards = [null as unknown as Guard, this.entities.guard(TEAM_BLUE), this.entities.guard(TEAM_RED)];
     for (const t of TEAMS) this.muster.startBuildings(t);
     for (const t of TEAMS) this.claims.recomputeOffers(t);
 
@@ -199,67 +175,27 @@ export class Engine {
   }
 
   // ---------- state: hash, snapshot, restore ----------
-  /** Every mutable field, as plain data. Static map data is rebuilt from the seed instead. */
+  /** Every mutable field, as plain data (engineCodec.ts). */
   stateOf(): EngineState {
-    const owner: number[] = new Array(NTILES), bld: number[] = new Array(NTILES);
-    const rubble: number[] = new Array(NTILES), event: number[] = new Array(NTILES);
-    for (let i = 0; i < NTILES; i++) {
-      const t = this.tiles[i];
-      owner[i] = t.owner;
-      bld[i] = t.bld;
-      rubble[i] = t.rubble;
-      event[i] = t.event;
-    }
-    const r = this.rng;
-    return {
-      v: ENGINE_VERSION, config: this.config, tick: this.tick, phase: this.phase, introT: this.introT,
-      playT: this.playT, ...(this.config.hold ? { held: this.held, holdOver: this.holdOver } : {}), lastCount: this.lastCount,
-      nextId: this.nextId, result: this.result,
-      tiles: { owner, bld, rubble, event },
-      guards: [this.guards[1], this.guards[2]], units: this.units, blds: this.blds, projs: this.projs,
-      team: [this.team[1], this.team[2]], ai: [this.ai[1], this.ai[2]], quests: this.questList,
-      rng: {
-        offer: r.offer.peek(), loot: r.loot.peek(), unit: r.unit.peek(),
-        ai1: r.ai1.peek(), ai2: r.ai2.peek(), quest: r.quest.peek(), guard1: r.guard1.peek(), guard2: r.guard2.peek(),
-      },
-    };
+    return this.codec.state();
   }
 
   /** The state's hash, as an engine of version `v` takes it: the version is part of the state, so
    *  a replay from an older engine that this one still plays (rules.ts playable) is compared with
    *  hash(rep.v). Everything of this version leaves it out. */
   hash(v = ENGINE_VERSION): number {
-    return hashState({ ...this.stateOf(), v });
+    return this.codec.hash(v);
   }
 
   /** A deep, JSON-safe copy of the state: survives postMessage, storage and the wire. */
   snapshot(): EngineState {
-    return JSON.parse(JSON.stringify(this.stateOf())) as EngineState;
+    return this.codec.snapshot();
   }
 
   static restore(snap: EngineState): Engine {
-    if (snap.v !== ENGINE_VERSION) throw new Error(`snapshot from engine v${snap.v}, this is v${ENGINE_VERSION}`);
-    const s = JSON.parse(JSON.stringify(snap)) as EngineState;
+    const s = EngineCodec.open(snap);
     const e = new Engine(s.config);
-    e.tick = s.tick; e.phase = s.phase; e.introT = s.introT; e.playT = s.playT; e.held = s.held ?? 0; e.holdOver = s.holdOver ?? false; e.lastCount = s.lastCount;
-    e.nextId = s.nextId; e.result = s.result;
-    for (let i = 0; i < NTILES; i++) {
-      const t = e.tiles[i];
-      t.owner = s.tiles.owner[i]; t.bld = s.tiles.bld[i]; t.rubble = s.tiles.rubble[i]; t.event = s.tiles.event[i];
-    }
-    e.guards = [null as unknown as Guard, s.guards[0], s.guards[1]];
-    e.units = s.units;
-    e.blds = s.blds;
-    e.projs = s.projs;
-    e.team = [null as unknown as TeamState, s.team[0], s.team[1]];
-    e.ai = [null as unknown as AiState, s.ai[0], s.ai[1]];
-    e.questList = s.quests;
-    for (const k of RNG_KEYS) e.rng[k] = Prng.resume(s.rng[k]);
-    e.ents = new Map();
-    for (const t of TEAMS) e.ents.set(e.guards[t].id, e.guards[t]);
-    for (const u of e.units) e.ents.set(u.id, u);
-    for (const b of e.blds) e.ents.set(b.id, b);
-    e.events = [];
+    e.codec.load(s);
     return e;
   }
 
@@ -321,39 +257,14 @@ export class Engine {
     return team === TEAM_BLUE ? this.rng.guard1 : this.rng.guard2;
   }
 
-  makeGuard(team: number): Guard {
-    const spots = this.spots[team]!;
-    const st = this.tiles[spots.start], hp = this.power.guardHp(team);
-    const g: Guard = {
-      kind: 'guard', team, id: this.nextId++, x: st.x, y: st.y, px: st.x, py: st.y, hp, maxhp: hp,
-      cd: 0, dead: 0, respT: 0, wp: spots.start, waitT: 0, face: team === TEAM_BLUE ? -1 : 1,
-      lastHit: -1000, hitT: -1000, aim: 0, moving: 0, regen: 0,
-    };
-    this.ents.set(g.id, g);
-    return g;
-  }
-
+  /** A new building of `team` on the tile, which it claims with the ground around (entities.ts). */
   addBuilding(team: number, type: BuildingType, ti: number, barracks: { unit: UnitKey; rarity: number } | null): Building {
-    const t = this.tiles[ti];
-    const def = BUILD[type];
-    const b: Building = {
-      kind: 'bld', type, team, id: this.nextId++, tile: ti, x: t.x, y: t.y, hp: def.hp, maxhp: def.hp,
-      timer: 0, cd: 0, alive: 1, hitT: -1000, bornT: this.tick,
-      unit: barracks ? barracks.unit : '', rarity: barracks ? barracks.rarity : -1,
-      spawnT: barracks ? ticks(1.5) : 0,
-    };
-    t.bld = b.id;
-    this.team[team].open[ti] = 1;
-    t.rubble = 0;
-    t.owner = team;
-    this.claims.claimAround(team, ti);
-    this.blds.push(b);
-    this.ents.set(b.id, b);
-    return b;
+    return this.entities.building(team, type, ti, barracks);
   }
 
+  /** A new troop of `team` at (x, y), out of the barracks `barId` (0: none). */
   spawnUnit(team: number, type: UnitKey, x: number, y: number, barId: number): Unit {
-    return this.combat.spawnUnit(team, type, x, y, barId);
+    return this.entities.unit(team, type, x, y, barId);
   }
 
   // ---------- commands ----------

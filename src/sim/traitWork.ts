@@ -145,7 +145,7 @@ export class Traits {
       if (!n) continue;
       if (u.type === 'colossus') this.blast(u.team, u.x, u.y, FALL, this.e.power.scaled(u, n), null, 'fall');
       else {
-        const m = this.e.combat.spawnUnit(u.team, 'militia', u.x, u.y, 0);
+        const m = this.e.spawnUnit(u.team, 'militia', u.x, u.y, 0);
         m.hp = Math.max(1, pctOf(m.maxhp, n));
         m.maxhp = Math.max(m.maxhp, m.hp);
       }

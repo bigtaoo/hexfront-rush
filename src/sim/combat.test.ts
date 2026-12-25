@@ -33,7 +33,7 @@ describe('the troop cap', () => {
     const e = fresh();
     const common = readyBarracks(e, TEAM_BLUE, 'militia', 0, 0);
     const best = readyBarracks(e, TEAM_BLUE, 'colossus', 3, common.tile + 1);
-    while (aliveOf(e, TEAM_BLUE) < UNIT_CAP) e.combat.spawnUnit(TEAM_BLUE, 'militia', 1000, 1000, 0);
+    while (aliveOf(e, TEAM_BLUE) < UNIT_CAP) e.spawnUnit(TEAM_BLUE, 'militia', 1000, 1000, 0);
     expect(aliveOf(e, TEAM_BLUE)).toBe(UNIT_CAP);
 
     e.combat.updateBuildings();
@@ -53,7 +53,7 @@ describe('the troop cap', () => {
   it('belongs to one side: a full blue army does not stop red', () => {
     const e = fresh();
     const red = readyBarracks(e, TEAM_RED, 'militia', 0, 0);
-    while (aliveOf(e, TEAM_BLUE) < UNIT_CAP) e.combat.spawnUnit(TEAM_BLUE, 'militia', 1000, 1000, 0);
+    while (aliveOf(e, TEAM_BLUE) < UNIT_CAP) e.spawnUnit(TEAM_BLUE, 'militia', 1000, 1000, 0);
     e.combat.updateBuildings();
     expect(aliveOf(e, TEAM_RED)).toBe(1);
     expect(red.spawnT).toBeGreaterThan(0);
@@ -164,7 +164,7 @@ describe('where a trained troop stands (D180)', () => {
     e.tiles[nb[1]!]!.rubble = 1;
     e.addBuilding(TEAM_BLUE, 'mine', nb[3]!, null); // claims the ground around it: before the red tile
     e.tiles[nb[2]!]!.owner = TEAM_RED;
-    e.combat.spawnUnit(TEAM_RED, 'militia', e.tiles[nb[4]!]!.x, e.tiles[nb[4]!]!.y, 0);
+    e.spawnUnit(TEAM_RED, 'militia', e.tiles[nb[4]!]!.x, e.tiles[nb[4]!]!.y, 0);
     const u = train(e, b);
     expect(u.tile).toBe(nb[5]);
     // the next one has nowhere empty left: it stands with the fewest, and still not on enemy ground
@@ -199,7 +199,7 @@ describe('where a trained troop stands (D180)', () => {
     const u = train(e, b);
     // an enemy inside its reach (militia: 0.9 tiles) on the tick it is born; its first swing is
     // due at half its rate, 13 ticks, inside the 17-tick hold
-    const foe = e.combat.spawnUnit(TEAM_RED, 'militia', u.x + 600, u.y, 0);
+    const foe = e.spawnUnit(TEAM_RED, 'militia', u.x + 600, u.y, 0);
     const at = [u.x, u.y];
     let hitAt = -1;
     for (let k = 0; k < LAND_HOLD && hitAt < 0; k++, e.tick++) {
