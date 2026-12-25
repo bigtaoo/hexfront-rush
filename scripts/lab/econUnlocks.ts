@@ -16,9 +16,9 @@ export const NEEDS: Readonly<Record<SystemId, Need>> = {
   rewards: start, commander: start, home: start,
   units: tutorial, recruit: tutorial,
   city: stage(2), idle: stage(2), shop: stage(2),
-  arena: stage(STAGES_PER_CHAPTER - 1), tasks: lv(5), exped: lv(8), pass: lv(5),
-  relics: lv(10), talent: lv(10), skins: lv(10), ascend: lv(12), elite: stage(2 * STAGES_PER_CHAPTER - 1),
-  gear: lv(15), mounts: lv(18),
+  arena: stage(STAGES_PER_CHAPTER - 1), tasks: lv(6), exped: lv(8), pass: lv(7),
+  relics: lv(9), talent: lv(10), skins: lv(11), ascend: lv(12), elite: stage(2 * STAGES_PER_CHAPTER - 1),
+  gear: lv(13), mounts: lv(16),
 };
 
 /** `won`: how many stages of the normal campaign are won (they are won in order). */

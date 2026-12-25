@@ -85,4 +85,8 @@ export default {
   'skins.tradeOk': "Swap",
   // on the entry while nothing is worn
   'skins.none': "New looks for your castle",
+  // the pass where nothing is sold, its one track: this season, the next one, one after that
+  'skins.from.freeNow': "Last level of this season's pass.",
+  'skins.from.freeNext': "Last level of next season's pass.",
+  'skins.from.freeLater': "Last level of the pass in a later season.",
 };

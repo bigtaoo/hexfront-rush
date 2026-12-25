@@ -85,4 +85,8 @@ export default {
   'skins.tradeOk': "Обменять",
   // on the entry while nothing is worn
   'skins.none': "Новый облик для твоего замка",
+  // the pass where nothing is sold, its one track: this season, the next one, one after that
+  'skins.from.freeNow': "Последний уровень пропуска этого сезона.",
+  'skins.from.freeNext': "Последний уровень пропуска следующего сезона.",
+  'skins.from.freeLater': "Последний уровень пропуска в одном из будущих сезонов.",
 };

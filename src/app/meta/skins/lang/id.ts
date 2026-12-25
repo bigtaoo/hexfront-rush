@@ -85,4 +85,8 @@ export default {
   'skins.tradeOk': "Tukar",
   // on the entry while nothing is worn
   'skins.none': "Tampilan baru untuk kastelmu",
+  // the pass where nothing is sold, its one track: this season, the next one, one after that
+  'skins.from.freeNow': "Level terakhir tiket musim ini.",
+  'skins.from.freeNext': "Level terakhir tiket musim depan.",
+  'skins.from.freeLater': "Level terakhir tiket di salah satu musim mendatang.",
 };

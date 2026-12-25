@@ -85,4 +85,8 @@ export default {
   'skins.tradeOk': "交换",
   // on the entry while nothing is worn
   'skins.none': "给城堡换个样子",
+  // the pass where nothing is sold, its one track: this season, the next one, one after that
+  'skins.from.freeNow': "本赛季战令的最后一级。",
+  'skins.from.freeNext': "下赛季战令的最后一级。",
+  'skins.from.freeLater': "以后赛季战令的最后一级。",
 };

@@ -85,4 +85,8 @@ export default {
   'skins.tradeOk': "Değiştir",
   // on the entry while nothing is worn
   'skins.none': "Kalene yeni bir görünüm",
+  // the pass where nothing is sold, its one track: this season, the next one, one after that
+  'skins.from.freeNow': "Bu sezonun biletinin son seviyesi.",
+  'skins.from.freeNext': "Gelecek sezonun biletinin son seviyesi.",
+  'skins.from.freeLater': "Sonraki sezonlardan birinde biletin son seviyesi.",
 };

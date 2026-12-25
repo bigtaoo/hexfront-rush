@@ -85,4 +85,8 @@ export default {
   'skins.tradeOk': "Cambiar",
   // on the entry while nothing is worn
   'skins.none': "Un nuevo aspecto para tu castillo",
+  // the pass where nothing is sold, its one track: this season, the next one, one after that
+  'skins.from.freeNow': "Último nivel del pase de esta temporada.",
+  'skins.from.freeNext': "Último nivel del pase de la próxima temporada.",
+  'skins.from.freeLater': "Último nivel del pase de una temporada futura.",
 };

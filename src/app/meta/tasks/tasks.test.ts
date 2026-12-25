@@ -207,6 +207,18 @@ describe('the day', () => {
     expect(own(r).day.chests('week').map((c) => c.state)).toEqual(['taken', 'taken', 'wait']);
   });
 
+  it('has the day\'s last chest full with one drawn task left, and the week\'s in five such days (D692)', () => {
+    const r = rig(), { day } = own(r);
+    for (let i = 0; i < 3; i++) r.hub.bus.emit('match', FULL);
+    const got = r.save.meta.tasks, one = T.activity.drawn;
+    got.act = T.activity.login + T.activity.match + (T.activity.drawnN - 1) * one;
+    expect(day.chests('day').map((c) => c.state)).toEqual(['ready', 'ready', 'ready']);
+    got.act -= one; // two left are too many
+    expect(day.chests('day').map((c) => c.state)).toEqual(['ready', 'ready', 'wait']);
+    const a = 10 + 20 + 3 * one;
+    expect(Math.ceil(T.week.at(-1)!.at / a)).toBe(5);
+  });
+
   it('swaps one drawn task a day, for one that can be done', () => {
     const r = rig(), { day } = own(r), ids = day.tasks().map((t) => t.def.id);
     expect(day.swap(ids[0]!)).toBe(false);

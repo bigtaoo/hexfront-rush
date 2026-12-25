@@ -29,7 +29,7 @@ export class SkinPanel implements MetaPanel {
   build(ctx: PanelCtx, arg?: unknown): void {
     const { hub } = this.deps, id = skinOf(arg), kind = kindOf(id), skins = hub.registry.get('skins'), { stat } = rowOf(id);
     const pill = new CurrencyPill('rw_gems', 0, M('ui.good.gems'));
-    const stage = new SkinStage(), gives = new CompareBlock([]), from = new StatTable([{ label: M('ui.source'), value: whence(id, hub.clock.season) }]);
+    const stage = new SkinStage(), gives = new CompareBlock([]), from = new StatTable([{ label: M('ui.source'), value: whence(id, hub.clock.season, hub.till.none) }]);
     const note = el('p', 'm-hint m-skins-hint');
     const wear = new MetaButton({ label: '', kind: 'wood', onTap: () => {
       const on = skins.worn(kind) === id;

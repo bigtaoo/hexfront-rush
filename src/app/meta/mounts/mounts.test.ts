@@ -350,7 +350,7 @@ describe('where eggs come from', () => {
 
   it('nowhere before the mounts are open, and below phase 5 nothing happens at all', () => {
     const young = grownSave();
-    young.meta.xp = xpAt(17);
+    young.meta.xp = xpAt(15);
     for (const r of [start({ level: 4 }), start({ save: young }), start({ level: 0 })]) {
       const { dayKey } = r.hub.clock, was = JSON.stringify(r.save);
       r.hub.bus.emit('open', { day: dayKey });

@@ -13,6 +13,7 @@ import { UNIT_LV_MAX } from '../core/metaState';
 import { metaLang } from '../ui/MetaLang';
 import { PanelBook } from '../ui/PanelBook';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
+import { clockText } from '../ui/words';
 import { UnitsSystem } from '../units/units';
 import { percent } from './OddsPanel';
 import panels from './panels';
@@ -61,6 +62,14 @@ function rig(o: { gems?: number; tickets?: number; free?: boolean; pity?: number
 }
 
 describe('one at a time', () => {
+  it('counts down to Monday where the free one is the week\'s', () => {
+    const weekly: Pool = { ...SECOND, freeWeekly: 1 };
+    const r = rig({ pools: [pool, weekly] }), p = r.open('recruit', 'relics');
+    expect(p.body.querySelector('.m-clock')).toBeNull();
+    p.cards()[0]!.click();
+    expect(p.body.querySelector('.m-clock')!.textContent).toContain(clockText(r.hub.clock.left('week')));
+  });
+
   it('is found by the shell, with the odds', () => {
     const book = PanelBook.found(rig().deps);
     expect([book.has('recruit'), book.has('recruit.odds')]).toEqual([true, true]);

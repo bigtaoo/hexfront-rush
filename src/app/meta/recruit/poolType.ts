@@ -46,6 +46,8 @@ export interface Pool {
   ticket?: Good;
   /** Pulls a day for nothing: the save knows the day of the last, so 1 or 0. */
   freeDaily: number;
+  /** The same for a week, Monday to Sunday, where there is none a day; nothing: none. */
+  freeWeekly?: number;
   /** The rewarded ad that is one pull. */
   ad?: MetaAd;
   /** The lots, the best last: that one is what the guarantee gives. */

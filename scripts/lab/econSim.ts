@@ -8,7 +8,7 @@ import { Ladder } from '../../src/app/meta/arena/Ladder';
 import { REWARDS_ECONOMY } from '../../src/app/meta/core/economy/rewards';
 import { Prng } from '../../src/sim/prng';
 import { seedOf } from '../../src/app/meta/core/seed';
-import { QUICK_POWER, quickPower, STAR_CHASED, STAR_EVENTS, STAR_PAR, stagePower, winChance } from './econFacts';
+import { QUICK_POWER, quickPower, STAR_CHASED, STAR_EVENTS, STAR_PAR, stagePower, UNSOLD, winChance } from './econFacts';
 import { ExpedRun, LEFT } from './econExped';
 import { g } from './econGift';
 import type { Ledger } from './econLedger';
@@ -106,7 +106,10 @@ export class EconSim {
     this.flips = this.rushes = 0;
     this.firsts.clear();
     this.activity = this.stagesToday = 0;
-    if ((day + this.offset) % 7 === 0) this.weekAct = this.weekDone = 0;
+    if ((day + this.offset) % 7 === 0) {
+      this.weekAct = this.weekDone = 0;
+      this.p.depth.week();
+    }
     if ((day + this.offset) % 30 !== 0 || this.opt.release < 3) return;
     this.passXp = this.passDone = 0;
     if (!this.p.open('arena')) return;
@@ -170,7 +173,7 @@ export class EconSim {
     if (!this.p.open('pass')) return;
     this.passXp += n;
     for (; this.passDone < Math.min(T.pass.levels, Math.floor(this.passXp / T.pass.activity)); this.passDone++) {
-      this.p.gain('pass', T.pass.free(this.passDone + 1, this.p.open('mounts')));
+      this.p.gain('pass', T.pass.free(this.passDone + 1, this.p.open('mounts'), UNSOLD));
       this.purse.passLevel(this.passDone + 1);
     }
   }

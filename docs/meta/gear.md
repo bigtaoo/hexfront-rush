@@ -4,7 +4,7 @@
 
 ## 1. 做了什么
 
-- **六个部位**：头盔、护甲、手套、靴子、武器、戒指。头盔、护甲、靴子给全体生命 +1%，手套、武器、戒指给全体伤害 +1%，和品质无关；品质决定词条数 0、1、2、3。指挥官 15 级解锁。
+- **六个部位**：头盔、护甲、手套、靴子、武器、戒指。头盔、护甲、靴子给全体生命 +1%，手套、武器、戒指给全体伤害 +1%，和品质无关；品质决定词条数 0、1、2、3。指挥官 13 级解锁。
 - **词条**：某个兵种的生命或伤害、哨塔伤害 +2%、对建筑伤害 +2%、守卫的生命和伤害 +5%。每条值 1.6‰ 到 3‰ 战力（对建筑和守卫在 0.12.3 从 6% 和 9% 降下来，D610）。5%、10%、20%（精良、史诗、传说）的词条是双倍。同一件不会有两条一样的。
 - **掉落**：竞技场赢了 12%，远征赢了 40%；品质 55、30、12、3。解锁后赢的第一场必掉。没解锁不掉也不计数。
 - **锻造**：每个部位 10 级，每级给一对兵种 +1%，5 级一轮，10 级就是全体 +2%。从 `i` 级升一级要 `8 + 6i` 锻造石、`145 + 100i` 王冠，一个部位升满 350 石、5950 王冠。
@@ -125,7 +125,7 @@
 
 | 入口 | 放哪儿 | 什么时候显示 | 图标 | 红点 |
 |---|---|---|---|---|
-| 装备 → `gear` | 王城页底部，坐骑下面，`GearEntry` | 自己判断 `gate.open('gear')`（指挥官 15 级、第 5 期） | `in_gear` | 自己画；底栏用 `hub.dots('gear')` |
+| 装备 → `gear` | 王城页底部，坐骑下面，`GearEntry` | 自己判断 `gate.open('gear')`（指挥官 13 级、第 5 期） | `in_gear` | 自己画；底栏用 `hub.dots('gear')` |
 
 卡片右边写穿了几件（“3/6”），背包剩不到 10 格时副标题写还能放几件，满了写“背包满了”。
 
@@ -153,7 +153,7 @@
 
 ## 8. `GAMEPLAY.md` 要加的
 
-> - **Gear** (`src/app/meta/gear`, D510–D514): from commander level 15. Six slots; helmet, armor and boots raise every troop's health by 1%, gloves, weapon and ring every troop's damage. The grade says how many affixes a piece has (none to three): one troop's health or damage, the towers' damage, damage to buildings, the guards' health and damage; some are double. Pieces drop from won matches in the arena (12%) and on the expedition (40%); the first win always drops one. Each slot is forged to level 10 with forging stones and crowns, and the level stays with the slot when another piece goes on. Rolling the affixes again costs stones, and gems for each affix held; the player then keeps the old or takes the new. Taking a piece apart gives stones and returns all that was forged into it. The bag holds 200; beyond that a drop becomes the stones it would be taken apart for (2, 5, 14 or 50 by grade).
+> - **Gear** (`src/app/meta/gear`, D510–D514): from commander level 13. Six slots; helmet, armor and boots raise every troop's health by 1%, gloves, weapon and ring every troop's damage. The grade says how many affixes a piece has (none to three): one troop's health or damage, the towers' damage, damage to buildings, the guards' health and damage; some are double. Pieces drop from won matches in the arena (12%) and on the expedition (40%); the first win always drops one. Each slot is forged to level 10 with forging stones and crowns, and the level stays with the slot when another piece goes on. Rolling the affixes again costs stones, and gems for each affix held; the player then keeps the old or takes the new. Taking a piece apart gives stones and returns all that was forged into it. The bag holds 200; beyond that a drop becomes the stones it would be taken apart for (2, 5, 14 or 50 by grade).
 
 ## 9. 验证过的
 

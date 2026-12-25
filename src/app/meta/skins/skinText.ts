@@ -32,13 +32,15 @@ export const STATS: Readonly<Record<SkinStat, { key: string; icon: IconName }>> 
 export const gift = (stat: SkinStat, n: number): string => `${M(STATS[stat].key)} ${percent(n)}`;
 
 const PASS = ['skins.from.passNow', 'skins.from.passNext', 'skins.from.passLater'] as const;
+const UNSOLD = ['skins.from.freeNow', 'skins.from.freeNext', 'skins.from.freeLater'] as const;
 
-/** Where the first copy of `id` comes from, in full. */
-export function whence(id: number, season: number): string {
+/** Where the first copy of `id` comes from, in full. `unsold`: there is no way to pay here (till.ts `none`). */
+export function whence(id: number, season: number, unsold = false): string {
   const { from } = rowOf(id);
   if (from.by === 'gems') return M('skins.from.gems', { n: from.gems });
   if (from.by === 'arena') return M('skins.from.arena', { tier: tierName(from.rank) });
-  return M(PASS[passIn(id, season)] ?? PASS[2]);
+  const words = unsold ? UNSOLD : PASS;
+  return M(words[passIn(id, season)] ?? words[2]);
 }
 
 /** The same in a word or two, under a skin on the shelf. */

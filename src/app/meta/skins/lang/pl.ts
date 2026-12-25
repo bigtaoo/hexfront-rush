@@ -85,4 +85,8 @@ export default {
   'skins.tradeOk': "Wymień",
   // on the entry while nothing is worn
   'skins.none': "Nowy wygląd dla twojego zamku",
+  // the pass where nothing is sold, its one track: this season, the next one, one after that
+  'skins.from.freeNow': "Ostatni poziom przepustki w tym sezonie.",
+  'skins.from.freeNext': "Ostatni poziom przepustki w następnym sezonie.",
+  'skins.from.freeLater': "Ostatni poziom przepustki w jednym z kolejnych sezonów.",
 };

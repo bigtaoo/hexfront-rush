@@ -274,7 +274,7 @@ describe('the arena\'s road', () => {
 });
 
 describe('where the system is not open', () => {
-  it('a version below 5 and a player below level 10 get and see none of it', () => {
+  it('a version below 5 and a player below level 11 get and see none of it', () => {
     const low = grownSave();
     low.meta.xp = 0;
     for (const o of [{ level: 4 }, { save: low }]) {

@@ -85,4 +85,8 @@ export default {
   'skins.tradeOk': "바꾸기",
   // on the entry while nothing is worn
   'skins.none': "성의 모습을 바꿔 보세요",
+  // the pass where nothing is sold, its one track: this season, the next one, one after that
+  'skins.from.freeNow': "이번 시즌 패스의 마지막 레벨입니다.",
+  'skins.from.freeNext': "다음 시즌 패스의 마지막 레벨입니다.",
+  'skins.from.freeLater': "이후 시즌 패스의 마지막 레벨입니다.",
 };

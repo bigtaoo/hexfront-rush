@@ -1,6 +1,6 @@
 # mounts：坐骑（第 5 期）
 
-分支 `claude/meta-mounts-294e3d`。界面和规则在 `src/app/meta/mounts/`，数字全在 `src/app/meta/core/economy/mounts.ts`。指挥官 18 级开。
+分支 `claude/meta-mounts-294e3d`。界面和规则在 `src/app/meta/mounts/`，数字全在 `src/app/meta/core/economy/mounts.ts`。指挥官 16 级开。
 
 ## 1. 做了什么
 
@@ -162,7 +162,7 @@
 - **`STATUS.md`** 的 Documents 表加一行：
   > | [docs/meta/mounts.md](docs/meta/mounts.md) | The mounts: how two are made one, who rides, the eggs, what the eight are worth in matches. | current |
 - **`GAMEPLAY.md`**，等 `META_LEVEL` 升到 5 再加：
-  > - **Mounts** (`src/app/meta/mounts`, numbers in `src/app/meta/core/economy/mounts.ts`; D515–D519): open at commander level 18. A grid of 20 holds mounts of eight kinds and nine grades; two of one grade are made into one a grade higher, of the second one's kind. One rides as the main mount (all of its bonus) and two as helpers (30% each); an empty post takes the best of the others. Mounts come out of eggs: three as the mounts open, one a day for winning the expedition's third match, two at every fifth level of each season pass track. An egg takes 4, 8 or 12 hours in one of three nests (commander 18, 18, 25); gems (5 an hour) or an ad (2 hours less, three a day) shorten that. Eggs are not sold.
+  > - **Mounts** (`src/app/meta/mounts`, numbers in `src/app/meta/core/economy/mounts.ts`; D515–D519): open at commander level 16. A grid of 20 holds mounts of eight kinds and nine grades; two of one grade are made into one a grade higher, of the second one's kind. One rides as the main mount (all of its bonus) and two as helpers (30% each); an empty post takes the best of the others. Mounts come out of eggs: three as the mounts open, one a day for winning the expedition's third match, two at every fifth level of each season pass track. An egg takes 4, 8 or 12 hours in one of three nests (commander 16, 16, 25); gems (5 an hour) or an ad (2 hours less, three a day) shorten that. Eggs are not sold.
 
 ## 6. 复现量测
 

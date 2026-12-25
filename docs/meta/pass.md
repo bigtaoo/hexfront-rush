@@ -4,7 +4,7 @@
 
 ## 1. 做了什么
 
-- **战令** `pass`：30 级，每级 80 活跃度，只从总线 `activity` 涨。免费、进阶两轨并排，至尊多一段 31–40 级。打开时停在当前级，逐个领或一键全领。
+- **战令** `pass`：30 级，每级 80 活跃度，只从总线 `activity` 涨。免费、进阶两轨并排，至尊多一段 31–40 级。平台不收付款时没有付费栏，当季皮肤改放在免费轨 30 级（D695）。打开时停在当前级，逐个领或一键全领。
 - **三种商品**：进阶 `pass_gold`（$4.99）、至尊 `pass_king`（$9.99）、补差价 `pass_up`（$5.00）。放在第二个标签页，卡上写明里面有什么、买下马上能领几份、只在本赛季有效。
 - **两个基金** `pass.fund`、`pass.rankfund`：一次付费，按指挥官等级或首次到达的段位领宝石。买之前到过的档位，买完就能领。
 - **换季**：已到级数里没领的自动补发，再清空。新赛季第一次回主界面弹 `pass.season`，写上赛季的战令、级数和补发了什么。平时从战令右上角的倒计时进。
@@ -47,7 +47,7 @@
 
 | 入口 | 放哪儿 | 什么时候显示 | 图标 | 红点 | 倒计时 |
 |---|---|---|---|---|---|
-| 战令 → `pass` | 战斗页右侧，`tasks` 旁边 | `gate.open('pass')`（指挥官 5 级） | `in_pass` | `hub.dots('pass')`，已包含两个基金 | `clock.left('season')`，可不放 |
+| 战令 → `pass` | 战斗页右侧，`tasks` 旁边 | `gate.open('pass')`（指挥官 7 级） | `in_pass` | `hub.dots('pass')`，已包含两个基金 | `clock.left('season')`，可不放 |
 | 成长基金 → `pass.fund` | 可选，商店页的横幅卡 | `PassOffers.funds(hub)` 里有 `growth` | `in_fund` | `registry.get('pass').funds.waits('growth').length > 0` | 无 |
 | 段位基金 → `pass.rankfund` | 可选，商店页或竞技场 | 同上，有 `tier`（要 `gate.open('arena')`） | `in_rankfund` | 同上，`'tier'` | 无 |
 | 赛季页 → `pass.season` | 可选，竞技场页的赛季倒计时 | `gate.open('pass')` | `in_season` | 无 | `clock.left('season')` |
@@ -86,7 +86,7 @@
 
 ## 5. `GAMEPLAY.md` 要加的
 
-> - **Season pass** (`src/app/meta/pass`, D465–D471): from commander level 5. A season is a calendar month. The activity won from tasks raises the pass, 80 to a level, 30 levels. Everyone takes the free side; the advanced pass adds a second reward at each level, also for the levels already reached; the supreme pass adds ten levels at once, levels 31–40 and an avatar frame. What was reached and not taken is given when the month ends, and the season's page says so at the next return to the home.
+> - **Season pass** (`src/app/meta/pass`, D465–D471): from commander level 7. A season is a calendar month. The activity won from tasks raises the pass, 80 to a level, 30 levels. Everyone takes the free side; the advanced pass adds a second reward at each level, also for the levels already reached; the supreme pass adds ten levels at once, levels 31–40 and an avatar frame. What was reached and not taken is given when the month ends, and the season's page says so at the next return to the home.
 > - **Funds** (D470): the growth fund pays gems by commander level, the tier fund by the arena tiers ever reached. Bought once; steps already reached can be taken at once.
 > - Where the host takes no payments, only the free side is there.
 

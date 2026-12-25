@@ -22,8 +22,8 @@ function rig(o: Parameters<typeof metaRig>[0] = {}, pools?: readonly Pool[]) {
 }
 
 /** A rig whose free pull of today is gone. */
-function paying(gems = 0, tickets = 0) {
-  const r = rig();
+function paying(gems = 0, tickets = 0, pools?: readonly Pool[]) {
+  const r = rig({}, pools);
   Object.assign(r.save.meta, { gems, tickets });
   r.save.meta.pull.freeDay = r.today;
   return r;
@@ -172,7 +172,7 @@ describe('the pull for an ad', () => {
 
 describe('the red dot', () => {
   it('is on for a free pull or a ticket, and off once both are gone', () => {
-    const r = rig();
+    const r = rig({}, [pool]);
     r.save.meta.tickets = 1;
     expect(r.hub.dots('recruit')).toBe(1);
     r.recruit.pull(pool);
@@ -182,7 +182,7 @@ describe('the red dot', () => {
   });
 
   it('is not lit by gems or by an ad still open', () => {
-    const r = paying(E.ten);
+    const r = paying(E.ten, 0, [pool]);
     expect([r.hub.quota.left('free_pull'), r.hub.dots('recruit')]).toEqual([1, 0]);
   });
 
@@ -221,6 +221,36 @@ describe('a second pool', () => {
     expect([r.save.meta.relicPull.n, r.save.meta.pull.n, r.recruit.free(KEPT), r.recruit.free(pool)]).toEqual([1, 0, false, true]);
     // no ticket is one of its pulls
     expect([r.recruit.tickets(KEPT), r.recruit.how(KEPT, 1), r.recruit.pull(KEPT)]).toEqual([0, 'gems', null]);
+  });
+});
+
+describe('a free pull a week (D694)', () => {
+  const WEEKLY: Pool = { ...KEPT, freeDaily: 0, freeWeekly: 1 };
+
+  it('is one from Monday to Sunday, and there again on the next Monday', () => {
+    const r = rig({}, [pool, WEEKLY]); // a Wednesday
+    expect([r.recruit.how(WEEKLY, 1), r.recruit.pull(WEEKLY)?.length]).toEqual(['free', 1]);
+    const free = [1, 2, 3, 4, 5, 6].map(() => ((r.at += DAY), r.recruit.free(WEEKLY)));
+    expect(free).toEqual([false, false, false, false, true, true]);
+    expect(r.recruit.pull(WEEKLY)?.length).toBe(1);
+    expect(r.recruit.pull(WEEKLY)).toBeNull();
+  });
+
+  it('does not come back with the clock put back, by days or by weeks', () => {
+    const r = rig({}, [pool, WEEKLY]);
+    r.recruit.pull(WEEKLY);
+    for (const days of [1, 6, 14]) {
+      r.at -= days * DAY;
+      r.hub.clock.moment();
+      expect([days, r.recruit.free(WEEKLY), r.recruit.pull(WEEKLY)]).toEqual([days, false, null]);
+    }
+  });
+
+  it('is there in a save that never pulled, and lights the dot', () => {
+    const r = rig({}, [WEEKLY]);
+    expect(r.hub.dots('recruit')).toBe(1);
+    r.recruit.pull(WEEKLY);
+    expect(r.hub.dots('recruit')).toBe(0);
   });
 });
 

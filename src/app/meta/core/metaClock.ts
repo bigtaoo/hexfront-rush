@@ -35,7 +35,8 @@ const GIVE_UP = 3;
 /** 1 October 2026: no copy of this build ran before it. */
 const BUILD_DAY = Date.UTC(2026, 9, 1) / DAY_MS;
 
-const weekOf = (day: number): number => Math.floor((day + 3) / 7);
+/** The week a day is in; weeks start on Monday. */
+export const weekOf = (day: number): number => Math.floor((day + 3) / 7);
 const weekStart = (week: number): number => week * 7 - 3;
 const seasonOf = (day: number): number => {
   const d = new Date(day * DAY_MS);

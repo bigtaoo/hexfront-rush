@@ -1,4 +1,4 @@
-// The way on from where the loop ends (level 15, the first gear) through what opens after it: the
+// The way on from where the loop ends (level 13, the first gear) through what opens after it: the
 // breakthroughs, the elite stages, the mounts, and an expedition won to its fifth fight. It goes on
 // from the save the loop played itself (save-end.json), so that the two together are one player's
 // way from an empty browser; a grown save made for the tests is not what it is for.

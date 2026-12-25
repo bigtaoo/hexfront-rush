@@ -29,7 +29,8 @@ export const SHOP_P = {
 
 // ---------------- economy/pass.ts (PASS_ECONOMY) ----------------
 /** The free track's reward at pass level `lv` (1 to 30). */
-const free = (lv: number, _mounts = false): Gift[] => {
+const free = (lv: number, _mounts = false, skin = false): Gift[] => {
+  if (skin && lv === 30) return [...free(lv), g('skin', 1)];
   if (lv % 10 === 0) return [g('ticket', 2), g('gems', 50)];
   if (lv % 5 === 0) return [g('gems', 50)];
   return [[g('crowns', 100)], [g('plans', 4)], [g('card', 6, 1)], [g('card', 3, 2)], [g('crowns', 100)]][lv % 5]!;

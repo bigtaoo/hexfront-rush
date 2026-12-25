@@ -4,8 +4,8 @@
 
 ## 1. 做了什么
 
-- **五件神器**，1–10 级：战旗、金杯、守护石、攻城槌、号角（编号 1–5，写进存档，不能改）。指挥官 10 级解锁。
-- **招募池**：在招募面板里多一个标签。一抽 150 宝石，十连不打折；6% 出神器，最迟第 20 抽必出，其余给 3 个碎片。五件机会相等。远征商店每天还能用勋章换 2 个碎片（D548）。
+- **五件神器**，1–10 级：战旗、金杯、守护石、攻城槌、号角（编号 1–5，写进存档，不能改）。指挥官 9 级解锁，解锁时送战旗（D693）。
+- **招募池**：在招募面板里多一个标签。一抽 150 宝石，十连不打折；每周一次免费单抽（D694）；6% 出神器，最迟第 20 抽必出，其余给 3 个碎片。五件机会相等。远征商店每天还能用勋章换 2 个碎片（D548）。
 - **升级**：碎片加王冠，扣款和等级同一次写盘，再发 `relicUp`。已有的神器再抽到，变成 10 个碎片。
 - **出战**：一格。编号和等级始终写进 `relic`、`relicLv`；第二格的存档字段留着，不显示、不生效。
 - **面板**：`relics` 列五件（没找到的也能点开看 1 级效果），`relics.page` 是单件详情：每项属性升级前后、换上它战力怎么变、升级、出战。
@@ -107,8 +107,8 @@
 
 | 入口 | 放哪儿 | 什么时候显示 | 图标 | 红点 |
 |---|---|---|---|---|
-| 神器 → `relics` | 兵种页顶上，`RelicEntry` | 自己判断 `gate.open('relics')`（指挥官 10 级、第 4 期） | 带着的那件，没带时 `in_relics` | 自己画；底栏用 `hub.dots('relics')` |
-| 神器池 | 招募面板的标签，自动出现 | 同上 | – | 没有免费抽，不亮 |
+| 神器 → `relics` | 兵种页顶上，`RelicEntry` | 自己判断 `gate.open('relics')`（指挥官 9 级、第 4 期） | 带着的那件，没带时 `in_relics` | 自己画；底栏用 `hub.dots('relics')` |
+| 神器池 | 招募面板的标签，自动出现 | 同上 | – | 本周的免费抽没用时亮 |
 
 神器页在没有神器时有按钮直接打开神器池。
 
@@ -136,7 +136,7 @@
 
 ## 6. `GAMEPLAY.md` 要加的
 
-> - **Relics** (`src/app/meta/relics`, D490–D494): from commander level 10. Five of them, levels 1 to 10, one goes into every match with the player: the banner (a squad from the castle every minute, all troops' damage), the cup (gold at the start, income), the stone (guards, watchtowers), the ram (damage, above all to buildings), the horn (troops' health, a barracks one rarity better). They come from their own pool in the recruit panel: 150 gems a pull, 6%, the twentieth at the latest. The rest of the pulls give shards; a relic already owned turns into 10. Shards and crowns buy levels. Never in daily challenges, the tutorial or online matches.
+> - **Relics** (`src/app/meta/relics`, D490–D494): from commander level 9. Five of them, levels 1 to 10, one goes into every match with the player: the banner (a squad from the castle every minute, all troops' damage), the cup (gold at the start, income), the stone (guards, watchtowers), the ram (damage, above all to buildings), the horn (troops' health, a barracks one rarity better). The banner comes by itself as the system opens (D693). They come from their own pool in the recruit panel: 150 gems a pull, 6%, the twentieth at the latest, and one pull a week for nothing (D694). The rest of the pulls give shards; a relic already owned turns into 10. Shards and crowns buy levels. Never in daily challenges, the tutorial or online matches.
 
 ## 7. 验证过的
 
@@ -157,7 +157,7 @@
 ## 9. 顺手看到的，不归我改
 
 - **王城 20 级送的普通兵营是有害的**（42±7）。已解决：礼物带 `lead`，见 D543。
-- `scripts/lab/econDepth.ts` 按带两件神器算战力，首发只有一件。已改成一件。
+- `scripts/lab/econDepth.ts` 按带两件神器算战力，首发只有一件。0.12.5 才真的改成一件（D693）。
 - 普通免费玩家第 90 天到王者，目标是钻石；手里攒着 7.1 天的王冠，上限是 7 天。都不是神器造成的。
 - 十连后，长词在小牌上会断行或变省略号，比如德文「Flammendrache」、俄文「Легендарная」。两个尺寸都有。归 `recruit`。
 - 「+10 神器碎片」在中文的牌上会断成两行，能看清，不好看。归 `recruit`。

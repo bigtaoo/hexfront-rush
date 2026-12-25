@@ -2,17 +2,17 @@
 // red dot, and that the system neither adds nor asks anything where it is not open.
 
 import { describe, expect, it } from 'vitest';
-import { grownSave, metaRig } from '../../../test/metaRig';
+import { DAY, grownSave, metaRig } from '../../../test/metaRig';
 import { freshSave, loadSave, SAVE_KEY } from '../../save';
 import { CitySystem } from '../city/city';
-import { commanderLevel } from '../core/economy/commander';
+import { commanderLevel, xpAt } from '../core/economy/commander';
 import { RELIC_DUP_SHARDS, RELICS_ECONOMY as E } from '../core/economy/relics';
 import { BUILDINGS } from '../core/metaState';
 import { Power } from '../core/power';
-import { TEN } from '../recruit/recruit';
+import { RecruitSystem, TEN } from '../recruit/recruit';
 import { isRelic, RELIC_IDS, relicStats, squad } from './effects';
 import pool from './pool';
-import { RelicsSystem } from './relics';
+import { FIRST_KEY, RelicsSystem } from './relics';
 
 const BANNER = 1, CUP = 2, STONE = 3, RAM = 4, HORN = 5;
 const LEVELS = Array.from({ length: E.lvMax }, (_, i) => i + 1);
@@ -191,7 +191,53 @@ describe('the red dot', () => {
   });
 });
 
+describe('the one the chest opens with (D693)', () => {
+  /** The game opened on a player like this. */
+  const opened = (before: (r: ReturnType<typeof rig>) => void = () => {}, o: Parameters<typeof metaRig>[0] = {}) => {
+    const r = rig(o), given = r.hear('grant');
+    before(r);
+    r.hub.start();
+    return Object.assign(r, { given });
+  };
+
+  it('is the banner, once, and asks to be taken along', () => {
+    const r = opened();
+    expect([r.save.meta.relics.lv, r.save.meta.shards, r.relics.worn(), r.hub.dots('relics')]).toEqual([{ [BANNER]: 1 }, 0, 0, 1]);
+    expect((JSON.parse(r.disk) as typeof r.save).meta.seen[FIRST_KEY]).toBe(1); // the mark and the relic, one write
+    r.hub.reopen();
+    r.at -= 40 * DAY; // no clock put back brings another
+    r.hub.reopen();
+    expect([r.save.meta.relics.lv, r.save.meta.shards]).toEqual([{ [BANNER]: 1 }, 0]);
+    expect(r.given.filter((g) => g.from.startsWith('relic')).length).toBe(1);
+  });
+
+  it('comes with the level that opens the relics, and not before', () => {
+    const r = opened(({ save }) => void (save.meta.xp = xpAt(9) - 1));
+    expect([r.save.meta.relics.lv, r.save.meta.seen[FIRST_KEY]]).toEqual([{}, undefined]);
+    r.hub.wallet.grant({ k: 'xp', n: 1 }, 'test');
+    expect(r.save.meta.relics.lv).toEqual({ [BANNER]: 1 });
+  });
+
+  it('is shards for a player who had found the banner by then', () => {
+    const r = opened(({ save }) => void (save.meta.relics.lv[BANNER] = 4));
+    expect([r.save.meta.relics.lv, r.save.meta.shards]).toEqual([{ [BANNER]: 4 }, RELIC_DUP_SHARDS]);
+  });
+
+  it('is not there in the phase before', () => {
+    const r = opened(undefined, { level: 3 });
+    expect([r.save.meta.relics.lv, r.save.meta.seen[FIRST_KEY], r.given]).toEqual([{}, undefined, []]);
+  });
+});
+
 describe('the pool', () => {
+  it('has one pull a week for nothing (D694)', () => {
+    const r = metaRig({ makers: { relics: (h) => new RelicsSystem(h), recruit: (h) => new RecruitSystem(h, [pool]) } });
+    const recruit = r.hub.registry.get('recruit');
+    expect([recruit.free(pool), recruit.pull(pool)?.length, recruit.free(pool)]).toEqual([true, 1, false]);
+    r.at += 7 * DAY;
+    expect(recruit.free(pool)).toBe(true);
+  });
+
   it('has every relic once, equally likely, and shards for the rest', () => {
     const [shards, relics] = pool.lots;
     expect(pool.lots.map((l) => l.weight)).toEqual([100 - E.odds, E.odds]);
@@ -225,7 +271,7 @@ describe('where it is not open', () => {
 
   it('one commander level short of it: the same', () => {
     const save = rich();
-    for (save.meta.xp = 0; commanderLevel(save.meta.xp + 1) < 10; ) save.meta.xp++;
+    for (save.meta.xp = 0; commanderLevel(save.meta.xp + 1) < 9; ) save.meta.xp++;
     const r = rig({ save });
     expect([r.side(), r.hub.dots('relics'), r.relics.upgrade(1), r.relics.wear(2)]).toEqual([{}, 0, false, false]);
   });

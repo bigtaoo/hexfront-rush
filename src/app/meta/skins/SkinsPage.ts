@@ -48,7 +48,7 @@ export class SkinsPage implements MetaPanel {
       tabs.set([{ id: 'castle', label: M('skins.tab.castle'), dot: calls('castle') }, { id: 'flag', label: M('skins.tab.flag'), dot: calls('flag') }]);
       stage.set({
         kind: k, id, stars,
-        sub: id < 0 ? '' : stars ? gift(rowOf(id).stat, pctOf(id, stars)) : whence(id, hub.clock.season),
+        sub: id < 0 ? '' : stars ? gift(rowOf(id).stat, pctOf(id, stars)) : whence(id, hub.clock.season, hub.till.none),
         flag: k === 'castle' ? skins.worn('flag') : -1,
       });
       grid.set(this.cells(k, id));

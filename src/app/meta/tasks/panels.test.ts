@@ -3,6 +3,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DAY, grownSave, metaRig, type RigOptions } from '../../../test/metaRig';
 import { bigName } from '../arena/tierFace';
+import { TASKS_ECONOMY } from '../core/economy/tasks';
 import type { MetaDeps } from '../core/metaDeps';
 import type { Reward } from '../core/reward';
 import { metaLang, M } from '../ui/MetaLang';
@@ -100,7 +101,7 @@ describe('the tasks', () => {
     const p = rig().open('tasks'), at = () => p.body.querySelector('.m-tasks-in')!.textContent;
     expect(at()).toContain('30');
     p.body.querySelectorAll('.m-stop')[2]!.click();
-    expect(at()).toContain('100');
+    expect(at()).toContain(String(TASKS_ECONOMY.day[2].at));
     expect(p.gain).not.toHaveBeenCalled();
   });
 
