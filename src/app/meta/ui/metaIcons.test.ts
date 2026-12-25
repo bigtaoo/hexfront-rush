@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { UNIT_KEYS, UNITS } from '../../../sim/rules';
-import { gearId, GOODS, KEEPSAKES } from '../core/reward';
-import { ICON_SIZE, iconNames, iconSpec } from './iconList';
+import { gearId, GOODS, KEEPSAKES, REWARD_KINDS } from '../core/reward';
+import { ICONS, ICON_SIZE, iconNames, iconSpec } from './iconList';
 import { icon, iconLetter, iconUrl, MetaIcon, rewardIcon } from './MetaIcon';
 import { fakeDom, node } from './test/fakeDom';
 import { clockText, rewardName, rewardRarity, short } from './words';
@@ -13,11 +13,15 @@ afterAll(() => void vi.unstubAllGlobals());
 
 describe('the icon list', () => {
   it('describes each picture and gives it a size', () => {
+    // the words are for whoever draws them, so they stay with the art's tools
+    const desc = JSON.parse(readFileSync(new URL('../../../../tools/art3d/icondesc.json', import.meta.url), 'utf8')) as Record<string, string>;
+    expect(Object.keys(desc)).toEqual(Object.keys(ICONS));
+    for (const d of Object.values(desc)) expect(d.length).toBeGreaterThan(5);
     const names = iconNames();
     expect(new Set(names).size).toBe(names.length);
     for (const name of names) {
       const spec = iconSpec(name);
-      expect([name, !!spec && spec.desc.length > 5 && spec.use in ICON_SIZE]).toEqual([name, true]);
+      expect([name, !!spec && spec.use in ICON_SIZE]).toEqual([name, true]);
       expect(name).toMatch(/^[a-z0-9_]+$/);
     }
   });
@@ -29,6 +33,8 @@ describe('the icon list', () => {
   });
 
   it('has one for every kind of reward', () => {
+    // the rule without the list says what the list says (rewardIcon.ts)
+    for (const k of REWARD_KINDS) expect(rewardIcon({ k })).toBe(iconSpec(`rw_${k}`) ? `rw_${k}` : 'card_any');
     for (const k of [...GOODS, ...KEEPSAKES]) expect([k, iconSpec(rewardIcon({ k } as never)) !== undefined]).toEqual([k, true]);
     expect(rewardIcon({ k: 'card', id: 4 })).toBe('rw_card_4');
     expect(rewardIcon({ k: 'card' })).toBe('card_any');

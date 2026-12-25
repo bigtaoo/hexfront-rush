@@ -51,7 +51,7 @@ describe('the meta style sheets', () => {
     expect(first.filter((f) => f.endsWith('.css'))).toEqual([]);
     const doors = first.flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/(?<!typeof )\bimport\('(\.[^']+)'\)/g)].map((m) => `${join(dirname(f), m[1]!)}.ts`));
     const styled = [...new Set(doors)].map((f) => [name(f), order(f).filter((x) => x.endsWith('.css')).map(name)] as const).filter(([, css]) => css.length);
-    expect(styled.map(([f]) => f).sort()).toEqual(['app/meta/arena/ClimbStrip.ts', 'app/meta/elite/EliteParts.ts', 'app/meta/home/HomeScreen.ts', 'app/meta/rewards/ResultStrip.ts']);
+    expect(styled.map(([f]) => f).sort()).toEqual(['app/meta/home/HomeScreen.ts', 'app/meta/ui/besideGame.ts']);
     for (const [f, css] of styled) expect([f, css.slice(0, 3)]).toEqual([f, SHARED]);
   });
 });

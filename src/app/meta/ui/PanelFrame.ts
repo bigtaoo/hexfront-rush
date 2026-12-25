@@ -37,6 +37,13 @@ export class PanelFrame {
     this.back.setAttribute('aria-label', M(this.layout === 'full' ? 'ui.back' : 'ui.close'));
   }
 
+  /** Its panel is still on its way: the mark that says so (shell.css). */
+  wait(on: boolean): void {
+    this.el.classList.toggle('m-wait', on);
+    if (on) this.body.setAttribute('aria-busy', 'true');
+    else this.body.removeAttribute('aria-busy');
+  }
+
   /** As it was before the panel filled it. */
   clear(): void {
     for (const e of [this.head, this.body, this.foot]) e.replaceChildren();

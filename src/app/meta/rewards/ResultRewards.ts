@@ -141,7 +141,7 @@ export class ResultRewards {
 
   /** The strip's chunk with the kit's styles and words; a network that fails is asked again next time. */
   private load(): Promise<void> {
-    return (this.loading ??= lazy(() => import('./ResultStrip'), 'results').then(async (m) => {
+    return (this.loading ??= lazy(() => import('../ui/besideGame'), 'results').then(async (m) => {
       await m.ResultStrip.ready();
       this.Strip = m.ResultStrip;
     }).catch(() => {

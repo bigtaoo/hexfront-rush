@@ -15,10 +15,11 @@ import { fakeDom, node } from '../ui/test/fakeDom';
 import type { FakeNode } from '../ui/test/fakeNode';
 import { clockText } from '../ui/words';
 import { UnitsSystem } from '../units/units';
-import panels from './panels';
+import panels, { parts } from './panels';
 import { ShopSystem } from './shop';
 
-beforeAll(() => metaLang.load());
+// the panels' chunk is here, as it is a moment after the home is up
+beforeAll(() => Promise.all([metaLang.load(), ...parts.map((p) => p.warm())]));
 beforeEach(() => void fakeDom());
 afterEach(() => vi.unstubAllGlobals());
 

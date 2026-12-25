@@ -1,19 +1,18 @@
-// The arena's panels, found by the shell (ui/PanelBook.ts).
+// The arena's panels, found by the shell: ui/PanelBook.ts. A chunk of their own (D678).
 
+import { LazyPanels, type PanelPart } from '../ui/LazyPanels';
 import type { PanelSet } from '../ui/panel';
-import { ArenaPage } from './ArenaPage';
-import { BoardPage } from './BoardPage';
-import { MatchPanel } from './MatchPanel';
-import { RoadPage } from './RoadPage';
-import { SeasonPanel } from './SeasonPanel';
-import { VersusPanel } from './VersusPanel';
+
+const chunk = new LazyPanels(() => import('./arenaScreens'), 'arena');
+/** What the home fetches ahead. */
+export const parts: readonly PanelPart[] = [chunk];
 
 const panels: PanelSet = (deps) => ({
-  arena: () => new ArenaPage(deps),
-  'arena.match': () => new MatchPanel(deps),
-  'arena.vs': () => new VersusPanel(deps),
-  'arena.road': () => new RoadPage(deps),
-  'arena.board': () => new BoardPage(deps),
-  'arena.season': () => new SeasonPanel(deps),
+  arena: () => chunk.panel((m) => new m.ArenaPage(deps)),
+  'arena.match': () => chunk.panel((m) => new m.MatchPanel(deps)),
+  'arena.vs': () => chunk.panel((m) => new m.VersusPanel(deps)),
+  'arena.road': () => chunk.panel((m) => new m.RoadPage(deps)),
+  'arena.board': () => chunk.panel((m) => new m.BoardPage(deps)),
+  'arena.season': () => chunk.panel((m) => new m.SeasonPanel(deps)),
 });
 export default panels;

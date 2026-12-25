@@ -180,6 +180,7 @@ describe('the dots', () => {
     expect(dotted()).toEqual([]);
     r.feed();
     expect(r.hub.dots('units')).toBeGreaterThan(0);
+    await Promise.resolve(); // drawn once what happens at one go is over
     expect(dotted()).toEqual(['units']);
   });
 });

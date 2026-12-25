@@ -69,7 +69,7 @@ export class ClimbShow {
 
   /** The strip's chunk with its styles and words; a network that fails is asked again next time. */
   private load(): Promise<void> {
-    return (this.loading ??= lazy(() => import('./ClimbStrip'), 'climb').then(async (m) => {
+    return (this.loading ??= lazy(() => import('../ui/besideGame'), 'climb').then(async (m) => {
       await m.ClimbStrip.ready();
       this.Strip = m.ClimbStrip;
     }).catch(() => {

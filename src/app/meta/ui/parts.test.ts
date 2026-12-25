@@ -61,6 +61,15 @@ describe('Countdown', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it('goes by one timer, however many there are', () => {
+    const all = [1, 2, 3].map((n) => new Countdown({ until: n * 1000, now: () => 0 }));
+    expect(vi.getTimerCount()).toBe(1);
+    all.slice(1).forEach((c) => c.stop());
+    expect(vi.getTimerCount()).toBe(1);
+    all[0]!.stop();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('never ends a time that was over when it was made: the panel was drawn knowing that', () => {
     const onEnd = vi.fn();
     const c = new Countdown({ until: 0, now: () => 5, onEnd });
@@ -290,7 +299,7 @@ describe('a picture of a whole card', () => {
   // a name of its own: the real ones get their pictures one day
   const ART = 'bn_test' as 'bn_arena';
   const draw = (...names: string[]): void => names.forEach((n) => (list[n] = { ...list[n]!, stand: `ui/${n}.webp` }));
-  beforeEach(() => void (list[ART] = { use: 'banner', desc: '' }));
+  beforeEach(() => void (list[ART] = { use: 'banner' }));
   afterEach(() => {
     delete list[ART];
     Object.assign(list, kept);
@@ -361,6 +370,20 @@ describe('tiles, cells and rows', () => {
     expect(node(l.el).textContent).toContain('Nothing yet');
     l.set([{ key: 'a', title: 'First' }]);
     expect([node(l.el).textContent.includes('Nothing yet'), node(l.el).textContent.includes('First')]).toEqual([false, true]);
+  });
+
+  it('draws only the side of a track that is other than before, and lights the levels reached', () => {
+    const level = (lv: number, state: 'ready' | 'taken') => ({ lv, sides: [{ rewards: [{ k: 'gems', n: lv } as const], state }, { rewards: [{ k: 'crowns', n: lv } as const], state: 'locked' as const }] });
+    const t = new RewardTrack(['Free', 'Pass'], vi.fn());
+    const sides = (): unknown[] => node(t.el).querySelectorAll('.m-tside').map((s) => s.children[0]);
+    t.set(1, [level(1, 'ready'), level(2, 'ready')]);
+    const was = sides(), rows = node(t.el).querySelectorAll('li');
+    t.set(2, [level(1, 'taken'), level(2, 'ready')]);
+    expect(sides().map((e, i) => e === was[i])).toEqual([false, true, true, true]);
+    expect(node(t.el).querySelectorAll('li').map((e, i) => e === rows[i])).toEqual([true, true]);
+    expect(rows.map((e) => [e.classList.contains('past'), e.classList.contains('here')])).toEqual([[true, false], [true, true]]);
+    t.set(2, [level(2, 'ready')]);
+    expect(node(t.el).querySelectorAll('li').length).toBe(1);
   });
 
   it('opens a track at the player\'s level, and at its end once past it', () => {

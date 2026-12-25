@@ -93,6 +93,7 @@ describe('the commander\'s panel', () => {
     expect(portrait(r.open('commander').body)).toBe('0');
     r.save.meta.unitLv.fill(10);
     Object.assign(r.save.meta, { frames: [2], frame: 2 });
+    r.hub.persist();
     const { body } = r.open('commander'), parts = r.hub.registry.get('commander').powerParts();
     expect(parts.length).toBeGreaterThan(0);
     expect(Power.STANDARD + parts.reduce((a, p) => a + p.n, 0)).toBe(r.hub.power());

@@ -12,10 +12,11 @@ import type { MetaPanel, PanelCtx } from '../ui/panel';
 import type { PanelId } from '../ui/panelList';
 import { M, metaLang } from '../ui/MetaLang';
 import { PanelBook } from '../ui/PanelBook';
-import panels from './panels';
+import panels, { parts } from './panels';
 import { RatingBoard, type ArenaScores } from './RatingBoard';
 
-beforeAll(() => metaLang.load());
+// the panels' chunk is here, as it is a moment after the home is up
+beforeAll(() => Promise.all([metaLang.load(), ...parts.map((p) => p.warm())]));
 beforeEach(() => {
   vi.useFakeTimers();
   fakeDom();

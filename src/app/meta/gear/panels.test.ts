@@ -16,9 +16,10 @@ import { allAffixes, codesOf, waiting } from './affixes';
 import { GearSystem } from './gear';
 import { GearEntry } from './GearEntry';
 import { gainRow, slotName } from './gearText';
-import panels from './panels';
+import panels, { parts } from './panels';
 
-beforeAll(() => metaLang.load());
+// the panels' chunk is here, as it is a moment after the home is up
+beforeAll(() => Promise.all([metaLang.load(), ...parts.map((p) => p.warm())]));
 beforeEach(() => void fakeDom());
 afterEach(() => vi.unstubAllGlobals());
 

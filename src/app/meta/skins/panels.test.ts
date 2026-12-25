@@ -9,13 +9,14 @@ import type { MetaDeps } from '../core/metaDeps';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { M, metaLang } from '../ui/MetaLang';
 import { PanelBook } from '../ui/PanelBook';
-import panels from './panels';
+import panels, { parts } from './panels';
 import { CASTLES, FLAGS, passSkin, PIECE_IDS, SKIN_IDS } from './skinBook';
 import { SkinsEntry } from './SkinsEntry';
 import { SkinsSystem } from './skins';
 import { pieceName, plainName, skinName, whence } from './skinText';
 
-beforeAll(() => metaLang.load());
+// the panels' chunk is here, as it is a moment after the home is up
+beforeAll(() => Promise.all([metaLang.load(), ...parts.map((p) => p.warm())]));
 beforeEach(() => void fakeDom());
 afterEach(() => vi.unstubAllGlobals());
 

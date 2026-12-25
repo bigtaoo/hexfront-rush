@@ -1,13 +1,15 @@
-// The gear's panels, found by the shell (ui/PanelBook.ts).
+// The gear's panels, found by the shell: ui/PanelBook.ts. A chunk of their own (D678).
 
+import { LazyPanels, type PanelPart } from '../ui/LazyPanels';
 import type { PanelSet } from '../ui/panel';
-import { ForgePanel } from './ForgePanel';
-import { GearPanel } from './GearPanel';
-import { RerollPanel } from './RerollPanel';
+
+const chunk = new LazyPanels(() => import('./gearScreens'), 'gear');
+/** What the home fetches ahead. */
+export const parts: readonly PanelPart[] = [chunk];
 
 const panels: PanelSet = (deps) => ({
-  gear: () => new GearPanel(deps),
-  'gear.forge': () => new ForgePanel(deps),
-  'gear.reroll': () => new RerollPanel(deps),
+  gear: () => chunk.panel((m) => new m.GearPanel(deps)),
+  'gear.forge': () => chunk.panel((m) => new m.ForgePanel(deps)),
+  'gear.reroll': () => chunk.panel((m) => new m.RerollPanel(deps)),
 });
 export default panels;

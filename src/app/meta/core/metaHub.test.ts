@@ -60,6 +60,29 @@ describe('the hub', () => {
     expect(JSON.stringify(r.save)).toBe(before);
   });
 
+  it('works the live save\'s power out once for each thing written', () => {
+    const contribute = vi.fn();
+    const r = metaRig({ makers: { units: () => ({ id: 'units', contribute }) } });
+    r.hub.power();
+    contribute.mockClear();
+    const asked = (n: number): void => {
+      r.hub.power();
+      r.hub.power();
+      expect(contribute).toHaveBeenCalledTimes(n);
+    };
+    asked(0);
+    r.hub.persist();
+    asked(1);
+    r.hub.wallet.grant([{ k: 'gems', n: 1 }], 'test');
+    asked(2);
+    r.hub.power(r.hub.trial(() => {})); // a copy is worked out each time, and is not taken for the save
+    asked(3);
+    r.save.meta = { ...r.save.meta }; // the host's save came in late
+    asked(4);
+    r.save.rev++;
+    asked(5);
+  });
+
   it('every system is there, under its own id', () => {
     const r = metaRig();
     for (const id of SYSTEM_IDS) expect(r.hub.registry.get(id).id).toBe(id);

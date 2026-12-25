@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { portrait } from './rival';
 import { atlas } from '../view/art';
 import { PAGES } from '../view/atlasPages';
+import { tableOf } from '../test/atlasTables';
 
 const href = (svg: string): string => /<image href="([^"]+)"/.exec(svg)?.[1] ?? '';
 
@@ -16,9 +17,10 @@ describe('rival portrait', () => {
     atlas.setHalfArt(true);
     for (let s = 0; s < 5; s++) {
       const svg = portrait(s);
-      const page = PAGES.find((p) => p.half === href(svg));
-      expect(page).toBeTruthy();
-      expect(svg).toContain(`width="${page!.data.meta.size.w}" height="${page!.data.meta.size.h}"`);
+      const page = PAGES.findIndex((p) => p.half === href(svg));
+      expect(page).toBeGreaterThanOrEqual(0);
+      const { w, h } = tableOf(page).meta.size;
+      expect(svg).toContain(`width="${w}" height="${h}"`);
     }
   });
 

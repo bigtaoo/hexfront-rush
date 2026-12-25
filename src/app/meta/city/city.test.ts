@@ -95,6 +95,7 @@ describe('what a level is worth', () => {
       let was = first;
       for (let lv = 2; lv <= BUILD_LV_MAX; lv++) {
         r.save.meta.build[at(b)] = lv;
+        r.hub.persist();
         expect(r.hub.power()).toBeGreaterThanOrEqual(was);
         was = r.hub.power();
       }

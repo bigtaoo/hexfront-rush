@@ -7,11 +7,21 @@
 // for"). A change that really needs the room moves the number, with the reason in DECISIONS.md, and
 // one that frees some brings it down again.
 
-/** `name`: the file without Vite's hash and ending. Measured on 0.12.4 (b718517b): in brackets. */
+/** `name`: the file without Vite's hash and ending. In brackets: what it weighed when the limit was set,
+ *  0.12.5 with its four last tasks in (D676-D678). */
 export const BUDGET = [
-  { name: 'boot', ext: 'js', max: 1_119_600 }, // +2% (1,097,659)
-  { name: 'HomeScreen', ext: 'js', max: 176_000 }, // +10% (159,918)
-  { name: 'meta', ext: 'css', max: 85_500 }, // +10% (77,783)
+  { name: 'boot', ext: 'js', max: 955_500 }, // +2% (936,716)
+  { name: 'HomeScreen', ext: 'js', max: 120_900 }, // +2% (118,492)
+  { name: 'meta', ext: 'css', max: 82_100 }, // +2% (80,403)
+  // the panels fetched while the home idles, and the parts they share: small, so +10%
+  { name: 'RewardRow', ext: 'js', max: 26_400 }, // (23,970) the shared parts, under the name Vite picks
+  { name: 'mountsScreens', ext: 'js', max: 15_300 }, // (13,942)
+  { name: 'gearScreens', ext: 'js', max: 14_400 }, // (13,131)
+  { name: 'shopScreens', ext: 'js', max: 11_700 }, // (10,632)
+  { name: 'arenaScreens', ext: 'js', max: 8_400 }, // (7,630)
+  { name: 'skinsScreens', ext: 'js', max: 8_100 }, // (7,370)
+  { name: 'passScreens', ext: 'js', max: 6_900 }, // (6,246)
+  { name: 'besideGame', ext: 'js', max: 6_400 }, // (5,854)
   { name: 'atlas-0', ext: 'webp', max: 512_000 }, // +2% (501,846), the page the first frame waits for
   { name: 'atlas-1', ext: 'webp', max: 1_279_000 }, // +2% (1,253,838)
   { name: 'atlas-2', ext: 'webp', max: 1_947_000 }, // +2% (1,909,022)

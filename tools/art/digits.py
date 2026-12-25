@@ -14,7 +14,8 @@ device pixels) to a damage number on a 3x phone - and the texture needs no mipma
 this style lives on). Frames are named d<size>_<char name>, the char names are in CHARS.
 
 SIZES and, per size, where the middle of the digit sits and how far neighbours overlap are written
-into digits.json's meta: the view reads them from there (src/view/digits.ts) instead of keeping its
+into digitSizes.json with each glyph's width, which is what a number is laid out by before the sheet
+and digits.json, where each glyph is on it, are in: the view reads them there (src/view/digitSheet.ts) instead of keeping its
 own copy, so the proportions below and the layout constants can never drift apart.
 """
 import json
@@ -98,6 +99,14 @@ def glyph(ch: str, h: int) -> Image.Image:
     return out
 
 
+def sizes_of(sheet: dict) -> dict:
+    """What digitSizes.json says: the layout numbers and, per size, each glyph's width."""
+    m, frames = sheet["meta"], sheet["frames"]
+    names = list(dict.fromkeys(k.split("_", 1)[1] for k in frames))
+    return {"sizes": m["sizes"], "mids": m["mids"], "overlaps": m["overlaps"], "glyphs": names,
+            "widths": [[frames[f"d{h}_{c}"]["frame"]["w"] for c in names] for h in m["sizes"]]}
+
+
 def main() -> None:
     items = [(f"d{h}_{name}", glyph(ch, h)) for h in SIZES for ch, name in CHARS.items()]
     items.sort(key=lambda t: -t[1].height)
@@ -135,6 +144,7 @@ def main() -> None:
                                        "size": {"w": WIDTH, "h": height}, "scale": "1",
                                        "sizes": list(SIZES), "mids": mids, "overlaps": overlaps}}
     (out / "digits.json").write_text(json.dumps(meta, separators=(",", ":")), encoding="utf-8")
+    (out / "digitSizes.json").write_text(json.dumps(sizes_of(meta), separators=(",", ":")), encoding="utf-8")
     kb = (out / "digits.webp").stat().st_size // 1024
     print(f"{len(items)} glyphs, {WIDTH}x{height}, digits.webp {kb} KB")
 

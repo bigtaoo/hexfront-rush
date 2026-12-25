@@ -247,21 +247,25 @@ export const wordRoom = (client: number, padL: number, padR: number, need: numbe
  *  painted in front of them. A range holds no pseudo-element, so the lobby's mode icons (an inline
  *  ::before, index.html D164) were left out: at 568x320 "快速对战" measured 56 px of 73 and stayed
  *  at full size, and with its 20 px of swords in front it broke after 快速. An icon standing over
- *  the words (display: block) or laid over the button (the gleam, absolute) takes no room on the line. */
-function wordWidth(b: HTMLElement): number {
+ *  the words (display: block) or laid over the button (the gleam, absolute) takes no room on the line.
+ *  `drawn`: how large the button is drawn against how it is laid out, while something moves it. */
+export function wordWidth(b: HTMLElement, drawn = 1): number {
   const r = document.createRange();
   r.selectNodeContents(b);
   const icon = getComputedStyle(b, '::before');
   const inline = icon.content !== 'none' && icon.position === 'static' && icon.display.startsWith('inline');
   const extra = inline ? parseFloat(icon.width) + parseFloat(icon.marginLeft) + parseFloat(icon.marginRight) : 0;
-  return r.getBoundingClientRect().width + (extra || 0);
+  return r.getBoundingClientRect().width / drawn + (extra || 0);
 }
+
+/** The smallest size a fit makes of `fs0`. */
+export const fitFloor = (fs0: number): number => Math.max(11, fs0 * 0.7);
 
 /** The button fit's own arithmetic, the measuring left to the caller so a test can do it without
  *  a browser: a pixel a step, down to seven tenths of the size the stylesheet asked for and never
  *  below eleven pixels -- a word too small to read is worse than one touching its frame. */
 export function fitFont(fs0: number, fits: (fs: number) => boolean): number {
-  const floor = Math.max(11, fs0 * 0.7);
+  const floor = fitFloor(fs0);
   let fs = fs0;
   while (fs > floor && !fits(fs)) fs = Math.max(floor, fs - 1);
   return fs;

@@ -25,7 +25,8 @@ describe('the bundle budget', () => {
     expect(weigh([...fine, ...others], TWO).errors).toEqual([]);
   });
 
-  it('holds the six files the plan names', () => {
-    expect(BUDGET.map((b) => `${b.name}.${b.ext}`)).toEqual(['boot.js', 'HomeScreen.js', 'meta.css', 'atlas-0.webp', 'atlas-1.webp', 'atlas-2.webp']);
+  it('holds what a player waits for, and each part of the home fetched later', () => {
+    const late = ['RewardRow', 'mountsScreens', 'gearScreens', 'shopScreens', 'arenaScreens', 'skinsScreens', 'passScreens', 'besideGame'].map((n) => `${n}.js`);
+    expect(BUDGET.map((b) => `${b.name}.${b.ext}`)).toEqual(['boot.js', 'HomeScreen.js', 'meta.css', ...late, 'atlas-0.webp', 'atlas-1.webp', 'atlas-2.webp']);
   });
 });

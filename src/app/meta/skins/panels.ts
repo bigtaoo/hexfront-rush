@@ -1,13 +1,15 @@
-// The skins' panels, found by the shell (ui/PanelBook.ts).
+// The skins' panels, found by the shell: ui/PanelBook.ts. A chunk of their own (D678).
 
+import { LazyPanels, type PanelPart } from '../ui/LazyPanels';
 import type { PanelSet } from '../ui/panel';
-import { SetsPage } from './SetsPage';
-import { SkinPanel } from './SkinPanel';
-import { SkinsPage } from './SkinsPage';
+
+const chunk = new LazyPanels(() => import('./skinsScreens'), 'skins');
+/** What the home fetches ahead. */
+export const parts: readonly PanelPart[] = [chunk];
 
 const panels: PanelSet = (deps) => ({
-  skins: () => new SkinsPage(deps),
-  'skins.page': () => new SkinPanel(deps),
-  'skins.sets': () => new SetsPage(deps),
+  skins: () => chunk.panel((m) => new m.SkinsPage(deps)),
+  'skins.page': () => chunk.panel((m) => new m.SkinPanel(deps)),
+  'skins.sets': () => chunk.panel((m) => new m.SetsPage(deps)),
 });
 export default panels;

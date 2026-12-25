@@ -4,9 +4,10 @@
 
 import { UNIT_KEYS } from '../../../sim/rules';
 import { figureSvg, fillFigures } from '../../atlasFigure';
-import { gearSlot, type Reward } from '../core/reward';
 import { el, fill } from './el';
 import { iconSpec, type IconName } from './iconList';
+
+export { rewardIcon } from './rewardIcon';
 
 /** The art handed in, by file. `no-inline`: a picture is fetched when a screen shows it, and none
  *  travels in the code as base64. */
@@ -22,14 +23,6 @@ export const iconLetter = (name: string): string => {
   const word = parts.length > 1 && !/^\d+$/.test(parts[1]!) ? parts[1]! : parts[0]!;
   return word.charAt(0).toUpperCase() + (/_(\d+)$/.exec(name)?.[1] ?? '');
 };
-
-/** The icon of a reward or a price (docs/meta/contract-0.md): `rw_<kind>`, with its number where the
- *  kind has several. A kind that needs a number and came without one gets the "any troop" card. */
-export function rewardIcon(r: Pick<Reward, 'k' | 'id'>): IconName {
-  // a piece of gear is drawn by where it is worn; its grade is the tile's edge
-  if (r.id !== undefined) return `rw_${r.k}_${r.k === 'gear' ? gearSlot(r.id) : r.id}` as IconName;
-  return (iconSpec(`rw_${r.k}`) ? `rw_${r.k}` : 'card_any') as IconName;
-}
 
 export class MetaIcon {
   readonly el: HTMLElement = el('span', 'm-ico');

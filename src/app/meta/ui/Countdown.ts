@@ -1,8 +1,9 @@
 // Time left until a moment: the shop's next day, a free recruit, a season's end. It takes the clock it
 // is to run on (the systems' own, which a player cannot set back: core/clock.ts) and stops by itself
-// once its panel is gone, so no panel has to remember it.
+// once its panel is gone, so no panel has to remember it. All of them go by one timer (SecondClock.ts).
 
 import { el, text } from './el';
+import { SecondClock } from './SecondClock';
 import { clockText } from './words';
 
 export interface CountdownOpts {
@@ -15,11 +16,10 @@ export interface CountdownOpts {
   words?: (left: string) => string;
 }
 
-const TICK_MS = 1000;
-
 export class Countdown {
   readonly el: HTMLElement = el('span', 'm-clock');
-  private timer: ReturnType<typeof setInterval> | null = null;
+  /** Ends its place on the clock; null while it stands. */
+  private off: (() => void) | null = null;
   private seen = false;
 
   constructor(private o: CountdownOpts) {
@@ -36,14 +36,14 @@ export class Countdown {
   }
 
   stop(): void {
-    if (this.timer !== null) clearInterval(this.timer);
-    this.timer = null;
+    this.off?.();
+    this.off = null;
   }
 
   private start(): void {
     this.stop();
     this.show();
-    if (this.left > 0) this.timer = setInterval(() => this.tick(), TICK_MS);
+    if (this.left > 0) this.off = SecondClock.page.each(() => this.tick());
   }
 
   private tick(): void {

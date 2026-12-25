@@ -76,6 +76,38 @@ def shelves(items: list, max_h: int) -> list[list[tuple]]:
     return [p for p in pages if p]
 
 
+def late_index(pages: dict[int, dict]) -> dict:
+    """What the game knows of the late pages before their tables are in (src/view/lateFrames.ts):
+    `pages` is page number -> its json. It says so little because the troops are all alike; one that
+    is not stops the pack here rather than show up as a troop that is not drawn."""
+    troops, tags = {}, {}
+    for n in sorted(pages):
+        for name, f in pages[n]["frames"].items():
+            troop, team, *rest = name.split("_", 2)
+            tag = "_" + rest[0] if rest else ""
+            tags.setdefault((troop, team), set()).add(tag)
+            src, box = f["sourceSize"], f["spriteSourceSize"]
+            t = troops.setdefault(troop, {"pages": [], "size": [src["w"], src["h"]]})
+            if t["size"] != [src["w"], src["h"]]:
+                raise SystemExit(f"{name}: its canvas is not its troop's {t['size']}")
+            if n not in t["pages"]:
+                t["pages"].append(n)
+            if not tag:
+                still = [box["x"], box["y"], box["w"], box["h"]]
+                if t.setdefault("still", still) != still:
+                    raise SystemExit(f"{name}: its still stands elsewhere than the other team's")
+                t["pages"].remove(n)
+                t["pages"].insert(0, n)
+    all_tags = sorted(set().union(*tags.values())) if tags else []
+    for (troop, team), has in tags.items():
+        if sorted(has) != all_tags:
+            raise SystemExit(f"{troop}_{team} lacks {', '.join(sorted(set(all_tags) - has))}, which another troop has")
+    for troop in troops:
+        if {team for k, team in tags if k == troop} != {"blue", "red"}:
+            raise SystemExit(f"{troop} is not there in both colours")
+    return {"pages": sorted(pages), "tags": all_tags, "troops": dict(sorted(troops.items()))}
+
+
 def pack(quality: int, max_h: int, soon: tuple[str, ...] = SOON, late: tuple[str, ...] = LATE) -> None:
     items = []
     unplaced = set()
@@ -103,6 +135,7 @@ def pack(quality: int, max_h: int, soon: tuple[str, ...] = SOON, late: tuple[str
     for old in [*out.glob("atlas-*.webp"), *out.glob("atlas-*.json"), out / "atlas.webp", out / "atlas.json"]:
         old.unlink(missing_ok=True)
     total = 0
+    late_pages = {}
     for n, page in enumerate(pages):
         height = max(py + im.height + PAD for _n, im, _b, _s, _x, py in page)
         # The height is rounded to a multiple of four, not to a power of two: mipmaps work on any
@@ -128,11 +161,14 @@ def pack(quality: int, max_h: int, soon: tuple[str, ...] = SOON, late: tuple[str
         meta = {"frames": frames, "meta": {"image": f"atlas-{n}.webp", "format": "RGBA8888",
                                            "size": {"w": WIDTH, "h": ph}, "scale": "1", "first": n < len(first)}}
         (out / f"atlas-{n}.json").write_text(json.dumps(meta, separators=(",", ":")), encoding="utf-8")
+        if n >= len(first):
+            late_pages[n] = meta
         kb = (out / f"atlas-{n}.webp").stat().st_size // 1024
         hkb = (out / f"atlas-{n}-half.webp").stat().st_size // 1024
         total += kb
         when = "first" if n < len(first) else "late"
         print(f"page {n} ({when}): {len(page)} frames, {WIDTH}x{ph} (used {height}), {max_h - height} px left, atlas-{n}.webp {kb} KB, half {hkb} KB")
+    (out / "lateFrames.json").write_text(json.dumps(late_index(late_pages), separators=(",", ":")), encoding="utf-8")
     print(f"{len(items)} frames on {len(pages)} page(s), {total} KB")
 
 

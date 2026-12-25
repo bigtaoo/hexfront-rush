@@ -11,7 +11,7 @@ import { elitePower } from './eliteRival';
 let page: FakePage;
 beforeAll(async () => {
   await metaLang.load();
-  await import('./EliteParts');
+  await import('../ui/besideGame');
 });
 beforeEach(() => {
   page = fakeDom();

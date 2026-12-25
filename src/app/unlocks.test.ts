@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { THEME_KEYS } from '../sim/map';
 import { FRAMES } from '../view/atlasPages';
+import '../test/atlasTables'; // every page's table, the late ones' too
 import {
   BANNERS, THEME_FIG, UNLOCKS, bannerOpen, newUnlocks, nextUnlock, pickedTheme, shownBanner, themeAt, themeOpen, unlockProgress,
 } from './unlocks';

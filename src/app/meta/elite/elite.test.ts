@@ -163,6 +163,7 @@ describe('where the player stands', () => {
     expect(dots()).toBe(0);
     r.save.meta.unitLv = r.save.meta.unitLv.map(() => 40);
     r.save.meta.build = r.save.meta.build.map(() => 20);
+    r.hub.persist();
     expect(r.hub.power()).toBeGreaterThan(elitePower(0));
     expect(dots()).toBe(1);
     r.save.hard = [];

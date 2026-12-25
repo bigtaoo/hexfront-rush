@@ -7,6 +7,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { FRAMES } from './atlasPages';
+import '../test/atlasTables'; // every page's table, the late ones' too
 import { UNIT_KEYS } from '../sim/rules';
 import { STRIKE_FRAMES, STRIKE_S, STRIKE_T } from './gait';
 

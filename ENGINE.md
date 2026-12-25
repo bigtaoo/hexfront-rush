@@ -213,7 +213,7 @@ Ported from Potion Siege's replay pipeline (`D:\fang`: replayUpload, the collect
 - **Node runs the server as is:** files that the relay or the scripts load must be erasable TypeScript, which rules out parameter properties and enums. `tsconfig.node.json` (`erasableSyntaxOnly`, in `npm run typecheck`) checks that from their entry points.
 
 ## Meta screens — `src/app/meta/ui/`
-The meta systems' screens are DOM, apart from the menu's own overlays. `MetaShell` holds the five pages and the panel stack; each system hands in its panels through `src/app/meta/<system>/panels.ts` and its words through `lang/<code>.ts`, both found by glob. The components take plain data and callbacks and import nothing from `meta/core` but its contract files. Manual: `docs/meta/kit.md`.
+The meta systems' screens are DOM, apart from the menu's own overlays. `MetaShell` holds the five pages and the panel stack; each system hands in its panels through `src/app/meta/<system>/panels.ts` and its words through `lang/<code>.ts`, both found by glob. The components take plain data and callbacks and import nothing from `meta/core` but its contract files. Mounts, gear, shop, skins, arena and the pass are a chunk each (`LazyPanels.ts`), fetched while the home idles (`PanelWarmer.ts`); the late atlas pages' and the digits' tables are fetched with their pictures (`assetTable.ts`) (D677, D678). What changes the save writes it (`hub.persist()`) before it tells anybody: the power is kept until then (D680). Manual: `docs/meta/kit.md`.
 
 ## Client frame loop — `src/view/qualityRuntime.ts`, `src/app/game.ts`
 After Potion Siege and Holy Kicker:
@@ -244,7 +244,7 @@ After Potion Siege and Holy Kicker:
 ### What the first frame waits for
 The built page names the game's code by file and size in `<meta name="hf-code">` (`scripts/codeMeta.mjs`, D184): the boot chunk, and the chunks Pixi would otherwise ask for one after another once it runs (`scripts/pixiPreload.mjs`). They are fetched together, which saves a round trip before the first frame.
 
-`scripts/bundleBudget.mjs` holds the size limits of what a player waits for: the boot chunk, the home screen's chunk, the meta screens' stylesheet and the three atlas pages (D684). `node scripts/checkBundle.mjs` weighs a finished build in `dist` against them and fails on one that is over, or missing. A limit is raised by hand, in the change that needs it, with the reason in the commit.
+`scripts/bundleBudget.mjs` holds the size limits of what a player waits for: the boot chunk, the home screen's chunk, the meta screens' stylesheet and the three atlas pages (D684), and the panels' own chunks (D678). `node scripts/checkBundle.mjs` weighs a finished build in `dist` against them and fails on one that is over, or missing. A limit is raised by hand, in the change that needs it, with the reason in the commit.
 
 ### Which build is live
 The boot chunk holds the build id as a string. `node scripts/checkLive.mjs <folder or https://site>` reads it and fails unless it is the id of this checkout, version and commit (D686). CI asks it of the build it hands to the deploy, and of the site afterwards.

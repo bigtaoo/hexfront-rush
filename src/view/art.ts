@@ -11,8 +11,10 @@
 
 import { ImageSource, Rectangle, Sprite, Texture, type TextureSource } from 'pixi.js';
 import type { Obstacle } from '../sim/map';
+import type { AtlasFrame } from './atlasPage';
 import { FRAMES, PAGES } from './atlasPages';
 import { castles } from './castleSkins';
+import { lateFrame, lateNames, latePages } from './lateFrames';
 import { TEAM_BLUE, TEAM_RED, type BuildingType, type UnitKey } from '../sim/rules';
 import { CAST, CAST_PROP, ONLY3 } from './lookB';
 import { SQUASH } from './viewConst';
@@ -37,7 +39,9 @@ export const RETRY_MS = 2_000;
 // before the menu; the late ones, the troops (the small ones' pages first), behind it - but their
 // frames are in `frames` from the start, on a stand-in source, so every unit* check below answers
 // the same before and after, and a sprite made early simply shows nothing until its page is in,
-// then the picture (the frames are `dynamic`: a sprite follows its texture's change of source). A
+// then the picture (the frames are `dynamic`: a sprite follows its texture's change of source).
+// Where a late frame is on its page comes in with the page (D677); until then it has its canvas and
+// the still's place in it (lateFrames.ts), which is all a view is laid out by. A
 // solo match starts on the small troops' pages and is held while a troop whose page is still out is
 // on the field; an online match waits for every page (app/artGate.ts, D179). The menu's demo match
 // does not wait: a troop of a page still out stands there unseen until its page is in.
@@ -56,12 +60,32 @@ interface PageLoad {
 }
 const freshLoad = (): PageLoad => ({ got: 0, size: 0, done: null, ready: false, failed: false });
 
-/** One frame as Spritesheet.parse makes it (scale "1", never rotated: pack.py). */
-function frameTex(name: string, f: (typeof PAGES)[number]['data']['frames'][string], source: TextureSource, dynamic: boolean): Texture {
+/** What makes a frame's texture, as Spritesheet.parse has it (scale "1", never rotated: pack.py). */
+function shape(f: AtlasFrame): { frame: Rectangle; orig: Rectangle; trim?: Rectangle } {
   const r = f.frame;
   const sized = f.trimmed !== false && f.sourceSize ? f.sourceSize : r;
   const trim = f.trimmed !== false && f.spriteSourceSize ? new Rectangle(f.spriteSourceSize.x, f.spriteSourceSize.y, r.w, r.h) : undefined;
-  return new Texture({ source, label: name, frame: new Rectangle(r.x, r.y, r.w, r.h), orig: new Rectangle(0, 0, sized.w, sized.h), trim, dynamic });
+  return { frame: new Rectangle(r.x, r.y, r.w, r.h), orig: new Rectangle(0, 0, sized.w, sized.h), trim };
+}
+const frameTex = (name: string, f: AtlasFrame, source: TextureSource): Texture => new Texture({ source, label: name, ...shape(f) });
+
+/** A late frame before its page is in: its canvas, nothing drawn on it yet, and in it the still's place
+ *  (a barracks' badge is fitted by it: buildingView.ts). */
+function blankTex(name: string): Texture {
+  const { troop, tag } = lateFrame(name)!;
+  const [w, h] = troop.size;
+  const trim = tag ? undefined : new Rectangle(...troop.still);
+  return new Texture({ source: Texture.EMPTY.source, label: name, frame: new Rectangle(0, 0, trim?.width ?? w, trim?.height ?? h), orig: new Rectangle(0, 0, w, h), trim, dynamic: true });
+}
+
+/** `t`, made before its page was in, drawn from the page now: every sprite that shows it follows. */
+function fillTex(t: Texture, f: AtlasFrame, source: TextureSource): void {
+  const s = shape(f);
+  t.source = source;
+  t.frame.copyFrom(s.frame);
+  t.orig.copyFrom(s.orig);
+  (t as { trim?: Rectangle }).trim = s.trim; // read-only for others: Pixi sets it once, in the constructor
+  t.update();
 }
 
 const FIRST = PAGES.map((p, n) => (p.first ? n : -1)).filter((n) => n >= 0);
@@ -96,7 +120,8 @@ const DECOR: Record<string, readonly string[]> = {
 export class Atlas {
   private frames: Record<string, Texture> | null = null;
   private readonly loads: PageLoad[] = PAGES.map(freshLoad);
-  private readonly pageFrames: Record<string, Texture>[] = PAGES.map(() => ({}));
+  /** Every frame's texture, from the start of loadArt on; `frames` is this once the first pages are in. */
+  private readonly made: Record<string, Texture> = {};
   private half = false;
   private readonly progressListeners = new Set<() => void>();
   /** The late pages' loads, chained (late()). */
@@ -158,6 +183,9 @@ export class Atlas {
   private async loadPage(n: number): Promise<void> {
     const p = PAGES[n]!;
     const load = this.loads[n]!;
+    // beside the picture, which is by far the longer of the two; it has a second try of its own
+    const table = p.load();
+    table.catch(() => {});
     let bitmap: ImageBitmap | null = null;
     for (let attempt = 0; !bitmap; attempt++) {
       try {
@@ -168,6 +196,7 @@ export class Atlas {
         await new Promise((r) => setTimeout(r, RETRY_MS));
       }
     }
+    const { frames } = await table;
     const source = new ImageSource({ resource: bitmap, alphaMode: 'premultiply-alpha-on-upload', autoGenerateMipmaps: true, resolution: this.half ? 0.5 : 1, label: `atlas-${n}` });
     // the nearest mip level, not a blend of two: drawn a little under its size (a 2x desktop shows a
     // 114 px hex at about 80 device px), trilinear filtering mixed in half of the half-size level and
@@ -177,13 +206,10 @@ export class Atlas {
     // (its constructor sets autoGarbageCollect over the option), and the big-troop page, idle until
     // the first giant, was then uploaded again inside a frame -- the stall GpuWarm is there to avoid
     source.autoGarbageCollect = false;
-    const own = this.pageFrames[n]!;
-    for (const [name, f] of Object.entries(p.data.frames)) {
-      const t = own[name];
-      if (t) {
-        t.source = source;
-        t.update();
-      } else own[name] = frameTex(name, f, source, false);
+    for (const [name, f] of Object.entries(frames)) {
+      const t = this.made[name];
+      if (t) fillTex(t, f, source);
+      else this.made[name] = frameTex(name, f, source);
     }
     load.got = load.size = Math.max(load.size, load.got, 1);
     load.ready = true;
@@ -218,10 +244,8 @@ export class Atlas {
       if (tell) this.progressListeners.delete(tell);
     }
     // a late page already in (a whenPages that ran ahead of this) keeps the frames it made
-    for (const n of LATE) {
-      for (const [name, f] of Object.entries(PAGES[n]!.data.frames)) this.pageFrames[n]![name] ??= frameTex(name, f, Texture.EMPTY.source, true);
-    }
-    this.frames = Object.assign({}, ...this.pageFrames) as Record<string, Texture>;
+    for (const name of lateNames()) this.made[name] ??= blankTex(name);
+    this.frames = this.made;
   }
 
   /** Whether every page is in (a page given up is not: the next whenPages tries it again). */
@@ -284,8 +308,9 @@ export class Atlas {
     let pages = this.troopPages.get(type);
     if (!pages) {
       const bases = [unitBase(type, TEAM_BLUE), unitBase(type, TEAM_RED)];
-      const set = new Set<number>();
-      for (const [name, f] of Object.entries(FRAMES)) if (bases.some((b) => name === b || name.startsWith(`${b}_`))) set.add(f.page);
+      const set = new Set<number>(bases.flatMap((b) => latePages(b) ?? []));
+      // ?only3's stand-in is a castle guard, on a first page
+      if (!set.size) for (const [name, f] of Object.entries(FRAMES)) if (bases.some((b) => name === b || name.startsWith(`${b}_`))) set.add(f.page);
       pages = [...set].sort((a, b) => a - b);
       this.troopPages.set(type, pages);
     }
