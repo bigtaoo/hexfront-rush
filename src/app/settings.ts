@@ -144,23 +144,27 @@ export class SettingsPanel {
       motion.setPref(g.save.calm);
       g.persist();
     });
-    // a language applies at once: its table is fetched, every panel's words swapped, the settings
-    // fitted again to the new words; a fetch that fails leaves English, as at the start
-    pick.addEventListener('change', async () => {
+    pick.addEventListener('change', () => {
       tap();
-      const ask = ++this.asked;
-      g.save.lang = pick.value;
-      g.persist();
-      setLang(langFor(pick.value, g.platform.languages()[0]));
-      await loadLang();
-      // a quicker second pick has already won
-      if (ask !== this.asked) return;
-      document.documentElement.lang = i18n.lang;
-      applyTexts(g.save);
-      updateMuteIcon(g.save);
-      updateMenu(g.save, g.online.available(), g.platform.leaderboardReady());
-      fillLangs(pick, g.save.lang);
-      refit('settings');
+      void this.relang(g, pick); // a table that does not come is English (i18n.ts): there is no failure to tell
     });
+  }
+
+  /** A language applies at once: its table is fetched, every panel's words swapped, the settings
+   *  fitted again to the new words; a fetch that fails leaves English, as at the start. */
+  private async relang(g: Game, pick: HTMLSelectElement): Promise<void> {
+    const ask = ++this.asked;
+    g.save.lang = pick.value;
+    g.persist();
+    setLang(langFor(pick.value, g.platform.languages()[0]));
+    await loadLang();
+    // a quicker second pick has already won
+    if (ask !== this.asked) return;
+    document.documentElement.lang = i18n.lang;
+    applyTexts(g.save);
+    updateMuteIcon(g.save);
+    updateMenu(g.save, g.online.available(), g.platform.leaderboardReady());
+    fillLangs(pick, g.save.lang);
+    refit('settings');
   }
 }

@@ -72,6 +72,8 @@ export class TroopTally {
         case 'hit':
           this.close(e.team === me ? THROWN.get(e.kind ?? '') : undefined);
           break;
+        default: // the rest hurts nobody
+          break;
       }
     }
     this.drop();

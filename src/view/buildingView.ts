@@ -314,6 +314,8 @@ export class BuildingView {
         tint = near > 0 ? mixNum(cold, COL.coin, near) : hexNum(cold);
         break;
       }
+      case 'tower': // it makes nothing: no ring
+        break;
     }
     const step = Math.round(Math.max(0, Math.min(1, ring)) * RING_STEPS);
     if (step !== this.ringStep || tint !== this.ringTint) {

@@ -5,6 +5,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { faultReport } from '../../../shared/faultReport';
 import { LANGS } from '../../../shared/i18n';
 import { SYSTEM_IDS } from '../core/systems';
 import { MetaLang, PACKS } from './MetaLang';
@@ -102,6 +103,21 @@ describe('MetaLang', () => {
     g.lang = 'en' as never;
     await g.followers[0]!();
     expect([l.t('k'), told]).toEqual(['one', 2]);
+  });
+
+  it('tells the rest when one that watches throws, and does not keep the settings from going on', async () => {
+    const g = game('en');
+    const l = new MetaLang(g, { en: pack({ k: 'one' }), de: pack({ k: 'eins' }) });
+    await l.load();
+    let told = 0;
+    l.watch(() => {
+      throw new Error('a panel that will not draw');
+    });
+    l.watch(() => told++);
+    const said = faultReport.count('lang');
+    g.lang = 'de' as never;
+    await g.followers[0]!();
+    expect([l.t('k'), told, faultReport.count('lang') - said]).toEqual(['eins', 1, 1]);
   });
 
   it('falls back to English when a chunk never comes, and to the keys when that does not either', async () => {

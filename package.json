@@ -28,7 +28,8 @@
     "check:filelength": "node scripts/checkFileLength.mjs",
     "check:classes": "node scripts/checkClasses.mjs",
     "check:bundle": "vite build --logLevel warn && node scripts/checkBundle.mjs",
-    "check": "npm run typecheck && npm test && npm run check:filelength && npm run check:classes && npm run check:bundle",
+    "lint": "eslint src scripts server",
+    "check": "npm run typecheck && npm test && npm run check:filelength && npm run check:classes && npm run lint && npm run check:bundle",
     "campaign": "node --import ./scripts/tsResolve.mjs scripts/campaign.ts",
     "econ": "node --import ./scripts/tsResolve.mjs scripts/lab/econ.ts",
     "campaigntune": "node --import ./scripts/tsResolve.mjs scripts/campaignTune.ts",
@@ -42,7 +43,9 @@
   "devDependencies": {
     "@types/node": "^22.10.0",
     "@types/ws": "^8.18.2",
+    "eslint": "^10.17.0",
     "typescript": "^5.9.3",
+    "typescript-eslint": "^8.77.0",
     "vite": "^6.4.1",
     "vitest": "^4.1.10"
   }

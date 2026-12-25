@@ -16,7 +16,7 @@
 // rounded, the same wood, line and bead running round it; the bottom bar's parts (the quest sign,
 // the gold pill, the round buttons) each have a frame of their own and stand on the board.
 
-import { Container, Texture, TilingSprite } from 'pixi.js';
+import { type Container, Texture, TilingSprite } from 'pixi.js';
 import type { TopLayout } from './hudFx';
 import { grad, liveGraphics, type Paint, type Pen } from './pen';
 import { CHROME, RAIL_BEAD, RAIL_LINE, RAIL_SHADOW } from './viewConst';
