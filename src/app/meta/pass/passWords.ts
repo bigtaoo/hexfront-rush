@@ -1,5 +1,5 @@
 // Names the pass's panels write that are no plain word of its table: a season by its month, the pass
-// held. The arena's tiers go by the arena's names (arena/tierFace.ts).
+// held. The arena's tiers go by the arena's names (ui/tierFace.ts).
 
 import { i18n } from '../../../shared/i18n';
 import { M } from '../ui/MetaLang';

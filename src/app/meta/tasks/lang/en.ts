@@ -53,7 +53,7 @@ export default {
   'tasks.ach.arenaWins': "Gladiator",
   'tasks.ach.arenaWins_d': "Arena matches won: {n}",
   'tasks.ach.tier': "Climber",
-  // {name}: the arena's own word for the tier (arena/tierFace.ts bigName)
+  // {name}: the arena's own word for the tier (ui/tierFace.ts bigName)
   'tasks.ach.tier_d': "Reach the {name} tier in the arena",
   'tasks.ach.streak': "Unbeaten",
   'tasks.ach.streak_d': "Win {n} arena matches in a row",
