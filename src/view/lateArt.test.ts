@@ -35,7 +35,7 @@ describe('a late page', () => {
     pages = await import('./atlasPages');
     atlas = (await import('./art')).atlas;
     await atlas.loadArt();
-  });
+  }, 30_000); // the first import brings Pixi in: as long as a test may take (vite.config.js)
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();

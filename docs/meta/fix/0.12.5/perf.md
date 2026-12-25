@@ -8,35 +8,57 @@
 
 ### 包体上限（`scripts/bundleBudget.mjs` 的 `BUDGET`）
 
-新值 +2%，字节数取自 `dist/assets`。其他线合进来以后先重新构建看一眼，再填。
+“四线合起来”是我试合出来的：本分支 + `fix-0.12.5`（b2c478ee）+ `claude/fix-newbie`（65341c5b）+ `claude/fix-tune`（15e153c7）。建议上限按它 +2%。这几条线之后再有提交，就重新构建看一眼。
 
-| 块 | 现在的上限 | 新值 | 建议上限 |
-|---|---|---|---|
-| `boot` js | 1,119,600 | 933,814 | **952,500** |
-| `HomeScreen` js | 176,000 | 112,565 | **114,900** |
-| `meta` css | 85,500 | 78,307 | **79,900** |
-| `atlas-0/1/2` webp | 不变 | 501,846 / 1,253,838 / 1,909,022 | 不变 |
+| 块 | 现在的上限 | 本分支 | 四线合起来 | 建议上限 |
+|---|---|---|---|---|
+| `boot` js | 1,119,600 | 933,814 | 936,716 | **955,500** |
+| `HomeScreen` js | 176,000 | 112,565 | 118,492 | **120,900** |
+| `meta` css | 85,500 | 78,307 | 80,403 | **82,100** |
+| `atlas-0/1/2` webp | 512,000 / 1,279,000 / 1,947,000 | 没变 | 没变 | 不变 |
 
 可以加进表里的新块（文件名各只有一个，`weigh()` 认得）：
 
-| 块 | 新值 | 建议上限 |
-|---|---|---|
-| `RewardRow` js（各面板共用的组件） | 22,892 | 23,400 |
-| `mountsScreens` js | 13,941 | 14,300 |
-| `gearScreens` js | 13,136 | 13,400 |
-| `shopScreens` js | 10,632 | 10,900 |
-| `arenaScreens` js | 7,408 | 7,600 |
-| `skinsScreens` js | 7,345 | 7,500 |
-| `passScreens` js | 6,246 | 6,400 |
-| `besideGame` js（主页外也要用的三个组件） | 5,076 | 5,200 |
-| `atlas-1` / `atlas-2` / `digits` json | 56,309 / 37,783 / 61,411 | 57,500 / 38,600 / 62,700 |
+| 块 | 本分支 | 四线合起来 | 建议上限 |
+|---|---|---|---|
+| `RewardRow` js（各面板共用的组件） | 22,892 | 23,970 | 24,500 |
+| `mountsScreens` js | 13,941 | 13,942 | 14,300 |
+| `gearScreens` js | 13,136 | 13,131 | 13,400 |
+| `shopScreens` js | 10,632 | 10,632 | 10,900 |
+| `arenaScreens` js | 7,408 | 7,630 | 7,800 |
+| `skinsScreens` js | 7,345 | 7,370 | 7,600 |
+| `passScreens` js | 6,246 | 6,246 | 6,400 |
+| `besideGame` js（主页外也要用的三个组件） | 5,076 | 5,854 | 6,000 |
+| `atlas-1` / `atlas-2` / `digits` json | 56,309 / 37,783 / 61,411 | 没单独看 | 57,500 / 38,600 / 62,700 |
 
 `RewardRow` 这个名字是打包工具按块里的一个模块起的，以后可能变；变了 `checkBundle` 会报“not in the build”，改表里的名字即可。小块留 2% 很紧，加一两个按钮就会超，嫌烦可以放到 10%。
 
 ### 合并时要看的
 
-- `src/app/meta/ui/parts.test.ts` 和 fix-platform 都改过，别的文件没有重叠（对的是 b2c478ee）。合并结果见第 6 节。
-- **新规矩：改了存档要先写盘（`hub.persist()`）再通知界面。** 战力现在有缓存，只在 `persist()`、换存档时作废（D680）。直接改 `save` 再读 `hub.power()` 会得到旧值。全部现有代码查过一遍，没有这样做的；测试里有五处，各补了一行 `r.hub.persist();`。fix-newbie、fix-tune 合进来以后，如果有测试读到旧战力，也是补这一行。
+- 和 `fix-0.12.5`、`claude/fix-tune` 没有冲突。
+- 和 `claude/fix-newbie` 有一处冲突：`src/app/meta/ui/MetaShell.ts` 的 `import`，两行都留：
+
+  ```ts
+  import { SecondClock } from './SecondClock';
+  import { RewardTile } from './RewardTile';
+  ```
+
+- fix-newbie 的 `src/app/meta/home/HomeBars.test.ts` 合上后会红一条（“keeps the power back while a panel is up”），因为它直接改存档、没写盘。旧：
+
+  ```ts
+      r.save.meta.unitLv[0] = 9;
+      r.hub.bus.emit('unitUp', { id: 0, lv: 9 } as never);
+  ```
+
+  新：
+
+  ```ts
+      r.save.meta.unitLv[0] = 9;
+      r.hub.persist();
+      r.hub.bus.emit('unitUp', { id: 0, lv: 9 } as never);
+  ```
+
+- **新规矩：改了存档要先写盘（`hub.persist()`）再通知界面。** 战力现在有缓存，只在 `persist()`、换存档时作废（D680）。直接改 `save` 再读 `hub.power()` 会得到旧值。全部现有代码查过一遍，没有这样做的；测试里有五处，各补了一行 `r.hub.persist();`。以后有测试读到旧战力，也是补这一行。
 - 新加面板或图标的写法在 `docs/meta/kit.md`：图标的描述写在 `tools/art3d/icondesc.json`；整个系统一个包的写法加在 `panels.ts` 那一节。
 
 ### 不归本线的
@@ -109,7 +131,7 @@ gzip 只少 21 kB，是因为表很好压。省下的主要是解析和内存，
 
 **问题。** `iconList.ts` 里给画师看的描述占 boot 约 25 kB，玩家用不到。图标的图片地址表也经 `relicText` 进了 boot。
 
-**改法。** 描述挪到 `tools/art3d/icondesc.json`，`iconmissing.py` 读它。`rewardIcon` 单独一个文件，不再把地址表带进 boot。测试对照两边的名字。
+**改法。** 描述挪到 `tools/art3d/icondesc.json`，给画图的人看，没有程序读它。`rewardIcon` 单独一个文件，不再把地址表带进 boot。`metaIcons.test.ts` 对照两边的名字，漏写会红。
 
 ### D677 后两页图集和数字的表跟图片一起来
 
@@ -180,10 +202,11 @@ CSS 仍是一张表。主页外也要用的三个组件走 `besideGame.ts`，通
 - 慢网、断网、挂住（构建版）：转圈、提示、商店退回战斗页、15 秒上限、恢复联网后能再打开，都见到了。
 - 图集表晚到：兵种页、关卡说明里的对手头像、对局都能补上，没有错误。
 - Playgama 配置能构建，懒加载的块和 json 都在包里。
-MERGE_LINE
+- 四线试合（在临时目录里，已删）：`tsc`、文件长度、类检查、构建、包体都过；vitest 3652 条只红上面 `HomeBars.test.ts` 那一条，补上那一行后它所在目录全过。试合的版本没有在浏览器里看过。
 
 ## 7. 没验证的
 
+- 四线合起来以后的页面，没有在浏览器里看过。上面的浏览器检查都是对本分支做的。
 - 没有在真手机上试过，也没有传到 Playgama 试过。
 - 主页首次画完有没有变快：读不出，见第 3 节。
 - `pack.py` 和 `digits.py` 没有从头跑过，两张小表是调用它们新加的函数、从现有的 json 生成的。下次重打图集时留意 `git diff` 里这两个文件。
