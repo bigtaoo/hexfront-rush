@@ -12,6 +12,7 @@ import { KeyedList } from '../ui/KeyedList';
 import { MetaButton } from '../ui/MetaButton';
 import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
+import { Subs } from '../ui/Subs';
 import { TabBar } from '../ui/TabBar';
 import { waiting } from './affixes';
 import { dress } from './GearBag';
@@ -35,7 +36,7 @@ function sorted(items: readonly GearItem[], by: Sort): GearItem[] {
 }
 
 export class GearPanel implements MetaPanel {
-  private off: Array<() => void> = [];
+  private readonly subs = new Subs();
 
   constructor(private readonly deps: Pick<MetaDeps, 'hub'>) {}
 
@@ -90,17 +91,14 @@ export class GearPanel implements MetaPanel {
       due = true;
       queueMicrotask(() => {
         due = false;
-        if (this.off.length) draw();
+        if (this.subs.live) draw();
       });
     };
-    this.off = [
-      bus.on('open', soon), bus.on('grant', soon), bus.on('spend', soon), bus.on('gearWorn', soon),
-      bus.on('forged', soon), bus.on('salvaged', soon), bag.onTouch(soon),
-    ];
+    this.subs.on(bus, ['open', 'grant', 'spend', 'gearWorn', 'forged', 'salvaged'], soon).add(bag.onTouch(soon));
   }
 
   drop(): void {
-    for (const stop of this.off.splice(0)) stop();
+    this.subs.drop();
   }
 
   /** An empty place: the best there is for it, or where such a thing comes from. */

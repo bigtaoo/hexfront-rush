@@ -14,6 +14,7 @@ import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { ProgressBar } from '../ui/ProgressBar';
 import { BuildingPic } from '../ui/BuildingPic';
 import { added } from '../ui/percent';
+import { Subs } from '../ui/Subs';
 import { frameOf, stepText, WORDS } from './buildingText';
 import { each, gainOf } from './gains';
 import { MilestoneList } from './MilestoneList';
@@ -25,7 +26,7 @@ export function buildingOf(arg: unknown): Building {
 }
 
 export class BuildingPanel implements MetaPanel {
-  private off: Array<() => void> = [];
+  private readonly subs = new Subs();
 
   constructor(private readonly deps: Pick<MetaDeps, 'hub'>) {}
 
@@ -73,11 +74,11 @@ export class BuildingPanel implements MetaPanel {
       miles.el,
     ));
     ctx.foot.append(up.el);
-    this.off = [hub.bus.on('open', draw), hub.bus.on('grant', draw), hub.bus.on('spend', draw)];
+    this.subs.on(hub.bus, ['open', 'grant', 'spend'], draw);
   }
 
   drop(): void {
-    for (const stop of this.off.splice(0)) stop();
+    this.subs.drop();
   }
 
   /** What the levels bring. A share the matches do not play as it is is not promised a level: it says

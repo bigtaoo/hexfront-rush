@@ -11,6 +11,7 @@ import { MetaButton } from '../ui/MetaButton';
 import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { RowList } from '../ui/RowList';
+import { Subs } from '../ui/Subs';
 import { short } from '../ui/words';
 import { FUND_PRODUCT, type FundId } from './Funds';
 import { PassBuy } from './PassBuy';
@@ -19,7 +20,7 @@ import './pass.css';
 const DRAWN = ['open', 'grant', 'purchase', 'day'] as const;
 
 export class FundPage implements MetaPanel {
-  private off: Array<() => void> = [];
+  private readonly subs = new Subs();
 
   constructor(private readonly deps: Pick<MetaDeps, 'hub'>, private readonly id: FundId) {}
 
@@ -61,10 +62,10 @@ export class FundPage implements MetaPanel {
     ctx.body.append(hero.el, list.el, el('p', 'm-hint', M('pass.kept')));
     show();
     void buy.load(show);
-    this.off = DRAWN.map((e) => hub.bus.on(e, show));
+    this.subs.on(hub.bus, DRAWN, show);
   }
 
   drop(): void {
-    for (const stop of this.off.splice(0)) stop();
+    this.subs.drop();
   }
 }

@@ -15,6 +15,7 @@ import { icon } from '../ui/MetaIcon';
 import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import type { PanelBook } from '../ui/PanelBook';
+import { Subs } from '../ui/Subs';
 import type { HomeDoor } from './HomeDoor';
 import { LockedNext } from './LockedNext';
 
@@ -24,7 +25,7 @@ const EXPED_STEPS = 5;
 export class AdventurePage implements MetaPanel {
   /** The quick match's difficulties are laid out under its card; kept while the page is this one. */
   private picking = false;
-  private off: Array<() => void> = [];
+  private readonly subs = new Subs();
   /** Says anew what the systems' own cards say, on the buttons that are there: a panel gives the
    *  focus back to the one it was opened from. */
   private tell: Array<() => void> = [];
@@ -40,11 +41,11 @@ export class AdventurePage implements MetaPanel {
     const tell = (): void => this.tell.forEach((say) => say());
     draw();
     ctx.body.append(ways);
-    this.off = [bus.on('open', draw), bus.on('day', tell), bus.on('grant', tell), bus.on('level', tell)];
+    this.subs.on(bus, ['open'], draw).on(bus, ['day', 'grant', 'level'], tell);
   }
 
   drop(): void {
-    for (const stop of this.off.splice(0)) stop();
+    this.subs.drop();
   }
 
   private cards(ctx: PanelCtx): Array<HTMLElement | false> {

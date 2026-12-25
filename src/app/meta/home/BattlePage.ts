@@ -8,6 +8,7 @@ import { MetaButton } from '../ui/MetaButton';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import type { PanelBook } from '../ui/PanelBook';
 import type { PanelId } from '../ui/panelList';
+import { Subs } from '../ui/Subs';
 import { ChapterCentre } from './ChapterCentre';
 import { EntryRail } from './EntryRail';
 import type { HomeCentre } from './HomeCentre';
@@ -21,7 +22,7 @@ import { TodayLine } from './TodayLine';
 const LOOK_MS = 5000;
 
 export class BattlePage implements MetaPanel {
-  private off: Array<() => void> = [];
+  private readonly subs = new Subs();
 
   constructor(private readonly hub: MetaHub, private readonly door: HomeDoor, private readonly book: Pick<PanelBook, 'has'>) {}
 
@@ -54,11 +55,16 @@ export class BattlePage implements MetaPanel {
     void desk.late();
     const stop = this.window(ctx.body, box);
     const timer = setInterval(draw, LOOK_MS);
-    this.off = [bus.on('open', () => { draw(); void desk.late(); }), bus.on('grant', draw), bus.on('spend', draw), bus.on('day', draw), bus.on('saveFail', () => unsaved.draw()), bus.on('late', () => void desk.late()), () => clearInterval(timer), stop];
+    this.subs
+      .on(bus, ['open'], () => { draw(); void desk.late(); })
+      .on(bus, ['grant', 'spend', 'day'], draw)
+      .on(bus, ['saveFail'], () => unsaved.draw())
+      .on(bus, ['late'], () => void desk.late())
+      .add(() => clearInterval(timer), stop);
   }
 
   drop(): void {
-    for (const stop of this.off.splice(0)) stop();
+    this.subs.drop();
   }
 
   /** Keeps the camera told of the part between the top bar and the plaque: the screen turned, a word

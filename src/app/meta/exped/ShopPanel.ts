@@ -8,13 +8,14 @@ import { el } from '../ui/el';
 import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { rewardIcon } from '../ui/MetaIcon';
+import { Subs } from '../ui/Subs';
 import { rewardName } from '../ui/words';
 import type { ShopRow } from './ExpedShop';
 import { ShopLine } from './ShopLine';
 import './exped.css';
 
 export class ShopPanel implements MetaPanel {
-  private off: Array<() => void> = [];
+  private readonly subs = new Subs();
   /** The troop each card row sells, as the player last set it. */
   private readonly troop: Partial<Record<ShopRow, number>> = {};
 
@@ -46,11 +47,11 @@ export class ShopPanel implements MetaPanel {
     draw();
     ctx.head.append(medals.el, crowns.el);
     ctx.body.append(el('div', 'm-sec', time.el, el('div', 'm-exped-shop', ...lines.map((l) => l.el))));
-    this.off = [() => time.stop(), hub.bus.on('open', draw), hub.bus.on('grant', draw), hub.bus.on('spend', draw)];
+    this.subs.add(() => time.stop()).on(hub.bus, ['open', 'grant', 'spend'], draw);
   }
 
   drop(): void {
-    for (const stop of this.off.splice(0)) stop();
+    this.subs.drop();
   }
 
   /** Until the player says otherwise: the row's first troop that still takes cards. */

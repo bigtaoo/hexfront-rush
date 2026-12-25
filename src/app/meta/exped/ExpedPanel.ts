@@ -15,6 +15,7 @@ import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { ProgressBar } from '../ui/ProgressBar';
 import { RowList } from '../ui/RowList';
 import type { RowItem } from '../ui/ListRow';
+import { Subs } from '../ui/Subs';
 import { BUFFS } from './buffs';
 import { buffIcon, buffName, buffValue, foeIcon, foeName, foeWay } from './expedText';
 import { STEPS, type ExpedRun } from './exped';
@@ -23,7 +24,7 @@ import './exped.css';
 const FULL = 100;
 
 export class ExpedPanel implements MetaPanel {
-  private off: Array<() => void> = [];
+  private readonly subs = new Subs();
   /** Writes everything over as the save now has it; the last build's. */
   private draw: () => void = () => undefined;
   private ctx: PanelCtx | null = null;
@@ -80,7 +81,7 @@ export class ExpedPanel implements MetaPanel {
     ctx.foot.append(shop.el, go.el);
     go.el.dataset.main = '';
     const again = (): void => this.draw();
-    this.off = [() => time.stop(), hub.bus.on('open', again), hub.bus.on('grant', again), hub.bus.on('spend', again)];
+    this.subs.add(() => time.stop()).on(hub.bus, ['open', 'grant', 'spend'], again);
   }
 
   /** The next rival is brought in sight: on a phone held upright the later ones are below the edge
@@ -97,7 +98,7 @@ export class ExpedPanel implements MetaPanel {
   }
 
   drop(): void {
-    for (const stop of this.off.splice(0)) stop();
+    this.subs.drop();
   }
 
   private go(): void {

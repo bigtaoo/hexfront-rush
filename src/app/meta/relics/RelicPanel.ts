@@ -16,6 +16,7 @@ import { MetaButton } from '../ui/MetaButton';
 import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { ProgressBar } from '../ui/ProgressBar';
+import { Subs } from '../ui/Subs';
 import { isRelic, RELIC_IDS, relicStats } from './effects';
 import { giftRows, relicIcon, relicName, relicWhat } from './relicText';
 import './relics.css';
@@ -24,7 +25,7 @@ import './relics.css';
 const relicOf = (arg: unknown): number => (isRelic(Number(arg)) ? Number(arg) : RELIC_IDS[0]!);
 
 export class RelicPanel implements MetaPanel {
-  private off: Array<() => void> = [];
+  private readonly subs = new Subs();
 
   constructor(private readonly deps: Pick<MetaDeps, 'hub'>) {}
 
@@ -75,11 +76,11 @@ export class RelicPanel implements MetaPanel {
     ctx.body.append(el('div', 'm-relics-split one', stage, el('div', 'm-sec m-relics-nums', row, title, gives.el), swap.el));
     ctx.foot.append(wear.el, up.el, find.el);
     const { bus } = hub;
-    this.off = [bus.on('open', draw), bus.on('grant', draw), bus.on('spend', draw), bus.on('relicWorn', draw)];
+    this.subs.on(bus, ['open', 'grant', 'spend', 'relicWorn'], draw);
   }
 
   drop(): void {
-    for (const stop of this.off.splice(0)) stop();
+    this.subs.drop();
   }
 
   /** What it gives now and after the next level; of one not found yet, what it would give to begin with. */

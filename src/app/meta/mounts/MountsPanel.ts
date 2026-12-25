@@ -14,6 +14,7 @@ import { MetaButton } from '../ui/MetaButton';
 import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { SecondClock } from '../ui/SecondClock';
+import { Subs } from '../ui/Subs';
 import { bonusOf, teamBonus } from './bonus';
 import { DragBoard, type DragHost } from './DragBoard';
 import { MountCell } from './MountCell';
@@ -37,7 +38,7 @@ interface Card {
 }
 
 export class MountsPanel implements MetaPanel, DragHost {
-  private off: Array<() => void> = [];
+  private readonly subs = new Subs();
   private ctx!: PanelCtx;
   private cells: MountCell[] = [];
   private posts: MountCell[] = [];
@@ -91,15 +92,15 @@ export class MountsPanel implements MetaPanel, DragHost {
       this.last = null;
       this.draw();
     };
-    this.off = [bus.on('open', again), bus.on('hatched', again), bus.on('grant', () => this.draw()), bus.on('spend', () => this.draw())];
+    this.subs.on(bus, ['open', 'hatched'], again).on(bus, ['grant', 'spend'], () => this.draw());
     window.addEventListener('keydown', this.key, true);
-    this.off.push(() => window.removeEventListener('keydown', this.key, true));
-    this.off.push(SecondClock.page.each(() => this.foot())); // an egg's time may end while this is up
+    this.subs.add(() => window.removeEventListener('keydown', this.key, true));
+    this.subs.add(SecondClock.page.each(() => this.foot())); // an egg's time may end while this is up
   }
 
   drop(): void {
     this.board.stop();
-    for (const stop of this.off.splice(0)) stop();
+    this.subs.drop();
   }
 
   // ---------------- dragging ----------------

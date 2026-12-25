@@ -8,10 +8,11 @@ import { MetaButton } from '../ui/MetaButton';
 import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { RewardTile } from '../ui/RewardTile';
+import { Subs } from '../ui/Subs';
 import './tasks.css';
 
 export class CheckinPanel implements MetaPanel {
-  private off: Array<() => void> = [];
+  private readonly subs = new Subs();
   private clock: Countdown | null = null;
 
   constructor(private readonly deps: Pick<MetaDeps, 'hub'>) {}
@@ -48,11 +49,11 @@ export class CheckinPanel implements MetaPanel {
     check.looked();
     ctx.body.append(el('div', 'm-sec', days, hint, el('p', 'm-tasks-next', clock.el)));
     ctx.foot.append(claim.el);
-    this.off = (['open', 'day'] as const).map((name) => hub.bus.on(name, draw));
+    this.subs.on(hub.bus, ['open', 'day'], draw);
   }
 
   drop(): void {
-    for (const stop of this.off.splice(0)) stop();
+    this.subs.drop();
     this.clock?.stop();
     this.clock = null;
   }

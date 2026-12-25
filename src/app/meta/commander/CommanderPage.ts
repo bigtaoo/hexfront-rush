@@ -13,13 +13,14 @@ import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { ProgressBar } from '../ui/ProgressBar';
 import { RewardTrack, type TrackSide } from '../ui/RewardTrack';
+import { Subs } from '../ui/Subs';
 import './commander.css';
 
 const LEVELS = Array.from({ length: COMMANDER_MAX - 1 }, (_, i) => i + 2).filter((lv) => COMMANDER_ECONOMY.road(lv).length > 0);
 const LOOKS: Record<'done' | 'ready' | 'locked', TrackSide['state']> = { done: 'taken', ready: 'ready', locked: 'plain' };
 
 export class CommanderPage implements MetaPanel {
-  private off: Array<() => void> = [];
+  private readonly subs = new Subs();
   private track: RewardTrack | null = null;
 
   constructor(private readonly deps: Pick<MetaDeps, 'hub'>) {}
@@ -61,7 +62,7 @@ export class CommanderPage implements MetaPanel {
     ctx.foot.append(new MetaButton({ label: M('ui.career'), kind: 'wood', onTap: () => ctx.open('home.career') }).el, all.el);
     // the levels and the power change under the panel: a gift taken here, a troop raised over it
     const { bus } = hub;
-    this.off = [bus.on('open', show), bus.on('grant', show), bus.on('spend', show), bus.on('frameWorn', show)];
+    this.subs.on(bus, ['open', 'grant', 'spend', 'frameWorn'], show);
   }
 
   shown(): void {
@@ -69,6 +70,6 @@ export class CommanderPage implements MetaPanel {
   }
 
   drop(): void {
-    for (const stop of this.off.splice(0)) stop();
+    this.subs.drop();
   }
 }
