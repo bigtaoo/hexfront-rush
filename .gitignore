@@ -19,3 +19,6 @@ art/tripo/tex/
 
 # the store trailer (D322): ~36 MB, made again by scripts/storeShots.mjs from store/moments.json
 store/*.mp4
+
+# what the walks of scripts/lab/verify write (run.mjs)
+verify-out/

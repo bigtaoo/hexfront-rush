@@ -7,15 +7,15 @@ import { Cdp, sleep } from '../../cdp.mjs';
 import { PLAYER } from './player.mjs';
 import { Site } from './site.mjs';
 
-/** `--name=value` of the command line. */
-export const arg = (name, std) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? std;
+export { arg } from './run.mjs';
 
 export class Walk {
-  /** `save`: what the browser holds before the first page (an object); none: an untouched browser. */
-  constructor({ name, port, debug, root, out, save, size = [420, 840] }) {
+  /** `save`: what the browser holds before the first page (an object); none: an untouched browser.
+   *  Without `port` and `debug` it takes free ones, so that two walks never meet on one. */
+  constructor({ name, port = 0, debug = 0, root, out, save, size = [420, 840] }) {
     Object.assign(this, { name, port, out, size, save0: save });
     this.site = new Site(port, root);
-    this.chrome = new Cdp(debug, join(out, `chrome-${name}`), size);
+    this.chrome = new Cdp(debug, join(out, `chrome-${name}-${process.pid}`), size);
     this.log = [];
     this.errors = [];
     this.n = 0;
@@ -24,6 +24,7 @@ export class Walk {
   async open() {
     mkdirSync(this.out, { recursive: true });
     await this.site.open();
+    this.port = this.site.port;
     const c = await this.chrome.open();
     await c.viewport(...this.size);
     await c.beforeLoad(PLAYER);

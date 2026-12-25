@@ -52,7 +52,7 @@ function layer(name, files, also = []) {
 
 export default defineConfig(
   // scripts in plain JavaScript are in no tsconfig, so there are no types to check them by
-  { ignores: ['**/*.js', '**/*.mjs', 'scripts/lab/verify/**'] },
+  { ignores: ['**/*.js', '**/*.mjs'] },
   {
     files: ['src/**/*.ts', 'scripts/**/*.ts', 'server/**/*.ts'],
     linterOptions: { reportUnusedDisableDirectives: 'error' },

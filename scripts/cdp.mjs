@@ -7,7 +7,8 @@
 // command goes to that page's session (flat mode).
 
 import { spawn, execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 
 /** Where Chrome usually is; CHROME overrides. */
 const CHROMES = [
@@ -19,12 +20,19 @@ const CHROMES = [
   '/usr/bin/chromium',
 ].filter(Boolean);
 
+/** What draws. A machine with a card uses it (D3D11, asked for by name, on Windows). A Linux runner has
+ *  none, and Chrome falls back to its software renderer only when it is told that this is meant; a
+ *  container's root has no sandbox to give, and its /dev/shm is too small for a page like this one. */
+const DRAWS = process.platform !== 'linux'
+  ? ['--use-angle=d3d11', '--enable-gpu-rasterization', '--ignore-gpu-blocklist']
+  : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-dev-shm-usage', ...(process.getuid() === 0 ? ['--no-sandbox'] : [])];
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** One headless Chrome and one page in it. */
 export class Cdp {
-  /** `port`: the debugging port (pick one nobody holds); `profile`: a folder for its profile,
-   *  emptied first; `size`: the window, [w, h]. */
+  /** `port`: the debugging port (0: Chrome takes one that nobody holds); `profile`: a folder for its
+   *  profile, emptied first; `size`: the window, [w, h]. */
   constructor(port, profile, size = [1280, 800]) {
     this.port = port;
     this.profile = profile;
@@ -44,9 +52,7 @@ export class Cdp {
     mkdirSync(this.profile, { recursive: true });
     const args = [
       '--headless=new',
-      '--use-angle=d3d11',
-      '--enable-gpu-rasterization',
-      '--ignore-gpu-blocklist',
+      ...DRAWS,
       `--remote-debugging-port=${this.port}`,
       `--user-data-dir=${this.profile}`,
       `--window-size=${this.size[0]},${this.size[1]}`,
@@ -64,6 +70,8 @@ export class Cdp {
     let url = '';
     for (let tries = 2; !url; tries--) {
       this.proc = spawn(exe, args, { stdio: 'ignore' });
+      // a script that ends in the middle (thrown out of) does not leave its browser behind
+      process.once('exit', this.kill);
       url = await this.browserUrl().catch((e) => {
         if (tries <= 1) throw e;
         return this.stop().then(() => '');
@@ -87,14 +95,15 @@ export class Cdp {
   async browserUrl() {
     for (let i = 0; i < 200; i++) {
       try {
-        const r = await fetch(`http://127.0.0.1:${this.port}/json/version`);
+        const port = this.port || Number(readFileSync(join(this.profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]);
+        const r = await fetch(`http://127.0.0.1:${port}/json/version`);
         if (r.ok) return (await r.json()).webSocketDebuggerUrl;
       } catch {
         /* not up yet */
       }
       await sleep(100);
     }
-    throw new Error(`Chrome did not open port ${this.port}`);
+    throw new Error(`Chrome did not open ${this.port ? `port ${this.port}` : 'a port'}`);
   }
 
   receive(msg) {
@@ -182,15 +191,22 @@ export class Cdp {
     }
   }
 
-  /** The browser's process tree ended, waited for. */
-  async stop() {
-    if (!this.proc?.pid) return;
+  /** Ends the browser's process tree, at once. */
+  kill = () => {
+    if (!this.proc?.pid || this.proc.exitCode !== null || this.proc.signalCode !== null) return;
     try {
       if (process.platform === 'win32') execFileSync('taskkill', ['/PID', String(this.proc.pid), '/T', '/F'], { stdio: 'ignore' });
       else this.proc.kill('SIGKILL');
     } catch {
       /* gone already */
     }
+  };
+
+  /** The browser's process tree ended, waited for. */
+  async stop() {
+    if (!this.proc?.pid) return;
+    process.off('exit', this.kill);
+    this.kill();
     for (let i = 0; i < 50 && this.proc.exitCode === null && this.proc.signalCode === null; i++) await sleep(100);
   }
 }

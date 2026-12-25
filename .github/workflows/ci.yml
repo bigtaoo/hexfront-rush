@@ -1,5 +1,6 @@
 # Every push and pull request runs `npm run check` (typecheck for both tsconfigs, tests, the
-# 500-line limit, the bundle's size limits) and both builds. A push to main that passes then
+# 500-line limit, the bundle's size limits) and both builds, and beside it the built game is walked
+# through in a Chrome (job `ui`, D711). A push to main that passes both then
 # publishes the web build, the very files the checks ran beside, to Cloudflare at
 # hexfront.gamestao.com (wrangler/web.jsonc), which is the URL gamestao.com links, and waits until
 # the site serves that commit (D686).
@@ -56,8 +57,38 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # The built web version in a real Chrome (D711): every page and panel at every META_LEVEL, and the
+  # look of each against the development server's. It holds the deploy back like the tests do: what
+  # it finds (a system shown before its level, a price where nothing is sold, a panel that does not
+  # open, a style lost in the build) is what every player would see. Beside `check` and not after it,
+  # so it adds little to the wait. The long ones, whole matches played, are in verify.yml.
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: node scripts/lab/verify/sweep.mjs
+      # also when the sweep found something: one push then shows all there is to mend
+      - run: node scripts/lab/verify/styles.mjs
+        if: ${{ !cancelled() }}
+      - name: keep the pictures and lists
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: verify-ui
+          path: |
+            verify-out
+            !verify-out/**/chrome-*/**
+          retention-days: 7
+
   deploy-web:
-    needs: check
+    needs: [check, ui]
     runs-on: ubuntu-latest
     if: ${{ vars.WEB_DEPLOY_ENABLED == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
     concurrency:

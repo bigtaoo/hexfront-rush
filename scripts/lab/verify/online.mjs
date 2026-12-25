@@ -3,19 +3,23 @@
 // the relay's own log is searched for DESYNC. The match is played by the player of player.mjs on
 // both sides, at the relay's own pace (a match takes its minutes). One link is cut on the way.
 //
-//   node scripts/lab/verify/online.mjs --root=<dist> --full=<full.json> --out=<folder>
-//     [--relay=5224] [--a=5223] [--b=5225] [--cut=1]
+// Ends with 1 when the two sides differ in one tick, when fewer than a minute of ticks was compared,
+// or when the relay said DESYNC (D710).
+//
+//   node scripts/lab/verify/online.mjs [--root=<dist>] [--full=<full.json>] [--out=<folder>]
+//     [--relay=] [--a=] [--b=] [--cut=1]
 
 import { spawn } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sleep } from '../../cdp.mjs';
-import { Walk, arg } from './walk.mjs';
+import { Run, arg, freePort } from './run.mjs';
+import { Walk } from './walk.mjs';
 
-const out = arg('out'), relayPort = Number(arg('relay', 5224)), root = arg('root');
-mkdirSync(out, { recursive: true });
-const full = JSON.parse(readFileSync(arg('full'), 'utf8'));
+const run = new Run('online'), { out, root } = run;
+const relayPort = Number(arg('relay', 0)) || (await freePort());
+const full = run.full();
 const relay = spawn(process.execPath, [fileURLToPath(new URL('../../../server/relay.ts', import.meta.url)), String(relayPort)], { env: { ...process.env, REPLAY_DIR: join(out, 'replays') } });
 let log = '';
 for (const s of [relay.stdout, relay.stderr]) s.on('data', (d) => (log += d));
@@ -25,8 +29,8 @@ const plain = structuredClone(full);
 for (const k of ['meta', 'metaV', 'hard', 'codex']) delete plain[k];
 plain.stages = [];
 plain.wins = 0;
-const a = await new Walk({ name: 'online-a', port: Number(arg('a', 5223)), debug: 9423, root, out, save: full }).open();
-const b = await new Walk({ name: 'online-b', port: Number(arg('b', 5225)), debug: 9425, root, out, save: plain }).open();
+const a = await new Walk({ name: 'online-a', port: Number(arg('a', 0)), root, out, save: full }).open();
+const b = await new Walk({ name: 'online-b', port: Number(arg('b', 0)), root, out, save: plain }).open();
 
 /** Keeps the hash after every tick of an online match. */
 const HASHES = `(() => { const g = Hexfront.game, loop = g.loop, step = loop.simStep; window.HASHES = [];
@@ -78,6 +82,9 @@ try {
     if (ha[t] !== hb[t]) differ.push(t);
   }
   a.note('hashes', { ticks: [ha.length - 1, hb.length - 1], both, differ: differ.length, first: differ[0] ?? null, last: [ha.at(-1), hb.at(-1)] });
+  if (differ.length) run.fault('hashes', `${differ.length} of ${both} ticks differ, the first at ${differ[0]}`);
+  if (both < 600) run.fault('hashes', `only ${both} ticks to compare`);
+  if (configs[0] !== configs[1]) run.fault('config', 'the two sides started with different ones');
   writeFileSync(join(out, 'hashes.json'), JSON.stringify([ha, hb]));
   await sleep(2500);
   await a.shot('result');
@@ -85,11 +92,14 @@ try {
 } catch (e) {
   a.note('stopped', { error: String(e) });
   for (const w of [a, b]) await w.shot('stopped').catch(() => {});
-  process.exitCode = 1;
+  run.fault('the match', `stopped: ${e}`);
 } finally {
+  for (const w of [a, b]) for (const e of w.errors) run.fault(`page error, ${w.name}`, e.slice(0, 300));
   await a.close();
   await b.close();
   relay.kill();
   writeFileSync(join(out, 'relay.log'), log);
   console.log(`relay log: ${log.split('\n').length} lines, DESYNC ${(log.match(/DESYNC/g) ?? []).length}\n${log}`);
 }
+if (/DESYNC/.test(log)) run.fault('relay', 'DESYNC in its log');
+run.end();

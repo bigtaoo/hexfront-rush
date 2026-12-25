@@ -28,6 +28,8 @@
     "check:filelength": "node scripts/checkFileLength.mjs",
     "check:classes": "node scripts/checkClasses.mjs",
     "check:bundle": "vite build --logLevel warn && node scripts/checkBundle.mjs",
+    "verify:sweep": "node scripts/lab/verify/sweep.mjs",
+    "verify:styles": "node scripts/lab/verify/styles.mjs",
     "lint": "eslint src scripts server",
     "check": "npm run typecheck && npm test && npm run check:filelength && npm run check:classes && npm run lint && npm run check:bundle",
     "campaign": "node --import ./scripts/tsResolve.mjs scripts/campaign.ts",

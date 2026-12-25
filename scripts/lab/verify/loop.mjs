@@ -3,19 +3,22 @@
 // day's expedition with the castle worn as the fights left it, and the first gear. Nothing is made
 // up: every match runs to its own end, nothing is given, every step is a tap on the page's buttons.
 //
-//   node scripts/lab/verify/loop.mjs --root=<dist> --out=<folder> [--port=5223] [--debug=9460]
+//   node scripts/lab/verify/loop.mjs [--root=<dist>] [--out=<folder>] [--port=] [--debug=]
 //     [--skill=1] [--most=140] [--save=<save.json to go on from>] [--stop=exped]
 //
-// Writes loop.json (every step with its numbers), loop-NN-*.png and save-<step>.json.
+// Ends with 1 when it was stopped by an error, when the page had one, or when `--most` matches did not
+// bring the first gear (D710). Writes loop.json (every step with its numbers), loop-NN-*.png and save-<step>.json.
 
 import { readFileSync } from 'node:fs';
 import { sleep } from '../../cdp.mjs';
+import { Run, arg } from './run.mjs';
 import { HUB, STACK, Trip } from './trip.mjs';
-import { Walk, arg } from './walk.mjs';
+import { Walk } from './walk.mjs';
 
-const out = arg('out'), skill = Number(arg('skill', 1)), most = Number(arg('most', 140)), from = arg('save');
+const run = new Run('loop');
+const skill = Number(arg('skill', 1)), most = Number(arg('most', 140)), from = arg('save');
 const w = await new Walk({
-  name: 'loop', port: Number(arg('port', 5223)), debug: Number(arg('debug', 9460)), root: arg('root'), out,
+  name: 'loop', port: Number(arg('port', 0)), debug: Number(arg('debug', 0)), root: run.root, out: run.out,
   save: from && JSON.parse(readFileSync(from, 'utf8')),
 }).open();
 const t = new Trip(w, skill);
@@ -70,12 +73,17 @@ try {
     }
     await t.raise();
   }
-  w.note('end', { played: t.played, ...(await t.now()) });
+  const end = await t.now();
+  w.note('end', { played: t.played, ...end });
+  if (arg('stop') !== 'exped' && !end.gear) run.fault('the loop', `no gear after ${t.played} matches`);
+  if (arg('stop') === 'exped' && !done.exped) run.fault('the loop', `no expedition after ${t.played} matches`);
   await t.keep('end');
 } catch (e) {
   w.note('stopped', { error: String(e), state: await w.eval('Hexfront?.game?.state').catch(() => null), top: await t.top().catch(() => null) });
   await w.shot('stopped').catch(() => {});
-  process.exitCode = 1;
+  run.fault(`match ${t.played}`, `stopped: ${e}`);
 } finally {
+  for (const e of w.errors) run.fault('page error', e.slice(0, 300));
   await w.close();
 }
+run.end();

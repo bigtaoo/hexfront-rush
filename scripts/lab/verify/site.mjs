@@ -1,4 +1,5 @@
-// A folder of built files on a fixed port, for the walks of this directory. The folder can be changed
+// A folder of built files on a port, for the walks of this directory (0: one that nobody holds, `port`
+// says which once it is open). The folder can be changed
 // while the port stays: the same origin, so the same localStorage, first under one build and then
 // under another (upgrade.mjs).
 
@@ -22,7 +23,10 @@ export class Site {
     if (!existsSync(join(this.root, 'index.html'))) throw new Error(`no build in ${this.root}`);
     return new Promise((ok, fail) => {
       this.server.once('error', fail);
-      this.server.listen(this.port, '127.0.0.1', () => ok(this));
+      this.server.listen(this.port, '127.0.0.1', () => {
+        this.port = this.server.address().port;
+        ok(this);
+      });
     });
   }
 
