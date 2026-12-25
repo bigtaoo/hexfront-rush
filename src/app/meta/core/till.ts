@@ -17,7 +17,7 @@
 
 import type { TrackData } from '../../../platform/types';
 import type { CatalogItem, Payments, Purchase } from '../../../platform/payments';
-import { faultReport } from '../../faultReport';
+import { faultReport } from '../../../shared/faultReport';
 import { SAVE_KEY, type Save } from '../../save';
 import { DoneBook } from './doneBook';
 import { drop } from './drop';

@@ -5,7 +5,7 @@
 // coming is given up (AD_START_MS, AD_PLAY_MS). A given-up ad may still be on screen: no other
 // opens over it until its own end arrives or AD_PLAY_MS went by.
 
-import { GAME_VERSION } from '../../app/version';
+import { GAME_VERSION } from '../../shared/version';
 import { NameFilter } from '../names/NameFilter';
 import type { ScoreRow } from '../types';
 

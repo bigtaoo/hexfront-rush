@@ -11,7 +11,7 @@ import { updateMenu } from './campaignUi';
 import { $, applyTexts, refit, updateMuteIcon } from './dom';
 import type { Game } from './game';
 import { haptics } from './haptics';
-import { i18n, LANGS, loadLang, setLang, T } from './i18n';
+import { i18n, LANGS, loadLang, setLang, T } from '../shared/i18n';
 import { BACK_ON, SoundSwitch } from './soundSwitch';
 
 export function showQuality(q: number): void {

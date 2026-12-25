@@ -17,9 +17,10 @@ import { rewardIcon } from '../ui/MetaIcon';
 import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { ProgressBar } from '../ui/ProgressBar';
+import { Subs } from '../ui/Subs';
 import { TabBar } from '../ui/TabBar';
 import { rewardName } from '../ui/words';
-import type { Pool } from './poolType';
+import type { Pool } from '../core/poolType';
 import { pullFace } from './pullFace';
 import { PullTable } from './PullTable';
 import { TEN, type PullCount, type RecruitSystem } from './recruit';
@@ -29,7 +30,7 @@ import './recruit.css';
 const BACKS: Readonly<Record<Pool['id'], IconName>> = { units: 'card_back', relics: 'card_back_relic' };
 
 export class RecruitPanel implements MetaPanel {
-  private off: Array<() => void> = [];
+  private readonly subs = new Subs();
   private pool: Pool | null = null;
 
   constructor(private readonly deps: Pick<MetaDeps, 'hub' | 'ads'>) {}
@@ -108,11 +109,11 @@ export class RecruitPanel implements MetaPanel {
       table.el,
     ));
     ctx.foot.append(one.el, ten.el);
-    this.off = [...(['open', 'grant', 'spend', 'day', 'ad'] as const).map((e) => hub.bus.on(e, draw)), () => again.stop()];
+    this.subs.on(hub.bus, ['open', 'grant', 'spend', 'day', 'ad'], draw).add(() => again.stop());
   }
 
   drop(): void {
-    for (const stop of this.off.splice(0)) stop();
+    this.subs.drop();
   }
 
   private tabs(sys: RecruitSystem, open: readonly Pool[]): Array<{ id: string; label: string; dot: boolean }> {

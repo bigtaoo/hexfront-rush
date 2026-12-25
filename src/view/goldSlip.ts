@@ -2,7 +2,7 @@
 // the pill's place is hud.ts's, handed over each frame as Juice.goldPill).
 
 import { Container } from 'pixi.js';
-import { T } from '../app/i18n';
+import { T } from '../shared/i18n';
 import { GOLD_RED, REPEAT_GAP, SLIP_LIFE, SLIP_PEAK, SLIP_POP, slipLook, slipShift, slipTip, type Span } from './alerts';
 import type { Frame, GoldPill } from './frame';
 import { motion } from './motion';

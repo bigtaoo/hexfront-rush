@@ -2,7 +2,7 @@
 // every panel id opens. `window.__kit` is for the script that measures it (docs/meta/kit.md).
 
 import './showcase.css';
-import { loadLang, setLang } from '../../../i18n';
+import { loadLang, setLang } from '../../../../shared/i18n';
 import { atlas } from '../../../../view/art';
 import type { PanelMaker } from '../panel';
 import { PanelBook } from '../PanelBook';

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { FakePayments } from '../../../platform/fakePayments';
 import { metaRig } from '../../../test/metaRig';
-import { faultReport } from '../../faultReport';
+import { faultReport } from '../../../shared/faultReport';
 
 const PRICES = [{ id: 'gems_s', price: '1 €' }];
 

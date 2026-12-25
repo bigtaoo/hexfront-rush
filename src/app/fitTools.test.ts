@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fitSteps } from './dom';
-import { LANGS, T, loadLang, setLang } from './i18n';
+import { LANGS, T, loadLang, setLang } from '../shared/i18n';
 
 // The quick match's difficulty words live in a tray that opens under the mode planks
 // (index.html, #quickPop). Four long words carry the row off both edges of a narrow phone:

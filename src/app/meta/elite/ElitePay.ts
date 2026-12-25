@@ -6,7 +6,7 @@
 import { GOAL_EVENTS, GOAL_PAR, GOAL_WIN, STAGE_COUNT, STAGES_PER_CHAPTER } from '../../campaign';
 import { UNIT_KEYS } from '../../../sim/rules';
 import type { Save } from '../../save';
-import { addUp } from '../commander/addUp';
+import { addUp } from '../core/addUp';
 import { ELITE_ECONOMY as E } from '../core/economy/elite';
 import type { Gift } from '../core/gift';
 import type { Reward } from '../core/reward';

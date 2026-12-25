@@ -2,7 +2,7 @@
 // matches are on, the ways to the tier road, the season and the board, and the button to the next match.
 
 import type { MetaDeps } from '../core/metaDeps';
-import { KING, nextBig } from '../core/tierTable';
+import { bigOf, KING, nextBig } from '../core/tierTable';
 import { ARENA_ECONOMY } from '../core/economy/arena';
 import { Countdown } from '../ui/Countdown';
 import { el, fill } from '../ui/el';
@@ -13,15 +13,16 @@ import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { ProgressBar } from '../ui/ProgressBar';
 import { RowList } from '../ui/RowList';
+import { Subs } from '../ui/Subs';
 import type { ArenaSystem } from './arena';
 import { GroundTile } from './GroundTile';
-import { bigOf, roomOf, streakMore } from './Ladder';
-import { groundName, signed, tierIcon, tierName } from './tierFace';
+import { roomOf, streakMore } from './Ladder';
+import { groundName, signed, tierIcon, tierName } from '../ui/tierFace';
 import type { SeasonArg } from './SeasonPanel';
 import './arena.css';
 
 export class ArenaPage implements MetaPanel {
-  private off: Array<() => void> = [];
+  private readonly subs = new Subs();
   private ctx: PanelCtx | null = null;
 
   constructor(private readonly deps: Pick<MetaDeps, 'hub'>) {}
@@ -58,7 +59,7 @@ export class ArenaPage implements MetaPanel {
     draw();
     ctx.body.append(el('div', 'm-split', el('div', 'm-sec', hero.el, bar.el, streak, el('p', 'm-arena-rule', M('arena.rule')), promo), el('div', 'm-sec', land, list.el)));
     ctx.foot.append(new MetaButton({ label: M('ui.page.battle'), icon: 'nav_battle', onTap: () => ctx.open('arena.match') }).el);
-    this.off = [...(['open', 'grant', 'spend', 'arena', 'season'] as const).map((e) => hub.bus.on(e, draw)), () => clock?.stop()];
+    this.subs.on(hub.bus, ['open', 'grant', 'spend', 'arena', 'season'], draw).add(() => clock?.stop());
     if (arena.left) {
       const n = arena.left.points;
       arena.left = null;
@@ -72,7 +73,7 @@ export class ArenaPage implements MetaPanel {
   }
 
   drop(): void {
-    for (const f of this.off.splice(0)) f();
+    this.subs.drop();
   }
 
   private rows(ctx: PanelCtx, arena: ArenaSystem, clock: Countdown | null): RowItem[] {

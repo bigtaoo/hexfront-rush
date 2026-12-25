@@ -4,7 +4,7 @@ import { BUILD, UNIT_KEYS, UNITS } from '../sim/rules';
 import { FRAMES } from '../view/atlasPages';
 import '../test/atlasTables'; // every page's table, the late ones' too
 import { CODEX_PAGES, codexEntries, codexLit, codexTally } from './codex';
-import en from './lang/en';
+import en from '../shared/lang/en';
 import { tallyEvents } from './meta';
 import { freshCodex } from './metaSave';
 

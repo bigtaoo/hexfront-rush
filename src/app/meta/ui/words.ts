@@ -2,7 +2,7 @@
 // in the shop, on a button and in a reward.
 
 import { UNIT_KEYS, UNITS } from '../../../sim/rules';
-import { i18n, T } from '../../i18n';
+import { i18n, T } from '../../../shared/i18n';
 import { gearGrade, type Reward } from '../core/reward';
 import { M } from './MetaLang';
 

@@ -47,8 +47,11 @@ export const KING = TIERS.length - 1;
 /** The tier with this rank; one out of range is the nearest there is. */
 export const tierOf = (rank: number): Tier => TIERS[Math.max(0, Math.min(KING, Math.floor(rank) || 0))]!;
 
+/** The big tier the small one `rank` is in, 0 to 5: a place in BIG_TIERS. */
+export const bigOf = (rank: number): number => Math.floor(tierOf(rank).rank / SMALL_TIERS);
+
 /** The first small tier of the big tier after `rank`'s: whom the promotion match is played against. */
-export const nextBig = (rank: number): Tier => tierOf(SMALL_TIERS * (Math.floor(tierOf(rank).rank / SMALL_TIERS) + 1));
+export const nextBig = (rank: number): Tier => tierOf(SMALL_TIERS * (bigOf(rank) + 1));
 
 /** A rival's power at `rank`: the base strayed by up to 5% either way, `roll` in [0, 1). */
 export const rivalPower = (rank: number, roll: number): number => Math.round(tierOf(rank).base * (0.95 + 0.1 * roll));

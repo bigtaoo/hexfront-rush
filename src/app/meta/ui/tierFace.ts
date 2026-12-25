@@ -1,10 +1,9 @@
 // How a small tier and a big tier's ground look and are called: the one place of the meta game that
 // says so (D553). Another system that has a tier to name takes these and keeps no words of its own.
 
-import { KING, tierOf } from '../core/tierTable';
-import type { IconName } from '../ui/iconList';
-import { M } from '../ui/MetaLang';
-import { bigOf } from './Ladder';
+import { bigOf, KING, tierOf } from '../core/tierTable';
+import type { IconName } from './iconList';
+import { M } from './MetaLang';
 
 /** The studs of a badge as numerals: the same in every language, as the badge itself. */
 const STEP = ['', 'I', 'II', 'III'];

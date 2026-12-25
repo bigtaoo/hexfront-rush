@@ -15,11 +15,12 @@ import { TalentEntry } from '../talent/TalentEntry';
 import { el } from '../ui/el';
 import { KeyedList } from '../ui/KeyedList';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
+import { Subs } from '../ui/Subs';
 import { BuildingCard, type BuildingItem } from './BuildingCard';
 import './city.css';
 
 export class CityPage implements MetaPanel {
-  private off: Array<() => void> = [];
+  private readonly subs = new Subs();
 
   constructor(private readonly deps: Pick<MetaDeps, 'hub'>) {}
 
@@ -43,12 +44,13 @@ export class CityPage implements MetaPanel {
     ctx.body.append(four, el('div', 'm-city-more', talent.el, skins.el, mounts.el, gear.el, next.el));
     // the page stays under a building's panel and is not told when that closes: it follows the save itself
     const { bus } = this.deps.hub;
-    this.off = [bus.on('open', draw), bus.on('grant', draw), bus.on('spend', draw), bus.on('level', draw), bus.on('talentUp', draw), bus.on('talentReset', draw), bus.on('mountMerged', draw), bus.on('hatched', draw),
-      bus.on('gearWorn', draw), bus.on('forged', draw), bus.on('rerolled', draw), bus.on('salvaged', draw), this.deps.hub.registry.get('skins').watch(draw)];
+    this.subs
+      .on(bus, ['open', 'grant', 'spend', 'level', 'talentUp', 'talentReset', 'mountMerged', 'hatched', 'gearWorn', 'forged', 'rerolled', 'salvaged'], draw)
+      .add(this.deps.hub.registry.get('skins').watch(draw));
   }
 
   drop(): void {
-    for (const stop of this.off.splice(0)) stop();
+    this.subs.drop();
   }
 
   private items(): BuildingItem[] {

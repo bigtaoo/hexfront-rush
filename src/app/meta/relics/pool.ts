@@ -2,7 +2,7 @@
 // and one the player has already comes as shards too (core/wallet.ts).
 
 import { RELICS_ECONOMY as E } from '../core/economy/relics';
-import type { Pool } from '../recruit/poolType';
+import type { Pool } from '../core/poolType';
 import { RELIC_IDS } from './effects';
 import { relicIcon, relicKey } from './relicText';
 

@@ -1,14 +1,14 @@
 // The month's leaderboard, read when it is opened. Only reached where the platform has one the game
 // can draw itself (RatingBoard.ts `ready`).
 
-import { T } from '../../i18n';
+import { T } from '../../../shared/i18n';
 import type { MetaDeps } from '../core/metaDeps';
 import { el } from '../ui/el';
 import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { RowList } from '../ui/RowList';
 import type { BoardRow } from './RatingBoard';
-import { tierIcon, tierName } from './tierFace';
+import { tierIcon, tierName } from '../ui/tierFace';
 import './arena.css';
 
 export class BoardPage implements MetaPanel {

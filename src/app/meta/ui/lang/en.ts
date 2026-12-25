@@ -56,6 +56,7 @@ export default {
   'ui.cardBack': "Face-down card",
   // levels, numbers, times
   'ui.lv': "Lv. {n}",
+  'ui.pct': "+{n}%",
   'ui.power': "Power",
   'ui.now': "Now",
   'ui.after': "Upgraded",

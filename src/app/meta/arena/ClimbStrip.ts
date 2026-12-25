@@ -3,15 +3,15 @@
 // promotion match coming up, won or lost, a tier reached, a new ground.
 
 import { motion } from '../../../view/motion';
-import { KING, nextBig } from '../core/tierTable';
+import { bigOf, KING, nextBig } from '../core/tierTable';
 import { ARENA_ECONOMY } from '../core/economy/arena';
 import { el, text } from '../ui/el';
 import { MetaIcon } from '../ui/MetaIcon';
 import { M, metaLang } from '../ui/MetaLang';
 import { ProgressBar } from '../ui/ProgressBar';
 import { GroundTile } from './GroundTile';
-import { bigOf, roomOf, streakMore, type Climb } from './Ladder';
-import { groundName, signed, tierIcon, tierName } from './tierFace';
+import { roomOf, streakMore, type Climb } from './Ladder';
+import { groundName, signed, tierIcon, tierName } from '../ui/tierFace';
 import '../ui/looks';
 import './arena.css';
 

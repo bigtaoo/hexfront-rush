@@ -1,8 +1,8 @@
 // The skins and the pieces in words and pictures: what each is called, what it gives and where it comes
 // from. What the city or the relics raise too is called what they call it: one number, one name.
 
-import { tierName } from '../arena/tierFace';
-import { percent } from '../city/buildingText';
+import { tierName } from '../ui/tierFace';
+import { added } from '../ui/percent';
 import { SKINS_ECONOMY as E, type SkinStat } from '../core/economy/skins';
 import type { IconName } from '../ui/iconList';
 import { rewardIcon } from '../ui/MetaIcon';
@@ -29,7 +29,7 @@ export const STATS: Readonly<Record<SkinStat, { key: string; icon: IconName }>> 
 };
 
 /** "Castle health +2%". */
-export const gift = (stat: SkinStat, n: number): string => `${M(STATS[stat].key)} ${percent(n)}`;
+export const gift = (stat: SkinStat, n: number): string => `${M(STATS[stat].key)} ${added(n)}`;
 
 const PASS = ['skins.from.passNow', 'skins.from.passNext', 'skins.from.passLater'] as const;
 const UNSOLD = ['skins.from.freeNow', 'skins.from.freeNext', 'skins.from.freeLater'] as const;

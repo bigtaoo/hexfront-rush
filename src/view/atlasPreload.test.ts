@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { FONT, FONT_RULE, HALF_RULE, SAVE_KEY, SAVER, assetFile, firstPages, headScript } from '../../scripts/atlasPreload.mjs';
 import { SAVE_KEY as SAVE_KEY_TS } from '../app/save';
-import { I18n, LANGS } from '../app/i18n';
+import { I18n, LANGS } from '../shared/i18n';
 import { langFor } from '../app/settings';
 import { PAGES } from './atlasPages';
 import { QUALITY_MODES, halfAtlas, isApple } from './quality';

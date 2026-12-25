@@ -11,9 +11,9 @@
 // (telemetry.ts MATCH_CAP): a fault late in a long match is the one we want to hear of.
 
 import type { TrackData } from '../platform/types';
-import type { FaultReport } from './faultReport';
+import type { FaultReport } from '../shared/faultReport';
 import { faultAt, faultText } from './faultText';
-import { GAME_VERSION } from './version';
+import { GAME_VERSION } from '../shared/version';
 
 /** At most this many errors and rejections nobody caught, a session. */
 export const MAX_RAW = 5;

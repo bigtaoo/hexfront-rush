@@ -3,22 +3,23 @@
 // so and has no button.
 
 import type { MetaDeps } from '../core/metaDeps';
-import type { ProductId } from '../core/products';
+import type { ProductId } from '../../../shared/products';
 import { el } from '../ui/el';
 import { HeroHead, type HeroOpts } from '../ui/HeroHead';
 import { MetaButton } from '../ui/MetaButton';
 import type { PanelCtx } from '../ui/panel';
+import { Subs } from '../ui/Subs';
 import { Checkout } from './Checkout';
 import type { ShopSystem } from './shop';
 import './shop.css';
 
 export abstract class GoodsPanel {
-  protected off: Array<() => void> = [];
+  protected readonly subs = new Subs();
 
   constructor(protected readonly deps: Pick<MetaDeps, 'hub'>) {}
 
   drop(): void {
-    for (const stop of this.off.splice(0)) stop();
+    this.subs.drop();
   }
 
   protected get shop(): ShopSystem {
@@ -46,9 +47,9 @@ export abstract class GoodsPanel {
   /** Draws once now, then again whenever something could have changed what it says. */
   protected keep(draw: () => void): void {
     const { bus } = this.deps.hub;
-    this.off.push(...(['open', 'day', 'grant', 'purchase'] as const).map((e) => bus.on(e, draw)));
+    this.subs.on(bus, ['open', 'day', 'grant', 'purchase'], draw);
     draw();
     // the prices may not have been heard yet
-    void this.shop.refresh().then(() => this.off.length && draw());
+    void this.shop.refresh().then(() => this.subs.live && draw());
   }
 }

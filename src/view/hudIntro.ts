@@ -8,7 +8,7 @@
 // save before the match and `hudIntro.onSeen` to write it back (introSeen.ts). Until it does, the flag lives in
 // memory and the labels come back once per page load.
 
-import { T } from '../app/i18n';
+import { T } from '../shared/i18n';
 import { introAlpha, introVeil, INTRO_S, type TopLayout } from './hudFx';
 import { DrawSig } from './drawSig';
 import { HUD_MIN_PX, liveGraphics } from './pen';

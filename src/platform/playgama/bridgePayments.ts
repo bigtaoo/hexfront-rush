@@ -19,7 +19,7 @@
 // the list the other, the two are put together (adopt): given by the one name it would be given again
 // by the other (D639).
 
-import { PRODUCTS, PRODUCT_IDS, type ProductId, type ProductKind } from '../../app/meta/core/products';
+import { PRODUCTS, PRODUCT_IDS, type ProductId, type ProductKind } from '../../shared/products';
 import type { CatalogItem, Payments, Purchase, Unconsumed } from '../payments';
 import { differ, fullToken, joinTokens, purchaseToken, sameToken, surelySame } from '../purchaseToken';
 import type { PaymentsShape, Wait } from './bridge';

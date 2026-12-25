@@ -36,7 +36,7 @@ export class MatchTally {
 
   constructor(private readonly gate: MetaGate, private readonly bus: MetaBus) {}
 
-  /** After each of the sim's ticks (Game.simStep). */
+  /** After each of the sim's ticks (MatchLoop.simStep). */
   step(g: MatchView): void {
     if (!this.gate.on || (g.mode !== 'solo' && g.mode !== 'online')) return;
     const { eng, localTeam } = g;

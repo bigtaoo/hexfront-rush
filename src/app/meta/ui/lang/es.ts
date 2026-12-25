@@ -48,6 +48,7 @@ export default {
   'ui.flipAll': "Voltear todas",
   'ui.cardBack': "Carta boca abajo",
   'ui.lv': "Nv. {n}",
+  'ui.pct': "+{n}%",
   'ui.power': "Poder",
   'ui.now': "Ahora",
   'ui.after': "Mejorado",

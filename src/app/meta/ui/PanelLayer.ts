@@ -2,7 +2,7 @@
 // than its frame (a chunk of its own), the frame may be gone by then, and a language change builds it
 // again; all of that is here, so a panel only ever has to know how to fill a clean frame.
 
-import { faultReport } from '../../faultReport';
+import { faultReport } from '../../../shared/faultReport';
 import { faultDetail } from '../../faultText';
 import { M } from './MetaLang';
 import type { MetaPanel, PanelCtx, PanelHost, PanelMaker } from './panel';
@@ -81,6 +81,11 @@ export class PanelLayer {
   /** The frame is in the page. */
   shown(): void {
     if (!this.gone) this.panel?.shown?.();
+  }
+
+  /** Time has passed (`MetaPanel.tick`). */
+  tick(): void {
+    if (!this.gone) this.panel?.tick?.();
   }
 
   /** The panel lets go; the frame may stay a moment longer to fade. */

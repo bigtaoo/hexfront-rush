@@ -5,7 +5,7 @@ import { motion } from '../view/motion';
 import { easeOutCubic } from '../view/ease';
 import { enterFrames, exitFrames, play, riseFrames } from './anim';
 import { STAGE_COUNT, totalStars } from './campaign';
-import { T } from './i18n';
+import { T } from '../shared/i18n';
 import { masteryTotal } from './mastery';
 import { shownTitle } from './masteryRewards';
 import { settleFocus } from './panelKeys';

@@ -6,7 +6,7 @@ import { PageToast, PAGE_TOAST_MS } from './pageToast';
 import { fakeDom, node, type FakePage } from './meta/ui/test/fakeDom';
 import { M } from './meta/ui/MetaLang';
 import { MetaButton } from './meta/ui/MetaButton';
-import { faultReport } from './faultReport';
+import { faultReport } from '../shared/faultReport';
 
 let page: FakePage;
 beforeEach(() => {

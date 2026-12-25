@@ -105,7 +105,7 @@ const rows = await platform.monthScores('arena');    // { rank, name, score }[] 
 
 替换 Platform 一节里的 **Payments**：
 
-> - **Payments** (`src/platform/payments.ts`, `src/app/meta/core/till.ts`): paid, given and saved, then consumed; what was cut short is given at the next start. Nothing is sold while the host has not said which save is the player's (`Platform.saveSettled`). On Playgama it is Bridge's payments (`playgama/bridgePayments.ts`): a purchase is consumed only after the host confirmed the save with its goods; a purchase that failed is looked up in the host's list before it counts as not bought; a window that answers after 300 s is still honoured. The game is paused and muted while the window is open. The products in `playgama-bridge-config.json` are written from `core/products.ts`. A product without a price from the host is not sold. The web build has no payments.
+> - **Payments** (`src/platform/payments.ts`, `src/app/meta/core/till.ts`): paid, given and saved, then consumed; what was cut short is given at the next start. Nothing is sold while the host has not said which save is the player's (`Platform.saveSettled`). On Playgama it is Bridge's payments (`playgama/bridgePayments.ts`): a purchase is consumed only after the host confirmed the save with its goods; a purchase that failed is looked up in the host's list before it counts as not bought; a window that answers after 300 s is still honoured. The game is paused and muted while the window is open. The products in `playgama-bridge-config.json` are written from `src/shared/products.ts`. A product without a price from the host is not sold. The web build has no payments.
 
 在两个榜单后面加：
 
@@ -179,7 +179,7 @@ const rows = await platform.monthScores('arena');    // { rank, name, score }[] 
 
 **2026-12-24 已填进后台**（应用 `cmwq4eogl1fwnjx0itl9z8wfb`，18 个，英文，读回来逐项核对过；“游戏内购买”已打开）。`arena_rating` 榜同日也建好了。以后再改：`replace_in_app_products` 会删掉没列出的商品，先读后台现有的，再由你批准整张表。月卡、`pass_king`、`pass_up` 的说明填表时补了几句，下面只改了英文，其他语言没补。
 
-- 编号和类型来自 `src/app/meta/core/products.ts`，价格来自 `src/app/meta/core/economy/shop.ts` 和战令的定价。**以代码为准**，填表前按 `meta` 上的最新值再核对一次。
+- 编号和类型来自 `src/shared/products.ts`，价格来自 `src/app/meta/core/economy/shop.ts` 和战令的定价。**以代码为准**，填表前按 `meta` 上的最新值再核对一次。
 - 后台每个商品只有一个名称和一个说明，没有分语言的栏位。建议填英文；其他语言是备用，游戏里的名称由游戏自己翻译。
 - 名称和游戏内一致，取自 `shop`、`pass` 两个分支当前的文案，那边再改，这里要跟着改。除中文、英文外没有母语者看过。
 

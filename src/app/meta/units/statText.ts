@@ -1,7 +1,7 @@
 // A number of the codex's (codex.ts) as it reads: bare, or in its unit's words.
 
 import type { CodexStat } from '../../codex';
-import { T } from '../../i18n';
+import { T } from '../../../shared/i18n';
 
 export function statText(s: CodexStat): string {
   if (!s.unit) return String(s.value);

@@ -73,7 +73,7 @@ export class OfferPanel extends GoodsPanel implements MetaPanel {
       ends.classList.toggle('hidden', !on); // bought: nothing runs out any more
       buy.set({ label: on ? shop.price(offerId(o))! : M('ui.timeUp'), off: !on });
     };
-    this.off.push(() => clock.stop());
+    this.subs.add(() => clock.stop());
     this.keep(draw);
   }
 

@@ -1,12 +1,8 @@
-// The game: the screens' flow (menu, how-to, match, results) and the fixed-step loop. The pause
-// (the player's own in a solo match, pauseMenu.ts, and the page's, the host's and an ad's) is
-// pauseState.ts, the short clocks (the demo's hold, the refused-buy slip, the wait for the results)
-// matchTimers.ts, a replay on screen watchMode.ts.
-//
-// The loop: the sim advances in fixed 30 Hz ticks from an accumulator (StepLoop); each tick takes
-// that tick's commands from an input source (LocalInput offline, NetInput online) and stops when
-// the source has none yet. The renderer draws between the last two ticks (alpha). Player input
-// never touches the sim directly: it goes through an InputCollector into commands.
+// The game: the screens' flow (menu, how-to, match, results). The fixed-step loop is matchLoop.ts, a
+// save that comes after the session has begun lateSave.ts, the pause (the player's own in a solo
+// match, pauseMenu.ts, and the page's, the host's and an ad's) pauseState.ts, the short clocks (the
+// demo's hold, the refused-buy slip, the wait for the results) matchTimers.ts, a replay on screen
+// watchMode.ts.
 //
 // The player has no avatar. Their one move is tapping a card (an offer next to their ground) to
 // flip it; dragging, the mouse wheel, the arrow keys and the overview only move the camera.
@@ -20,24 +16,22 @@ import type { Application, Ticker } from 'pixi.js';
 import type { Platform } from '../platform/types';
 import { Engine } from '../sim/engine';
 import { TICK_RATE } from '../sim/fixed';
-import { InputCollector, type Cmd, type InputSource, type PackedCmd } from '../sim/input';
+import { InputCollector, type InputSource, type PackedCmd } from '../sim/input';
 import { LocalInput } from '../sim/localInput';
 import type { Replay } from '../sim/replay';
 import { PHASE_END, PHASE_INTRO, PHASE_PLAY, TEAM_BLUE } from '../sim/rules';
 import type { ConfigInput } from '../sim/setup';
 import type { MatchResult } from '../sim/types';
 import type { DrawUi } from '../view/frame';
-import type { Status } from '../view/hud';
 import { hudIntro } from '../view/introSeen';
 import { Renderer } from '../view/renderer';
 import { LAND_CUE, Sound } from './audio';
 import type { Board } from '../platform/types';
 import { dayNumber } from './campaign';
-import { BoardScores } from './boardScores';
-import { chapterOfNext, goalTrack, leavingLoses, stageOf, type MatchKind } from './campaignUi';
+import { chapterOfNext, leavingLoses, stageOf, type MatchKind } from './campaignUi';
 import { Controls } from './controls';
 import type { DevSwitches } from './dev';
-import { $, show, updateMuteIcon, type Panel } from './dom';
+import { $, show, type Panel } from './dom';
 import { IntroFlag } from './introFlag';
 import { Meta } from './meta';
 import { RatingBoard } from './meta/arena/RatingBoard';
@@ -45,14 +39,15 @@ import { MetaDev } from './meta/core/metaDev';
 import { MetaHub } from './meta/core/metaHub';
 import { MenuBoard } from './menuBoard';
 import { Ads } from './ads';
-import { MatchEvents, type Fx } from './events';
+import { MatchEvents } from './events';
 import { FaultGuard } from './faultGuard';
 import { Hints } from './hints';
-import { T } from './i18n';
 import { MatchStats } from './matchStats';
 import { LuckModel } from './luckModel';
-import { JUMP_BACKLOG, Online } from './online';
+import { Online } from './online';
+import { LateSave } from './lateSave';
 import { MatchLaunch } from './matchLaunch';
+import { MatchLoop } from './matchLoop';
 import { MatchTimers } from './matchTimers';
 import { matchLabel, Recorder } from './recorder';
 import { PauseState } from './pauseState';
@@ -61,9 +56,7 @@ import { ResultPanel } from './result';
 import { Screens } from './screens';
 import { bossBanner, isBoss } from './rival';
 import { OtherTab } from './otherTab';
-import { loadSave, metaReadOnly, persist, SAVE_KEY, type Save } from './save';
-import { StepLoop } from './stepLoop';
-import { simPace } from './tickLoop';
+import { metaReadOnly, persist, SAVE_KEY, type Save } from './save';
 import { AudioTiming } from './audioTiming';
 import { levelTag, matchFacts, matchSecs, matchStars, Telemetry } from './telemetry';
 import { Tutorial, TUTORIAL_HOLD } from './tutorial';
@@ -76,9 +69,6 @@ export type Mode = 'solo' | 'online' | 'demo' | 'watch';
 /** An input source that logs what it fed the engine, for the replay. */
 export type LoggedSource = InputSource & { readonly log: PackedCmd[] };
 
-/** Online state checkpoint interval, ticks. */
-const HASH_EVERY = TICK_RATE;
-
 const randomSeed = (): number => (Math.random() * 1e9) | 0;
 
 export class Game {
@@ -86,7 +76,8 @@ export class Game {
   readonly sound: Sound;
   readonly online: Online;
   readonly controls: Controls;
-  readonly loop = new StepLoop();
+  /** The fixed-step loop (matchLoop.ts). */
+  readonly loop = new MatchLoop(this);
   readonly ui: DrawUi & { goldFlash: number } = { goldFlash: 0, demo: false };
   /** A frame threw: reported, whatever ran ended, the menu afresh (faultGuard.ts). */
   readonly fault: FaultGuard;
@@ -97,7 +88,9 @@ export class Game {
   /** The menu's leaderboard button and its backdrop (menuBoard.ts), wired in the constructor. */
   readonly menuBoard = new MenuBoard(this);
   /** The first match's HUD labels, seen once ever: kept in the save (introFlag.ts). */
-  private readonly introFlag: IntroFlag;
+  readonly introFlag: IntroFlag;
+  /** A save that comes after the session has begun (lateSave.ts). */
+  readonly late = new LateSave(this);
 
   eng!: Engine;
   state: AppState = 'boot';
@@ -145,11 +138,6 @@ export class Game {
   /** The meta game: units, buildings, tasks, the shop (meta/core/metaHub.ts); nothing at META_LEVEL 0. */
   readonly hub: MetaHub;
   hostMuted = false;
-  /** The status line while a replay plays, and the clock the renderer is drawn on: one each, kept,
-   *  so a frame makes no new objects for them. */
-  private readonly watchLine: Status = { text: '' };
-  private readonly clock = { pace: 1, paused: false };
-
   constructor(
     readonly app: Application,
     readonly platform: Platform,
@@ -235,28 +223,7 @@ export class Game {
     return this.pause.paused;
   }
 
-  /** Confirmed frames waiting to be stepped (always 0 offline). */
-  backlog(): number {
-    return this.source.backlog(this.eng.tick);
-  }
-
   // ---------------- flow ----------------
-  /** The host's save answered after this session had started on an empty one (the platform's
-   *  storage: playgama/bridgeStore.ts). Nothing this session does can be kept while it waits, so
-   *  it takes the session's place on the way back to the menu: at once, unless a match, its
-   *  result or the online lobby is on, which keep it until they end. */
-  private lateSave = false;
-  onLateSave(): void {
-    this.lateSave = true;
-    // the tutorial the first run went into by itself (firstRun) was asked for by the empty save: a
-    // save the host kept is a player who has been here, and goes to their menu now
-    const auto = this.state === 'match' && this.mode === 'solo' && this.tut !== null;
-    if (auto || (this.state !== 'match' && this.state !== 'result' && this.state !== 'online' && this.state !== 'boot')) this.toMenu();
-  }
-  private takeLateSave(): void {
-    this.lateSave = false;
-    if (this.platform.adoptLateSave?.()) this.readSave();
-  }
   /** What another tab of the player went on with takes the place of this one's, on any screen but a
    *  match and the way to one online: the map and the results hold nothing that is not written. */
   readonly otherTab = new OtherTab({
@@ -265,22 +232,10 @@ export class Game {
     done: () => void (this.state === 'menu' && this.hub.look()),
     take: (text) => {
       this.platform.storage.setItem(SAVE_KEY, text);
-      this.readSave();
+      this.late.read();
       this.toMenu();
     },
   });
-  /** The stored save read in place of the session's: the same object, so every holder of g.save sees it. */
-  private readSave(): void {
-    Object.assign(this.save, loadSave(this.platform.storage));
-    this.hub.reopen();
-    // the labels' flag was read from the save the session began on
-    this.introFlag.wire();
-    updateMuteIcon(this.save);
-    const scores = new BoardScores(this.save);
-    this.platform.submitScore('stars', scores.stars);
-    if (scores.daily) this.platform.submitScore('daily', scores.daily);
-  }
-
   /** A solo match left from the pause menu before its end (Menu, Restart): it counts as a loss for
    *  the player's luck (luckModel.ts quit, D169). A fault sending the game to the menu does not. */
   leaveSolo(): void {
@@ -295,7 +250,7 @@ export class Game {
   }
 
   toMenu(): void {
-    if (this.lateSave) this.takeLateSave();
+    this.late.settle();
     // a solo match left before its end goes as quit
     this.tele.quit();
     this.uploads?.end();
@@ -406,88 +361,8 @@ export class Game {
     return this.state === 'match' && this.eng.phase !== PHASE_INTRO && (!this.paused || this.mode === 'online');
   }
 
-  // ---------------- the fixed-step loop ----------------
-  /** One sim tick with its bookkeeping (watchCtl.ts runs it too, to seek a replay). */
-  simStep(cmds: Cmd[], fx: Fx): void {
-    const eng = this.eng;
-    eng.step(cmds);
-    eng.recordChecks();
-    this.stats.step(eng, this.localTeam);
-    this.meta.step(eng);
-    this.hub.tally.step(this);
-    this.matchEvents.handle(eng, fx);
-    this.onTick?.(eng);
-    if (this.mode === 'online' && eng.tick % HASH_EVERY === 0) this.online.sendHash(eng);
-  }
-
-  /** Before the frame's ticks: online, sends the player's input and, when the relay has run far
-   *  ahead (a tab back from the background), jumps to near its front without drawing. Returns the
-   *  confirmed frames still waiting: the frame's one reading of the backlog. */
-  private catchUp(): number {
-    if (this.mode !== 'online') return this.backlog();
-    this.online.sendInput();
-    const back = this.backlog();
-    if (back <= JUMP_BACKLOG) return back;
-    const until = this.eng.tick + back - 6;
-    while (this.eng.tick < until) {
-      const c = this.source.take(this.eng.tick);
-      if (!c) break;
-      this.simStep(c, 'none');
-    }
-    this.loop.reset();
-    this.renderer.reset();
-    return this.backlog();
-  }
-
-  /** Advance the sim by real time dt (seconds) at `pace` (tickLoop.ts simPace). Returns the
-   *  interpolation alpha. */
-  private advance(dt: number, pace: number): number {
-    const fx: Fx = this.mode === 'demo' ? 'visual' : 'full';
-    return this.loop.run(dt * TICK_RATE * pace, () => {
-      this.input?.push(this.collector.drain());
-      const cmds = this.source.take(this.eng.tick);
-      // a stall: the relay has not confirmed this frame yet
-      if (!cmds) return false;
-      this.simStep(cmds, fx);
-      return true;
-    });
-  }
-
-  /** One display frame (app.ticker). */
-  frame(ticker: Ticker): void {
-    const ms = Math.max(0, ticker.deltaMS);
-    const dt = Math.min(0.05, ms / 1000);
-    const realDt = Math.min(1, ms / 1000);
-    // the new home's board, once drawn, stands still: only the sound goes on
-    if (this.meta.home.asleep) return this.sound.update(realDt);
-    const online = this.mode === 'online';
-    const match = this.state === 'match';
-    const active = match || this.state === 'result' || this.mode === 'demo';
-    // online the sim cannot pause: the rival keeps playing, so it always follows the relay
-    const run = active && (online || !this.paused) && !this.meta.home.still;
-    let alpha = 1;
-    let pace = 1;
-    if (run) {
-      this.timers.demo(dt);
-      pace = simPace(this.mode, this.watchMode.speed, this.dev.speed, this.catchUp());
-      alpha = this.advance(online ? realDt : dt, pace);
-      this.tut?.update(dt, pace);
-      this.hints.update(this, dt);
-      this.timers.update(dt, pace);
-      this.watchMode.update();
-    }
-    this.ui.demo = this.mode === 'demo';
-    this.ui.look = this.canLook();
-    this.ui.covered = this.paused || !match;
-    if (online && match) this.renderer.status = this.online.statusLine();
-    else if (this.mode === 'watch' && match) {
-      this.watchLine.text = T('watching');
-      this.renderer.status = this.watchLine;
-    } else if (this.mode === 'solo' && match) this.renderer.status = this.tut ? null : goalTrack(this.match, this.stats.taken(this.localTeam));
-    this.controls.keyPan(realDt);
-    this.clock.pace = pace;
-    this.clock.paused = this.paused && match;
-    this.renderer.draw(this.eng, alpha, this.paused && !online ? 0 : dt, this.ui, this.clock);
-    this.sound.update(dt);
+  /** One display frame (app.ticker): matchLoop.ts. */
+  frame(ticker: Pick<Ticker, 'deltaMS'>): void {
+    this.loop.frame(ticker);
   }
 }

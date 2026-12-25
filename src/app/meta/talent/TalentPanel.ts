@@ -12,6 +12,7 @@ import { MetaButton } from '../ui/MetaButton';
 import { icon } from '../ui/MetaIcon';
 import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
+import { Subs } from '../ui/Subs';
 import { sentences } from '../ui/words';
 import { NodeTile } from './NodeTile';
 import { lineIcon, lineName, nodeIcon, nodeName, nodeValue, nodeWhose } from './nodeWords';
@@ -31,7 +32,7 @@ interface Gate {
 }
 
 export class TalentPanel implements MetaPanel {
-  private off: Array<() => void> = [];
+  private readonly subs = new Subs();
   /** The chosen node. It outlives a change of language, which builds the panel anew. */
   private at = -1;
 
@@ -103,14 +104,11 @@ export class TalentPanel implements MetaPanel {
       el('div', 'm-talent-lines', ...lines),
       el('div', 'm-talent-info', el('div', 'm-talent-what', name, whose), compared.el, hint, el('div', 'm-talent-do', back.el, many.el, one.el)),
     ));
-    this.off = [
-      hub.bus.on('open', draw), hub.bus.on('grant', draw), hub.bus.on('level', draw),
-      hub.bus.on('talentUp', draw), hub.bus.on('talentReset', draw), () => soon.stop(),
-    ];
+    this.subs.on(hub.bus, ['open', 'grant', 'level', 'talentUp', 'talentReset'], draw).add(() => soon.stop());
   }
 
   drop(): void {
-    for (const stop of this.off.splice(0)) stop();
+    this.subs.drop();
   }
 
   /** Where the panel opens: the deepest node that takes a point, in the line that holds the most. */

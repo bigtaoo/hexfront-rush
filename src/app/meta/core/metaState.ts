@@ -197,5 +197,4 @@ export const META_STATE = shape({
 });
 
 export type MetaState = Valued<typeof META_STATE>;
-export type PoolState = Valued<typeof pool>;
 export type GearItem = Valued<typeof gearItem>;

@@ -1,8 +1,6 @@
 // The city's own words: the page and one building's panel (CityPage.ts, BuildingPanel.ts).
 
 export default {
-  // a share more, as the language writes one
-  'city.pct': "+{n}%",
   // what every level raises, a building each
   'city.level.castle': "城の体力",
   'city.level.mine': "ゴールド収入",

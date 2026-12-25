@@ -13,6 +13,7 @@ import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { ProgressBar } from '../ui/ProgressBar';
 import { RewardRow } from '../ui/RewardRow';
 import { SecondClock } from '../ui/SecondClock';
+import { Subs } from '../ui/Subs';
 import { clockText, decimal } from '../ui/words';
 import { cartIcon } from './cartIcon';
 import './idle.css';
@@ -32,7 +33,7 @@ function line(cls = '') {
 }
 
 export class IdlePanel implements MetaPanel {
-  private off: Array<() => void> = [];
+  private readonly subs = new Subs();
   /** Writes the panel's numbers as they are now. */
   private drawn: () => void = () => undefined;
   /** What each piece that is built anew said last. */
@@ -92,11 +93,11 @@ export class IdlePanel implements MetaPanel {
       el('div', 'm-sec', el('dl', 'm-stats', rate.el, base.el, mine.el, arena.el, bonus.el, card.el, plan.el), quick),
     ));
     ctx.foot.append(claim.el, rush.el);
-    this.off = [hub.bus.on('open', draw), hub.bus.on('grant', draw), SecondClock.page.each(draw)];
+    this.subs.on(hub.bus, ['open', 'grant'], draw).add(SecondClock.page.each(draw));
   }
 
   drop(): void {
-    for (const stop of this.off.splice(0)) stop();
+    this.subs.drop();
   }
 
   /** Whether `key` says something else than the last time. */

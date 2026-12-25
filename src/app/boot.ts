@@ -23,19 +23,19 @@ import { LoadMarks } from './loadMarks';
 import { OpeningWatch } from './openingWatch';
 import { PauseHint } from './pauseHint';
 import { ReadySignal } from './readySignal';
-import { GAME_VERSION } from './version';
+import { GAME_VERSION } from '../shared/version';
 import { META_LEVEL } from './meta/core/metaGate';
 import { HomeLink } from './meta/home/HomeLink';
 import { BoardScores } from './boardScores';
 import { devSwitches, LOCAL_HOST } from './dev';
 import { Game } from './game';
-import { i18n, loadLang, setLang } from './i18n';
+import { i18n, loadLang, setLang } from '../shared/i18n';
 import { Loading, STAGES } from './loading';
 import { Recordings } from './replayBar';
 import { replayFromJson } from './replayFile';
 import { ReplayUpload, replayUrl } from './replayUpload';
 import { downloadRecord } from './replayStore';
-import { faultReport } from './faultReport';
+import { faultReport } from '../shared/faultReport';
 import { loadSave } from './save';
 import { PageTelemetry } from './pageTelemetry';
 import { PageWiring } from './pageWiring';
@@ -177,7 +177,7 @@ export async function boot(
   });
   game.toMenu();
   // a save the host answered with too late for the boot replaces the empty one this session began on
-  platform.onLateSave?.(() => game.onLateSave());
+  platform.onLateSave?.(() => game.late.came());
   platform.onStoreFault?.((kind, detail) => {
     faultReport.report(kind, detail);
     if (faultReport.count('save_fail') + faultReport.count('store_held') === 1) game.hub.bus.emit('saveFail', {});

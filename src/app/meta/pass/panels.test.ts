@@ -15,7 +15,7 @@ import { fakeDom, node } from '../ui/test/fakeDom';
 import { FakeNode } from '../ui/test/fakeNode';
 import { FUND_IDS } from './Funds';
 import panels from './panels';
-import { tierIcon, tierName } from '../arena/tierFace';
+import { tierIcon, tierName } from '../ui/tierFace';
 import { passName, seasonName } from './passWords';
 
 const IDS = ['pass', 'pass.fund', 'pass.rankfund', 'pass.season'] as const;

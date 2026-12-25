@@ -89,7 +89,7 @@ import type { ConfigInput } from '../sim/setup';
 import { matchDims, tileSplit } from './funnel';
 import type { Milestones } from './milestones';
 import { BEFORE_COUNT, daysSince } from './playerFacts';
-import { GAME_VERSION } from './version';
+import { GAME_VERSION } from '../shared/version';
 
 export { BEFORE_COUNT, GAME_VERSION };
 

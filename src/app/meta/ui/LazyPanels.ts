@@ -2,7 +2,7 @@
 // a moment later, under the frame's waiting mark (PanelLayer.ts); once it is here every panel is made
 // on the spot, as if it had been in the home's own chunk. PanelWarmer.ts fetches it ahead of that.
 
-import { lazy } from '../../lazy';
+import { lazy } from '../../../shared/lazy';
 import type { MetaPanel } from './panel';
 
 /** What of it the home needs: to have it fetched. */

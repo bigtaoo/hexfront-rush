@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { lossReason } from './lossReason';
 import type { SideStats } from './matchStats';
-import en from './lang/en';
+import en from '../shared/lang/en';
 
 const side = (s: Partial<SideStats> = {}): SideStats => ({ mines: 3, barracks: 3, minesAtStart: 0, barracksAtStart: 0, events: 2, peak: 10, big: 0, ...s });
 

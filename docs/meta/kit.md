@@ -74,6 +74,8 @@ export class TasksPanel implements MetaPanel {
 - **每次打开都新建一个面板对象**，不要把状态留在里面等下次用；状态在存档里。
 - `build` 会在换语言时对着干净的框再调一次。不要在构造函数里取文字或建元素。
 - 每个 `await` 之后先看 `ctx.alive`：面板可能已经关了。
+- 订阅事件用 `ui/Subs.ts`：`private readonly subs = new Subs()`，`build` 里 `this.subs.on(hub.bus, ['grant', 'spend'], draw).add(别的要停的)`，`drop()` 里 `this.subs.drop()`。面板关了再来的事件它不会往下传。
+- 兵种、商店这类页面上“通到某个系统”的入口条，继承 `ui/SystemEntry.ts`，只写 `says()`（现在说什么、点了开什么）。照 `gear` 的抄。
 - 面板 id 已经全部登记在 `ui/panelList.ts`（48 个），没写的打开是“敬请期待”。id 的前半截必须是自己的系统。同一个 id 登记两次会直接抛错。
 - `panels.ts` 会随壳一起加载，所以它只该引用小东西；大面板用上面的 `import()`。
 - 一个系统有好几个面板时，整个系统做成一个包（D678）：`<系统>Screens.ts` 只写 `export { … } from`，`panels.ts` 里 `const chunk = new LazyPanels(() => import('./gearScreens'), 'gear')`，每个面板写 `() => chunk.panel((m) => new m.GearPanel(deps))`，并且 `export const parts = [chunk]`，主页空闲时会先取。下载时的转圈、15 秒的上限和失败的提示都由壳负责。照 `gear/panels.ts` 抄。
@@ -85,6 +87,7 @@ export class TasksPanel implements MetaPanel {
 | `build(ctx, arg?)` | 往 `ctx.body` / `foot` / `head` 里放东西。`arg` 是 `open(id, arg)` 带来的 |
 | `title?()` | 标题；不写就用系统名 `ui.sys.<系统>` |
 | `shown?()` | 已经在屏幕上，可以量尺寸、滚动、开始翻牌 |
+| `tick?()` | 只有整页（`page`）有：主页在屏幕上时每 5 秒叫一次，给随时间变、没有事件的东西（红点、跨零点）用。每秒走的倒计时用 `Countdown` 或 `SecondClock` |
 | `drop?()` | 框要没了或要重建：停计时器、取消订阅 |
 
 | `ctx` | |
@@ -253,7 +256,7 @@ export default {
 };
 ```
 
-用 `M('tasks.left', { n: 3 })` 取（从 `ui/MetaLang` 引入）。不要用游戏本体的 `T`，也不要改 `src/app/lang/*.ts`。
+用 `M('tasks.left', { n: 3 })` 取（从 `ui/MetaLang` 引入）。不要用游戏本体的 `T`，也不要改 `src/shared/lang/*.ts`。
 
 - 键以自己的系统 id 开头。
 - 十三个文件一起写：缺文件、缺键、多键、`{占位符}` 对不上、有 emoji、代码里 `M('…')` 写了不存在的键，`metaLang.test.ts` 都会失败。新系统不用改测试，它自己找。

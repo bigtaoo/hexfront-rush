@@ -7,7 +7,7 @@
 
 import { UNIT_KEYS, UNITS, type UnitKey } from '../../../sim/rules';
 import { codexCount, codexEntries, type CodexStat } from '../../codex';
-import { T } from '../../i18n';
+import { T } from '../../../shared/i18n';
 import { tierOf } from '../../mastery';
 import { AscendBlock } from '../ascend/AscendBlock';
 import type { MetaDeps } from '../core/metaDeps';
@@ -21,6 +21,7 @@ import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { ProgressBar } from '../ui/ProgressBar';
 import { StatTable } from '../ui/StatTable';
+import { Subs } from '../ui/Subs';
 import { decimal, rewardName, rewardRarity } from '../ui/words';
 import { MasteryBar } from './MasteryBar';
 import { statText } from './statText';
@@ -38,7 +39,7 @@ export function unitOf(arg: unknown): number {
 }
 
 export class UnitPanel implements MetaPanel {
-  private off: Array<() => void> = [];
+  private readonly subs = new Subs();
 
   constructor(private readonly deps: Pick<MetaDeps, 'hub'>) {}
 
@@ -85,11 +86,11 @@ export class UnitPanel implements MetaPanel {
       el('div', 'm-sec m-units-rest', mastery.el, rest.el, hint),
     ));
     ctx.foot.append(up.el, ascend.button.el);
-    this.off = [hub.bus.on('open', draw), hub.bus.on('grant', draw), hub.bus.on('spend', draw)];
+    this.subs.on(hub.bus, ['open', 'grant', 'spend'], draw);
   }
 
   drop(): void {
-    for (const stop of this.off.splice(0)) stop();
+    this.subs.drop();
   }
 
   /** What a level changes: the player's power, and the troop's own numbers as a match has them, with

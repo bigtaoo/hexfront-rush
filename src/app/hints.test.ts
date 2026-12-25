@@ -9,7 +9,7 @@ import { OFFER_LIST, PHASE_PLAY, TEAM_BLUE } from '../sim/rules';
 import { fmtTime, type MatchKind } from './campaignUi';
 import type { Game } from './game';
 import { HINT_MINE, HINT_MYSTERY, HINT_TIME, Hints } from './hints';
-import en from './lang/en';
+import en from '../shared/lang/en';
 import { freshSave, type Save } from './save';
 
 /** The time limit's hint as an English player reads it. */

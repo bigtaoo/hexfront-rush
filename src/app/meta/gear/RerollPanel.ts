@@ -11,6 +11,7 @@ import { MetaButton } from '../ui/MetaButton';
 import { icon, rewardIcon } from '../ui/MetaIcon';
 import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
+import { Subs } from '../ui/Subs';
 import { short } from '../ui/words';
 import { AffixCard } from './AffixCard';
 import { affixCount, affixesOf, waiting } from './affixes';
@@ -19,7 +20,7 @@ import { gradeOf, slotIcon, slotName } from './gearText';
 import './gear.css';
 
 export class RerollPanel implements MetaPanel {
-  private off: Array<() => void> = [];
+  private readonly subs = new Subs();
 
   constructor(private readonly deps: Pick<MetaDeps, 'hub'>) {}
 
@@ -87,11 +88,11 @@ export class RerollPanel implements MetaPanel {
     ctx.body.append(el('div', 'm-gear-one roll', hero.el, el('div', 'm-sec m-gear-nums', el('div', 'm-gear-cards', old.el, fresh.el), hint)));
     ctx.foot.append(cost, go.el, keep.el, take.el);
     const { bus } = hub;
-    this.off = [bus.on('open', draw), bus.on('grant', draw), bus.on('spend', draw), bag.onTouch(draw)];
+    this.subs.on(bus, ['open', 'grant', 'spend'], draw).add(bag.onTouch(draw));
   }
 
   drop(): void {
-    for (const stop of this.off.splice(0)) stop();
+    this.subs.drop();
   }
 
   private roll(ctx: PanelCtx, uid: number, held: number[]): void {

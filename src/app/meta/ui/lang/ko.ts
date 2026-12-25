@@ -48,6 +48,7 @@ export default {
   'ui.flipAll': "모두 뒤집기",
   'ui.cardBack': "뒤집힌 카드",
   'ui.lv': "Lv. {n}",
+  'ui.pct': "+{n}%",
   'ui.power': "전투력",
   'ui.now': "현재",
   'ui.after': "강화 후",

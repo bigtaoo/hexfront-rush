@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LANGS } from './i18n';
+import { LANGS } from '../shared/i18n';
 import { LANG_NAMES, langFor, pickerValue } from './settings';
 
 describe('the language picker', () => {

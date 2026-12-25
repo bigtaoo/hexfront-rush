@@ -4,7 +4,7 @@
 import { STAGE_COUNT, totalStars } from '../../campaign';
 import { masteryTotal } from '../../mastery';
 import { shownTitle } from '../../masteryRewards';
-import { T } from '../../i18n';
+import { T } from '../../../shared/i18n';
 import type { MetaHub } from '../core/metaHub';
 import { el, tap } from '../ui/el';
 import type { IconName } from '../ui/iconList';

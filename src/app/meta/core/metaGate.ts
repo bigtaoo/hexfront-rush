@@ -60,10 +60,11 @@ export class MetaGate {
     return this.built(id) && UNLOCK[id](save);
   }
 
-  /** Notes how far `save` was, once, at the page's first look at it (skins.ts start): the later levels
-   *  are for whoever had not reached the earlier ones by then. */
+  /** Notes how far `save` was, once, at the page's first look at it (MetaHub.reopen): the later levels
+   *  are for whoever had not reached the earlier ones by then. A build without the skins, the last of
+   *  them, notes nothing. */
   keep(save: Save = this.save()): void {
-    if (this.on) save.meta.seen[FROM] ??= commanderLevel(save.meta.xp);
+    if (this.built('skins')) save.meta.seen[FROM] ??= commanderLevel(save.meta.xp);
   }
 
   /** Every system open to this player, in SYSTEM_IDS order. */

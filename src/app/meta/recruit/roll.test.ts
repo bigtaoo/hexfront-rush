@@ -7,7 +7,7 @@ import { freshSave } from '../../save';
 import { RECRUIT_ECONOMY as E } from '../core/economy/recruit';
 import pool from './pool';
 import { poolsOf, POOLS } from './poolList';
-import type { Pool } from './poolType';
+import type { Pool } from '../core/poolType';
 import { chance, pullsLeft, realShare, roll } from './roll';
 
 /** A save's numbers after `n` pulls, `pity` of them since the last legendary one. */

@@ -14,7 +14,7 @@ import { hexDist } from '../sim/hex';
 import { baseTile } from '../sim/map';
 import { OFFER_LIST, PHASE_PLAY, TEAM_BLUE } from '../sim/rules';
 import type { Game } from './game';
-import en from './lang/en';
+import en from '../shared/lang/en';
 import { freshSave, type Save } from './save';
 import { Telemetry } from './telemetry';
 import { HINT_MINE } from './hints';

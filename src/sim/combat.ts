@@ -1,5 +1,5 @@
-// Fighting: spawning troops, targeting, missiles, damage and deaths, claiming tiles, and the
-// buildings that shoot or train. The castle guard is in guard.ts.
+// Fighting: targeting, missiles, damage and deaths, claiming tiles, and the buildings that shoot or
+// train. Troops are made in entities.ts. The castle guard is in guard.ts.
 
 import type { Engine } from './engine';
 import { dist, dist2, muldiv } from './fixed';
@@ -34,30 +34,13 @@ export function moveToward(m: Guard | Unit, tx: number, ty: number, step: number
   return false;
 }
 
-/** The fighting (Engine.combat): troops born, targets found, missiles fired, damage and deaths,
- *  ground taken, and the buildings that shoot or train. It keeps no state of its own. */
+/** The fighting (Engine.combat): targets found, missiles fired, damage and deaths, ground
+ *  taken, and the buildings that shoot or train. It keeps no state of its own. */
 export class Combat {
   private readonly e: Engine;
 
   constructor(e: Engine) {
     this.e = e;
-  }
-
-  spawnUnit(team: number, type: UnitKey, x: number, y: number, barId: number): Unit {
-    const e = this.e;
-    const def = UNITS[type];
-    const hp = e.power.unitHp(team, type);
-    const t = e.tileAt(x, y);
-    const u: Unit = {
-      kind: 'unit', type, team, id: e.nextId++, x, y, px: x, py: y, hp, maxhp: hp,
-      cd: Math.trunc(def.rate / 2), alive: 1, tgt: 0, retT: 0, step: -1, tile: t ? t.i : -1, bar: barId,
-      hitT: -1000, lungeT: -1000, face: team === TEAM_BLUE ? 1 : -1, lane: e.rng.unit.int(1000), bornT: e.tick, mate: 0, casts: def.casts,
-    };
-    e.traits.born(u);
-    e.units.push(u);
-    e.ents.set(u.id, u);
-    e.emit('spawn', { team, x, y, unit: type });
-    return u;
   }
 
   nearestEnemyMobile(team: number, x: number, y: number, maxDist: number): Guard | Unit | null {
@@ -260,8 +243,8 @@ export class Combat {
     const pick = this.e.rng.unit.int(1000);
     const t = this.birthTile(b, pick, crowd);
     const u = t
-      ? this.spawnUnit(b.team, unit, t.x, t.y, b.id)
-      : this.spawnUnit(b.team, unit, b.x + muldiv(pick, 500, 1000) - 250, b.y + (b.team === TEAM_BLUE ? -300 : 300), b.id);
+      ? this.e.spawnUnit(b.team, unit, t.x, t.y, b.id)
+      : this.e.spawnUnit(b.team, unit, b.x + muldiv(pick, 500, 1000) - 250, b.y + (b.team === TEAM_BLUE ? -300 : 300), b.id);
     if (u.tile >= 0) crowd[u.tile]++;
   }
 

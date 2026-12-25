@@ -7,7 +7,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { UNIT_KEYS } from '../../../sim/rules';
 import { fitFont } from '../../dom';
-import { LANGS } from '../../i18n';
+import { LANGS } from '../../../shared/i18n';
 import { ConfirmBox } from './ConfirmBox';
 import { FlipCard } from './FlipCard';
 import en from './lang/en';
@@ -70,7 +70,7 @@ describe('a card\'s name', () => {
   const GRACE = 1.05;
   it.each([...LANGS])('goes on the card in %s', async (lang) => {
     const words = (await PACKS[lang]()).default;
-    const game = (await import(`../../lang/${lang}.ts`) as { default: Record<string, string> }).default;
+    const game = (await import(`../../../shared/lang/${lang}.ts`) as { default: Record<string, string> }).default;
     for (const { what, room, fs, goods } of CARDS) {
       const names = [...goods.map((k) => words[k]!), ...UNIT_KEYS.map((k) => game[`u_${k}`]!)];
       for (const word of names.flatMap((n) => n.split(' '))) {

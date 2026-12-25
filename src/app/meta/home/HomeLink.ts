@@ -11,7 +11,7 @@ import { nextStage } from '../../campaign';
 import { matchConfig } from '../../campaignUi';
 import type { Panel } from '../../dom';
 import type { Game } from '../../game';
-import { lazy } from '../../lazy';
+import { lazy } from '../../../shared/lazy';
 import type { PanelId } from '../ui/panelList';
 import type { HomeScreen } from './HomeScreen';
 import { HomeTele } from './HomeTele';

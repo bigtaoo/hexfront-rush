@@ -12,7 +12,8 @@ import type { MetaPanel, PanelCtx } from '../ui/panel';
 import type { PanelId } from '../ui/panelList';
 import { RewardRow } from '../ui/RewardRow';
 import { RowList } from '../ui/RowList';
-import { T } from '../../i18n';
+import { Subs } from '../ui/Subs';
+import { T } from '../../../shared/i18n';
 import { ActBar } from './ActBar';
 import type { TaskView } from './DayBook';
 import { LateNote } from './LateNote';
@@ -26,7 +27,7 @@ const SWAP_SVG =
 export const taskName = (t: TaskDef): string => M(`tasks.do.${t.key}`, { n: t.n });
 
 export class TasksPanel implements MetaPanel {
-  private off: Array<() => void> = [];
+  private readonly subs = new Subs();
   private bars: ActBar[] = [];
   private draw: () => void = () => undefined;
 
@@ -75,11 +76,11 @@ export class TasksPanel implements MetaPanel {
       this.bars[0]!.el, el('div', 'm-sec m-tasks-list', list.el, hint), this.bars[1]!.el,
     ));
     ctx.foot.append(all.el);
-    this.off = (['open', 'day', 'activity', 'grant', 'achieved', 'checkin'] as const).map((name) => hub.bus.on(name, () => this.draw()));
+    this.subs.on(hub.bus, ['open', 'day', 'activity', 'grant', 'achieved', 'checkin'], () => this.draw());
   }
 
   drop(): void {
-    for (const stop of this.off.splice(0)) stop();
+    this.subs.drop();
     for (const b of this.bars.splice(0)) b.stop();
     // it has been on the screen: the note is read
     const { hub } = this.deps, note = new LateNote(hub.save);

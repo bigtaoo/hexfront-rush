@@ -4,7 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { fakeDom, node } from '../ui/test/fakeDom';
 import type { FakeNode } from '../ui/test/fakeNode';
 import { metaRig } from '../../../test/metaRig';
-import { LANGS } from '../../i18n';
+import { LANGS } from '../../../shared/i18n';
 import { GEAR_ECONOMY as E } from '../core/economy/gear';
 import type { MetaDeps } from '../core/metaDeps';
 import { GEAR_MAX, UNITS_N, type GearItem } from '../core/metaState';

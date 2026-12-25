@@ -7,7 +7,7 @@
 // It also hands Telemetry what it cannot see itself (D201–D206): the tiles each side holds, the
 // save for the new player's firsts, the menu's clicks and the page coming back.
 
-import { faultReport } from './faultReport';
+import { faultReport } from '../shared/faultReport';
 import { FaultTele } from './faultTele';
 import type { Game } from './game';
 import { PerfSampler } from './perfSample';

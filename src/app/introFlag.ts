@@ -19,7 +19,7 @@ export class IntroFlag {
   ) {}
 
   /** Reads the flag from the save and has the view write it back when the labels are done. Run
-   *  again when a late save is read in over the session's (game.ts takeLateSave): read once, a host
+   *  again when a late save is read in over the session's (lateSave.ts): read once, a host
    *  save that came after the boot and said "seen" still had the labels show. Seen already in this
    *  session, the save is told so instead. */
   wire(): void {

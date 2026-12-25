@@ -12,8 +12,10 @@ import { MetaButton } from '../ui/MetaButton';
 import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { ProgressBar } from '../ui/ProgressBar';
-import { BuildingPic } from './BuildingPic';
-import { percent, stepText, WORDS } from './buildingText';
+import { BuildingPic } from '../ui/BuildingPic';
+import { added } from '../ui/percent';
+import { Subs } from '../ui/Subs';
+import { frameOf, stepText, WORDS } from './buildingText';
 import { each, gainOf } from './gains';
 import { MilestoneList } from './MilestoneList';
 import './city.css';
@@ -24,14 +26,14 @@ export function buildingOf(arg: unknown): Building {
 }
 
 export class BuildingPanel implements MetaPanel {
-  private off: Array<() => void> = [];
+  private readonly subs = new Subs();
 
   constructor(private readonly deps: Pick<MetaDeps, 'hub'>) {}
 
   build(ctx: PanelCtx, arg?: unknown): void {
     const { hub } = this.deps, b = buildingOf(arg), words = WORDS[b], city = hub.registry.get('city');
     const pill = new CurrencyPill('rw_crowns', 0, M('ui.good.crowns'));
-    const pic = new BuildingPic(b, city.level(b)), level = new LevelBadge(1);
+    const pic = new BuildingPic(frameOf(b, city.level(b))), level = new LevelBadge(1);
     const brings = el('p', 'm-sub m-city-note'), away = el('p', 'm-sub m-city-note');
     const stage = el(
       'div', 'm-hero m-city-hero',
@@ -48,7 +50,7 @@ export class BuildingPanel implements MetaPanel {
     const draw = (): void => {
       const lv = city.level(b), step = city.next(b), crowns = hub.wallet.count('crowns');
       pill.set(crowns);
-      pic.set(b, lv);
+      pic.set(frameOf(b, lv));
       level.set(lv);
       text(brings, this.brings(b));
       text(away, b === 'mine' && hub.gate.open('idle') ? M('city.away') : '');
@@ -72,20 +74,20 @@ export class BuildingPanel implements MetaPanel {
       miles.el,
     ));
     ctx.foot.append(up.el);
-    this.off = [hub.bus.on('open', draw), hub.bus.on('grant', draw), hub.bus.on('spend', draw)];
+    this.subs.on(hub.bus, ['open', 'grant', 'spend'], draw);
   }
 
   drop(): void {
-    for (const stop of this.off.splice(0)) stop();
+    this.subs.drop();
   }
 
   /** What the levels bring. A share the matches do not play as it is is not promised a level: it says
    *  instead which level is the next to change something, and to what. */
   private brings(b: Building): string {
     const what = WORDS[b].level();
-    if (Number.isInteger(each(b))) return M('city.each', { what, n: percent(each(b)) });
+    if (Number.isInteger(each(b))) return M('city.each', { what, n: added(each(b)) });
     const next = this.deps.hub.registry.get('city').nextPlayed(b);
-    return next ? M('city.then', { lv: M('ui.lv', { n: next.at }), what, n: percent(next.percent) }) : '';
+    return next ? M('city.then', { lv: M('ui.lv', { n: next.at }), what, n: added(next.percent) }) : '';
   }
 
   /** What a level changes: the player's power, and what the building brings by itself, all its levels
@@ -95,7 +97,7 @@ export class BuildingPanel implements MetaPanel {
     const next = city.next(b) && city.raised(b), now = gainOf(b, lv), then = next && gainOf(b, lv + 1);
     return [
       { label: M('ui.power'), icon: 'st_power', now: String(hub.power()), after: next ? String(hub.power(next)) : undefined },
-      { label: words.level(), icon: words.levelIcon, now: percent(city.played(b)), after: next ? percent(city.played(b, next)) : undefined },
+      { label: words.level(), icon: words.levelIcon, now: added(city.played(b)), after: next ? added(city.played(b, next)) : undefined },
       { label: words.step(), icon: words.stepIcon, now: stepText(b, now.step), after: then ? stepText(b, then.step) : undefined },
     ];
   }

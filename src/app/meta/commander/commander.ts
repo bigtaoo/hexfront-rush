@@ -18,7 +18,7 @@ import { Power } from '../core/power';
 import type { Reward } from '../core/reward';
 import { seedOf } from '../core/seed';
 import { SYSTEM_IDS, type SystemId } from '../core/systems';
-import { addUp } from './addUp';
+import { addUp } from '../core/addUp';
 import { FrameShelf } from './FrameShelf';
 import { GoalPay, type GiftLine } from './GoalPay';
 import { topRival } from './topRival';

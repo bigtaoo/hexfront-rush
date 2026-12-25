@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { NAMES, UNNAMED } from '../../app/meta/arena/nameList';
-import { LANGS } from '../../app/i18n';
+import { LANGS } from '../../shared/i18n';
 import { BAD_WORDS } from './badWords';
 import { NameFilter } from './NameFilter';
 

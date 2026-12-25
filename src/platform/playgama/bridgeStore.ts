@@ -19,7 +19,7 @@ export interface StoreHost extends Pick<PlaygamaBridge, 'load'> {
 // after its code is in, which on a slow line can be after the wait ran out) is taken as if it had
 // come in time. After the game has looked, the writes stay back and the save waits (`late`): the
 // game is playing from the empty one, and nothing it does can be kept, so it is told (`onLate`)
-// and takes the stored save in place of its own once no match is on (`adoptLate`, game.ts), from
+// and takes the stored save in place of its own once no match is on (`adoptLate`, lateSave.ts), from
 // where the writes go again. A read that failed or did not answer is tried again a few times
 // (REREADS, REREAD_MS apart): storage that was down for a moment, or a read the SDK never ends,
 // would otherwise leave a new player's progress unsaved for the whole session.

@@ -7,7 +7,7 @@
 // a cost that makes none cannot be paid.
 
 import type { TrackData } from '../../../platform/types';
-import { faultReport } from '../../faultReport';
+import { faultReport } from '../../../shared/faultReport';
 import type { Save } from '../../save';
 import { drop } from './drop';
 import { commanderLevel } from './economy/commander';

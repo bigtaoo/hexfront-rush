@@ -29,8 +29,8 @@ const a = await new Walk({ name: 'online-a', port: Number(arg('a', 5223)), debug
 const b = await new Walk({ name: 'online-b', port: Number(arg('b', 5225)), debug: 9425, root, out, save: plain }).open();
 
 /** Keeps the hash after every tick of an online match. */
-const HASHES = `(() => { const g = Hexfront.game, step = g.simStep; window.HASHES = [];
-  g.simStep = function (...x) { const r = step.apply(this, x); if (this.mode === 'online') HASHES[this.eng.tick] = this.eng.hash() >>> 0; return r; }; })()`;
+const HASHES = `(() => { const g = Hexfront.game, loop = g.loop, step = loop.simStep; window.HASHES = [];
+  loop.simStep = function (...x) { const r = step.apply(this, x); if (g.mode === 'online') HASHES[g.eng.tick] = g.eng.hash() >>> 0; return r; }; })()`;
 
 try {
   for (const w of [a, b]) {

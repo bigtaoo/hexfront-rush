@@ -9,7 +9,7 @@ import { DAY, metaRig } from '../test/metaRig';
 import { Ads } from './ads';
 import type { MatchKind } from './campaignUi';
 import type { Game } from './game';
-import { T } from './i18n';
+import { T } from '../shared/i18n';
 import { HEAD_STARTS } from './meta/core/adQuota';
 
 const settle = async (): Promise<void> => {

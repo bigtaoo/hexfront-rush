@@ -9,7 +9,7 @@ import type { SimEvent } from '../sim/types';
 import { $ } from './dom';
 import { haptics } from './haptics';
 import type { Game } from './game';
-import { T } from './i18n';
+import { T } from '../shared/i18n';
 import { wonMatch } from './outcome';
 import { FLIP_EVENTS } from './funnel';
 import { SLIP_LIFE } from '../view/alerts';

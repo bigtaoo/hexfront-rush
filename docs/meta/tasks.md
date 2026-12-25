@@ -34,7 +34,7 @@
 - **`pass`：**
   - `activity {n, span?}` 只在这里发。补发的箱子不发 `activity`，所以战令经验不会重复。
   - 跨赛季的第一次打开游戏，`activity`（登录的 10 点）可能比 `pass` 自己的 `open` 处理先到。`pass` 收到 `activity` 时会先查赛季，已在合并后的代码上试过，不丢。
-- **`arena`：** 发 `arena` 事件即可计数。成就读 `meta.arena` 的 `wins`、`best`、`bestStreak`；`best` 按「每个大段三个小段」算，3 是白银、6 是黄金、最高是王者。段位名用 `arena/tierFace.ts` 的 `bigName(n)`，任务这边没有自己的词（D582）。
+- **`arena`：** 发 `arena` 事件即可计数。成就读 `meta.arena` 的 `wins`、`best`、`bestStreak`；`best` 按「每个大段三个小段」算，3 是白银、6 是黄金、最高是王者。段位名用 `ui/tierFace.ts` 的 `bigName(n)`，任务这边没有自己的词（D582）。
 - **`exped`：** 每走一步发 `expedStep`，通关发 `expedClear`；通关次数记在 `meta.stats['exped.clears']`。成就读 `meta.exped.n` 作为出征次数。
 
 ## 3. 契约够不够用

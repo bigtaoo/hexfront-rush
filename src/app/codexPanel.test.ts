@@ -6,7 +6,7 @@ import { metaRig } from '../test/metaRig';
 import { CODEX_BUILDS, CODEX_UNITS } from './metaSave';
 import { CodexPanel } from './codexPanel';
 import type { Game } from './game';
-import { T } from './i18n';
+import { T } from '../shared/i18n';
 import { fakeDom, node, type FakePage } from './meta/ui/test/fakeDom';
 
 let page: FakePage;

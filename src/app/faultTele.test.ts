@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { TrackData } from '../platform/types';
-import { FaultReport } from './faultReport';
+import { FaultReport } from '../shared/faultReport';
 import { FaultTele, MAX_RAW, MAX_SAID } from './faultTele';
-import { GAME_VERSION } from './version';
+import { GAME_VERSION } from '../shared/version';
 
 const rig = () => {
   const sent: TrackData[] = [];

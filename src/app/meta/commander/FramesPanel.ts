@@ -1,7 +1,7 @@
 // The avatar frames: the player's portrait in the one that was tapped, how to come by it, and all of
 // them under it. A tap on one of the player's own puts it on; on another it is only looked at.
 
-import { bigName } from '../arena/tierFace';
+import { bigName } from '../ui/tierFace';
 import { FRAME_LV } from '../core/economy/commander';
 import type { MetaDeps } from '../core/metaDeps';
 import { el, text } from '../ui/el';
@@ -11,6 +11,7 @@ import type { IconName } from '../ui/iconList';
 import { IconGrid } from '../ui/IconGrid';
 import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
+import { Subs } from '../ui/Subs';
 import type { FramePlace } from './FrameShelf';
 import './commander.css';
 
@@ -18,7 +19,7 @@ import './commander.css';
 const STEPS = 3;
 
 export class FramesPanel implements MetaPanel {
-  private off: Array<() => void> = [];
+  private readonly subs = new Subs();
   /** The one being looked at; null: the one worn. */
   private looked: number | null = null;
 
@@ -49,11 +50,11 @@ export class FramesPanel implements MetaPanel {
     show();
     ctx.body.append(el('div', 'm-commander-look', face.el, name, how), grid.el);
     const { bus } = hub;
-    this.off = [bus.on('open', show), bus.on('grant', show), bus.on('frameWorn', show)];
+    this.subs.on(bus, ['open', 'grant', 'frameWorn'], show);
   }
 
   drop(): void {
-    for (const stop of this.off.splice(0)) stop();
+    this.subs.drop();
   }
 
   private cell(p: FramePlace, worn: number): Cell {

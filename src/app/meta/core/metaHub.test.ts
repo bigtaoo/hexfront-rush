@@ -3,6 +3,7 @@ import { DAY, NOON, grownSave, metaRig } from '../../../test/metaRig';
 import { freshSave } from '../../save';
 import type { PanelId } from '../ui/panelList';
 import type { MetaHub } from './metaHub';
+import { commanderLevel } from './economy/commander';
 import { MetaDev } from './metaDev';
 import { SYSTEM_IDS } from './systems';
 
@@ -37,6 +38,16 @@ describe('the hub', () => {
     r.hub.start();
     expect(order).toEqual(['units', 'units open']);
     expect(r.save.meta.salt).toBe(7);
+  });
+
+  it('notes how far an old save was with what the welcome gave it: nothing it opened then is shut (D690)', () => {
+    const save = freshSave();
+    save.tutorialDone = true;
+    save.stages = new Array<number>(12).fill(3); // from before the meta game: no experience yet
+    const r = metaRig({ save });
+    r.hub.start();
+    expect(commanderLevel(save.meta.xp)).toBe(5);
+    expect([r.hub.gate.open('tasks'), r.hub.gate.open('pass')]).toEqual([true, true]);
   });
 
   it('has one panel come up at the home page: the first in the order, of the systems open', () => {

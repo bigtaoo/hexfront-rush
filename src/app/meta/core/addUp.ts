@@ -1,4 +1,4 @@
-import type { Reward } from '../core/reward';
+import type { Reward } from './reward';
 
 /** The rewards with the same thing given twice put together, in the order each first comes: what
  *  several levels or goals pay at once is one row of tiles, not one per level. */

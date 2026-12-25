@@ -3,7 +3,7 @@
 // what waits. The screens are the campaign's own (campaignUi.ts) with what EliteScreens.ts adds.
 
 import { GOAL_WIN, STAGE_COUNT, STAGES_PER_CHAPTER, eliteOpen, eliteStage } from '../../campaign';
-import { T } from '../../i18n';
+import { T } from '../../../shared/i18n';
 import type { Save } from '../../save';
 import type { Moment } from '../core/metaClock';
 import type { MatchDone } from '../core/metaBus';

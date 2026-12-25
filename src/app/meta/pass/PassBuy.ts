@@ -2,7 +2,7 @@
 // that says how a purchase ended. A product without a price is not sold here and gets no button.
 
 import type { MetaHub } from '../core/metaHub';
-import type { ProductId } from '../core/products';
+import type { ProductId } from '../../../shared/products';
 import { MetaButton } from '../ui/MetaButton';
 import { M } from '../ui/MetaLang';
 import type { PanelCtx } from '../ui/panel';

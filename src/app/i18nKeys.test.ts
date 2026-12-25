@@ -7,7 +7,7 @@ import { AI_SKILL_MAX } from '../sim/setup';
 import { ACHIEVEMENTS } from './achievements';
 import { CHAPTERS, SKIRMISH } from './campaign';
 import { LOSS_TIPS } from './campaignUi';
-import en from './lang/en';
+import en from '../shared/lang/en';
 
 // i18n.test.ts holds the twelve translations to the English table. Nothing held the English table
 // to the game: `T('typo')` and `data-t="typo"` both fall back to the key itself (i18n.ts T), so a

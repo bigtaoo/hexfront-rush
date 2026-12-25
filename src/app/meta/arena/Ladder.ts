@@ -4,7 +4,7 @@
 
 import type { Save } from '../../save';
 import { ARENA_ECONOMY } from '../core/economy/arena';
-import { KING, nextBig, SMALL_TIERS, tierOf } from '../core/tierTable';
+import { bigOf, KING, nextBig, SMALL_TIERS } from '../core/tierTable';
 
 export type ArenaRecord = Save['meta']['arena'];
 
@@ -29,7 +29,6 @@ export interface Climb {
   fresh: boolean;
 }
 
-export const bigOf = (rank: number): number => Math.floor(tierOf(rank).rank / SMALL_TIERS);
 /** The points that fill the small tier `rank`. */
 export const roomOf = (rank: number): number => ARENA_ECONOMY.tier[bigOf(rank)]!;
 /** What a win that makes it `streak` in a row gives on top. */

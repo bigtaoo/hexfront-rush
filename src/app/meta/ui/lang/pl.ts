@@ -48,6 +48,7 @@ export default {
   'ui.flipAll': "Odkryj wszystkie",
   'ui.cardBack': "Zakryta karta",
   'ui.lv': "Poz. {n}",
+  'ui.pct': "+{n}%",
   'ui.power': "Siła",
   'ui.now': "Teraz",
   'ui.after': "Po ulepszeniu",

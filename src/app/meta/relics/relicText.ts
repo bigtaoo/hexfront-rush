@@ -2,7 +2,7 @@
 // and an amount. What the city raises too is called what the city calls it, so that one number has one
 // name in both places.
 
-import { percent } from '../city/buildingText';
+import { added } from '../ui/percent';
 import type { RelicStat } from '../core/economy/relics';
 import type { IconName } from '../ui/iconList';
 import { rewardIcon } from '../ui/MetaIcon';
@@ -39,13 +39,13 @@ export function giftRows(id: number, lv: number, camp: (lv: number) => number): 
   const rows = relicStats(id, lv).map(({ stat, n }) => ({
     label: M(NAMES[stat].key),
     icon: NAMES[stat].icon,
-    value: stat === 'camp' ? rarityName(camp(lv) as Rarity) : stat === 'gold' ? `+${n}` : percent(n),
+    value: stat === 'camp' ? rarityName(camp(lv) as Rarity) : stat === 'gold' ? `+${n}` : added(n),
   }));
   if (id !== BANNER || !lv) return rows;
   const { n, hp } = squad(lv);
   return [
     { label: M('relics.squad'), icon: 'st_train', value: `+${n}` },
-    { label: M('relics.squadHp'), icon: 'st_hp', value: percent(hp) },
+    { label: M('relics.squadHp'), icon: 'st_hp', value: added(hp) },
     ...rows,
   ];
 }

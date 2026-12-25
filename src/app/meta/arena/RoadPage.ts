@@ -9,11 +9,12 @@ import { MetaButton } from '../ui/MetaButton';
 import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { RowList } from '../ui/RowList';
-import { groundName, tierIcon, tierName } from './tierFace';
+import { Subs } from '../ui/Subs';
+import { groundName, tierIcon, tierName } from '../ui/tierFace';
 import './arena.css';
 
 export class RoadPage implements MetaPanel {
-  private off: Array<() => void> = [];
+  private readonly subs = new Subs();
   private list: RowList | null = null;
 
   constructor(private readonly deps: Pick<MetaDeps, 'hub'>) {}
@@ -45,7 +46,7 @@ export class RoadPage implements MetaPanel {
     draw();
     ctx.body.append(el('div', 'm-arena-road', list.el));
     ctx.foot.append(all.el);
-    this.off = (['open', 'grant', 'arena'] as const).map((e) => hub.bus.on(e, draw));
+    this.subs.on(hub.bus, ['open', 'grant', 'arena'], draw);
   }
 
   /** The next one to be reached or taken is in sight. */
@@ -55,6 +56,6 @@ export class RoadPage implements MetaPanel {
   }
 
   drop(): void {
-    for (const f of this.off.splice(0)) f();
+    this.subs.drop();
   }
 }

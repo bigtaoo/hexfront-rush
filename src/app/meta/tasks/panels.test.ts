@@ -2,7 +2,7 @@
 
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DAY, grownSave, metaRig, type RigOptions } from '../../../test/metaRig';
-import { bigName } from '../arena/tierFace';
+import { bigName } from '../ui/tierFace';
 import { TASKS_ECONOMY } from '../core/economy/tasks';
 import type { MetaDeps } from '../core/metaDeps';
 import type { Reward } from '../core/reward';

@@ -48,6 +48,7 @@ export default {
   'ui.flipAll': "Alle aufdecken",
   'ui.cardBack': "Verdeckte Karte",
   'ui.lv': "St. {n}",
+  'ui.pct': "+{n} %",
   'ui.power': "Stärke",
   'ui.now': "Jetzt",
   'ui.after': "Danach",

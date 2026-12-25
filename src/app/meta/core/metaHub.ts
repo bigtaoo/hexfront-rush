@@ -112,6 +112,7 @@ export class MetaHub {
       this.persist();
     }
     this.bus.emit('open', { day: this.clock.dayKey });
+    this.gate.keep(); // after it: the commander's welcome has given an old save its level (D690)
     this.look();
   }
 

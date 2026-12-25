@@ -6,7 +6,7 @@ import type { Save } from '../../save';
 import { commanderLevel } from '../core/economy/commander';
 import { SHOP_ECONOMY } from '../core/economy/shop';
 import type { MetaHub } from '../core/metaHub';
-import type { ProductId } from '../core/products';
+import type { ProductId } from '../../../shared/products';
 import type { Reward } from '../core/reward';
 
 export type FundId = 'growth' | 'tier';

@@ -452,7 +452,7 @@ if (how) g.ads.watch('flip_all', (earned) => {
 
 ## 8. 支付
 
-系统在 `start()` 里登记商品，面板按编号买。编号只能用 `src/app/meta/core/products.ts` 里的（D535）：
+系统在 `start()` 里登记商品，面板按编号买。编号只能用 `src/shared/products.ts` 里的（D535）：
 
 ```ts
 hub.till.sell({

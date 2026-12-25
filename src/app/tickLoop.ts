@@ -1,4 +1,4 @@
-// The sim's pace, one number for both clocks: game.ts steps the sim at TICK_RATE times it and hands
+// The sim's pace, one number for both clocks: matchLoop.ts steps the sim at TICK_RATE times it and hands
 // it to the renderer, whose effects run at it (renderer.ts draw), so a 4× replay, the dev speed and
 // an online catch-up move the effects as fast as the fight they show.
 

@@ -7,7 +7,7 @@ import { FRAME } from '../core/frames';
 import { META_STATE } from '../core/metaState';
 import { SHOP_ECONOMY as E } from '../core/economy/shop';
 import type { MatchDone } from '../core/metaBus';
-import { PRODUCTS, type ProductId } from '../core/products';
+import { PRODUCTS, type ProductId } from '../../../shared/products';
 import { UnitsSystem } from '../units/units';
 import { gemsWorth, timesWorth } from './goodsValue';
 import { offerId, OFFERS } from './offerBook';

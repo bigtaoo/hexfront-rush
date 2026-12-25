@@ -2,7 +2,7 @@
 // the host refuses the save (faultReport.ts, `saveFail` on the bus). The session goes on as it is; a
 // tap puts the note away until the next write that fails.
 
-import { faultReport } from '../../faultReport';
+import { faultReport } from '../../../shared/faultReport';
 import { M } from '../ui/MetaLang';
 import { el, tap } from '../ui/el';
 

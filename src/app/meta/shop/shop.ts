@@ -10,7 +10,7 @@ import type { Moment } from '../core/metaClock';
 import type { MetaHub } from '../core/metaHub';
 import type { MetaSystem } from '../core/metaSystem';
 import type { Perks } from '../core/perks';
-import type { ProductId } from '../core/products';
+import type { ProductId } from '../../../shared/products';
 import type { Reward } from '../core/reward';
 import { seedOf } from '../core/seed';
 import type { PanelId } from '../ui/panelList';

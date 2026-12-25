@@ -11,7 +11,7 @@ import { UNITS_ECONOMY } from '../core/economy/units';
 import { UNIT_LV_MAX } from '../core/metaState';
 import { UnitsSystem } from '../units/units';
 import pool from './pool';
-import type { Pool } from './poolType';
+import type { Pool } from '../core/poolType';
 import { RecruitSystem, TEN } from './recruit';
 
 const KEPT: Pool = { ...pool, id: 'relics', system: 'relics', save: 'relicPull', seed: 'relicPull', ticket: undefined, ad: undefined };

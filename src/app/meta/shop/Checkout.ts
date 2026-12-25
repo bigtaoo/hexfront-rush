@@ -2,7 +2,7 @@
 // says what did not. It never says that nothing was charged: only the host knows that, and what was
 // paid for comes at the next start (till.ts). It also shows the goods that came by themselves.
 
-import type { ProductId } from '../core/products';
+import type { ProductId } from '../../../shared/products';
 import type { Reward } from '../core/reward';
 import { M } from '../ui/MetaLang';
 import type { PanelCtx } from '../ui/panel';

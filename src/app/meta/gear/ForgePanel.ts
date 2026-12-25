@@ -14,6 +14,7 @@ import { icon } from '../ui/MetaIcon';
 import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { ProgressBar } from '../ui/ProgressBar';
+import { Subs } from '../ui/Subs';
 import { AffixCard } from './AffixCard';
 import { affixCount, affixesOf, waiting } from './affixes';
 import { dress } from './GearBag';
@@ -23,7 +24,7 @@ import { TroopStrip } from './TroopStrip';
 import './gear.css';
 
 export class ForgePanel implements MetaPanel {
-  private off: Array<() => void> = [];
+  private readonly subs = new Subs();
 
   constructor(private readonly deps: Pick<MetaDeps, 'hub'>) {}
 
@@ -96,11 +97,11 @@ export class ForgePanel implements MetaPanel {
     ));
     ctx.foot.append(wear.el, up.el);
     const { bus } = hub;
-    this.off = [bus.on('open', draw), bus.on('grant', draw), bus.on('spend', draw), bus.on('gearWorn', draw), bag.onTouch(draw)];
+    this.subs.on(bus, ['open', 'grant', 'spend', 'gearWorn'], draw).add(bag.onTouch(draw));
   }
 
   drop(): void {
-    for (const stop of this.off.splice(0)) stop();
+    this.subs.drop();
   }
 
   private raise(ctx: PanelCtx, slot: number, stage: HTMLElement): void {

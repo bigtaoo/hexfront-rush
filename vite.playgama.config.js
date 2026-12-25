@@ -4,7 +4,7 @@ import { WATCH_IGNORED } from './scripts/devWatch.mjs';
 import { codeMeta } from './scripts/codeMeta.mjs';
 import { metaCss } from './scripts/metaCss.mjs';
 import { CHUNK_WARN_KB } from './scripts/pixiPreload.mjs';
-import { PRODUCT_IDS } from './src/app/meta/core/products.ts';
+import { PRODUCT_IDS } from './src/shared/products.ts';
 
 // The Playgama build: `npm run build:playgama` writes dist-playgama/ and zips it into
 // ../dist/hexfront-playgama.zip (scripts/pack_playgama.py), index.html at the archive's root.

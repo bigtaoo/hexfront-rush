@@ -12,12 +12,13 @@ import { IconGrid } from '../ui/IconGrid';
 import { MetaButton } from '../ui/MetaButton';
 import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
+import { Subs } from '../ui/Subs';
 import { RELIC_IDS } from './effects';
 import { relicIcon, relicName, relicWhat } from './relicText';
 import './relics.css';
 
 export class RelicsPage implements MetaPanel {
-  private off: Array<() => void> = [];
+  private readonly subs = new Subs();
 
   constructor(private readonly deps: Pick<MetaDeps, 'hub'>) {}
 
@@ -46,11 +47,11 @@ export class RelicsPage implements MetaPanel {
     ctx.foot.append(find.el);
     // the page stays under a relic's panel and is not told when that closes: it follows the save itself
     const { bus } = hub;
-    this.off = [bus.on('open', draw), bus.on('grant', draw), bus.on('spend', draw), bus.on('relicWorn', draw)];
+    this.subs.on(bus, ['open', 'grant', 'spend', 'relicWorn'], draw);
   }
 
   drop(): void {
-    for (const stop of this.off.splice(0)) stop();
+    this.subs.drop();
   }
 
   private cells(): Cell[] {

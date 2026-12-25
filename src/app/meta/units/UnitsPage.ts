@@ -14,10 +14,11 @@ import { IconGrid } from '../ui/IconGrid';
 import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { rewardIcon } from '../ui/MetaIcon';
+import { Subs } from '../ui/Subs';
 import { rewardName, rewardRarity } from '../ui/words';
 
 export class UnitsPage implements MetaPanel {
-  private off: Array<() => void> = [];
+  private readonly subs = new Subs();
 
   constructor(private readonly deps: Pick<MetaDeps, 'hub'>) {}
 
@@ -34,11 +35,11 @@ export class UnitsPage implements MetaPanel {
       classes.draw();
       next.draw();
     };
-    this.off = [bus.on('open', again), bus.on('grant', again), bus.on('spend', again), bus.on('relicWorn', again), bus.on('level', again)];
+    this.subs.on(bus, ['open', 'grant', 'spend', 'relicWorn', 'level'], again);
   }
 
   drop(): void {
-    for (const stop of this.off.splice(0)) stop();
+    this.subs.drop();
   }
 
   private cells(): Cell[] {

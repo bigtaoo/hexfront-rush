@@ -15,7 +15,7 @@ import { BoardScores } from './boardScores';
 import { Confetti } from './confetti';
 import { $, countUp, updateRecord } from './dom';
 import type { Game } from './game';
-import { T } from './i18n';
+import { T } from '../shared/i18n';
 import { lossReason } from './lossReason';
 import { FAST_SHARE, LuckModel } from './luckModel';
 import { dayNumber } from './campaign';

@@ -2,8 +2,8 @@
 // does not, and what the home fetches ahead.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { faultReport } from '../../faultReport';
-import { RETRY_MS } from '../../lazy';
+import { faultReport } from '../../../shared/faultReport';
+import { RETRY_MS } from '../../../shared/lazy';
 import { LazyPanels } from './LazyPanels';
 import { M } from './MetaLang';
 import { MetaShell } from './MetaShell';

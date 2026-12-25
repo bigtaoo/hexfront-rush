@@ -15,7 +15,7 @@ import { allStars, updateMenu } from './campaignUi';
 import { codexCount, codexEntries, type CodexEntry, type CodexPage } from './codex';
 import { $ } from './dom';
 import type { Game } from './game';
-import { T } from './i18n';
+import { T } from '../shared/i18n';
 import { TIERS, masteryTotal, nextAt, tierOf, topUnit } from './mastery';
 import { statText } from './meta/units/statText';
 import { PAINTS, TITLE_COUNT, masteryProgress, nextMasteryReward, paintAt, paintOpen, shownPaint, shownTitle, titleAt, titleOpen } from './masteryRewards';

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 // the build's own config, plain JavaScript without types of its own
 // @ts-expect-error no declaration file
 import { BRIDGE_CONFIG } from '../../../vite.playgama.config.js';
-import { PRODUCT_IDS } from '../../app/meta/core/products';
+import { PRODUCT_IDS } from '../../shared/products';
 import { ANSWER_MS, BridgePayments, WINDOW_MS } from './bridgePayments';
 import { HandClock } from './testClock';
 import { Player } from './testPlayer';

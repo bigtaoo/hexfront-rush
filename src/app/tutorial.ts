@@ -21,7 +21,7 @@ import { OFFER_LIST, PHASE_PLAY } from '../sim/rules';
 import type { Game } from './game';
 import { HINT_MINE } from './hints';
 import { BANNER_LIFE } from '../view/banners';
-import { T } from './i18n';
+import { T } from '../shared/i18n';
 
 /** The tutorial's map: a meadow. */
 export const TUTORIAL_SEED = 2;
@@ -126,7 +126,7 @@ export class Tutorial {
   }
 
   /** One frame: the line, the hand and the mark for this step, and the next step when it is due.
-   *  pace: the sim's (game.ts frame), which the banners' clock runs at too (renderer.ts draw). */
+   *  pace: the sim's (matchLoop.ts frame), which the banners' clock runs at too (renderer.ts draw). */
   update(dt: number, pace = 1): void {
     const g = this.g;
     const eng = g.eng;

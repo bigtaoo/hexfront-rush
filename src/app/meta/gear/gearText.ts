@@ -2,8 +2,8 @@
 // What the city or the relics raise too is called what they call it.
 
 import { UNIT_KEYS } from '../../../sim/rules';
-import { T } from '../../i18n';
-import { percent } from '../city/buildingText';
+import { T } from '../../../shared/i18n';
+import { added } from '../ui/percent';
 import type { GearItem } from '../core/metaState';
 import { gearGrade, gearSlot } from '../core/reward';
 import type { IconName } from '../ui/iconList';
@@ -40,7 +40,7 @@ export interface GainRow {
 export function gainRow(g: Gain): GainRow {
   const { all, icon } = STATS[g.stat];
   const label = g.unit === undefined ? M(all) : M(g.stat === 'hp' ? 'gear.unitHp' : 'gear.unitAtk', { name: unitName(g.unit) });
-  return { label, icon, value: percent(g.pct) };
+  return { label, icon, value: added(g.pct) };
 }
 
 export const gradeOf = (it: Pick<GearItem, 'id'>): Rarity => gearGrade(it.id);

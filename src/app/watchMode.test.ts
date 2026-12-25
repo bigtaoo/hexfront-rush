@@ -53,7 +53,7 @@ describe('which replays can be watched', () => {
   });
 });
 
-/** A Game with a real engine behind `watch` and its replay's commands fed to it as Game.simStep
+/** A Game with a real engine behind `watch` and its replay's commands fed to it as MatchLoop.simStep
  *  does, and no screen. */
 function playingGame() {
   const g = {
@@ -63,17 +63,19 @@ function playingGame() {
     source: null as unknown as LoggedSource,
     localTeam: 0,
     onTick: null as ((e: Engine) => void) | null,
-    loop: { acc: 0 },
+    loop: {
+      standOnTick: vi.fn(),
+      simStep(cmds: Cmd[]) {
+        g.eng.step(cmds);
+        g.eng.recordChecks();
+        g.onTick?.(g.eng);
+      },
+    },
     renderer: { debug: { sel: 0, clearTrail: vi.fn(), noteTick: vi.fn() } },
     setupEngine(c: Replay['config'], team: number, source: LoggedSource) {
       g.eng = new Engine(c);
       g.localTeam = team;
       g.source = source;
-    },
-    simStep(cmds: Cmd[]) {
-      g.eng.step(cmds);
-      g.eng.recordChecks();
-      g.onTick?.(g.eng);
     },
     watchMode: null as unknown as WatchMode,
     watch: (rep: Replay) => g.watchMode.start(rep),

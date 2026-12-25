@@ -48,6 +48,7 @@ export default {
   'ui.flipAll': "Открыть все",
   'ui.cardBack': "Закрытая карта",
   'ui.lv': "Ур. {n}",
+  'ui.pct': "+{n}%",
   'ui.power': "Сила",
   'ui.now': "Сейчас",
   'ui.after': "После",

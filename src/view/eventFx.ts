@@ -4,7 +4,7 @@
 // and the UI's flow stay in the app (events.ts); the castle's off-screen cue is only raised here and
 // taken by it.
 
-import { T } from '../app/i18n';
+import { T } from '../shared/i18n';
 import type { Engine } from '../sim/engine';
 import { FP } from '../sim/fixed';
 import { PROJ, TEAM_BLUE } from '../sim/rules';

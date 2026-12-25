@@ -9,12 +9,12 @@ import { BUILD_LV_MAX, BUILDINGS, type Building } from '../core/metaState';
 import { M, metaLang } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { PanelBook } from '../ui/PanelBook';
+import { added } from '../ui/percent';
 import { fakeDom, node } from '../ui/test/fakeDom';
 import type { FakeNode } from '../ui/test/fakeNode';
 import { rarityName, short, type Rarity } from '../ui/words';
 import { buildingOf } from './BuildingPanel';
-import { frameOf } from './BuildingPic';
-import { percent, stepText, WORDS } from './buildingText';
+import { frameOf, stepText, WORDS } from './buildingText';
 import { CitySystem } from './city';
 import { each, gainOf, milestones, nextMilestone } from './gains';
 import panels from './panels';
@@ -122,7 +122,7 @@ describe('one building\'s panel', () => {
     const p = r.open('city.building', b), [now, then] = [gainOf(b, last - 1), gainOf(b, last)];
     const want: Array<[string, string, string]> = [
       [M('ui.power'), String(r.hub.power()), String(r.hub.power(r.city.raised(b)))],
-      [WORDS[b].level(), percent(Math.round(now.level)), percent(Math.round(then.level))],
+      [WORDS[b].level(), added(Math.round(now.level)), added(Math.round(then.level))],
       [WORDS[b].step(), stepText(b, now.step), stepText(b, then.step)],
     ];
     expect(rows(p.body)).toHaveLength(3);
@@ -143,8 +143,8 @@ describe('one building\'s panel', () => {
       // nothing after a dot but the "Lv." of the line itself
       expect(rows(p.body)[1]).not.toMatch(/\d[.,]\d/);
       expect([lv, p.body.querySelectorAll('.m-cmpRow')[1]!.querySelector('.m-arrow') !== null]).toEqual([lv, raises]);
-      if (Number.isInteger(each(b))) expect(line()).toContain(percent(each(b)));
-      else if (next) expect(line()).toBe(M('city.then', { lv: M('ui.lv', { n: next.at }), what: WORDS[b].level(), n: percent(next.percent) }));
+      if (Number.isInteger(each(b))) expect(line()).toContain(added(each(b)));
+      else if (next) expect(line()).toBe(M('city.then', { lv: M('ui.lv', { n: next.at }), what: WORDS[b].level(), n: added(next.percent) }));
       else expect(line()).toBe('');
     }
   });
@@ -167,7 +167,7 @@ describe('one building\'s panel', () => {
     expect(p.sound).toHaveBeenCalledWith('build');
     expect(p.foot.querySelector('button')).toBe(button);
     expect(button.querySelector('.m-dot:not(.off)')).toBeNull();
-    expect(rows(p.body)[1]).toContain(percent(r.city.played('barracks')));
+    expect(rows(p.body)[1]).toContain(added(r.city.played('barracks')));
     expect(p.body.querySelector('.m-prog')!.textContent).toContain(`0/${E.plans[1]}`);
   });
 

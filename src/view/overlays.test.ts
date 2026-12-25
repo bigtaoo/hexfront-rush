@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { Container, type Application } from 'pixi.js';
-import { LANGS, loadLang, setLang, T } from '../app/i18n';
+import { LANGS, loadLang, setLang, T } from '../shared/i18n';
 import { Engine } from '../sim/engine';
 import { FP } from '../sim/fixed';
 import { TEAM_BLUE, TEAM_RED, UNITS, type UnitKey } from '../sim/rules';

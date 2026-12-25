@@ -1,12 +1,12 @@
-// The meta systems' words. The game's own strings are one table per language in src/app/lang and are
+// The meta systems' words. The game's own strings are one table per language in src/shared/lang and are
 // closed: nineteen systems adding to the same thirteen files at once would be nineteen merges of each.
 // A system keeps its words in its own directory instead, one small file per language
 // (src/app/meta/<system>/lang/<code>.ts), and langPack/<code>.ts gathers all of one language's into
 // one chunk. No language is in the first load, English included: the menu has no meta word on it until
 // the shell comes, and the shell waits for `load`.
 
-import { i18n, type I18n, type Lang } from '../../i18n';
-import { lazy } from '../../lazy';
+import { i18n, type I18n, type Lang } from '../../../shared/i18n';
+import { lazy } from '../../../shared/lazy';
 import { merge, type MetaTable, type TableFiles } from './metaTable';
 
 type Pack = () => Promise<{ default: MetaTable }>;

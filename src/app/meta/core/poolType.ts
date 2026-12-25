@@ -1,12 +1,12 @@
-// What a recruiting pool is: plain data, whole. The rolling (roll.ts), the paying (recruit.ts) and both
+// What a recruiting pool is: plain data, whole. The rolling (recruit/roll.ts), the paying (recruit.ts) and both
 // panels read a pool and know none by name, so another one is another file: a `pool.ts` in its own
 // system's directory with a Pool as its default export (poolList.ts finds it).
 
-import type { MetaAd } from '../core/economy/ads';
-import type { MetaEvents } from '../core/metaBus';
-import type { MetaState } from '../core/metaState';
-import type { Good, Reward } from '../core/reward';
-import type { SystemId } from '../core/systems';
+import type { MetaAd } from './economy/ads';
+import type { MetaEvents } from './metaBus';
+import type { MetaState } from './metaState';
+import type { Good, Reward } from './reward';
+import type { SystemId } from './systems';
 import type { IconName } from '../ui/iconList';
 import type { Rarity } from '../ui/words';
 

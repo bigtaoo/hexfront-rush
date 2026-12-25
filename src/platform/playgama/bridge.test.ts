@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GAME_VERSION } from '../../app/version';
+import { GAME_VERSION } from '../../shared/version';
 import { AD_PLAY_MS, AD_START_MS, BOARD_WAIT_MS, MAX_NAME, PlaygamaBridge } from './bridge';
 import { fakeBridge, handTimers, noWait } from './testBridge';
 

@@ -5,7 +5,7 @@ import { FakePayments } from '../../../platform/fakePayments';
 import { grownSave, metaRig, type RigOptions } from '../../../test/metaRig';
 import { SHOP_ECONOMY as E } from '../core/economy/shop';
 import type { MetaDeps } from '../core/metaDeps';
-import { PRODUCTS } from '../core/products';
+import { PRODUCTS } from '../../../shared/products';
 import { PassSystem } from '../pass/pass';
 import { RecruitSystem } from '../recruit/recruit';
 import { M, metaLang } from '../ui/MetaLang';

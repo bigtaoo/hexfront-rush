@@ -6,7 +6,7 @@
 import { achProgress, type AchProgress } from '../../achProgress';
 import { dayNumber } from '../../campaign';
 import type { Save } from '../../save';
-import { addUp } from '../commander/addUp';
+import { addUp } from '../core/addUp';
 import type { MetaHub } from '../core/metaHub';
 import type { Reward } from '../core/reward';
 import { ACHS, haveOf, NEW_ACHS, OLD_ACHS, type Ach } from './achList';

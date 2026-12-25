@@ -15,7 +15,7 @@
 | 文件 | 内容 |
 |---|---|
 | `core/economy/recruit.ts` | 全部数字，调数值只改这里；概率页和 `npm run econ` 都读它 |
-| `recruit/poolType.ts`、`poolList.ts`、`pool.ts` | 池子的写法、怎么找到各系统的池子、兵种池 |
+| `core/poolType.ts`、`recruit/poolList.ts`、`recruit/pool.ts` | 池子的写法、怎么找到各系统的池子、兵种池 |
 | `recruit/roll.ts` | 抽什么：只看存档的 `salt`、次数、保底计数，不改任何东西 |
 | `recruit/recruit.ts` | `RecruitSystem`：付什么、付多少、扣费和发卡、红点 |
 | `recruit/RecruitPanel.ts`、`PullTable.ts`、`pullFace.ts`、`recruit.css` | 招募面板 |
@@ -41,7 +41,7 @@
 
 ## 3. `relics` 怎么加自己的池子
 
-只加一个文件 `src/app/meta/relics/pool.ts`，默认导出一个 `Pool`（写法见 `poolType.ts`，照抄 `recruit/pool.ts` 改）：
+只加一个文件 `src/app/meta/relics/pool.ts`，默认导出一个 `Pool`（写法见 `core/poolType.ts`，照抄 `recruit/pool.ts` 改）：
 
 - `id: 'relics'`、`system: 'relics'`、`save: 'relicPull'`、`seed: 'relicPull'`。三样都不能和兵种池相同，重了启动时直接报错。
 - `system` 决定什么时候出现：`relics` 对玩家开放时，招募面板顶上自动多出切换，只有一个池子时没有切换。

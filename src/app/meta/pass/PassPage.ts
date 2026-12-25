@@ -15,6 +15,7 @@ import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { ProgressBar } from '../ui/ProgressBar';
 import { RewardTrack, type TrackLevel, type TrackSide } from '../ui/RewardTrack';
+import { Subs } from '../ui/Subs';
 import { TabBar } from '../ui/TabBar';
 import { FUND_PRODUCT } from './Funds';
 import { FREE, PassBook, type PassState, type Track } from './PassBook';
@@ -28,7 +29,7 @@ const LOOKS: Record<PassState, TrackSide['state']> = { taken: 'taken', ready: 'r
 const GROW = ['open', 'grant', 'activity', 'purchase', 'day'] as const;
 
 export class PassPage implements MetaPanel {
-  private off: Array<() => void> = [];
+  private readonly subs = new Subs();
   private clock: Countdown | null = null;
   private toLevel: () => void = () => undefined;
 
@@ -113,7 +114,7 @@ export class PassPage implements MetaPanel {
     ctx.foot.append(all.el);
     turn(tabs.current);
     void buy.load(() => (more() ? show() : turn('track')));
-    this.off = GROW.map((e) => hub.bus.on(e, show));
+    this.subs.on(hub.bus, GROW, show);
   }
 
   shown(): void {
@@ -122,6 +123,6 @@ export class PassPage implements MetaPanel {
 
   drop(): void {
     this.clock?.stop();
-    for (const stop of this.off.splice(0)) stop();
+    this.subs.drop();
   }
 }

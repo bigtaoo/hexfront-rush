@@ -15,7 +15,7 @@ import { TICK_RATE } from '../sim/fixed';
 import { OFFER_LIST, PHASE_PLAY, unitCap } from '../sim/rules';
 import { fmtTime, reliefSteps } from './campaignUi';
 import type { Game } from './game';
-import { T } from './i18n';
+import { T } from '../shared/i18n';
 
 // Bit 1 was the waves' hint, retired with the waves (D148): old saves have it set, so it is not reused.
 export const HINT_SIEGE = 2, HINT_MYSTERY = 4, HINT_CAP = 8, HINT_MINE = 16, HINT_TIME = 32;

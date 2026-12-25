@@ -4,7 +4,7 @@
 // until the ad is over (adWait.ts), and one whose action failed says so on whatever screen it is (D657).
 
 import { adWait } from '../../adWait';
-import { faultReport } from '../../faultReport';
+import { faultReport } from '../../../shared/faultReport';
 import { faultDetail } from '../../faultText';
 import { pageToast } from '../../pageToast';
 import { el, fill } from './el';

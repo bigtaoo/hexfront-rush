@@ -1,7 +1,7 @@
 // Every achievement with what it pays: those that wait to be taken, those under way, the taken.
 
-import { T } from '../../i18n';
-import { bigName } from '../arena/tierFace';
+import { T } from '../../../shared/i18n';
+import { bigName } from '../ui/tierFace';
 import type { MetaDeps } from '../core/metaDeps';
 import type { Reward } from '../core/reward';
 import { el, text } from '../ui/el';
@@ -10,6 +10,7 @@ import { MetaButton } from '../ui/MetaButton';
 import { M } from '../ui/MetaLang';
 import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { RowList } from '../ui/RowList';
+import { Subs } from '../ui/Subs';
 import type { AchView } from './AchBook';
 import type { Ach } from './achList';
 import './tasks.css';
@@ -24,7 +25,7 @@ export function achWords(a: Ach): { name: string; asks: string } {
 }
 
 export class AchievementsPanel implements MetaPanel {
-  private off: Array<() => void> = [];
+  private readonly subs = new Subs();
   private draw: () => void = () => undefined;
 
   constructor(private readonly deps: Pick<MetaDeps, 'hub'>) {}
@@ -46,11 +47,11 @@ export class AchievementsPanel implements MetaPanel {
     this.draw();
     ctx.body.append(el('div', 'm-sec m-tasks-achs', sum, list.el));
     ctx.foot.append(all.el);
-    this.off = (['open', 'achieved'] as const).map((name) => hub.bus.on(name, () => this.draw()));
+    this.subs.on(hub.bus, ['open', 'achieved'], () => this.draw());
   }
 
   drop(): void {
-    for (const stop of this.off.splice(0)) stop();
+    this.subs.drop();
   }
 
   private row(ctx: PanelCtx, { ach, state, got }: AchView): RowItem {

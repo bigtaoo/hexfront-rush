@@ -4,7 +4,7 @@
 
 import type { MetaDeps } from '../core/metaDeps';
 import { SKINS_ECONOMY as E } from '../core/economy/skins';
-import { percent } from '../city/buildingText';
+import { added } from '../ui/percent';
 import { CompareBlock } from '../ui/CompareBlock';
 import { CurrencyPill } from '../ui/CurrencyPill';
 import { el, text } from '../ui/el';
@@ -48,7 +48,7 @@ export class SkinPanel implements MetaPanel {
       stage.set({ kind, id, stars, sub: '' });
       const top = stars >= E.starMax;
       gives.set([
-        { label: M(STATS[stat].key), icon: STATS[stat].icon, now: percent(pctOf(id, stars)), after: top ? undefined : percent(pctOf(id, stars + 1)) },
+        { label: M(STATS[stat].key), icon: STATS[stat].icon, now: added(pctOf(id, stars)), after: top ? undefined : added(pctOf(id, stars + 1)) },
         { label: M('ui.power'), icon: 'st_power', now: String(hub.power()), after: top ? undefined : String(this.powerAt(id, stars + 1)) },
       ]);
       text(note, spare ? M('skins.spare', { n: spare }) : isFull(save, id) && rowOf(id).from.by === 'pass' ? M('skins.dup', { n: E.dupGems }) : M('skins.owning'));

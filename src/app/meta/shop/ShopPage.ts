@@ -3,7 +3,7 @@
 // Every piece is built once and written over in place, so a tap never lands on one just replaced.
 
 import type { MetaDeps } from '../core/metaDeps';
-import type { ProductId } from '../core/products';
+import type { ProductId } from '../../../shared/products';
 import { SHOP_ECONOMY as E } from '../core/economy/shop';
 import { BannerCard, type BannerOpts } from '../ui/BannerCard';
 import { Countdown } from '../ui/Countdown';
@@ -13,6 +13,7 @@ import type { MetaPanel, PanelCtx } from '../ui/panel';
 import { FUND_IDS, FUND_PRODUCT, type FundId } from '../pass/Funds';
 import { PassOffers } from '../pass/PassOffers';
 import { rewardIcon } from '../ui/MetaIcon';
+import { Subs } from '../ui/Subs';
 import { decimal, rewardName, short } from '../ui/words';
 import { Checkout } from './Checkout';
 import { GoodsTile } from './GoodsTile';
@@ -27,7 +28,7 @@ const show = (e: HTMLElement, on: boolean): void => void e.classList.toggle('m-s
 const fundKey = (id: FundId): string => `fund.${id}`;
 
 export class ShopPage implements MetaPanel {
-  private off: Array<() => void> = [];
+  private readonly subs = new Subs();
 
   constructor(private readonly deps: Pick<MetaDeps, 'hub'>) {}
 
@@ -47,18 +48,16 @@ export class ShopPage implements MetaPanel {
     };
     ctx.body.append(el('div', 'm-split', el('div', 'm-shop-side', recruit.el, banners.el), el('div', 'm-shop-side', trade.el, gems.el)));
     const { bus } = hub;
-    this.off = [
-      ...(['open', 'day', 'match'] as const).map((e) => bus.on(e, () => void load())),
-      ...(['grant', 'spend', 'ad', 'offer'] as const).map((e) => bus.on(e, draw)),
-      bus.on('purchase', draw),
-      bus.on('late', () => void desk.late()),
-      ...parts.map((p) => () => p.drop?.()),
-    ];
+    this.subs
+      .on(bus, ['open', 'day', 'match'], () => void load())
+      .on(bus, ['grant', 'spend', 'ad', 'offer', 'purchase'], draw)
+      .on(bus, ['late'], () => void desk.late())
+      .add(...parts.map((p) => () => p.drop?.()));
     void load();
   }
 
   drop(): void {
-    for (const stop of this.off.splice(0)) stop();
+    this.subs.drop();
   }
 
   private recruit(ctx: PanelCtx): Part {

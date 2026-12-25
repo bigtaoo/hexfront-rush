@@ -163,7 +163,7 @@ export class Renderer {
   }
   /** Clears per-match juice. The camera is not juice, so it is left alone: a new match goes
    *  through `setView`, which resets the zoom and the scale together, and the online catch-up jump
-   *  (game.ts) keeps the player looking where they were. Clearing `overview` and `zoomK` here left
+   *  (matchLoop.ts) keeps the player looking where they were. Clearing `overview` and `zoomK` here left
    *  the drawn scale at the overview's - the glide in `Camera.update` only runs while `zoomK` is
    *  away from its goal, and this put both at 0 - so one lag spike stranded an online match zoomed
    *  out for good, with no panning. */

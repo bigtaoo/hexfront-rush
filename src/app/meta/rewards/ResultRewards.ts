@@ -5,7 +5,7 @@
 
 import { motion } from '../../../view/motion';
 import { play, popFrames } from '../../anim';
-import { lazy } from '../../lazy';
+import { lazy } from '../../../shared/lazy';
 import type { MatchStats } from '../../matchStats';
 import type { MetaHub } from '../core/metaHub';
 import type { Reward } from '../core/reward';
