@@ -5,8 +5,10 @@
 // one chunk. No language is in the first load, English included: the menu has no meta word on it until
 // the shell comes, and the shell waits for `load`.
 
+import { faultReport } from '../../../shared/faultReport';
 import { i18n, type I18n, type Lang } from '../../../shared/i18n';
 import { lazy } from '../../../shared/lazy';
+import { faultDetail } from '../../faultText';
 import { merge, type MetaTable, type TableFiles } from './metaTable';
 
 type Pack = () => Promise<{ default: MetaTable }>;
@@ -60,7 +62,17 @@ export class MetaLang {
     if (this.game.lang !== lang || !table) return;
     this.table = table;
     this.has = lang;
-    for (const f of this.watchers) f();
+    for (const f of this.watchers) this.tell(f);
+  }
+
+  /** One that throws does not take the others with it, nor whoever waits for `load`: the settings
+   *  still have the game's own words to put up (D708). */
+  private tell(f: () => void): void {
+    try {
+      f();
+    } catch (err) {
+      faultReport.report('lang', faultDetail(err));
+    }
   }
 
   /** Calls `f` after every change of the words; returns what ends it. */

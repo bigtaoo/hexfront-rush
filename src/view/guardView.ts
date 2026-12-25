@@ -2,7 +2,7 @@
 // walks, turns, strikes and falls like a troop, but it belongs to a castle rather than to a
 // card, so it keeps its own view here instead of going through UnitView.
 
-import { Container, Graphics, Sprite } from 'pixi.js';
+import { Container, Graphics, type Sprite } from 'pixi.js';
 import { GUARD, TEAM_BLUE } from '../sim/rules';
 import type { Guard } from '../sim/types';
 import { artH, artSprite, atlas, PPU, setCast } from './art';

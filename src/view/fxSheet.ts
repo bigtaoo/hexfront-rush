@@ -1,7 +1,7 @@
 // The particle sheet (src/assets/fx.webp): loaded when the first layer is made, so boot does not
 // wait on it, and tried again at the next layer or match after a failure. One shared instance.
 
-import { Assets, Spritesheet, Texture, type SpritesheetData } from 'pixi.js';
+import { Assets, Spritesheet, type SpritesheetData, type Texture } from 'pixi.js';
 import fxJson from '../assets/fx.json';
 import fxUrl from '../assets/fx.webp?url';
 

@@ -13,7 +13,7 @@
 // Node runs the relay as is (built-in type stripping), so this file uses erasable TypeScript only.
 
 import fs from 'node:fs';
-import http from 'node:http';
+import type http from 'node:http';
 import path from 'node:path';
 
 const MIME: Record<string, string> = {

@@ -34,7 +34,7 @@ export class CommanderPage implements MetaPanel {
     const xp = new ProgressBar(0, 1), parts = el('p', 'm-hint');
     const take = (to?: number): void => {
       const got = sys.claim(to);
-      if (got.length) ctx.gain(got);
+      if (got.length) void ctx.gain(got);
     };
     const track = (this.track = new RewardTrack([''], take));
     const all = new MetaButton({ label: M('ui.claimAll'), onTap: () => take() });

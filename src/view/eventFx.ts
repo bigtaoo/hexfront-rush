@@ -257,6 +257,8 @@ export class EventFx {
       case 'guardBack':
         if (mine && p) this.floater(p.x, p.y - 0.8, T('guardBack'), '#bbf7d0');
         break;
+      default: // the calls are banners (app/events.ts); a shot and a new troop show as themselves
+        break;
     }
   }
 

@@ -12,7 +12,7 @@ import type { MetaSide } from '../core/loadoutDraft';
 import type { MatchDone } from '../core/metaBus';
 import { META_LEVEL_MAX } from '../core/metaGate';
 import type { MetaRival } from '../core/metaRival';
-import { MetaHub } from '../core/metaHub';
+import type { MetaHub } from '../core/metaHub';
 import { Power } from '../core/power';
 import { RIVAL_STYLES } from '../core/rivalLoadout';
 import { tierOf } from '../core/tierTable';

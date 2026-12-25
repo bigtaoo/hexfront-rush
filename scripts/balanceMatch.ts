@@ -116,9 +116,8 @@ export function playBalanceMatch(seed: number, setup: Omit<ConfigInput, 'seed'> 
           if (ev.surge) S.surgeGold += (ev.amount ?? 0) - Math.trunc(((ev.amount ?? 0) * 100) / (100 + ev.surge));
           break;
         case 'mysteryNothing':
-          if (e.elapsed() <= 90 * TICK_RATE) S.at90.empty++;
-        // falls through
         case 'mysteryWin':
+          if (ev.type === 'mysteryNothing' && e.elapsed() <= 90 * TICK_RATE) S.at90.empty++;
           flip('myst');
           S.mystery[ev.r ?? 0]!++;
           if (e.elapsed() <= 90 * TICK_RATE && mysteryRarity(ev.r ?? 0) >= 2) S.at90.hi++;
@@ -138,6 +137,8 @@ export function playBalanceMatch(seed: number, setup: Omit<ConfigInput, 'seed'> 
           break;
         case 'bldDown':
           S.lost[ev.kind ?? '?'] = (S.lost[ev.kind ?? '?'] ?? 0) + 1;
+          break;
+        default: // blows and calls: nothing of them is in the tables
           break;
       }
     }

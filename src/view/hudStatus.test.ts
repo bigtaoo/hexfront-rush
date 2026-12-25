@@ -5,7 +5,7 @@ import { TEAM_BLUE } from '../sim/rules';
 import { installCanvas } from '../test/canvasFakes';
 import { BOTTOM_BTNS_RISE, BOTTOM_BTNS_W } from './btnRow';
 import { hudIntro } from './hudIntro';
-import { BTN_CLEAR, PLATE_RIM, statusCount, statusWords, StatusPlate, type PlateBox, type Status } from './hudStatus';
+import { BTN_CLEAR, PLATE_RIM, statusCount, statusWords, type StatusPlate, type PlateBox, type Status } from './hudStatus';
 import { HUD_MIN_PX } from './pen';
 import { Renderer } from './renderer';
 
